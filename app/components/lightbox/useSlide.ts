@@ -52,6 +52,8 @@ export function useSlide(
   photos: readonly GalleryPhoto[],
   index: number,
   dragX: number,
+  /** False (the slideshow): a plain swap, never a slide. */
+  animate = true,
 ) {
   const [seen, setSeen] = useState(index);
   const [slide, setSlide] = useState<Slide | null>(null);
@@ -64,7 +66,9 @@ export function useSlide(
 
   if (seen !== index) {
     setSeen(index);
-    setSlide(nextSlide(photos, seen, index, lastDrag, slide?.n ?? 0));
+    setSlide(
+      animate ? nextSlide(photos, seen, index, lastDrag, slide?.n ?? 0) : null,
+    );
   }
 
   const n = slide?.n;

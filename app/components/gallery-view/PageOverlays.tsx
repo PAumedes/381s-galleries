@@ -43,6 +43,9 @@ export function PageOverlays({
           approvals={view.approvals}
           protect={view.proofing}
           originalDownload={gallery.allowHighres}
+          slideshow={
+            gallery.slideshow ? { autoStart: view.autoStart } : undefined
+          }
         />
       )}
 

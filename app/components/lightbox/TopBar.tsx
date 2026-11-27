@@ -1,7 +1,7 @@
 import type { Ref } from "react";
 
 import type { TFunction } from "../../i18n/t";
-import { Close, Download, Heart, HeartFilled } from "../icons";
+import { Close, Download, Heart, HeartFilled, Play } from "../icons";
 import { BTN, ICON } from "./styles";
 
 type TopBarProps = {
@@ -16,6 +16,8 @@ type TopBarProps = {
   onClose: () => void;
   onFavorite?: (id: string) => void;
   onDownload?: (id: string) => void;
+  /** Starts the slideshow (T6.60); absent when the gallery has it off or it is already playing. */
+  onSlideshow?: () => void;
 };
 
 function FavoriteButton({
@@ -52,6 +54,7 @@ export function TopBar({
   onClose,
   onFavorite,
   onDownload,
+  onSlideshow,
 }: TopBarProps) {
   return (
     <div
@@ -67,6 +70,16 @@ export function TopBar({
         {t("lightbox.counter", { n: index + 1, total })}
       </span>
       <div className="flex">
+        {onSlideshow && (
+          <button
+            type="button"
+            className={BTN}
+            aria-label={t("slideshow.open")}
+            onClick={onSlideshow}
+          >
+            <Play className={ICON} />
+          </button>
+        )}
         {onFavorite && (
           <FavoriteButton
             t={t}

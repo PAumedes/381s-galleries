@@ -201,6 +201,17 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
         { steps: 4, lead: true },
       ),
       item(
+        "slideshow-on",
+        {
+          details: DETAILS,
+          slideshowSection: "admin.edit.section.slideshow",
+          slideshowLabel: "admin.edit.slideshow.label",
+          slideshowSave: "admin.edit.slideshow.save",
+          slideshowButton: "slideshow.open",
+        },
+        { steps: 3, lead: true },
+      ),
+      item(
         "albums-home",
         {
           details: DETAILS,

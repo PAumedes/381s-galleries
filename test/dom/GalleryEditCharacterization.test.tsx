@@ -581,6 +581,55 @@ describe("gallery editor: versions toggle (T6.53b2)", () => {
   });
 });
 
+describe("gallery editor: slideshow toggle (T6.60)", () => {
+  const box = () =>
+    screen.getByRole("checkbox", {
+      name: "Permitir la presentación",
+    }) as HTMLInputElement;
+  const save = () =>
+    screen
+      .getAllByRole("button", { name: /^Guardar/ })
+      .find((b) =>
+        b.closest("form")?.querySelector("[name=intent][value=slideshow]"),
+      )!;
+
+  it("unchecked by default with a one-line hint; posts slideshow 0 then 1", async () => {
+    const user = userEvent.setup();
+    show();
+    await ready();
+    expect(box().checked).toBe(false);
+    expect(
+      document.getElementById(box().getAttribute("aria-describedby")!)
+        ?.textContent,
+    ).toMatch(/botón/i);
+    await user.click(box());
+    await user.click(save());
+    await waitFor(() => expect(posted.length).toBe(1));
+    expect(posted[0]).toEqual([
+      ["intent", "slideshow"],
+      ["slideshow", "0"],
+      ["slideshow", "1"],
+    ]);
+  });
+
+  it("checked when the album has it on, and the section links to its help", async () => {
+    show({ gallery: { slideshow: true } });
+    await ready();
+    expect(box().checked).toBe(true);
+    expect(
+      document.querySelector('a[href="/admin/ayuda#slideshow-on"]'),
+    ).not.toBeNull();
+  });
+
+  it("English labels", async () => {
+    show({ lang: "en" });
+    await ready();
+    expect(
+      screen.getByRole("checkbox", { name: "Allow the slideshow" }),
+    ).toBeTruthy();
+  });
+});
+
 describe("gallery editor characterization: home toggle", () => {
   const box = () =>
     screen.getByRole("checkbox", {

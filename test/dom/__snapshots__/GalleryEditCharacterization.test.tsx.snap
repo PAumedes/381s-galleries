@@ -209,6 +209,28 @@ exports[`gallery editor characterization: snapshots per state > pending state (s
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper" disabled="">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -857,6 +879,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos ar
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -1169,6 +1213,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 <p class="text-small text-grey-600">Desactivar un tamaño, o pasar a modo Prueba, anula de inmediato los enlaces de descarga ya emitidos.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar opciones</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
 </div>
 </form>
 </section>
@@ -1492,6 +1558,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -1810,6 +1898,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos dr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -2122,6 +2232,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos en
 <p class="text-small text-grey-600">Turning off a size, or switching to Proof mode, immediately voids download links that were already issued.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Save options</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Slideshow</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Help: How do I turn on the photo slideshow?" title="Help: How do I turn on the photo slideshow?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Allow the slideshow</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Visitors get a button that plays the photos one after another.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Save slideshow</button>
 </div>
 </form>
 </section>
@@ -2448,6 +2580,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos fi
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -2765,6 +2919,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos no
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -3077,6 +3253,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos ok
 <p class="text-small text-grey-600">Desactivar un tamaño, o pasar a modo Prueba, anula de inmediato los enlaces de descarga ya emitidos.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar opciones</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
 </div>
 </form>
 </section>
@@ -3401,6 +3599,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pi
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -3716,6 +3936,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <p class="text-small text-grey-600">Desactivar un tamaño, o pasar a modo Prueba, anula de inmediato los enlaces de descarga ya emitidos.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar opciones</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
 </div>
 </form>
 </section>
@@ -4047,6 +4289,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -4367,6 +4631,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <p class="text-small text-grey-600">Desactivar un tamaño, o pasar a modo Prueba, anula de inmediato los enlaces de descarga ya emitidos.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar opciones</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
 </div>
 </form>
 </section>
@@ -4697,6 +4983,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -5020,6 +5328,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Eliminar galería</h2>
 <a href="/admin/ayuda#albums-delete" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo elimino una galería?" title="Ayuda: ¿Cómo elimino una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
@@ -5332,6 +5662,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <p class="text-small text-grey-600">Desactivar un tamaño, o pasar a modo Prueba, anula de inmediato los enlaces de descarga ya emitidos.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar opciones</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
 </div>
 </form>
 </section>
@@ -5654,6 +6006,28 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <p class="text-small text-grey-600">Desactivar un tamaño, o pasar a modo Prueba, anula de inmediato los enlaces de descarga ya emitidos.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar opciones</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
 </div>
 </form>
 </section>
@@ -8103,6 +8477,28 @@ exports[`gallery editor characterization: snapshots per state > renders unknown 
 <p class="text-small text-grey-600">Desactivar un tamaño, o pasar a modo Prueba, anula de inmediato los enlaces de descarga ya emitidos.</p>
 <div>
 <button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar opciones</button>
+</div>
+</form>
+</section>
+<section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
+<div class="flex items-center gap-3">
+<h2 class="text-micro text-grey-700 uppercase">Presentación</h2>
+<a href="/admin/ayuda#slideshow-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo la presentación de fotos?" title="Ayuda: ¿Cómo activo la presentación de fotos?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
+</a>
+</div>
+<form method="post" action="/admin/g/g1?tab=nope" class="flex flex-col gap-3" data-discover="true">
+<input type="hidden" value="slideshow" name="intent">
+<input type="hidden" value="0" name="slideshow">
+<div class="flex items-start gap-2">
+<input id="slideshow" aria-describedby="slideshow-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="slideshow">
+<div>
+<label for="slideshow" class="text-small flex min-h-tap items-center md:min-h-0">Permitir la presentación</label>
+<p id="slideshow-hint" class="text-small text-grey-600">Los visitantes ven un botón para pasar las fotos solas, una tras otra.</p>
+</div>
+</div>
+<div>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar presentación</button>
 </div>
 </form>
 </section>

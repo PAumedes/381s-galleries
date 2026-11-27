@@ -172,6 +172,11 @@ export const galleries = sqliteTable(
     versioning: integer("versioning", { mode: "boolean" })
       .notNull()
       .default(false),
+    // Slideshow (T6.60): visitors may play the lightbox as an auto-advancing
+    // slideshow. Off by default; the open payload only carries it when on.
+    slideshow: integer("slideshow", { mode: "boolean" })
+      .notNull()
+      .default(false),
     createdAt: createdAt(),
   },
   (t) => [
@@ -190,6 +195,7 @@ export const galleries = sqliteTable(
         ["require_email", t.requireEmail],
         ["use_watermark_preview", t.useWatermarkPreview],
         ["versioning", t.versioning],
+        ["slideshow", t.slideshow],
       ] as const
     ).map(([n, c]) => check(`galleries_${n}_bool_check`, sql`${c} IN (0,1)`)),
     check("galleries_mode_check", sql`${t.mode} IN ('proofing','delivery')`),

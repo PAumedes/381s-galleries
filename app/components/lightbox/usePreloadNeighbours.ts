@@ -13,6 +13,8 @@ export function usePreloadNeighbours(
   photos: readonly GalleryPhoto[],
   index: number,
   imgUrl: ImgUrlFn,
+  /** One more photo to keep warm (the slideshow's next one, which can be far away). */
+  also?: GalleryPhoto,
 ) {
   const [cache] = useState(() => new PreloadCache());
   const last = useRef({ index, dir: 1 as 1 | -1 });
@@ -24,8 +26,9 @@ export function usePreloadNeighbours(
     const wanted = preloadOrder(index, photos.length, last.current.dir)
       .map((i) => photos[i])
       .filter((p) => p && !p.noPreview);
+    if (also && !also.noPreview && !wanted.includes(also)) wanted.push(also);
     cache.warm(imgUrl, wanted);
-  }, [cache, photos, index, imgUrl]);
+  }, [cache, photos, index, imgUrl, also]);
 
   useEffect(() => () => cache.dispose(), [cache]);
 

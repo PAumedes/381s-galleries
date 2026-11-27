@@ -267,6 +267,7 @@ export async function buildOpenData(
       ...openGallery(g, rows, cover, proofing),
       ...(round !== undefined && { round }),
       ...(views && { approvals: true as const }),
+      ...(g.slideshow && { slideshow: true as const }),
     },
     photos: await Promise.all(
       rows.map(

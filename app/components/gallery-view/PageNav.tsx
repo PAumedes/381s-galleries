@@ -23,6 +23,7 @@ export function PageNav({
   onToggleFavs,
   onBulk,
   onCopied,
+  onSlideshow,
 }: {
   gallery: OpenGallery;
   hidden: boolean;
@@ -36,6 +37,8 @@ export function PageNav({
   onToggleFavs: () => void;
   onBulk: () => void;
   onCopied: () => void;
+  /** The Slideshow button (T6.60); absent when the gallery has it off. */
+  onSlideshow?: () => void;
 }) {
   const tabsRef = useRef<HTMLElement>(null);
   const { edges, updateEdges } = useTabEdges(tabsRef, active);
@@ -66,6 +69,7 @@ export function PageNav({
         onToggleFavs={onToggleFavs}
         shareTitle={shareTitle}
         onCopied={onCopied}
+        onSlideshow={onSlideshow}
       />
     </nav>
   );

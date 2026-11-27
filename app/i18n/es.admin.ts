@@ -69,6 +69,7 @@ export const esAdmin = {
   "admin.edit.section.pin": "PIN de acceso",
   "admin.edit.section.home": "Portada pública",
   "admin.edit.section.versions": "Versiones",
+  "admin.edit.section.slideshow": "Presentación",
   "admin.edit.section.options": "Opciones",
   "admin.edit.section.photos": "Fotos",
   "admin.edit.section.approvals": "Aprobaciones",
@@ -122,6 +123,10 @@ export const esAdmin = {
   "admin.edit.versions.hint":
     "Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.",
   "admin.edit.versions.save": "Guardar versiones",
+  "admin.edit.slideshow.label": "Permitir la presentación",
+  "admin.edit.slideshow.hint":
+    "Los visitantes ven un botón para pasar las fotos solas, una tras otra.",
+  "admin.edit.slideshow.save": "Guardar presentación",
   "admin.edit.mode.legend": "Modo",
   "admin.edit.mode.deliveryNote":
     "Fotos sin marca de agua y con las descargas habilitadas.",
@@ -380,6 +385,8 @@ export const esAdmin = {
   "admin.msg.versionsOn":
     "Versiones activadas: se leen en la próxima sincronización.",
   "admin.msg.versionsOff": "Versiones desactivadas.",
+  "admin.msg.slideshowOn": "Presentación activada.",
+  "admin.msg.slideshowOff": "Presentación desactivada.",
   "admin.msg.paletteInvalid": "Paleta inválida.",
   "admin.msg.coverLayoutInvalid": "Diseño de portada inválido.",
   "admin.msg.gridStyleInvalid": "Estilo de grilla inválido.",

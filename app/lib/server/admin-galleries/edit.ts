@@ -168,6 +168,7 @@ function editGallery(
     hasPin: g.pinHash !== null,
     showOnHome: g.showOnHome,
     versioning: g.versioning,
+    slideshow: g.slideshow,
     coverPhotoId: cover.editCover,
     coverFocus: focusOf(g.coverFocusX, g.coverFocusY),
     // Optional mobile cover: only while that photo is visible.

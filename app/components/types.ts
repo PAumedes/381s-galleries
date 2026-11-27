@@ -90,4 +90,6 @@ export type OpenGallery = {
   round?: number;
   /** Versioned albums (T6.53f): visitors can approve the shown version of a photo; absent otherwise. */
   approvals?: true;
+  /** The owner turned the slideshow on (T6.60); absent when off, so the payload is unchanged. */
+  slideshow?: true;
 };
