@@ -677,6 +677,8 @@ export const enAdmin = {
   "admin.clients.logo.pending": "Uploading…",
   "admin.clients.logo.removePending": "Removing…",
   "admin.clients.msg.logoSaved": "Client logo saved.",
+  "admin.clients.msg.logoConflict":
+    "Another upload changed the logo at the same time. Try again.",
   "admin.clients.msg.logoRemoved":
     "Client logo removed. The studio logo is used.",
   "admin.clients.msg.pinSaved":

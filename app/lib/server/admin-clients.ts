@@ -120,9 +120,15 @@ export async function clientAction(
 ): Promise<ClientActionResult> {
   await adminAction(request, env);
   const t = requestT(request);
-  // Body cap first: the logo upload is the one large body (same cap as Ajustes).
+  // Body cap first: the logo upload is the one large body (same cap as
+  // Ajustes), and the only multipart form; anything else over the cap is invalid.
   const form = await readLogoForm(request);
-  if (!form) return fail("logoSet", t("admin.msg.logoTooLarge"));
+  if (!form)
+    return (request.headers.get("Content-Type") ?? "").startsWith(
+      "multipart/form-data",
+    )
+      ? fail("logoSet", t("admin.msg.logoTooLarge"))
+      : fail("", t("admin.msg.invalidRequest"));
   const intent = str(form, "intent");
   switch (intent) {
     case "save":

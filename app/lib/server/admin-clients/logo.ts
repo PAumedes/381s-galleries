@@ -18,7 +18,13 @@ export async function logoSetIntent(
   if ("error" in file) return fail("logoSet", t(file.error));
   try {
     const saved = await saveClientLogo(env, id, file.bytes);
-    if (!saved.ok) return fail("logoSet", t(LOGO_ERRORS[saved.error]));
+    if (!saved.ok)
+      return fail(
+        "logoSet",
+        saved.error === "conflict"
+          ? t("admin.clients.msg.logoConflict")
+          : t(LOGO_ERRORS[saved.error]),
+      );
   } catch (err) {
     if (err instanceof ClientError && err.code === "notFound") throw notFound();
     throw err;

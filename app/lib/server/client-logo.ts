@@ -14,6 +14,18 @@ export const CLIENT_LOGO_R2_PREFIX = "brand/client-logo-";
 const r2KeyOf = (clientId: string, v: string) =>
   `${CLIENT_LOGO_R2_PREFIX}${clientId}-${v}`;
 
+/** Best-effort object delete: never throws, logs the error name only (no key, no detail). */
+async function deleteObjectQuietly(env: Pick<Env, "CACHE">, key: string) {
+  try {
+    await env.CACHE.delete(key);
+  } catch (err) {
+    console.error(
+      "client logo object delete failed",
+      err instanceof Error ? err.name : "error",
+    );
+  }
+}
+
 type Pointer = { logo_type: string | null; logo_v: string | null };
 type LogoEnv = Pick<Env, "DB" | "CACHE">;
 
@@ -36,6 +48,9 @@ async function readPointer(
     .first<Pointer>();
 }
 
+/** A refused file, or "conflict": another upload for this client won the race (try again). */
+export type ClientLogoSave = LogoCheck | { ok: false; error: "conflict" };
+
 /**
  * Validates (same rules and limits as the studio logo), then stores: put the
  * new object, write the pointer (the commit point), then delete the old object
@@ -46,7 +61,7 @@ export async function saveClientLogo(
   env: LogoEnv,
   clientId: string,
   bytes: Uint8Array<ArrayBuffer>,
-): Promise<LogoCheck> {
+): Promise<ClientLogoSave> {
   const check = validateLogo(bytes);
   if (!check.ok) return check;
   const previous = await readPointer(env, clientId);
@@ -57,20 +72,28 @@ export async function saveClientLogo(
     httpMetadata: { contentType: check.type },
     customMetadata: { v },
   });
+  let changes: number;
   try {
+    // Compare-and-swap on the pointer we read: a concurrent upload that
+    // committed first makes this one lose (and clean up its own object).
     const res = await env.DB.prepare(
-      "UPDATE clients SET logo_type = ?1, logo_v = ?2 WHERE id = ?3",
+      "UPDATE clients SET logo_type = ?1, logo_v = ?2 WHERE id = ?3 AND logo_v IS ?4",
     )
-      .bind(check.type, v, clientId)
+      .bind(check.type, v, clientId, previous.logo_v)
       .run();
-    if (!res.meta.changes) throw new ClientError("notFound");
+    changes = res.meta.changes;
   } catch (err) {
     // Not committed: the old pointer and its object are untouched.
-    await env.CACHE.delete(key).catch(() => {});
+    await deleteObjectQuietly(env, key);
     throw err;
   }
+  if (!changes) {
+    await deleteObjectQuietly(env, key);
+    if (!(await readPointer(env, clientId))) throw new ClientError("notFound");
+    return { ok: false, error: "conflict" };
+  }
   if (previous.logo_v)
-    await env.CACHE.delete(r2KeyOf(clientId, previous.logo_v)).catch(() => {});
+    await deleteObjectQuietly(env, r2KeyOf(clientId, previous.logo_v));
   return check;
 }
 
@@ -90,21 +113,29 @@ export async function removeClientLogo(
     .bind(clientId)
     .run();
   if (previous.logo_v)
-    await env.CACHE.delete(r2KeyOf(clientId, previous.logo_v)).catch(() => {});
+    await deleteObjectQuietly(env, r2KeyOf(clientId, previous.logo_v));
   return true;
 }
 
-/**
- * Deleting a client: removes the stored object (the row goes with the client).
- * Errors propagate so the admin sees the failure and nothing is half-deleted
- * (the row still names the object, so a retry finds it).
- */
-export async function deleteClientLogoObject(
-  env: LogoEnv,
+/** The R2 key of the client's logo object, or null (read before the client row goes). */
+export async function clientLogoKey(
+  env: Pick<Env, "DB">,
   clientId: string,
-): Promise<void> {
+): Promise<string | null> {
   const p = await readPointer(env, clientId);
-  if (p?.logo_v) await env.CACHE.delete(r2KeyOf(clientId, p.logo_v));
+  return p?.logo_v ? r2KeyOf(clientId, p.logo_v) : null;
+}
+
+/**
+ * After the client row is deleted: removes the stored object. Best effort and
+ * it never fails the delete (an R2 outage must not make a client undeletable);
+ * a failure leaves one unreachable object (no sweep covers `brand/`, see PLAN).
+ */
+export async function purgeClientLogoObject(
+  env: Pick<Env, "CACHE">,
+  key: string | null,
+): Promise<void> {
+  if (key) await deleteObjectQuietly(env, key);
 }
 
 /** Private: a capability URL (needs the token), so no shared cache should keep it. */
@@ -114,7 +145,8 @@ const CLIENT_LOGO_CACHE = "private, max-age=31536000, immutable";
  * Public resource: GET /brand/client-logo/:client?v=<token>. The token must
  * equal the stored one: without it, with a stale one, or for any other slug
  * the answer is the same 404, so the route cannot be used to find out which
- * clients have a logo (nor to read it past a client PIN).
+ * clients have a logo. A client PIN switches the route off for that client
+ * (same 404), so a URL learned before the PIN was set stops working.
  */
 export async function serveClientLogo(
   request: Request,
@@ -123,13 +155,14 @@ export async function serveClientLogo(
 ): Promise<Response> {
   if (!slug || !isAllowedSlug(slug.toLowerCase())) return logoNotFound();
   const row = await env.DB.prepare(
-    "SELECT id, logo_type, logo_v FROM clients WHERE slug = ?1 COLLATE NOCASE",
+    "SELECT id, logo_type, logo_v, pin_hash FROM clients WHERE slug = ?1 COLLATE NOCASE",
   )
     .bind(slug)
-    .first<{ id: string } & Pointer>();
+    .first<{ id: string; pin_hash: string | null } & Pointer>();
   const asked = new URL(request.url).searchParams.getAll("v");
   if (
     !row?.logo_v ||
+    row.pin_hash !== null ||
     asked.length !== 1 ||
     asked[0] !== row.logo_v ||
     !(LOGO_TYPES as readonly string[]).includes(row.logo_type ?? "")

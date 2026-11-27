@@ -465,3 +465,48 @@ describe("T6.61 table-coverage guard (clients columns)", () => {
     );
   });
 });
+
+describe("T6.61 adversary fixes", () => {
+  it("an oversized non-upload body is the generic invalid-request error, not the logo one", async () => {
+    const c = await createClient(e, { name: "Acme" });
+    const big = new Request(`${BASE}/admin/clients/${c.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "intent=pinRemove&x=" + "a".repeat(LOGO_MAX_BYTES * 2),
+    });
+    expect(await clientAction(big, e, c.id)).toMatchObject({
+      ok: false,
+      error: es["admin.msg.invalidRequest"],
+    });
+  });
+
+  it("a failing object delete on replace is logged by name only and does not fail the upload", async () => {
+    const c = await createClient(e, { name: "Acme" });
+    await saveClientLogo(e, c.id, PNG);
+    const logged: unknown[][] = [];
+    const orig = console.error;
+    console.error = (...a: unknown[]) => void logged.push(a);
+    try {
+      const failing = {
+        ...e,
+        CACHE: new Proxy(env.CACHE, {
+          get(t, p) {
+            if (p === "delete")
+              return async () => {
+                throw new Error("R2 secret detail");
+              };
+            const v = Reflect.get(t, p);
+            return typeof v === "function" ? v.bind(t) : v;
+          },
+        }),
+      } as Env;
+      expect(await saveClientLogo(failing, c.id, JPEG)).toMatchObject({
+        ok: true,
+      });
+    } finally {
+      console.error = orig;
+    }
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).not.toContain("secret");
+  });
+});

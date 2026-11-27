@@ -685,6 +685,8 @@ export const esAdmin = {
   "admin.clients.logo.pending": "Subiendo…",
   "admin.clients.logo.removePending": "Quitando…",
   "admin.clients.msg.logoSaved": "Logo del cliente guardado.",
+  "admin.clients.msg.logoConflict":
+    "Otra subida cambió el logo al mismo tiempo. Probá de nuevo.",
   "admin.clients.msg.logoRemoved":
     "Logo del cliente quitado. Se usa el logo del estudio.",
   "admin.clients.msg.pinSaved":
