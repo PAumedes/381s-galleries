@@ -13,6 +13,7 @@ import {
 } from "./client-page";
 import { tiffTileApplies } from "./cover";
 import { backLink, type BackToClient } from "./back-to-client";
+import type { ClientLogoRef } from "../client-logo-url";
 import { PAGE_PARAM } from "../page-param";
 import { pinFeedback } from "./pin-feedback";
 import { NOSNIFF, PRIVATE_NO_STORE } from "./http";
@@ -23,6 +24,11 @@ export type GalleryRouteData = (GalleryData | ClientPageData) & {
   origin: string;
   /** Owning client's slug; never on an unavailable page (no leak). */
   clientSlug?: string;
+  /**
+   * The owning client's logo (T6.61), only on an OPEN album: the PIN gate and
+   * unavailable pages never carry it (nothing leaks before the PIN).
+   */
+  clientLogo?: ClientLogoRef;
   /** Only for a visitor who came from the owning client's page (T6.50). */
   backToClient?: BackToClient;
 };
@@ -87,6 +93,10 @@ export async function galleryLoader(
   if (result.setCookie) headers.append("Set-Cookie", result.setCookie);
   const clientSlug =
     result.data.state === "unavailable" ? null : res.hit?.clientSlug;
+  const clientLogo =
+    result.data.state === "open" && res.hit?.clientLogoV && res.hit.clientName
+      ? { v: res.hit.clientLogoV, name: res.hit.clientName }
+      : undefined;
   const back =
     result.data.state === "unavailable"
       ? {}
@@ -113,6 +123,7 @@ export async function galleryLoader(
       ...result.data,
       origin: publicOrigin(env, request),
       ...(clientSlug ? { clientSlug } : {}),
+      ...(clientLogo ? { clientLogo } : {}),
       ...(back.link ? { backToClient: back.link } : {}),
     },
     { status: result.status, headers },

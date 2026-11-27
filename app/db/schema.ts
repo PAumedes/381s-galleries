@@ -62,6 +62,9 @@ export const clients = sqliteTable(
     pinHash: text("pin_hash"),
     /** Bumped on every PIN set/change/remove; part of the download-token fingerprint. */
     pinEpoch: integer("pin_epoch").notNull().default(0),
+    /** The client's one logo (T6.61): validated content type + random version token; both NULL = none. */
+    logoType: text("logo_type"),
+    logoV: text("logo_v"),
     createdAt: createdAt(),
   },
   (t) => [

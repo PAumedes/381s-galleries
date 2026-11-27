@@ -385,6 +385,15 @@ export const enHelp = {
     "To turn it off, untick {pageEnabled} and tap {saveClient}: visitors see an error.",
   "admin.help.clients-page.s2":
     "The back button to this page, inside a gallery, only shows if the person came from it.",
+  "admin.help.clients-logo.q": "How do I set a client's logo?",
+  "admin.help.clients-logo.k": "logo client upload replace remove brand",
+  "admin.help.clients-logo.a":
+    "Each client has one logo (PNG, JPEG, WebP or a simple SVG, up to 512 KB) that replaces the studio logo on its page and its albums. Use one that looks good on a light background.",
+  "admin.help.clients-logo.s1": "Open the client from {clients}.",
+  "admin.help.clients-logo.s2":
+    "In {clientLogo}, choose the file and tap {logoUpload} (or {logoReplace} if it has one).",
+  "admin.help.clients-logo.s3":
+    "To go back to the studio logo, tap {logoRemove}.",
   "admin.help.clients-defaults.q": "What are a client's default values?",
   "admin.help.clients-defaults.k": "default values mode apply all",
   "admin.help.clients-defaults.a":

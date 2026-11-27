@@ -3,6 +3,7 @@ import { getDb, schema } from "../../db";
 import type { GalleryMode } from "../constants";
 import { CONTROL_RE } from "./admin-galleries/actions/shared";
 import { isConstraintError } from "./admin-galleries/actions/details";
+import { deleteClientLogoObject } from "./client-logo";
 import { isAllowedSlug, uniqueSlug } from "./slug";
 import {
   SLUG_TAKEN_TRIGGER_MESSAGE,
@@ -177,11 +178,13 @@ export async function updateClient(
 }
 
 /**
- * Deletes the client; its albums are kept and become unassigned. One batch
+ * Deletes the client; its albums are kept and become unassigned, its logo
+ * object is deleted first (T6.61: all data of a deleted client goes). One batch
  * (2 statements, 1 bound parameter each): the FK would do the same, the explicit
  * UPDATE keeps it independent of the foreign_keys pragma.
  */
 export async function deleteClient(env: Env, id: string): Promise<void> {
+  await deleteClientLogoObject(env, id);
   const [, del] = await env.DB.batch([
     env.DB.prepare(
       "UPDATE galleries SET client_id = NULL WHERE client_id = ?1",

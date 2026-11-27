@@ -402,6 +402,15 @@ export const esHelp = {
     "Para apagarla, desmarcá {pageEnabled} y tocá {saveClient}: los visitantes ven un error.",
   "admin.help.clients-page.s2":
     "El botón de volver a esta página, dentro de una galería, aparece solo si la persona llegó desde ella.",
+  "admin.help.clients-logo.q": "¿Cómo pongo el logo de un cliente?",
+  "admin.help.clients-logo.k": "logo cliente subir reemplazar quitar marca",
+  "admin.help.clients-logo.a":
+    "Cada cliente tiene un solo logo (PNG, JPEG, WebP o SVG simple, hasta 512 KB) que reemplaza al del estudio en su página y en sus álbumes. Usá uno que se vea sobre fondo claro.",
+  "admin.help.clients-logo.s1": "Abrí el cliente desde {clients}.",
+  "admin.help.clients-logo.s2":
+    "En {clientLogo}, elegí el archivo y tocá {logoUpload} (o {logoReplace} si ya tiene).",
+  "admin.help.clients-logo.s3":
+    "Para volver al logo del estudio, tocá {logoRemove}.",
   "admin.help.clients-defaults.q":
     "¿Qué son los valores por defecto de un cliente?",
   "admin.help.clients-defaults.k": "valores por defecto modo aplicar todas",

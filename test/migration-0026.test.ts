@@ -1,0 +1,79 @@
+import { applyD1Migrations } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { testMigrations } from "./support/d1";
+
+const all = testMigrations();
+const idx = all.findIndex((m) => m.name.startsWith("0026_"));
+const run = (s: string, ...b: unknown[]) =>
+  env.DB.prepare(s)
+    .bind(...b)
+    .run();
+const triggers = async () =>
+  (
+    await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name",
+    ).all<{ name: string }>()
+  ).results.map((r) => r.name);
+
+describe("migration 0026_client_logo (T6.61)", () => {
+  it("is named 0026_client_logo.sql, right after 0025", () => {
+    expect(all[idx]?.name).toBe("0026_client_logo.sql");
+    expect(all[idx - 1]?.name).toBe("0025_photo_approvals.sql");
+    expect(all).toHaveLength(idx + 1);
+  });
+
+  it("existing clients keep every column and get no logo; every trigger survives", async () => {
+    await applyD1Migrations(env.DB, all.slice(0, idx));
+    await run("INSERT INTO clients (id, slug, name) VALUES ('c0', 'old', 'N')");
+    const before = await triggers();
+    expect(before).toContain("clients_pin_epoch");
+    await applyD1Migrations(env.DB, all);
+    const c = await env.DB.prepare(
+      "SELECT slug, name, pin_hash, pin_epoch, logo_type, logo_v FROM clients WHERE id = 'c0'",
+    ).first();
+    expect(c).toEqual({
+      slug: "old",
+      name: "N",
+      pin_hash: null,
+      pin_epoch: 0,
+      logo_type: null,
+      logo_v: null,
+    });
+    expect(await triggers()).toEqual(before);
+  });
+
+  it("the slug-namespace triggers and the pin_epoch trigger still work", async () => {
+    await applyD1Migrations(env.DB, all);
+    await run("DELETE FROM clients");
+    await run(
+      "INSERT INTO clients (id, slug, name) VALUES ('c1', 'acme', 'N')",
+    );
+    await run("UPDATE clients SET pin_hash = 'x' WHERE id = 'c1'");
+    const e = await env.DB.prepare(
+      "SELECT pin_epoch n FROM clients WHERE id = 'c1'",
+    ).first<{ n: number }>();
+    expect(e!.n).toBe(1);
+    await run(
+      "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('g1', 'f1', 'boda', 'B')",
+    );
+    await expect(
+      run("INSERT INTO clients (id, slug, name) VALUES ('c2', 'boda', 'N')"),
+    ).rejects.toThrow();
+    await run("DELETE FROM galleries");
+    await run("DELETE FROM clients");
+  });
+
+  it("a logo is one version + type pair on the client row; deleting the client deletes it", async () => {
+    await applyD1Migrations(env.DB, all);
+    await run("DELETE FROM clients");
+    await run(
+      "INSERT INTO clients (id, slug, name, logo_type, logo_v) VALUES ('c1', 'acme', 'N', 'image/png', '0123456789abcdef')",
+    );
+    await run("DELETE FROM clients WHERE id = 'c1'");
+    const n = await env.DB.prepare("SELECT COUNT(*) n FROM clients").first<{
+      n: number;
+    }>();
+    expect(n!.n).toBe(0);
+  });
+});

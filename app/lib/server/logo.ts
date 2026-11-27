@@ -1,7 +1,6 @@
 import { inArray } from "drizzle-orm";
 import { getDb, schema } from "../../db";
 import { deleteSetting, putSetting, SETTINGS_KEYS } from "./settings";
-import { NO_STORE, NOSNIFF } from "./http";
 import {
   LOGO_MAX_BYTES,
   LOGO_TYPES,
@@ -9,6 +8,7 @@ import {
   isLogoVariant,
 } from "./logo-types";
 import type { LogoCheck, LogoType, LogoVariant } from "./logo-types";
+import { logoNotFound, logoResponse } from "./logo-response";
 import { validateLogo } from "./logo-validate";
 
 // Public facade: byte validation lives in logo-validate/logo-svg, shared types
@@ -192,34 +192,6 @@ export async function resetLogos(
     const m = metas[variant];
     if (m) await env.CACHE.delete(r2KeyOf(variant, m.v)).catch(() => {});
   }
-}
-
-/** 404 of the logo routes: nothing says which part was wrong. */
-export const logoNotFound = () =>
-  new Response("Not found", {
-    status: 404,
-    headers: { "Cache-Control": NO_STORE, ...NOSNIFF },
-  });
-
-/** A stored logo as a response (studio and client logos): inert even when opened directly. */
-export function logoResponse(
-  obj: Pick<R2ObjectBody, "body" | "size">,
-  type: LogoType,
-  cacheControl: string,
-): Response {
-  return new Response(obj.body, {
-    headers: {
-      "Content-Type": type,
-      "Content-Length": String(obj.size),
-      "Content-Disposition": "inline",
-      "X-Content-Type-Options": "nosniff",
-      // Even opened directly, an SVG here can not run script or load anything.
-      "Content-Security-Policy":
-        "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-      "Cross-Origin-Resource-Policy": "same-origin",
-      "Cache-Control": cacheControl,
-    },
-  });
 }
 
 /** Public resource: GET /brand/logo/:variant?v=<version>. */

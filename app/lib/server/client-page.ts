@@ -1,3 +1,4 @@
+import type { ClientLogoRef } from "../client-logo-url";
 import { loadClientTiles, type ClientTile } from "./home";
 import { isAllowedSlug } from "./slug";
 
@@ -6,6 +7,8 @@ export type ClientPageData = {
   state: "client";
   clientName: string;
   clientSlug: string;
+  /** The client's logo (T6.61); absent = none (studio logo) or hidden by a client PIN. */
+  clientLogo?: ClientLogoRef;
   /** No Drive ids, PIN data or status: slug, title, date, cover (none when PIN). */
   items: ClientTile[];
   /** 1-based page shown and how many there are (T6.49). */
@@ -41,6 +44,9 @@ export async function loadClientPage(
     state: "client",
     clientName: found.clientName,
     clientSlug: found.clientSlug,
+    ...(found.logoV
+      ? { clientLogo: { v: found.logoV, name: found.clientName } }
+      : {}),
     items: found.tiles,
     page: found.page,
     pageCount: found.pageCount,
