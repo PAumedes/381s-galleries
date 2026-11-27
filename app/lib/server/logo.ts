@@ -194,26 +194,22 @@ export async function resetLogos(
   }
 }
 
-/** Public resource: GET /brand/logo/:variant?v=<version>. */
-export async function serveLogo(
-  request: Request,
-  variant: string | undefined,
-  env: Pick<Env, "DB" | "CACHE">,
-): Promise<Response> {
-  const notFound = () =>
-    new Response("Not found", {
-      status: 404,
-      headers: { "Cache-Control": NO_STORE, ...NOSNIFF },
-    });
-  if (!isLogoVariant(variant)) return notFound();
-  const meta = (await readMetas(env))[variant];
-  if (!meta) return notFound();
-  const obj = await env.CACHE.get(r2KeyOf(variant, meta.v));
-  if (!obj || obj.customMetadata?.v !== meta.v) return notFound();
-  const asked = new URL(request.url).searchParams.get("v");
+/** 404 of the logo routes: nothing says which part was wrong. */
+export const logoNotFound = () =>
+  new Response("Not found", {
+    status: 404,
+    headers: { "Cache-Control": NO_STORE, ...NOSNIFF },
+  });
+
+/** A stored logo as a response (studio and client logos): inert even when opened directly. */
+export function logoResponse(
+  obj: Pick<R2ObjectBody, "body" | "size">,
+  type: LogoType,
+  cacheControl: string,
+): Response {
   return new Response(obj.body, {
     headers: {
-      "Content-Type": meta.t,
+      "Content-Type": type,
       "Content-Length": String(obj.size),
       "Content-Disposition": "inline",
       "X-Content-Type-Options": "nosniff",
@@ -221,10 +217,28 @@ export async function serveLogo(
       "Content-Security-Policy":
         "default-src 'none'; style-src 'unsafe-inline'; sandbox",
       "Cross-Origin-Resource-Policy": "same-origin",
-      "Cache-Control":
-        asked === meta.v
-          ? "public, max-age=31536000, immutable"
-          : "public, max-age=0, must-revalidate",
+      "Cache-Control": cacheControl,
     },
   });
+}
+
+/** Public resource: GET /brand/logo/:variant?v=<version>. */
+export async function serveLogo(
+  request: Request,
+  variant: string | undefined,
+  env: Pick<Env, "DB" | "CACHE">,
+): Promise<Response> {
+  if (!isLogoVariant(variant)) return logoNotFound();
+  const meta = (await readMetas(env))[variant];
+  if (!meta) return logoNotFound();
+  const obj = await env.CACHE.get(r2KeyOf(variant, meta.v));
+  if (!obj || obj.customMetadata?.v !== meta.v) return logoNotFound();
+  const asked = new URL(request.url).searchParams.get("v");
+  return logoResponse(
+    obj,
+    meta.t,
+    asked === meta.v
+      ? "public, max-age=31536000, immutable"
+      : "public, max-age=0, must-revalidate",
+  );
 }
