@@ -82,7 +82,7 @@ export function useLightbox(
   // Escape leaves the slideshow first, then the lightbox (compare and the
   // history panel, which listen earlier, still go before both).
   const escape = show.active ? show.stop : close;
-  useLightboxKeys(dialogRef, escape, prev, next, show.toggle);
+  useLightboxKeys(dialogRef, escape, prev, next, show.toggle, closeRef);
 
   const isReady = usePreloadNeighbours(photos, index, imgUrl, show.upcoming);
 

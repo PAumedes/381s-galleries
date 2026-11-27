@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import type { TFunction } from "../../i18n/t";
 import { Close, Expand, Pause, Play, Shrink } from "../icons";
 import { SLIDESHOW_SECONDS, type SlideshowSeconds } from "./slideshow-math";
@@ -38,6 +40,14 @@ export function SlideshowControls({
   onExit,
   fullscreen,
 }: Props) {
+  const playRef = useRef<HTMLButtonElement>(null);
+  // Starting from the top-bar button unmounts it: focus moves to play / pause
+  // instead of dropping to the page.
+  useEffect(() => {
+    if (!active) return;
+    const now = document.activeElement;
+    if (!now || now === document.body) playRef.current?.focus();
+  }, [active]);
   return (
     <div className="pointer-events-none absolute inset-x-0 top-16 z-10 flex justify-center phone:top-20">
       <p role="status" data-testid="slideshow-live" className="sr-only">
@@ -55,6 +65,7 @@ export function SlideshowControls({
           onPointerCancel={keepHere}
         >
           <button
+            ref={playRef}
             type="button"
             className={BTN}
             aria-label={t(playing ? "slideshow.pause" : "slideshow.play")}

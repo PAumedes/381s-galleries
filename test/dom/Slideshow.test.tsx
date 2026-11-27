@@ -306,6 +306,20 @@ describe("T6.60 slideshow: keys", () => {
     expect(counter()).toBe("1 / 5");
   });
 
+  it("Space on the focused Close button pauses and its release does not click it", () => {
+    render(<Harness />);
+    const close = screen.getByRole("button", { name: "Close" });
+    close.focus();
+    const up = new KeyboardEvent("keyup", {
+      key: " ",
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => void close.dispatchEvent(up));
+    expect(up.defaultPrevented).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("Escape leaves the slideshow first and the lightbox on the next press", () => {
     render(<Harness />);
     key("Escape");
