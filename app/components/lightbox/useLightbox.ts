@@ -9,6 +9,7 @@ import { useLightboxNav } from "./useLightboxNav";
 import { useModalLock } from "./useModalLock";
 import { usePressOrigin } from "./usePressOrigin";
 import { usePreloadNeighbours } from "./usePreloadNeighbours";
+import { useLightboxSlideshow } from "./useLightboxSlideshow";
 import { useSwipe } from "./useSwipe";
 
 /** The fade of the controls while idle. */
@@ -33,8 +34,11 @@ function dialogEventsOf(
   notePress: (e: React.MouseEvent | React.PointerEvent) => void,
   swipe: Swipe,
   idle: Idle,
+  /** Slideshow: any press outside its controls pauses it. */
+  onPressCapture: (e: PointerEv) => void,
 ) {
   return {
+    onPointerDownCapture: onPressCapture,
     onPointerDown: (e: PointerEv) => {
       notePress(e);
       swipe.onPointerDown(e);
@@ -65,17 +69,22 @@ export function useLightbox(
   const imgUrl = useImgUrl();
   const total = photos.length;
   const { close, closeFrom, closing } = useAnimatedClose(dialogRef, onClose);
-  const { hasPrev, hasNext, prev, next } = useLightboxNav({
+  const nav = useLightboxNav({
     index,
     total,
     onClose: close,
     onIndexChange,
     blocked: closing,
   });
+  const { show, fullscreen, prev, next, hasPrev, hasNext } =
+    useLightboxSlideshow(props, dialogRef, closing, nav);
   useModalLock(closeRef);
-  useLightboxKeys(dialogRef, close, prev, next);
+  // Escape leaves the slideshow first, then the lightbox (compare and the
+  // history panel, which listen earlier, still go before both).
+  const escape = show.active ? show.stop : close;
+  useLightboxKeys(dialogRef, escape, prev, next, show.toggle, closeRef);
 
-  const isReady = usePreloadNeighbours(photos, index, imgUrl);
+  const isReady = usePreloadNeighbours(photos, index, imgUrl, show.upcoming);
 
   const idle = useIdleChrome(dialogRef);
   const { notePress, onStageClick } = usePressOrigin(stageRef, close, {
@@ -102,6 +111,8 @@ export function useLightbox(
     dragX,
     dragY,
     chrome: chromeClass(idle.visible),
-    dialogEvents: dialogEventsOf(notePress, swipe, idle),
+    dialogEvents: dialogEventsOf(notePress, swipe, idle, show.pauseOnPress),
+    show,
+    fullscreen,
   };
 }

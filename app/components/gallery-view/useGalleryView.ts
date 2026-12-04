@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { enabledSizes } from "../DownloadMenu";
+import { firstShowable } from "../lightbox/slideshow-math";
 import { useApprovals } from "../use-approvals";
 import { useFavorites } from "../use-favorites";
 import { useToast } from "../use-gallery-chrome";
@@ -19,7 +20,13 @@ export function useGalleryView(
   preview: boolean,
 ) {
   const [active, setActive] = useState<string>(defaultTab(gallery));
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpenAt] = useState<number | null>(null);
+  // The Slideshow button opens the lightbox playing; a tile never does.
+  const [autoStart, setAutoStart] = useState(false);
+  const setOpen = useCallback((i: number | null) => {
+    setAutoStart(false);
+    setOpenAt(i);
+  }, []);
   // One toast slot: a newer message replaces the current one.
   const { toast, showToast } = useToast();
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -51,6 +58,14 @@ export function useGalleryView(
           : photos.filter((p) => p.set === active),
     [photos, active, favs.ids],
   );
+  const firstPlayable = gallery.slideshow ? firstShowable(visible, 0) : null;
+  const startSlideshow =
+    firstPlayable === null
+      ? undefined
+      : () => {
+          setAutoStart(true);
+          setOpenAt(firstPlayable);
+        };
   const proofing = gallery.mode === "proofing";
   // Proofing never offers downloads, whatever the payload's allow_* say.
   const canDownload = !preview && !proofing && enabledSizes(gallery).length > 0;
@@ -63,6 +78,9 @@ export function useGalleryView(
     select,
     open,
     setOpen,
+    /** Header button handler (T6.60); undefined when the option is off or nothing visible has an image. */
+    startSlideshow,
+    autoStart,
     toast,
     showToast,
     sheet,

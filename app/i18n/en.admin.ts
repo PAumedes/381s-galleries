@@ -71,6 +71,7 @@ export const enAdmin = {
   "admin.edit.section.pin": "Access PIN",
   "admin.edit.section.home": "Public home",
   "admin.edit.section.versions": "Versions",
+  "admin.edit.section.slideshow": "Slideshow",
   "admin.edit.section.options": "Options",
   "admin.edit.section.photos": "Photos",
   "admin.edit.section.approvals": "Approvals",
@@ -124,6 +125,10 @@ export const enAdmin = {
   "admin.edit.versions.hint":
     "Names like IMG_v2 become versions of IMG (and v2/ folders, rounds); the first sync after switching this on re-reads the versions. Warning: in an album that was already synced, the existing IMG_v2 photo is replaced by version 2 of IMG, and its favorites and cover use are lost.",
   "admin.edit.versions.save": "Save versions",
+  "admin.edit.slideshow.label": "Allow the slideshow",
+  "admin.edit.slideshow.hint":
+    "Visitors get a button that plays the photos one after another.",
+  "admin.edit.slideshow.save": "Save slideshow",
   "admin.edit.mode.legend": "Mode",
   "admin.edit.mode.deliveryNote":
     "Photos without a watermark and with downloads enabled.",
@@ -380,6 +385,8 @@ export const enAdmin = {
   "admin.msg.homeOff": "Hidden from the home page.",
   "admin.msg.versionsOn": "Versions on: they are read at the next sync.",
   "admin.msg.versionsOff": "Versions off.",
+  "admin.msg.slideshowOn": "Slideshow on.",
+  "admin.msg.slideshowOff": "Slideshow off.",
   "admin.msg.paletteInvalid": "Invalid palette.",
   "admin.msg.coverLayoutInvalid": "Invalid cover layout.",
   "admin.msg.gridStyleInvalid": "Invalid grid style.",

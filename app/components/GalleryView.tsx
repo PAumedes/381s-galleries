@@ -68,6 +68,7 @@ export function GalleryView(props: GalleryViewProps) {
         }
         onBulk={() => view.setSheet({ kind: "bulk" })}
         onCopied={() => view.showToast("gallery.linkCopied")}
+        onSlideshow={view.startSlideshow}
       />
       <PageGrid
         gridRef={gridRef}

@@ -6,6 +6,7 @@ import { HomeSection } from "./HomeSection";
 import { VersioningSection } from "./VersioningSection";
 import { OptionsSection } from "./OptionsSection";
 import { PinSection } from "./PinSection";
+import { SlideshowSection } from "./SlideshowSection";
 import { StatusSection } from "./StatusSection";
 import { fieldErrorsOf } from "./field-errors";
 import type { EditGallery, GalleryEditData } from "./types";
@@ -62,6 +63,7 @@ export function DatosSections(p: DatosSectionsProps) {
         busy={busy}
         actionData={actionData}
       />
+      <SlideshowSection g={g} busy={busy} actionData={actionData} />
       <DangerSection
         slug={g.slug}
         deleting={data.deleting}

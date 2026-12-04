@@ -17,4 +17,6 @@ export type LightboxProps = {
   approvals?: ApprovalsApi;
   /** Proofing: block "Save image" (overlay above the photo, no context menu). */
   protect?: boolean;
+  /** The gallery has the slideshow on (T6.60); `autoStart` plays at once (opened from the page button). */
+  slideshow?: { autoStart?: boolean };
 };
