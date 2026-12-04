@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "80986c8e-06d3-4daa-b446-499e0fb5a4a6",
+  "id": "24e4458e-ce61-40a4-8aff-f7731c447447",
   "prevId": "f5ed23be-f844-4ae8-84bc-276632318e8f",
   "tables": {
     "clients": {
@@ -1788,7 +1788,7 @@
       "checkConstraints": {
         "tenants_subdomain_check": {
           "name": "tenants_subdomain_check",
-          "value": "length(\"tenants\".\"subdomain\") BETWEEN 1 AND 32 AND \"tenants\".\"subdomain\" NOT GLOB '*[^a-z0-9-]*' AND \"tenants\".\"subdomain\" NOT GLOB '-*' AND \"tenants\".\"subdomain\" NOT GLOB '*-'"
+          "value": "length(\"tenants\".\"subdomain\") BETWEEN 1 AND 32 AND \"tenants\".\"subdomain\" NOT GLOB '*[^a-z0-9-]*' AND \"tenants\".\"subdomain\" NOT GLOB '-*' AND \"tenants\".\"subdomain\" NOT GLOB '*-' AND instr(\"tenants\".\"subdomain\", char(0)) = 0 AND \"tenants\".\"subdomain\" NOT IN ('www','admin','api','app','mail','static','img','dl','assets','brand')"
         },
         "tenants_name_check": {
           "name": "tenants_name_check",
@@ -1808,7 +1808,7 @@
         },
         "tenants_custom_host_check": {
           "name": "tenants_custom_host_check",
-          "value": "\"tenants\".\"custom_host\" IS NULL OR (length(\"tenants\".\"custom_host\") BETWEEN 1 AND 253 AND \"tenants\".\"custom_host\" NOT GLOB '*[^a-z0-9.-]*' AND \"tenants\".\"custom_host\" NOT GLOB '.*' AND \"tenants\".\"custom_host\" NOT GLOB '*.')"
+          "value": "\"tenants\".\"custom_host\" IS NULL OR (length(\"tenants\".\"custom_host\") BETWEEN 1 AND 253 AND \"tenants\".\"custom_host\" NOT GLOB '*[^a-z0-9.-]*' AND \"tenants\".\"custom_host\" NOT GLOB '.*' AND \"tenants\".\"custom_host\" NOT GLOB '*.' AND instr(\"tenants\".\"custom_host\", char(0)) = 0)"
         }
       }
     },

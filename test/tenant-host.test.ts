@@ -10,10 +10,13 @@ const BASE = ["shots.ar"];
 const c = (h: string | null | undefined, base = BASE) => classifyHost(h, base);
 
 describe("T7.1 parseBaseDomains", () => {
-  it("unset or blank means legacy single-tenant mode (null)", () => {
+  it("only undefined means legacy single-tenant mode (null)", () => {
     expect(parseBaseDomains(undefined)).toBeNull();
-    expect(parseBaseDomains("")).toBeNull();
-    expect(parseBaseDomains("   ")).toBeNull();
+  });
+  it("blank or whitespace is set-but-empty: multi-tenant, fail closed", () => {
+    expect(parseBaseDomains("")).toEqual([]);
+    expect(parseBaseDomains("   ")).toEqual([]);
+    expect(parseBaseDomains(",")).toEqual([]);
   });
   it("splits, trims, lowercases, drops invalid entries and duplicates", () => {
     expect(parseBaseDomains(" Shots.AR , example.com,shots.ar")).toEqual([

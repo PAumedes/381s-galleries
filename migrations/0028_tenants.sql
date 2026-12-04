@@ -11,6 +11,9 @@
 -- PUBLIC_ORIGIN host of wrangler.jsonc (a fork with another PUBLIC_ORIGIN
 -- UPDATEs it; test/migration-0028.test.ts pins seed = config). No secret and no
 -- admin email is copied: `tenant_admins` starts empty (T7.4 adds the check).
+-- The subdomain CHECK also rejects NUL bytes (length()/GLOB stop at NUL) and
+-- the reserved subdomains (list = RESERVED_SUBDOMAINS in app/lib/constants.ts,
+-- kept in sync by test/migration-0028.test.ts); custom_host rejects NUL too.
 CREATE TABLE `tenant_admins` (
 	`email` text NOT NULL,
 	`tenant_id` text NOT NULL,
@@ -28,12 +31,12 @@ CREATE TABLE `tenants` (
 	`max_galleries` integer,
 	`custom_host` text,
 	`created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')) NOT NULL,
-	CONSTRAINT "tenants_subdomain_check" CHECK(length("tenants"."subdomain") BETWEEN 1 AND 32 AND "tenants"."subdomain" NOT GLOB '*[^a-z0-9-]*' AND "tenants"."subdomain" NOT GLOB '-*' AND "tenants"."subdomain" NOT GLOB '*-'),
+	CONSTRAINT "tenants_subdomain_check" CHECK(length("tenants"."subdomain") BETWEEN 1 AND 32 AND "tenants"."subdomain" NOT GLOB '*[^a-z0-9-]*' AND "tenants"."subdomain" NOT GLOB '-*' AND "tenants"."subdomain" NOT GLOB '*-' AND instr("tenants"."subdomain", char(0)) = 0 AND "tenants"."subdomain" NOT IN ('www','admin','api','app','mail','static','img','dl','assets','brand')),
 	CONSTRAINT "tenants_name_check" CHECK(length("tenants"."name") BETWEEN 1 AND 120),
 	CONSTRAINT "tenants_timezone_check" CHECK(length("tenants"."timezone") BETWEEN 1 AND 64),
 	CONSTRAINT "tenants_locale_check" CHECK("tenants"."locale" IN ('es','en')),
 	CONSTRAINT "tenants_max_galleries_check" CHECK("tenants"."max_galleries" IS NULL OR (typeof("tenants"."max_galleries") = 'integer' AND "tenants"."max_galleries" >= 0)),
-	CONSTRAINT "tenants_custom_host_check" CHECK("tenants"."custom_host" IS NULL OR (length("tenants"."custom_host") BETWEEN 1 AND 253 AND "tenants"."custom_host" NOT GLOB '*[^a-z0-9.-]*' AND "tenants"."custom_host" NOT GLOB '.*' AND "tenants"."custom_host" NOT GLOB '*.'))
+	CONSTRAINT "tenants_custom_host_check" CHECK("tenants"."custom_host" IS NULL OR (length("tenants"."custom_host") BETWEEN 1 AND 253 AND "tenants"."custom_host" NOT GLOB '*[^a-z0-9.-]*' AND "tenants"."custom_host" NOT GLOB '.*' AND "tenants"."custom_host" NOT GLOB '*.' AND instr("tenants"."custom_host", char(0)) = 0))
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `tenants_subdomain_unique` ON `tenants` (`subdomain`);--> statement-breakpoint

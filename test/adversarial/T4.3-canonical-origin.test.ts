@@ -2,6 +2,7 @@ import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
+import { TENANT_1_ID } from "../../app/lib/server/tenant";
 import { cardData } from "../../app/routes/admin.g.$id.card";
 import { editData } from "../../app/routes/admin.g.$id";
 
@@ -28,7 +29,7 @@ beforeAll(async () => {
 describe("T4.3 public URL must not depend on the request host", () => {
   const r = () => new Request(`http://localhost:5173/admin/g/${ID}/card`);
   it("card QR/url uses a configured canonical origin", async () => {
-    const d = await cardData(r(), e, ID);
+    const d = await cardData(r(), e, ID, TENANT_1_ID);
     expect(d.url).toBe("https://galleries.example.com/boda-d3");
   });
   it("share panel origin uses a configured canonical origin", async () => {

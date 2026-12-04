@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/server/tenant";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ADMIN_LANG_COOKIE } from "../app/i18n/lang";
@@ -257,10 +258,10 @@ describe("T6.40c loaders and canonical URLs", () => {
     await addGallery("g2", "fiesta");
     await save("g1", { clientId: c.id });
     const req = (id: string) => new Request(`${BASE}/admin/g/${id}/card`);
-    expect((await cardData(req("g1"), e, "g1")).url).toBe(
+    expect((await cardData(req("g1"), e, "g1", TENANT_1_ID)).url).toBe(
       "https://gallery.381studios.ar/acme/boda",
     );
-    expect((await cardData(req("g2"), e, "g2")).url).toBe(
+    expect((await cardData(req("g2"), e, "g2", TENANT_1_ID)).url).toBe(
       "https://gallery.381studios.ar/fiesta",
     );
     for (const id of ["g1", "g2"]) {

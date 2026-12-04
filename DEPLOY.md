@@ -173,6 +173,10 @@ La web pública vive en `gallery.381studios.ar`. El host viejo `session.381studi
 
 **Verificá:** `https://session.381studios.ar/<slug>` te lleva a `https://gallery.381studios.ar/<slug>`.
 
+## Multi-cuenta: `TENANT_BASE_DOMAIN` (fase 7, todavía no se usa)
+
+La variable `TENANT_BASE_DOMAIN` (por ejemplo `shots.ar`) activa el modo multi-cuenta. **Ausente** = modo de un solo estudio, igual que hoy. Nunca la dejes vacía ni con espacios: una variable vacía es multi-cuenta sin dominio válido y **todo** host responde 404 (falla cerrado, no vuelve al modo de un estudio).
+
 ## Apéndice: desde tu PC (opcional)
 
 Solo si preferís no usar GitHub Actions. Requiere Node 22, pnpm y git.

@@ -21,3 +21,22 @@ export type GalleryStatus = (typeof GALLERY_STATUSES)[number];
 /** UI languages a tenant can be set to (T7.1; used by the CHECK on `tenants.locale`). */
 export const TENANT_LOCALES = ["es", "en"] as const;
 export type TenantLocale = (typeof TENANT_LOCALES)[number];
+
+/**
+ * Subdomains that never map to a tenant (T7.1): platform names plus the
+ * path-like gallery slugs that make sense as a host. One definition: the
+ * `tenants.subdomain` CHECK (schema.ts, migration 0028) and the Host resolver
+ * both use it; test/migration-0028.test.ts fails if the SQL list diverges.
+ */
+export const RESERVED_SUBDOMAINS: readonly string[] = [
+  "www",
+  "admin",
+  "api",
+  "app",
+  "mail",
+  "static",
+  "img",
+  "dl",
+  "assets",
+  "brand",
+];

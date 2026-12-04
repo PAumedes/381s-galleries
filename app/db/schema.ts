@@ -1,6 +1,7 @@
 import {
   GALLERY_MODES,
   GALLERY_STATUSES,
+  RESERVED_SUBDOMAINS,
   TENANT_LOCALES,
 } from "../lib/constants";
 import { sql } from "drizzle-orm";
@@ -64,7 +65,7 @@ export const tenants = sqliteTable(
   (t) => [
     check(
       "tenants_subdomain_check",
-      sql`length(${t.subdomain}) BETWEEN 1 AND 32 AND ${t.subdomain} NOT GLOB '*[^a-z0-9-]*' AND ${t.subdomain} NOT GLOB '-*' AND ${t.subdomain} NOT GLOB '*-'`,
+      sql`length(${t.subdomain}) BETWEEN 1 AND 32 AND ${t.subdomain} NOT GLOB '*[^a-z0-9-]*' AND ${t.subdomain} NOT GLOB '-*' AND ${t.subdomain} NOT GLOB '*-' AND instr(${t.subdomain}, char(0)) = 0 AND ${t.subdomain} NOT IN (${sql.raw(RESERVED_SUBDOMAINS.map((r) => `'${r}'`).join(","))})`,
     ),
     check("tenants_name_check", sql`length(${t.name}) BETWEEN 1 AND 120`),
     check(
@@ -78,7 +79,7 @@ export const tenants = sqliteTable(
     ),
     check(
       "tenants_custom_host_check",
-      sql`${t.customHost} IS NULL OR (length(${t.customHost}) BETWEEN 1 AND 253 AND ${t.customHost} NOT GLOB '*[^a-z0-9.-]*' AND ${t.customHost} NOT GLOB '.*' AND ${t.customHost} NOT GLOB '*.')`,
+      sql`${t.customHost} IS NULL OR (length(${t.customHost}) BETWEEN 1 AND 253 AND ${t.customHost} NOT GLOB '*[^a-z0-9.-]*' AND ${t.customHost} NOT GLOB '.*' AND ${t.customHost} NOT GLOB '*.' AND instr(${t.customHost}, char(0)) = 0)`,
     ),
   ],
 );

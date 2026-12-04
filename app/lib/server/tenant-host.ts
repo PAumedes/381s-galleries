@@ -1,20 +1,6 @@
-import { RESERVED_SLUGS } from "./slug";
+import { RESERVED_SUBDOMAINS } from "../constants";
 
-/**
- * Subdomains that never map to a tenant: platform names plus the
- * path-like names already reserved as gallery slugs that make sense as a host
- * (RESERVED_SLUGS also has file names such as `robots.txt`, which are not
- * valid labels anyway).
- */
-export const RESERVED_SUBDOMAINS: readonly string[] = [
-  "www",
-  "admin",
-  "api",
-  "app",
-  "mail",
-  "static",
-  ...RESERVED_SLUGS.filter((s) => ["img", "dl", "assets", "brand"].includes(s)),
-];
+export { RESERVED_SUBDOMAINS };
 
 export type HostClass =
   | { kind: "invalid" }
@@ -42,12 +28,13 @@ function cleanHostname(h: string): string | null {
 }
 
 /**
- * TENANT_BASE_DOMAIN: comma-separated base domains. `null` = unset/blank =
- * legacy single-tenant mode. Set but without any valid entry = `[]`: still
- * multi-tenant, nothing resolves (fail closed, never legacy by accident).
+ * TENANT_BASE_DOMAIN: comma-separated base domains. `null` (variable absent) =
+ * legacy single-tenant mode. Anything else, even "" or whitespace, is
+ * multi-tenant; without a valid entry the list is `[]` and nothing resolves
+ * (fail closed: an emptied variable must never reopen legacy mode).
  */
 export function parseBaseDomains(raw: string | undefined): string[] | null {
-  if (raw === undefined || raw.trim() === "") return null;
+  if (raw === undefined) return null;
   const out: string[] = [];
   for (const part of raw.split(",")) {
     const d = cleanHostname(asciiLower(part.trim()));
@@ -72,7 +59,10 @@ export function classifyHost(
   const portless = rawHost.replace(PORT, "");
   const host = cleanHostname(asciiLower(portless));
   if (host === null) return { kind: "invalid" };
-  for (const base of baseDomains) {
+  // Longest base first: with "shots.ar" and "a.shots.ar", x.a.shots.ar is a
+  // label of the deeper one.
+  const bases = [...baseDomains].sort((a, b) => b.length - a.length);
+  for (const base of bases) {
     if (host === base) return { kind: "apex" };
     if (!host.endsWith(`.${base}`)) continue;
     const label = host.slice(0, -(base.length + 1));

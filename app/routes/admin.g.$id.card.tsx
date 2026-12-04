@@ -9,7 +9,6 @@ import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders, getStudioName } from "../lib/server/admin";
 import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
-import { TENANT_1_ID } from "../lib/server/tenant";
 import { forTenant } from "../lib/server/tenant-db";
 import { publicGalleryUrl } from "../lib/server/public-url";
 import type { loader as rootLoader } from "../root";
@@ -24,14 +23,14 @@ export const meta = ({ matches }: MetaMatches) => [
 
 /**
  * Admin-guarded loader body: 401 non-admin, 404 unknown gallery. The first
- * route on `forTenant` (T7.1); `tenantId` defaults to tenant #1 until T7.2
- * makes every caller pass it.
+ * route on `forTenant` (T7.1); `tenantId` is required (no
+ * default: omitting it must not silently mean tenant #1).
  */
 export async function cardData(
   request: Request,
   e: Env,
   id: string,
-  tenantId: string = TENANT_1_ID,
+  tenantId: string,
 ) {
   await requireAdmin(request, e);
   const url = new URL(request.url);

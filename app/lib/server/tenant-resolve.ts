@@ -93,6 +93,8 @@ export async function resolveTenant(
 ): Promise<TenantResolution> {
   const bases = parseBaseDomains(env.TENANT_BASE_DOMAIN);
   if (bases === null) return { tenant: legacyTenant(env) };
+  // Set but with no valid base domain: fail closed, not even custom hosts.
+  if (bases.length === 0) return "unknown";
   const c = classifyHost(rawHost, bases);
   switch (c.kind) {
     case "apex":

@@ -65,12 +65,15 @@ describe("T7.1 resolveTenant: legacy mode (TENANT_BASE_DOMAIN unset)", () => {
     });
     expect(JSON.stringify(r)).not.toContain(env.SESSION_SECRET);
   });
-  it("a blank TENANT_BASE_DOMAIN is legacy too", async () => {
-    const r = await resolveTenant(
-      { ...env, TENANT_BASE_DOMAIN: " " } as Env,
-      "x.shots.ar",
-    );
-    expect(r).toMatchObject({ tenant: { id: TENANT_1_ID } });
+  it("a blank TENANT_BASE_DOMAIN is NOT legacy: it fails closed", async () => {
+    for (const v of ["", " ", "\t"]) {
+      const m = meterD1({ ...env, TENANT_BASE_DOMAIN: v } as Env);
+      expect(await resolveTenant(m.env, "alice.shots.ar")).toBe("unknown");
+      expect(await resolveTenant(m.env, "gallery.381studios.ar")).toBe(
+        "unknown",
+      );
+      expect(m.used()).toBe(0);
+    }
   });
 });
 
@@ -126,17 +129,20 @@ describe("T7.1 resolveTenant: multi-tenant mode", () => {
     for (const r of ["www", "admin", "api", "app", "mail", "static"])
       expect(await resolveTenant(base(), `${r}.shots.ar`)).toBe("reserved");
   });
-  it("a reserved subdomain wins even if a (bad) tenant row exists", async () => {
-    // Not creatable by the app, but the resolver must not depend on that.
-    await env.DB.prepare(
-      "INSERT OR REPLACE INTO tenants (id, subdomain, name, timezone, locale) VALUES ('evil-www', 'www', 'x', 'UTC', 'es')",
-    ).run();
+  it("a reserved subdomain costs no query (and the CHECK keeps such a row out of D1)", async () => {
     const m = meterD1(env);
-    expect(await resolveTenant(base({ DB: m.env.DB }), "www.shots.ar")).toBe(
-      "reserved",
-    );
+    expect(
+      await resolveTenant(
+        { ...m.env, TENANT_BASE_DOMAIN: "shots.ar" } as Env,
+        "www.shots.ar",
+      ),
+    ).toBe("reserved");
     expect(m.used()).toBe(0);
-    await env.DB.prepare("DELETE FROM tenants WHERE id = 'evil-www'").run();
+    await expect(
+      env.DB.prepare(
+        "INSERT INTO tenants (id, subdomain, name, timezone, locale) VALUES ('evil-www', 'www', 'x', 'UTC', 'es')",
+      ).run(),
+    ).rejects.toThrow();
   });
   it("a custom_host equal to a subdomain-shaped host does not hijack the subdomain", async () => {
     await env.DB.prepare(

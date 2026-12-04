@@ -3,6 +3,8 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import wranglerRaw from "../wrangler.jsonc?raw";
 import { testMigrations } from "./support/d1";
+import migrationSql from "../migrations/0028_tenants.sql?raw";
+import { RESERVED_SUBDOMAINS } from "../app/lib/server/tenant-host";
 import { parseWrangler } from "./support/wrangler-config";
 
 const all = testMigrations();
@@ -43,6 +45,15 @@ const insertTenant = (over: Record<string, unknown> = {}) => {
 };
 
 describe("migration 0028_tenants (T7.1)", () => {
+  it("the reserved list in the subdomain CHECK equals RESERVED_SUBDOMAINS", () => {
+    const m = /"tenants_subdomain_check" CHECK\([^\n]*?NOT IN \(([^)]*)\)/.exec(
+      migrationSql,
+    );
+    expect(m).not.toBeNull();
+    const inSql = [...m![1].matchAll(/'([^']+)'/g)].map((x) => x[1]).sort();
+    expect(inSql).toEqual([...RESERVED_SUBDOMAINS].sort());
+  });
+
   it("is named 0028_tenants.sql, right after 0027", () => {
     expect(all[idx]?.name).toBe("0028_tenants.sql");
     expect(all[idx - 1]?.name).toMatch(/^0027_/);

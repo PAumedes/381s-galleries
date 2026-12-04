@@ -55,6 +55,13 @@ describe("T7.1 gateTenant: legacy mode is a strict no-op", () => {
 });
 
 describe("T7.1 gateTenant: multi-tenant mode", () => {
+  it("a blank TENANT_BASE_DOMAIN answers 404 everywhere (never legacy)", async () => {
+    const r = await gateTenant(req("https://gallery.381studios.ar/"), {
+      ...env,
+      TENANT_BASE_DOMAIN: " ",
+    } as Env);
+    expect("response" in r && r.response.status).toBe(404);
+  });
   it("a known subdomain yields its tenant", async () => {
     const r = await gateTenant(req("https://gate-alice.shots.ar/x"), multi);
     expect(r).toMatchObject({ tenant: { id: ALICE } });
