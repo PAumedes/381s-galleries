@@ -74,3 +74,12 @@ export const PUBLISH_WARM_D1_BUDGET =
   D1_FREE_QUERIES_PER_INVOCATION -
   INVOCATION_SAFETY -
   PUBLISH_ACTION_D1_QUERIES;
+
+/**
+ * D1 queries the Host -> tenant lookup makes on a cold isolate cache (T7.1):
+ * one, by subdomain or custom_host. A cache hit, a malformed/apex/reserved host
+ * and legacy single-tenant mode (TENANT_BASE_DOMAIN unset) make none, so the
+ * public path budget (SLUG_LOADER_D1_QUERIES) only grows by this in multi-tenant
+ * mode (test/tenant-resolve.test.ts).
+ */
+export const TENANT_LOOKUP_D1_QUERIES = 1;

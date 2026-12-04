@@ -51,3 +51,8 @@ export function applySecurityHeaders(
     headers,
   });
 }
+
+/** Security headers for a Worker-made reply that never reaches React Router (redirects, 404s). */
+export function secureBareResponse(res: Response): Response {
+  return applySecurityHeaders(res, { nonce: makeNonce(), mock: false });
+}

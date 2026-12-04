@@ -1,5 +1,10 @@
 import { RouterContextProvider, createRequestHandler } from "react-router";
-import { executionContext, nonceContext } from "../app/lib/server/context";
+import {
+  executionContext,
+  nonceContext,
+  tenantContext,
+} from "../app/lib/server/context";
+import { gateTenant } from "../app/lib/server/tenant-gate";
 import { assertDistinctSecrets } from "../app/lib/server/crypto";
 import {
   applySecurityHeaders,
@@ -19,6 +24,10 @@ export default {
     // Old hostnames redirect before anything else (React Router, /img, API).
     const moved = legacyRedirect(request, env);
     if (moved) return moved;
+    // Host -> tenant (T7.1). TENANT_BASE_DOMAIN unset = legacy single-tenant
+    // mode: tenant #1, no query. Unknown/apex/reserved hosts get a generic 404.
+    const gate = await gateTenant(request, env);
+    if ("response" in gate) return gate.response;
     // Admin-only JS: Static Assets runs the Worker first for /admin-assets/*
     // (wrangler.jsonc); only a verified admin gets the file.
     const adminAsset = await adminAssetResponse(request, env);
@@ -29,6 +38,7 @@ export default {
     const context = new RouterContextProvider();
     context.set(executionContext, ctx);
     context.set(nonceContext, nonce);
+    context.set(tenantContext, gate.tenant);
     const res = await requestHandler(request, context);
     return applySecurityHeaders(res, {
       nonce,

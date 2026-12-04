@@ -17,3 +17,7 @@ export type GalleryMode = (typeof GALLERY_MODES)[number];
 
 export const GALLERY_STATUSES = ["draft", "published", "archived"] as const;
 export type GalleryStatus = (typeof GALLERY_STATUSES)[number];
+
+/** UI languages a tenant can be set to (T7.1; used by the CHECK on `tenants.locale`). */
+export const TENANT_LOCALES = ["es", "en"] as const;
+export type TenantLocale = (typeof TENANT_LOCALES)[number];
