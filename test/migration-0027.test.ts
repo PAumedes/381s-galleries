@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { testMigrations } from "./support/d1";
 
 const all = testMigrations();
-const idx = all.findIndex((m) => m.name.startsWith("0026_"));
+const idx = all.findIndex((m) => m.name.startsWith("0027_"));
 const run = (s: string, ...b: unknown[]) =>
   env.DB.prepare(s)
     .bind(...b)
@@ -16,10 +16,10 @@ const triggers = async () =>
     ).all<{ name: string }>()
   ).results.map((r) => r.name);
 
-describe("migration 0026_client_logo (T6.61)", () => {
-  it("is named 0026_client_logo.sql, right after 0025", () => {
-    expect(all[idx]?.name).toBe("0026_client_logo.sql");
-    expect(all[idx - 1]?.name).toBe("0025_photo_approvals.sql");
+describe("migration 0027_client_logo (T6.61)", () => {
+  it("is named 0027_client_logo.sql, after the earlier migrations", () => {
+    expect(all[idx]?.name).toBe("0027_client_logo.sql");
+    expect(all[idx - 1]?.name).toMatch(/^002[56]_/);
     expect(all).toHaveLength(idx + 1);
   });
 

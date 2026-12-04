@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { URL } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// T6.61: 0026 is hand-written; the snapshot is kept consistent with schema.ts
+// T6.61: 0027 is hand-written; the snapshot is kept consistent with schema.ts
 // (the drift test runs drizzle-kit generate and expects a no-op).
 const read = (f) =>
   JSON.parse(
@@ -12,11 +12,16 @@ const read = (f) =>
     ),
   );
 
-describe("migration 0026_client_logo snapshot (T6.61)", () => {
-  const s25 = read("0025_snapshot.json");
-  const s26 = read("0026_snapshot.json");
+describe("migration 0027_client_logo snapshot (T6.61)", () => {
+  // The snapshot just before ours (0025, or 0026 once the slideshow migration lands).
+  const prev = readdirSync(new URL("../../migrations/meta/", import.meta.url))
+    .filter((f) => /^\d{4}_snapshot\.json$/.test(f) && f < "0027")
+    .sort()
+    .pop();
+  const s25 = read(prev);
+  const s26 = read("0027_snapshot.json");
 
-  it("chains to 0025 and adds only clients.logo_type and logo_v", () => {
+  it("chains to the previous snapshot and adds only clients.logo_type and logo_v", () => {
     expect(s26.prevId).toBe(s25.id);
     expect(s26.id).not.toBe(s25.id);
     for (const c of ["logo_type", "logo_v"])
@@ -37,9 +42,11 @@ describe("migration 0026_client_logo snapshot (T6.61)", () => {
   });
 
   it("is listed in the journal", () => {
-    expect(read("_journal.json").entries[26]).toMatchObject({
-      idx: 26,
-      tag: "0026_client_logo",
+    expect(
+      read("_journal.json").entries.find((e) => e.tag === "0027_client_logo"),
+    ).toMatchObject({
+      idx: 27,
+      tag: "0027_client_logo",
     });
   });
 });
