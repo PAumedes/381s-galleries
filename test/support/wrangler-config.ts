@@ -1,7 +1,12 @@
 export type Route = { pattern: string; custom_domain: boolean };
 export type HostConfig = {
   routes: Route[];
-  vars: { PUBLIC_ORIGIN: string; LEGACY_HOSTS?: string; STUDIO_NAME: string };
+  vars: {
+    PUBLIC_ORIGIN: string;
+    LEGACY_HOSTS?: string;
+    STUDIO_NAME: string;
+    TIMEZONE?: string;
+  };
 };
 
 /** Strip comments and trailing commas from JSONC, leaving strings untouched. */

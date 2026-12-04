@@ -17,10 +17,10 @@ const triggers = async () =>
   ).results.map((r) => r.name);
 
 describe("migration 0027_client_logo (T6.61)", () => {
-  it("is named 0027_client_logo.sql, after the earlier migrations", () => {
+  it("is named 0027_client_logo.sql, after the earlier migrations (later ones may follow)", () => {
     expect(all[idx]?.name).toBe("0027_client_logo.sql");
     expect(all[idx - 1]?.name).toMatch(/^002[56]_/);
-    expect(all).toHaveLength(idx + 1);
+    expect(all.length).toBeGreaterThan(idx);
   });
 
   it("existing clients keep every column and get no logo; every trigger survives", async () => {

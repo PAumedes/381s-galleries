@@ -34,6 +34,10 @@
     "PUBLIC_ORIGIN": "https://gallery.381studios.ar",
     // Comma-separated hosts that 301 to PUBLIC_ORIGIN (unset = no redirect).
     "LEGACY_HOSTS": "session.381studios.ar",
+    // TENANT_BASE_DOMAIN (e.g. "shots.ar", T7.1) is deliberately NOT set: an
+    // ABSENT variable is legacy single-tenant mode. If you add it, never leave
+    // it blank: a blank or whitespace value is multi-tenant with no valid
+    // domain, so every host answers 404 (fail closed).
   },
   "d1_databases": [
     {

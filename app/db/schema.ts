@@ -1,4 +1,9 @@
-import { GALLERY_MODES, GALLERY_STATUSES } from "../lib/constants";
+import {
+  GALLERY_MODES,
+  GALLERY_STATUSES,
+  RESERVED_SUBDOMAINS,
+  TENANT_LOCALES,
+} from "../lib/constants";
 import { sql } from "drizzle-orm";
 
 import { COVER_LAYOUTS, GRID_GAPS, GRID_STYLES, PALETTES } from "../lib/design";
@@ -39,6 +44,63 @@ export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+// Tenants (T7.1, migration 0028, hand-written). One row per studio served by
+// this Worker; `subdomain` is the single DNS label under TENANT_BASE_DOMAIN,
+// `custom_host` an optional exact host (the current gallery host of tenant #1).
+// Existing tables get `tenant_id` in T7.2. `locale`/`max_galleries` are read by
+// later tasks (T7.7).
+export const tenants = sqliteTable(
+  "tenants",
+  {
+    id: id(),
+    subdomain: text("subdomain").notNull().unique(),
+    name: text("name").notNull(),
+    timezone: text("timezone").notNull(),
+    locale: text("locale", { enum: TENANT_LOCALES }).notNull(),
+    maxGalleries: integer("max_galleries"),
+    customHost: text("custom_host").unique(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "tenants_subdomain_check",
+      sql`length(${t.subdomain}) BETWEEN 1 AND 32 AND ${t.subdomain} NOT GLOB '*[^a-z0-9-]*' AND ${t.subdomain} NOT GLOB '-*' AND ${t.subdomain} NOT GLOB '*-' AND instr(${t.subdomain}, char(0)) = 0 AND ${t.subdomain} NOT IN (${sql.raw(RESERVED_SUBDOMAINS.map((r) => `'${r}'`).join(","))})`,
+    ),
+    check("tenants_name_check", sql`length(${t.name}) BETWEEN 1 AND 120`),
+    check(
+      "tenants_timezone_check",
+      sql`length(${t.timezone}) BETWEEN 1 AND 64`,
+    ),
+    check("tenants_locale_check", sql`${t.locale} IN ('es','en')`),
+    check(
+      "tenants_max_galleries_check",
+      sql`${t.maxGalleries} IS NULL OR (typeof(${t.maxGalleries}) = 'integer' AND ${t.maxGalleries} >= 0)`,
+    ),
+    check(
+      "tenants_custom_host_check",
+      sql`${t.customHost} IS NULL OR (length(${t.customHost}) BETWEEN 1 AND 253 AND ${t.customHost} NOT GLOB '*[^a-z0-9.-]*' AND ${t.customHost} NOT GLOB '.*' AND ${t.customHost} NOT GLOB '*.' AND instr(${t.customHost}, char(0)) = 0)`,
+    ),
+  ],
+);
+
+// Who may administer a tenant (T7.1; enforced from T7.4). Emails are stored lowercase.
+export const tenantAdmins = sqliteTable(
+  "tenant_admins",
+  {
+    email: text("email").notNull(),
+    tenantId: text("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.email, t.tenantId] }),
+    check(
+      "tenant_admins_email_check",
+      sql`length(${t.email}) BETWEEN 1 AND 254 AND ${t.email} = lower(${t.email})`,
+    ),
+  ],
+);
 
 // Client folders (T6.40, migration 0020). Slug shares the gallery URL namespace
 // (SQL triggers in 0020, not modelled here). default_mode/default_show_on_home

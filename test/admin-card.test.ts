@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/server/tenant";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -39,11 +40,11 @@ const status = async (p: Promise<unknown>) => {
 
 describe("card route loader", () => {
   it("401 for non-admin, 404 unknown", async () => {
-    expect(await status(cardData(req(), nonAdmin, ID))).toBe(401);
-    expect(await status(cardData(req(), e, "nope"))).toBe(404);
+    expect(await status(cardData(req(), nonAdmin, ID, TENANT_1_ID))).toBe(401);
+    expect(await status(cardData(req(), e, "nope", TENANT_1_ID))).toBe(404);
   });
   it("returns public url from canonical origin, no pin hash, no drive id", async () => {
-    const d = await cardData(req(), e, ID);
+    const d = await cardData(req(), e, ID, TENANT_1_ID);
     expect(d.url).toBe("https://gallery.381studios.ar/boda-ana");
     expect(d.title).toBe("Boda Ana");
     expect(d.hasPin).toBe(true);
@@ -53,8 +54,12 @@ describe("card route loader", () => {
     expect(s).not.toContain("secret");
   });
   it("?lang=en switches, unknown falls back to es", async () => {
-    expect((await cardData(req("?lang=en"), e, ID)).lang).toBe("en");
-    expect((await cardData(req("?lang=xx"), e, ID)).lang).toBe("es");
+    expect((await cardData(req("?lang=en"), e, ID, TENANT_1_ID)).lang).toBe(
+      "en",
+    );
+    expect((await cardData(req("?lang=xx"), e, ID, TENANT_1_ID)).lang).toBe(
+      "es",
+    );
   });
   it("is noindex and no-store", () => {
     const h = headers() as Record<string, string>;
