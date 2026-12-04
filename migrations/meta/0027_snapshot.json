@@ -920,6 +920,10 @@
         "galleries_status_check": {
           "name": "galleries_status_check",
           "value": "\"galleries\".\"status\" IN ('draft','published','archived')"
+        },
+        "galleries_slideshow_bool_check": {
+          "name": "galleries_slideshow_bool_check",
+          "value": "\"galleries\".\"slideshow\" IN (0,1)"
         }
       }
     },
