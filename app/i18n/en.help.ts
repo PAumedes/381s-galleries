@@ -198,6 +198,13 @@ export const enHelp = {
   "admin.help.albums-expiry.s3": "Tap {save}.",
   "admin.help.albums-expiry.s4":
     "To reopen an expired gallery, set another date or leave it empty, and save.",
+  "admin.help.slideshow-on.q": "How do I turn on the photo slideshow?",
+  "admin.help.slideshow-on.k": "slideshow presentation play photos automatic",
+  "admin.help.slideshow-on.a":
+    "It is off at first. With it on, visitors tap {slideshowButton} and the photos change by themselves; Space pauses and Escape leaves.",
+  "admin.help.slideshow-on.s1": "Open the gallery, {details} tab.",
+  "admin.help.slideshow-on.s2": "In {slideshowSection}, tick {slideshowLabel}.",
+  "admin.help.slideshow-on.s3": "Tap {slideshowSave}.",
   "admin.help.albums-home.q": "How do I show a gallery on the home page?",
   "admin.help.albums-home.k": "home page front show main",
   "admin.help.albums-home.a":

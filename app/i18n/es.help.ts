@@ -207,6 +207,15 @@ export const esHelp = {
   "admin.help.albums-expiry.s3": "Tocá {save}.",
   "admin.help.albums-expiry.s4":
     "Para reabrir una galería vencida, poné otra fecha o dejala vacía y guardá.",
+  "admin.help.slideshow-on.q": "¿Cómo activo la presentación de fotos?",
+  "admin.help.slideshow-on.k":
+    "presentación slideshow pasar fotos solas automático",
+  "admin.help.slideshow-on.a":
+    "Viene apagada. Con la presentación activa, el visitante toca {slideshowButton} y las fotos pasan solas, con Espacio para pausar y Escape para salir.",
+  "admin.help.slideshow-on.s1": "Abrí la galería, pestaña {details}.",
+  "admin.help.slideshow-on.s2":
+    "En {slideshowSection}, marcá {slideshowLabel}.",
+  "admin.help.slideshow-on.s3": "Tocá {slideshowSave}.",
   "admin.help.albums-home.q":
     "¿Cómo muestro una galería en la página de inicio?",
   "admin.help.albums-home.k": "inicio portada página principal home mostrar",

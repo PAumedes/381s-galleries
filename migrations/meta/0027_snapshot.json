@@ -2,7 +2,7 @@
   "version": "6",
   "dialect": "sqlite",
   "id": "f5ed23be-f844-4ae8-84bc-276632318e8f",
-  "prevId": "70523ad7-0e7f-44d2-afcd-50a80ef563c2",
+  "prevId": "042b9afd-09a9-499e-9063-e3296a421cba",
   "tables": {
     "clients": {
       "name": "clients",
@@ -830,6 +830,14 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "slideshow": {
+          "name": "slideshow",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {

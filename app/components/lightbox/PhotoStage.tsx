@@ -25,6 +25,8 @@ type PhotoStageProps = {
   protect: boolean;
   onClick: React.MouseEventHandler<HTMLDivElement>;
   onDownload?: (id: string) => void;
+  /** The slideshow changes photos with a plain swap, no slide animation. */
+  instant?: boolean;
 };
 
 type ImgProps = { src: string; srcSet?: string; sizes?: string };
@@ -259,11 +261,12 @@ export function PhotoStage({
   protect,
   onClick,
   onDownload,
+  instant = false,
 }: PhotoStageProps) {
   const image = usePhotoImage(photos, photo, isReady);
   // Photos without an image never get an <img> layer (it would 404).
   const drawn = (p: GalleryPhoto | undefined) => (p?.noPreview ? undefined : p);
-  const leaving = drawn(useSlide(stageRef, photos, index, dragX));
+  const leaving = drawn(useSlide(stageRef, photos, index, dragX, !instant));
   const neighbour = drawn(
     dragX ? photos[index + (dragX < 0 ? 1 : -1)] : undefined,
   );

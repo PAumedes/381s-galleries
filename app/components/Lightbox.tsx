@@ -10,6 +10,7 @@ import { useZoomed } from "./lightbox/useZoomed";
 import { ApproveButton } from "./lightbox/ApproveButton";
 import { NavZone } from "./lightbox/NavZone";
 import { PhotoStage } from "./lightbox/PhotoStage";
+import { SlideshowControls } from "./lightbox/SlideshowControls";
 import { SwipeHint } from "./lightbox/SwipeHint";
 import { TopBar } from "./lightbox/TopBar";
 import { VersionTools } from "./lightbox/VersionTools";
@@ -106,6 +107,14 @@ function LightboxView(props: LightboxProps) {
   const touch = useTouchClass();
   const { visible, dragX, dragY, chrome } = lb;
   const photo = photos[index];
+  const { show } = lb;
+  // The sheet opens outside the dialog, so it would hide behind full screen.
+  const download =
+    props.onDownload &&
+    ((id: string) => {
+      lb.fullscreen.leave();
+      props.onDownload?.(id);
+    });
   return (
     <div
       ref={dialogRef}
@@ -132,9 +141,8 @@ function LightboxView(props: LightboxProps) {
         dragY={dragY}
         protect={protect}
         onClick={lb.onStageClick}
-        onDownload={
-          props.originalDownload === false ? undefined : props.onDownload
-        }
+        instant={show.active}
+        onDownload={props.originalDownload === false ? undefined : download}
       />
       <TopBar
         t={t}
@@ -146,8 +154,23 @@ function LightboxView(props: LightboxProps) {
         closeRef={closeRef}
         onClose={lb.close}
         onFavorite={props.onFavorite}
-        onDownload={props.onDownload}
+        onDownload={download}
+        onSlideshow={show.canStart && !show.active ? show.start : undefined}
       />
+      {props.slideshow && (
+        <SlideshowControls
+          t={t}
+          chrome={chrome}
+          active={show.active}
+          playing={show.playing}
+          seconds={show.seconds}
+          announcement={show.announcement}
+          onToggle={() => show.toggle?.()}
+          onSeconds={show.setSeconds}
+          onExit={show.stop}
+          fullscreen={lb.fullscreen}
+        />
+      )}
       <VersionTools key={photo.id} t={t} photo={photo} chrome={chrome} />
       {props.approvals?.enabled && (
         <ApproveButton
