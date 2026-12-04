@@ -10,7 +10,7 @@ import {
   validStudioName,
 } from "../lib/server/admin";
 import { requestT } from "../i18n/dictionaries";
-import type { TFunction, TKey } from "../i18n/t";
+import type { TFunction } from "../i18n/t";
 import { requireAdmin } from "../lib/server/auth";
 import { getDrive } from "../lib/server/drive-factory";
 import { DriveError, FOLDER_MIME } from "../lib/server/drive-types";
@@ -18,13 +18,14 @@ import type { DriveClient } from "../lib/server/drive-types";
 import {
   isLogoVariant,
   getLogoVersions,
-  LOGO_MAX_BYTES,
-  readBodyLimited,
   resetLogos,
   saveLogo,
-  SETUP_BODY_MAX_BYTES,
 } from "../lib/server/logo";
-import type { LogoError } from "../lib/server/logo";
+import {
+  LOGO_ERRORS,
+  readLogoFile,
+  readLogoForm,
+} from "../lib/server/logo-form";
 import {
   folderHandle,
   ignoredFolders,
@@ -157,14 +158,6 @@ async function syncNow(
   }
 }
 
-const LOGO_ERRORS: Record<LogoError, TKey> = {
-  empty: "admin.msg.logoMissing",
-  too_large: "admin.msg.logoTooLarge",
-  unsupported: "admin.msg.logoInvalid",
-  corrupt: "admin.msg.logoInvalid",
-  svg_unsafe: "admin.msg.logoSvgUnsafe",
-};
-
 async function uploadLogo(
   e: Env,
   form: FormData,
@@ -173,33 +166,11 @@ async function uploadLogo(
   const variant = form.get("variant");
   if (!isLogoVariant(variant))
     return fail("logo", t("admin.msg.unknownAction"));
-  const file = form.get("file");
-  if (typeof file === "string" || file === null || file.size === 0)
-    return fail("logo", t("admin.msg.logoMissing"));
-  if (file.size > LOGO_MAX_BYTES)
-    return fail("logo", t("admin.msg.logoTooLarge"));
-  const saved = await saveLogo(
-    e,
-    variant,
-    new Uint8Array(await file.arrayBuffer()),
-  );
+  const file = await readLogoFile(form);
+  if ("error" in file) return fail("logo", t(file.error));
+  const saved = await saveLogo(e, variant, file.bytes);
   if (!saved.ok) return fail("logo", t(LOGO_ERRORS[saved.error]));
   return { intent: "logo", ok: true, message: t("admin.msg.logoSaved") };
-}
-
-/** Reads the form with a hard body cap (the only large body is a logo file). */
-async function readForm(request: Request): Promise<FormData | null> {
-  const body = await readBodyLimited(request, SETUP_BODY_MAX_BYTES);
-  if (!body) return null;
-  try {
-    return await new Request(request.url, {
-      method: "POST",
-      headers: { "Content-Type": request.headers.get("Content-Type") ?? "" },
-      body,
-    }).formData();
-  } catch {
-    return new FormData();
-  }
 }
 
 async function reinclude(
@@ -222,7 +193,7 @@ export async function setupAction(
 ): Promise<SetupActionResult> {
   await adminAction(request, e);
   const t = requestT(request);
-  const form = await readForm(request);
+  const form = await readLogoForm(request);
   if (!form) return fail("logo", t("admin.msg.logoTooLarge"));
   const intent = String(form.get("intent") ?? "");
   switch (intent) {

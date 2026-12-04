@@ -4,7 +4,8 @@ import { useT } from "../i18n/use-t";
 import { useStudioName } from "../lib/use-studio-name";
 import { AlbumGrid } from "./AlbumGrid";
 import { LanguageToggle } from "./LanguageToggle";
-import { Logo } from "./Logo";
+import { Logo, type ClientBrand } from "./Logo";
+import { clientLogoPath } from "../lib/client-logo-url";
 import { SiteFooter } from "./SiteFooter";
 
 const PAGER_LINK =
@@ -52,10 +53,19 @@ function Pager({ page }: { page: ClientPageData }) {
 export function ClientPage({ page }: { page: ClientPageData }) {
   const studio = useStudioName();
   const t = useT();
+  const client: ClientBrand | undefined = page.clientLogo && {
+    src: clientLogoPath(page.clientSlug, page.clientLogo.v),
+    name: page.clientLogo.name,
+  };
   return (
     <div className="bg-paper text-ink min-h-dvh">
       <header className="flex flex-col items-center gap-6 px-6 pt-10 pb-10 text-center sm:pt-14">
-        <Logo variant="dark" name={studio} className="h-12 sm:h-16" />
+        <Logo
+          variant="dark"
+          name={studio}
+          client={client}
+          className="h-12 sm:h-16"
+        />
         <h1 className="text-title max-w-full text-balance [overflow-wrap:anywhere]">
           {page.clientName}
         </h1>

@@ -8,6 +8,7 @@ import { StatusPill } from "../GalleryListParts";
 import { Section } from "../gallery-edit/ui";
 import { ApplyDefaultsForm, DeleteClientForm } from "./ClientActions";
 import { ClientDetailsForm } from "./ClientDetailsForm";
+import { ClientLogoSection } from "./ClientLogoSection";
 import { ClientPinSection } from "./ClientPinSection";
 import { WRAP } from "./ui";
 
@@ -20,6 +21,8 @@ export interface ClientEditItem {
   defaultShowOnHome: boolean;
   /** A client PIN is set (the hash never reaches the browser). */
   hasPin: boolean;
+  /** Version token of the client's logo; null/absent = none (T6.61). */
+  logoV?: string | null;
 }
 
 export interface ClientAlbumItem {
@@ -128,6 +131,12 @@ export function ClientEditView({
       <Section title={t("admin.clients.section.details")} help="clients-page">
         <ClientDetailsForm client={client} data={actionData} />
       </Section>
+      <ClientLogoSection
+        slug={client.slug}
+        logoV={client.logoV ?? null}
+        hasPin={client.hasPin}
+        data={actionData}
+      />
       <ClientPinSection hasPin={client.hasPin} data={actionData} />
       <Section title={t("admin.clients.section.apply")} help="clients-defaults">
         <ApplyDefaultsForm data={actionData} />

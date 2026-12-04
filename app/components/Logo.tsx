@@ -1,6 +1,8 @@
+import { createContext, useContext, type ReactNode } from "react";
 import { useRouteLoaderData } from "react-router";
 
 import type { loader as rootLoader } from "../root";
+import { clientLogoPath, type ClientLogoRef } from "../lib/client-logo-url";
 import { useStudioName } from "../lib/use-studio-name";
 
 export type LogoVariant = "dark" | "light";
@@ -85,23 +87,74 @@ export function Wordmark({
   );
 }
 
+/** A client's logo as the page shows it: the versioned URL and the alt text. */
+export interface ClientBrand {
+  src: string;
+  name: string;
+}
+
+/** The client logo of the album page (T6.61); absent = every `Logo` is the studio's. */
+const ClientBrandContext = createContext<ClientBrand | null>(null);
+
+export function ClientBrandProvider({
+  clientSlug,
+  logo,
+  children,
+}: {
+  clientSlug?: string;
+  logo?: ClientLogoRef;
+  children: ReactNode;
+}) {
+  const value =
+    clientSlug && logo
+      ? { src: clientLogoPath(clientSlug, logo.v), name: logo.name }
+      : null;
+  return (
+    <ClientBrandContext.Provider value={value}>
+      {children}
+    </ClientBrandContext.Provider>
+  );
+}
+
+/** Widest a client logo may be; with the caller's `h-N` it cannot break a layout. */
+const CLIENT_LOGO_BOX = "max-w-[min(100%,14rem)] min-w-0 object-contain";
+
 /**
  * Studio logo: the uploaded one (Ajustes), else the studio name as text. Size
- * it with a height class (e.g. `h-8`); width follows the content.
+ * it with a height class (e.g. `h-8`); width follows the content. With a
+ * client brand (prop, or the album page's provider) the client's logo takes
+ * its place, with the client name as alt text. A client logo is made for light
+ * backgrounds: on a dark one (`variant="light"`: dark palette, cover photo) it
+ * gets a white backing, so a transparent logo stays readable.
  */
 export function Logo({
   variant = "dark",
   name,
   className = "",
+  client,
 }: {
   /** "dark" = logo for light backgrounds; "light" = logo for dark ones. */
   variant?: LogoVariant;
   name?: string;
   className?: string;
+  /** Overrides the album page's client brand (the client page passes its own). */
+  client?: ClientBrand;
 }) {
   const studio = useStudioName();
   const logo = useRouteLoaderData<typeof rootLoader>("root")?.logo;
+  const inherited = useContext(ClientBrandContext);
+  const brand = client ?? inherited;
   const label = name ?? studio;
+  if (brand)
+    return (
+      <img
+        data-client-logo=""
+        src={brand.src}
+        alt={brand.name}
+        className={`w-auto select-none ${CLIENT_LOGO_BOX} ${variant === "light" ? "rounded-sm bg-white p-1" : ""} ${className}`}
+        draggable={false}
+      />
+    );
   const source = logoSource(variant, logo);
   if (!source)
     return <Wordmark name={label} variant={variant} className={className} />;

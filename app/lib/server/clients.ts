@@ -3,6 +3,7 @@ import { getDb, schema } from "../../db";
 import type { GalleryMode } from "../constants";
 import { CONTROL_RE } from "./admin-galleries/actions/shared";
 import { isConstraintError } from "./admin-galleries/actions/details";
+import { clientLogoKey, purgeClientLogoObject } from "./client-logo";
 import { isAllowedSlug, uniqueSlug } from "./slug";
 import {
   SLUG_TAKEN_TRIGGER_MESSAGE,
@@ -177,11 +178,14 @@ export async function updateClient(
 }
 
 /**
- * Deletes the client; its albums are kept and become unassigned. One batch
+ * Deletes the client; its albums are kept and become unassigned, and its logo
+ * object is deleted after the rows, best effort (T6.61: an R2 outage never
+ * blocks the delete). One batch
  * (2 statements, 1 bound parameter each): the FK would do the same, the explicit
  * UPDATE keeps it independent of the foreign_keys pragma.
  */
 export async function deleteClient(env: Env, id: string): Promise<void> {
+  const logoKey = await clientLogoKey(env, id);
   const [, del] = await env.DB.batch([
     env.DB.prepare(
       "UPDATE galleries SET client_id = NULL WHERE client_id = ?1",
@@ -189,6 +193,7 @@ export async function deleteClient(env: Env, id: string): Promise<void> {
     env.DB.prepare("DELETE FROM clients WHERE id = ?1").bind(id),
   ]);
   if (!del!.meta.changes) throw new ClientError("notFound");
+  await purgeClientLogoObject(env, logoKey);
 }
 
 /** Sets only `galleries.client_id`; unknown album or client is notFound. */

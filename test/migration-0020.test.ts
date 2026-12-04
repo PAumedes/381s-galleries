@@ -58,6 +58,8 @@ describe("migration 0020_clients (T6.40a)", () => {
       "default_mode",
       "default_show_on_home",
       "id",
+      "logo_type",
+      "logo_v",
       "name",
       "page_enabled",
       "pin_epoch",

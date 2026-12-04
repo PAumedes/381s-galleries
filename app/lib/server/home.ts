@@ -79,6 +79,8 @@ export async function loadClientTiles(
 ): Promise<{
   clientName: string;
   clientSlug: string;
+  /** Version token of the client's logo; absent = none, or hidden by a client PIN. */
+  logoV?: string;
   tiles: ClientTile[];
   page: number;
   pageCount: number;
@@ -152,7 +154,16 @@ async function queryTileRows(db: Db, scope: Scope) {
       pinned: sql<number>`(${g.pinHash} IS NOT NULL OR ${c.pinHash} IS NOT NULL)`,
       // Client page only: no cover because every photo is a TIFF with no
       // image (T6.53d2). The studio home query is unchanged.
-      ...(scope.kind === "client" ? { tiffOnly: allTiffNoPreviewSql() } : {}),
+      ...(scope.kind === "client"
+        ? {
+            tiffOnly: allTiffNoPreviewSql(),
+            // The client's logo version, folded into this query (T6.61); a
+            // client PIN hides it: the page is public, the PIN guards the albums.
+            logoV: sql<
+              string | null
+            >`CASE WHEN ${c.pinHash} IS NULL THEN ${c.logoV} END`,
+          }
+        : {}),
       clientSlug: c.slug,
       clientName: c.name,
     })
@@ -220,7 +231,7 @@ async function loadTiles(
   page = 1,
 ): Promise<{
   tiles: ClientTile[];
-  client?: { clientName: string; clientSlug: string };
+  client?: { clientName: string; clientSlug: string; logoV?: string };
   pageCount: number;
 }> {
   const db = getDb(env);
@@ -236,7 +247,11 @@ async function loadTiles(
   // From the first candidate, not the first listed: an enabled client whose
   // albums are all unlisted is still a client (the caller adds the 404).
   const client = rows[0]
-    ? { clientName: rows[0].clientName!, clientSlug: rows[0].clientSlug! }
+    ? {
+        clientName: rows[0].clientName!,
+        clientSlug: rows[0].clientSlug!,
+        ...(rows[0].logoV ? { logoV: rows[0].logoV } : {}),
+      }
     : undefined;
   const byId = await loadCoverPhotos(db, shown);
   const tiles: ClientTile[] = [];

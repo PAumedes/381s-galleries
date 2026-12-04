@@ -33,6 +33,7 @@ export default [
   ]),
   route("img/:photoId/:variant", "routes/img.$photoId.$variant.tsx"),
   route("brand/logo/:variant", "routes/brand.logo.$variant.tsx"),
+  route("brand/client-logo/:client", "routes/brand.client-logo.$client.tsx"),
   route("dl/:token", "routes/dl.$token.tsx"),
   route("api/admin/sync", "routes/api.admin.sync.tsx"),
   route("manifest.webmanifest", "routes/manifest.tsx"),

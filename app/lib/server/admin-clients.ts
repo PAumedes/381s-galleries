@@ -7,9 +7,11 @@ import { applyDefaultsIntent } from "./admin-clients/apply-defaults";
 import { createIntent } from "./admin-clients/create";
 import { deleteIntent } from "./admin-clients/delete";
 import type { ClientActionResult } from "./admin-clients/errors";
+import { logoRemoveIntent, logoSetIntent } from "./admin-clients/logo";
 import { removePinIntent, setPinIntent } from "./admin-clients/pin";
 import { saveIntent } from "./admin-clients/save";
 import { requireAdmin } from "./auth";
+import { readLogoForm } from "./logo-form";
 import { getClient, listClients } from "./clients";
 import { allTiffNoPreviewSql, homeCoverIdSql } from "./cover";
 import { listClientAlbums } from "./home";
@@ -91,17 +93,11 @@ export async function clientEditData(request: Request, env: Env, id: string) {
       defaultShowOnHome: c.defaultShowOnHome,
       /** Whether a PIN is set; the hash never leaves the server. */
       hasPin: clientPinned,
+      /** Version token of the client's logo (null = none); never the R2 key. */
+      logoV: c.logoV,
     },
     albums,
   };
-}
-
-async function readForm(request: Request): Promise<FormData | null> {
-  try {
-    return await request.formData();
-  } catch {
-    return null;
-  }
 }
 
 /** POST /admin/clients (create). */
@@ -111,7 +107,7 @@ export async function createClientAction(
 ): Promise<ClientActionResult> {
   await adminAction(request, env);
   const t = requestT(request);
-  const form = await readForm(request);
+  const form = await readLogoForm(request);
   if (!form) return fail("create", t("admin.msg.invalidRequest"));
   return createIntent(env, form, t);
 }
@@ -124,8 +120,15 @@ export async function clientAction(
 ): Promise<ClientActionResult> {
   await adminAction(request, env);
   const t = requestT(request);
-  const form = await readForm(request);
-  if (!form) return fail("", t("admin.msg.invalidRequest"));
+  // Body cap first: the logo upload is the one large body (same cap as
+  // Ajustes), and the only multipart form; anything else over the cap is invalid.
+  const form = await readLogoForm(request);
+  if (!form)
+    return (request.headers.get("Content-Type") ?? "").startsWith(
+      "multipart/form-data",
+    )
+      ? fail("logoSet", t("admin.msg.logoTooLarge"))
+      : fail("", t("admin.msg.invalidRequest"));
   const intent = str(form, "intent");
   switch (intent) {
     case "save":
@@ -136,6 +139,10 @@ export async function clientAction(
       return setPinIntent(env, id, form, t);
     case "pinRemove":
       return removePinIntent(env, id, t);
+    case "logoSet":
+      return logoSetIntent(env, id, form, t);
+    case "logoRemove":
+      return logoRemoveIntent(env, id, t);
     case "delete":
       return deleteIntent(env, id, form, t);
     default:

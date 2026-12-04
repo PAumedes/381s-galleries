@@ -667,6 +667,27 @@ export const enAdmin = {
     "The client PIN will be removed: all its albums (without their own PIN) become open to anyone with the link. Continue?",
   "admin.clients.pin.pending": "Saving…",
   "admin.clients.pin.removePending": "Removing…",
+  "admin.clients.section.logo": "Client logo",
+  "admin.clients.logo.hint":
+    "One logo per client (PNG, JPEG, WebP or a simple SVG, up to 512 KB). It replaces the studio logo on the client page and on its albums. Use a logo that looks good on a light background: over photos and dark backgrounds it is shown on a white backing.",
+  "admin.clients.logo.pinNote":
+    "With a client PIN, the logo is not shown on the client page or on the PIN screen: it appears once the album is open.",
+  "admin.clients.logo.none": "No logo: the studio logo is used.",
+  "admin.clients.logo.active": "Logo in use",
+  "admin.clients.logo.file": "Logo file",
+  "admin.clients.logo.previewAlt": "Client logo preview",
+  "admin.clients.logo.upload": "Upload logo",
+  "admin.clients.logo.replace": "Replace logo",
+  "admin.clients.logo.remove": "Remove logo",
+  "admin.clients.logo.removeConfirm":
+    "The client logo will be removed and the studio logo used again. Continue?",
+  "admin.clients.logo.pending": "Uploading…",
+  "admin.clients.logo.removePending": "Removing…",
+  "admin.clients.msg.logoSaved": "Client logo saved.",
+  "admin.clients.msg.logoConflict":
+    "Another upload changed the logo at the same time. Try again.",
+  "admin.clients.msg.logoRemoved":
+    "Client logo removed. The studio logo is used.",
   "admin.clients.msg.pinSaved":
     "Client PIN saved. People who had already unlocked must enter the new PIN again and download links sent earlier stop working.",
   "admin.clients.msg.pinRemoved":

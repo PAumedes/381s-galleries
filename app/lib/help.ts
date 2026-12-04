@@ -416,6 +416,17 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
         },
         { steps: 2, lead: true, bullets: true },
       ),
+      item(
+        "clients-logo",
+        {
+          clients: CLIENTS,
+          clientLogo: "admin.clients.section.logo",
+          logoUpload: "admin.clients.logo.upload",
+          logoReplace: "admin.clients.logo.replace",
+          logoRemove: "admin.clients.logo.remove",
+        },
+        { steps: 3, lead: true },
+      ),
       item("clients-defaults", {
         delivery: DELIVERY,
         proofing: PROOFING,

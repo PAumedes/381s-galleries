@@ -4,6 +4,7 @@ import type { GalleryRouteData } from "../lib/server/gallery-route";
 import type { BackToClientLink } from "./BackToClient";
 import { ClientPage } from "./ClientPage";
 import { GalleryView } from "./GalleryView";
+import { ClientBrandProvider } from "./Logo";
 import { PinScreen } from "./PinScreen";
 import { UnavailableScreen } from "./UnavailableScreen";
 
@@ -52,11 +53,16 @@ export function GalleryRoutePage({
   switch (loaderData.state) {
     case "open":
       return (
-        <GalleryView
-          gallery={loaderData.gallery}
-          photos={loaderData.photos}
-          backToClient={backToClient}
-        />
+        <ClientBrandProvider
+          clientSlug={loaderData.clientSlug}
+          logo={loaderData.clientLogo}
+        >
+          <GalleryView
+            gallery={loaderData.gallery}
+            photos={loaderData.photos}
+            backToClient={backToClient}
+          />
+        </ClientBrandProvider>
       );
     case "client":
       return <ClientPage page={loaderData} />;

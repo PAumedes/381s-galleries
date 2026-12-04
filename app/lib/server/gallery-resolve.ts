@@ -19,6 +19,8 @@ export type GalleryHit = {
   /** The client's own columns, from the same join (T6.50: no extra query). */
   clientName: string | null;
   clientPageEnabled: boolean | null;
+  /** The client's logo version (T6.61): same join, no extra query. */
+  clientLogoV: string | null;
 };
 
 /** The album and its client's slug in ONE query (left join). */
@@ -32,6 +34,7 @@ export async function findGalleryWithClient(
       clientSlug: schema.clients.slug,
       clientName: schema.clients.name,
       clientPageEnabled: schema.clients.pageEnabled,
+      clientLogoV: schema.clients.logoV,
     })
     .from(schema.galleries)
     .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))

@@ -1,7 +1,6 @@
 import { inArray } from "drizzle-orm";
 import { getDb, schema } from "../../db";
 import { deleteSetting, putSetting, SETTINGS_KEYS } from "./settings";
-import { NO_STORE, NOSNIFF } from "./http";
 import {
   LOGO_MAX_BYTES,
   LOGO_TYPES,
@@ -9,6 +8,7 @@ import {
   isLogoVariant,
 } from "./logo-types";
 import type { LogoCheck, LogoType, LogoVariant } from "./logo-types";
+import { logoNotFound, logoResponse } from "./logo-response";
 import { validateLogo } from "./logo-validate";
 
 // Public facade: byte validation lives in logo-validate/logo-svg, shared types
@@ -200,31 +200,17 @@ export async function serveLogo(
   variant: string | undefined,
   env: Pick<Env, "DB" | "CACHE">,
 ): Promise<Response> {
-  const notFound = () =>
-    new Response("Not found", {
-      status: 404,
-      headers: { "Cache-Control": NO_STORE, ...NOSNIFF },
-    });
-  if (!isLogoVariant(variant)) return notFound();
+  if (!isLogoVariant(variant)) return logoNotFound();
   const meta = (await readMetas(env))[variant];
-  if (!meta) return notFound();
+  if (!meta) return logoNotFound();
   const obj = await env.CACHE.get(r2KeyOf(variant, meta.v));
-  if (!obj || obj.customMetadata?.v !== meta.v) return notFound();
+  if (!obj || obj.customMetadata?.v !== meta.v) return logoNotFound();
   const asked = new URL(request.url).searchParams.get("v");
-  return new Response(obj.body, {
-    headers: {
-      "Content-Type": meta.t,
-      "Content-Length": String(obj.size),
-      "Content-Disposition": "inline",
-      "X-Content-Type-Options": "nosniff",
-      // Even opened directly, an SVG here can not run script or load anything.
-      "Content-Security-Policy":
-        "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-      "Cross-Origin-Resource-Policy": "same-origin",
-      "Cache-Control":
-        asked === meta.v
-          ? "public, max-age=31536000, immutable"
-          : "public, max-age=0, must-revalidate",
-    },
-  });
+  return logoResponse(
+    obj,
+    meta.t,
+    asked === meta.v
+      ? "public, max-age=31536000, immutable"
+      : "public, max-age=0, must-revalidate",
+  );
 }

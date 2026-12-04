@@ -675,6 +675,27 @@ export const esAdmin = {
     "Se quitará el PIN del cliente: todos sus álbumes (sin PIN propio) quedarán abiertos para quien tenga el enlace. ¿Continuar?",
   "admin.clients.pin.pending": "Guardando…",
   "admin.clients.pin.removePending": "Quitando…",
+  "admin.clients.section.logo": "Logo del cliente",
+  "admin.clients.logo.hint":
+    "Un solo logo por cliente (PNG, JPEG, WebP o SVG simple, hasta 512 KB). Reemplaza al logo del estudio en la página del cliente y en sus álbumes. Usá un logo que se vea sobre fondo claro: sobre las fotos y los fondos oscuros se muestra con un fondo blanco.",
+  "admin.clients.logo.pinNote":
+    "Con un PIN del cliente, el logo no se muestra en la página del cliente ni en la pantalla del PIN: aparece al abrir el álbum.",
+  "admin.clients.logo.none": "Sin logo: se usa el del estudio.",
+  "admin.clients.logo.active": "Logo en uso",
+  "admin.clients.logo.file": "Archivo del logo",
+  "admin.clients.logo.previewAlt": "Vista previa del logo del cliente",
+  "admin.clients.logo.upload": "Subir logo",
+  "admin.clients.logo.replace": "Reemplazar logo",
+  "admin.clients.logo.remove": "Quitar logo",
+  "admin.clients.logo.removeConfirm":
+    "Se quitará el logo del cliente y se volverá a usar el del estudio. ¿Continuar?",
+  "admin.clients.logo.pending": "Subiendo…",
+  "admin.clients.logo.removePending": "Quitando…",
+  "admin.clients.msg.logoSaved": "Logo del cliente guardado.",
+  "admin.clients.msg.logoConflict":
+    "Otra subida cambió el logo al mismo tiempo. Probá de nuevo.",
+  "admin.clients.msg.logoRemoved":
+    "Logo del cliente quitado. Se usa el logo del estudio.",
   "admin.clients.msg.pinSaved":
     "PIN del cliente guardado. Quien ya había ingresado deberá volver a ingresar el nuevo PIN y los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.clients.msg.pinRemoved":
