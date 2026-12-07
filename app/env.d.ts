@@ -17,6 +17,11 @@ interface __SecretEnv {
   ALLOW_DEV_ADMIN?: string;
   /** Studio IANA timezone for admin dates (invalid/unset = Buenos Aires). */
   TIMEZONE?: string;
+  /**
+   * Base domain(s) of the multi-tenant site, e.g. `shots.ar` (comma-separated).
+   * Unset = legacy single-tenant mode: every Host is tenant #1 (T7.1).
+   */
+  TENANT_BASE_DOMAIN?: string;
   /** Optional public contact email shown on /privacy (unset by default). */
   PUBLIC_CONTACT_EMAIL?: string;
 }

@@ -1,4 +1,4 @@
-import { applySecurityHeaders, makeNonce } from "./security-headers";
+import { secureBareResponse } from "./security-headers";
 import { validPublicOrigin } from "./public-url";
 
 /**
@@ -11,10 +11,6 @@ import { validPublicOrigin } from "./public-url";
 
 /** Lowercase, one trailing dot removed (FQDN form). */
 const normHost = (h: string) => h.toLowerCase().replace(/\.$/, "");
-
-function finish(res: Response): Response {
-  return applySecurityHeaders(res, { nonce: makeNonce(), mock: false });
-}
 
 /** Paths and queries that must never be cached (admin, OAuth callback). */
 function sensitive(url: URL): boolean {
@@ -38,7 +34,7 @@ export function legacyRedirect(
   if (!hosts.includes(normHost(url.hostname))) return null;
 
   const misdirected = () =>
-    finish(
+    secureBareResponse(
       new Response(null, {
         status: 421,
         headers: { "Cache-Control": "no-store" },
@@ -57,7 +53,7 @@ export function legacyRedirect(
   if (target.origin !== origin) target = new URL("/", origin);
 
   const safe = request.method === "GET" || request.method === "HEAD";
-  return finish(
+  return secureBareResponse(
     new Response(null, {
       status: safe ? 301 : 308,
       headers: {

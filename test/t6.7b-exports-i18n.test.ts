@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/server/tenant";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -190,7 +191,9 @@ describe("favorites .txt follows the admin language", () => {
 
 describe("printable card language", () => {
   const card = (q: string, cookie?: string) =>
-    cardData(adminReq(`card${q}`, cookie), e, G).then((d) => d.lang);
+    cardData(adminReq(`card${q}`, cookie), e, G, TENANT_1_ID).then(
+      (d) => d.lang,
+    );
   it("defaults to the admin language", async () => {
     expect(await card("")).toBe("es");
     expect(await card("", "admin_lang=en")).toBe("en");

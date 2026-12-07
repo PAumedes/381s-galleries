@@ -197,6 +197,13 @@
       "when": 1795900000001,
       "tag": "0027_client_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1795900000002,
+      "tag": "0028_tenants",
+      "breakpoints": true
     }
   ]
 }

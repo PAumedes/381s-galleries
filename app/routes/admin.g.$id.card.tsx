@@ -2,12 +2,14 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { useLoaderData, useRouteLoaderData } from "react-router";
 
-import { getDb, schema } from "../db";
+import { schema } from "../db";
 import { CardView, type CardLang } from "../components/admin/CardView";
 import { asAdminLang, getAdminLang } from "../i18n/lang";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders, getStudioName } from "../lib/server/admin";
 import { requireAdmin } from "../lib/server/auth";
+import { tenantContext } from "../lib/server/context";
+import { forTenant } from "../lib/server/tenant-db";
 import { publicGalleryUrl } from "../lib/server/public-url";
 import type { loader as rootLoader } from "../root";
 import type { Route } from "./+types/admin.g.$id.card";
@@ -19,12 +21,21 @@ export const meta = ({ matches }: MetaMatches) => [
   { name: "robots", content: "noindex, nofollow" },
 ];
 
-/** Admin-guarded loader body: 401 non-admin, 404 unknown gallery. */
-export async function cardData(request: Request, e: Env, id: string) {
+/**
+ * Admin-guarded loader body: 401 non-admin, 404 unknown gallery. The first
+ * route on `forTenant` (T7.1); `tenantId` is required (no
+ * default: omitting it must not silently mean tenant #1).
+ */
+export async function cardData(
+  request: Request,
+  e: Env,
+  id: string,
+  tenantId: string,
+) {
   await requireAdmin(request, e);
   const url = new URL(request.url);
-  const [g] = await getDb(e)
-    .select({
+  const [g] = await forTenant(e, tenantId)
+    .db.select({
       slug: schema.galleries.slug,
       title: schema.galleries.title,
       eventDate: schema.galleries.eventDate,
@@ -48,8 +59,8 @@ export async function cardData(request: Request, e: Env, id: string) {
   };
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  return cardData(request, env, params.id);
+export async function loader({ request, params, context }: Route.LoaderArgs) {
+  return cardData(request, env, params.id, context.get(tenantContext).id);
 }
 
 export default function AdminGalleryCard() {
