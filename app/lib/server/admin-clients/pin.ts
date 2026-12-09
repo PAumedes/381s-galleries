@@ -4,7 +4,7 @@ import type { TFunction } from "../../../i18n/t";
 import { PIN_MAX, PIN_MIN, isValidPin } from "../admin-galleries/actions/pin";
 import { done, fail, str } from "../admin-galleries/actions/shared";
 import { hashPin } from "../crypto";
-import { inTenant } from "../admin-galleries/scope";
+import { clientOf, inTenant } from "../admin-galleries/scope";
 import { forTenant } from "../tenant-db";
 import type { ClientActionResult } from "./errors";
 
@@ -22,7 +22,7 @@ async function writePinHash(
   const rows = await forTenant(env, tenantId)
     .db.update(schema.clients)
     .set({ pinHash })
-    .where(and(inTenant(schema.clients, tenantId), eq(schema.clients.id, id)))
+    .where(clientOf(tenantId, id))
     .returning({ id: schema.clients.id });
   if (!rows.length) throw new Response("Not found", { status: 404 });
 }

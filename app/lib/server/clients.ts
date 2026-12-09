@@ -1,7 +1,7 @@
-import { and, asc, eq, getTableColumns, sql } from "drizzle-orm";
+import { asc, getTableColumns, sql } from "drizzle-orm";
 import { schema } from "../../db";
 import type { GalleryMode } from "../constants";
-import { inTenant } from "./admin-galleries/scope";
+import { clientOf, inTenant } from "./admin-galleries/scope";
 import { CONTROL_RE } from "./admin-galleries/actions/shared";
 import { isConstraintError } from "./admin-galleries/actions/details";
 import { clientLogoKey, purgeClientLogoObject } from "./client-logo";
@@ -64,10 +64,6 @@ function cleanSlug(raw: string): string {
   if (!isAllowedSlug(slug)) throw new ClientError("invalidSlug");
   return slug;
 }
-
-/** The client `id` of tenant `tenantId` (and nothing of another tenant). */
-const clientOf = (tenantId: string, id: string) =>
-  and(inTenant(schema.clients, tenantId), eq(schema.clients.id, id));
 
 /** Slug for `name` that is not reserved and not used by any client or gallery of the tenant. */
 export async function uniqueClientSlug(
