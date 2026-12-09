@@ -103,7 +103,7 @@ export async function acquireLock(
   now: Date,
 ): Promise<boolean> {
   const got = await env.DB.prepare(
-    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
+    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
   )
     .bind(LOCK_KEY, lockValue, nowIso(now))
     .run();

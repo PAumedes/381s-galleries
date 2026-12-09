@@ -40,3 +40,10 @@ export const RESERVED_SUBDOMAINS: readonly string[] = [
   "assets",
   "brand",
 ];
+
+/**
+ * Tenant #1: the existing studio (fixed id, seeded by migration 0028). Also the
+ * TEMPORARY column DEFAULT of every `tenant_id` (migration 0029) until T7.2z
+ * makes every insert name its tenant.
+ */
+export const TENANT_1_ID = "00000000-0000-4000-8000-000000000001";

@@ -461,6 +461,7 @@ describe("T6.61 table-coverage guard (clients columns)", () => {
         "logo_type",
         "logo_v",
         "created_at",
+        "tenant_id", // T7.2a: an id, not client data (deleteClient deletes the row)
       ].sort(),
     );
   });

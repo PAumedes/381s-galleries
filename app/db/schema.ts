@@ -2,6 +2,7 @@ import {
   GALLERY_MODES,
   GALLERY_STATUSES,
   RESERVED_SUBDOMAINS,
+  TENANT_1_ID,
   TENANT_LOCALES,
 } from "../lib/constants";
 import { sql } from "drizzle-orm";
@@ -40,16 +41,11 @@ const createdAt = (column = "created_at") =>
     .notNull()
     .default(sql`(strftime('%Y-%m-%dT%H:%M:%SZ','now'))`);
 
-export const settings = sqliteTable("settings", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
-});
-
 // Tenants (T7.1, migration 0028, hand-written). One row per studio served by
 // this Worker; `subdomain` is the single DNS label under TENANT_BASE_DOMAIN,
 // `custom_host` an optional exact host (the current gallery host of tenant #1).
-// Existing tables get `tenant_id` in T7.2. `locale`/`max_galleries` are read by
-// later tasks (T7.7).
+// `locale`/`max_galleries` are read by later tasks (T7.7). Every other table
+// carries `tenant_id` (T7.2a, migration 0029): see `tenantId` below.
 export const tenants = sqliteTable(
   "tenants",
   {
@@ -84,6 +80,23 @@ export const tenants = sqliteTable(
   ],
 );
 
+/**
+ * `tenant_id` of every tenant-owned table (T7.2a, migration 0029). The DEFAULT
+ * (tenant #1) is TEMPORARY: it keeps every not-yet-migrated call site working
+ * unchanged; T7.2z removes it so an insert must name its tenant. NO ACTION on
+ * delete: a tenant with data cannot be removed by accident (T7.8 deletes
+ * explicitly). A schema-introspection test lists the only exempt tables
+ * (`tenants`, `tenant_admins`).
+ */
+const tenantId = () =>
+  text("tenant_id")
+    .notNull()
+    // A SQL literal, NOT a JS string: drizzle binds a JS default as a `?` per
+    // row, which would break the 100-bound-parameter cap of the multi-row
+    // photo / version inserts (d1-limits.ts). T7.2b..n replace it per call site.
+    .default(sql.raw(`'${TENANT_1_ID}'`))
+    .references(() => tenants.id);
+
 // Who may administer a tenant (T7.1; enforced from T7.4). Emails are stored lowercase.
 export const tenantAdmins = sqliteTable(
   "tenant_admins",
@@ -99,6 +112,25 @@ export const tenantAdmins = sqliteTable(
       "tenant_admins_email_check",
       sql`length(${t.email}) BETWEEN 1 AND 254 AND ${t.email} = lower(${t.email})`,
     ),
+  ],
+);
+
+// Per-tenant configuration (T7.2a: PK (tenant_id, key)). Raw upserts must say
+// `ON CONFLICT(tenant_id, key)`; until T7.2b..n every caller uses the DEFAULT tenant.
+export const settings = sqliteTable(
+  "settings",
+  {
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+    tenantId: tenantId(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.key] }),
+    // TEMPORARY, UNIQUE on purpose (T7.2z drops it, BEFORE a second tenant
+    // exists): migrations run before the new Worker, so the OLD code's
+    // `ON CONFLICT(key)` needs a unique key target; it also serves the
+    // tenant-less lookups. Until then a settings key is globally unique.
+    uniqueIndex("settings_key_idx").on(t.key),
   ],
 );
 
@@ -128,9 +160,16 @@ export const clients = sqliteTable(
     logoType: text("logo_type"),
     logoV: text("logo_v"),
     createdAt: createdAt(),
+    tenantId: tenantId(),
   },
   (t) => [
-    uniqueIndex("clients_slug_nocase_unique").on(sql`${t.slug} COLLATE NOCASE`),
+    // Per tenant (T7.2a). The slug-only index is TEMPORARY: it keeps the
+    // tenant-less lookups of the not-yet-migrated call sites off a scan (T7.2z drops it).
+    uniqueIndex("clients_slug_nocase_unique").on(
+      t.tenantId,
+      sql`${t.slug} COLLATE NOCASE`,
+    ),
+    index("clients_slug_nocase_idx").on(sql`${t.slug} COLLATE NOCASE`),
     check(
       "clients_slug_check",
       sql`length(${t.slug}) BETWEEN 1 AND 60 AND ${t.slug} NOT GLOB '*[^a-z0-9-]*' AND ${t.slug} NOT GLOB '-*' AND ${t.slug} NOT GLOB '*-' AND ${t.slug} NOT GLOB '*--*'`,
@@ -152,6 +191,8 @@ export const galleries = sqliteTable(
   "galleries",
   {
     id: id(),
+    // GLOBALLY unique on purpose (T7.2a): a Drive folder is bound once on the
+    // whole platform, so two tenants can never serve the same folder.
     driveFolderId: text("drive_folder_id").notNull().unique(),
     slug: text("slug").notNull(),
     title: text("title").notNull(),
@@ -243,13 +284,20 @@ export const galleries = sqliteTable(
       .notNull()
       .default(false),
     createdAt: createdAt(),
+    tenantId: tenantId(),
   },
   (t) => [
     index("galleries_client_id_idx").on(t.clientId),
-    // Case-insensitive: "Boda-Ana" and "boda-ana" are the same URL.
+    // Case-insensitive: "Boda-Ana" and "boda-ana" are the same URL. Per tenant
+    // (T7.2a); the slug-only index is TEMPORARY (see clients, T7.2z drops it).
     uniqueIndex("galleries_slug_nocase_unique").on(
+      t.tenantId,
       sql`${t.slug} COLLATE NOCASE`,
     ),
+    index("galleries_slug_nocase_idx").on(sql`${t.slug} COLLATE NOCASE`),
+    // Target of every child's composite FK (tenant_id, gallery_id): a child can
+    // never belong to another tenant than its gallery.
+    uniqueIndex("galleries_tenant_id_id_unique").on(t.tenantId, t.id),
     check("galleries_slug_nonempty_check", sql`length(${t.slug}) > 0`),
     ...(
       [
@@ -275,9 +323,7 @@ export const photos = sqliteTable(
   "photos",
   {
     id: id(),
-    galleryId: text("gallery_id")
-      .notNull()
-      .references(() => galleries.id, { onDelete: "cascade" }),
+    galleryId: text("gallery_id").notNull(),
     setName: text("set_name").notNull().default("Highlights"),
     baseName: text("base_name").notNull(),
     driveHighresId: text("drive_highres_id").notNull(),
@@ -308,10 +354,20 @@ export const photos = sqliteTable(
     // Per-photo failure back-off (warm.ts); triggers reset it on changes.
     cacheWarmFailCount: integer("cache_warm_fail_count").notNull().default(0),
     cacheWarmRetryAt: text("cache_warm_retry_at"),
+    tenantId: tenantId(),
   },
   (t) => [
-    // Target for favorites' composite FK (same-gallery guarantee).
-    unique("photos_gallery_id_id_unique").on(t.galleryId, t.id),
+    foreignKey({
+      columns: [t.tenantId, t.galleryId],
+      foreignColumns: [galleries.tenantId, galleries.id],
+    }).onDelete("cascade"),
+    // Target for the composite FKs of favorites / versions / approvals
+    // (same-gallery AND same-tenant guarantee).
+    uniqueIndex("photos_tenant_gallery_id_id_unique").on(
+      t.tenantId,
+      t.galleryId,
+      t.id,
+    ),
     unique("photos_gallery_set_base_unique").on(
       t.galleryId,
       t.setName,
@@ -326,9 +382,7 @@ export const deliveryRounds = sqliteTable(
   "delivery_rounds",
   {
     id: id(),
-    galleryId: text("gallery_id")
-      .notNull()
-      .references(() => galleries.id, { onDelete: "cascade" }),
+    galleryId: text("gallery_id").notNull(),
     number: integer("number").notNull(),
     // N of the `v<N>/` folder that delivered this round (T6.53b); NULL = a
     // suffix delivery. Folder and suffix rounds never share a row, and a
@@ -336,8 +390,13 @@ export const deliveryRounds = sqliteTable(
     folderRound: integer("folder_round"),
     name: text("name"),
     startedAt: createdAt("started_at"),
+    tenantId: tenantId(),
   },
   (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.galleryId],
+      foreignColumns: [galleries.tenantId, galleries.id],
+    }).onDelete("cascade"),
     uniqueIndex("delivery_rounds_gallery_number_unique").on(
       t.galleryId,
       t.number,
@@ -351,7 +410,11 @@ export const deliveryRounds = sqliteTable(
       sql`${t.folderRound} IS NULL OR (typeof(${t.folderRound}) = 'integer' AND ${t.folderRound} >= 1)`,
     ),
     // Target of photo_versions' composite FK (same-gallery guarantee).
-    uniqueIndex("delivery_rounds_id_gallery_id_unique").on(t.id, t.galleryId),
+    uniqueIndex("delivery_rounds_tenant_id_gallery_id_unique").on(
+      t.tenantId,
+      t.id,
+      t.galleryId,
+    ),
     check(
       "delivery_rounds_number_check",
       sql`typeof(${t.number}) = 'integer' AND ${t.number} >= 1`,
@@ -387,6 +450,7 @@ export const photoVersions = sqliteTable(
     width: integer("width"),
     height: integer("height"),
     firstSeenAt: createdAt("first_seen_at"),
+    tenantId: tenantId(),
   },
   (t) => [
     primaryKey({ columns: [t.photoId, t.version] }),
@@ -399,12 +463,16 @@ export const photoVersions = sqliteTable(
     // FK is NO ACTION: a trigger in 0022 nulls round_id (only) when a round is
     // deleted, since SET NULL would also null gallery_id.
     foreignKey({
-      columns: [t.galleryId, t.photoId],
-      foreignColumns: [photos.galleryId, photos.id],
+      columns: [t.tenantId, t.galleryId, t.photoId],
+      foreignColumns: [photos.tenantId, photos.galleryId, photos.id],
     }).onDelete("cascade"),
     foreignKey({
-      columns: [t.roundId, t.galleryId],
-      foreignColumns: [deliveryRounds.id, deliveryRounds.galleryId],
+      columns: [t.tenantId, t.roundId, t.galleryId],
+      foreignColumns: [
+        deliveryRounds.tenantId,
+        deliveryRounds.id,
+        deliveryRounds.galleryId,
+      ],
     }),
   ],
 );
@@ -413,18 +481,25 @@ export const visitors = sqliteTable(
   "visitors",
   {
     id: id(),
-    galleryId: text("gallery_id")
-      .notNull()
-      .references(() => galleries.id, { onDelete: "cascade" }),
+    galleryId: text("gallery_id").notNull(),
     email: text("email").notNull(),
     name: text("name"),
     firstSeen: text("first_seen")
       .notNull()
       .default(sql`(strftime('%Y-%m-%dT%H:%M:%SZ','now'))`),
+    tenantId: tenantId(),
   },
   (t) => [
-    // Target for favorites' composite FK (same-gallery guarantee).
-    unique("visitors_gallery_id_id_unique").on(t.galleryId, t.id),
+    foreignKey({
+      columns: [t.tenantId, t.galleryId],
+      foreignColumns: [galleries.tenantId, galleries.id],
+    }).onDelete("cascade"),
+    // Target for the composite FKs of favorites / approvals (same gallery and tenant).
+    uniqueIndex("visitors_tenant_gallery_id_id_unique").on(
+      t.tenantId,
+      t.galleryId,
+      t.id,
+    ),
     // Per-device visitors (PLAN 5.4): the same email may appear on several
     // rows, so this is a plain lookup index. App code trims + lowercases emails.
     index("visitors_gallery_email_nocase_idx").on(
@@ -443,18 +518,19 @@ export const favorites = sqliteTable(
     listName: text("list_name").notNull().default("Favoritos"),
     comment: text("comment"),
     createdAt: createdAt(),
+    tenantId: tenantId(),
   },
   (t) => [
     primaryKey({ columns: [t.visitorId, t.photoId, t.listName] }),
     index("favorites_gallery_visitor_idx").on(t.galleryId, t.visitorId),
-    // Composite FKs: visitor and photo must both belong to gallery_id.
+    // Composite FKs: visitor and photo must both belong to gallery_id (and tenant_id).
     foreignKey({
-      columns: [t.galleryId, t.visitorId],
-      foreignColumns: [visitors.galleryId, visitors.id],
+      columns: [t.tenantId, t.galleryId, t.visitorId],
+      foreignColumns: [visitors.tenantId, visitors.galleryId, visitors.id],
     }).onDelete("cascade"),
     foreignKey({
-      columns: [t.galleryId, t.photoId],
-      foreignColumns: [photos.galleryId, photos.id],
+      columns: [t.tenantId, t.galleryId, t.photoId],
+      foreignColumns: [photos.tenantId, photos.galleryId, photos.id],
     }).onDelete("cascade"),
   ],
 );
@@ -470,6 +546,7 @@ export const photoApprovals = sqliteTable(
     version: integer("version").notNull(),
     visitorId: text("visitor_id").notNull(),
     approvedAt: createdAt("approved_at"),
+    tenantId: tenantId(),
   },
   (t) => [
     primaryKey({ columns: [t.photoId, t.version, t.visitorId] }),
@@ -479,12 +556,12 @@ export const photoApprovals = sqliteTable(
       sql`typeof(${t.version}) = 'integer' AND ${t.version} >= 1`,
     ),
     foreignKey({
-      columns: [t.galleryId, t.visitorId],
-      foreignColumns: [visitors.galleryId, visitors.id],
+      columns: [t.tenantId, t.galleryId, t.visitorId],
+      foreignColumns: [visitors.tenantId, visitors.galleryId, visitors.id],
     }).onDelete("cascade"),
     foreignKey({
-      columns: [t.galleryId, t.photoId],
-      foreignColumns: [photos.galleryId, photos.id],
+      columns: [t.tenantId, t.galleryId, t.photoId],
+      foreignColumns: [photos.tenantId, photos.galleryId, photos.id],
     }).onDelete("cascade"),
     foreignKey({
       columns: [t.photoId, t.version],
@@ -536,6 +613,7 @@ export const downloads = sqliteTable(
     ipHash: text("ip_hash"),
     ...visitorColumns(),
     createdAt: createdAt(),
+    tenantId: tenantId(),
   },
   (t) => [
     index("downloads_gallery_created_idx").on(t.galleryId, t.createdAt),
@@ -558,6 +636,7 @@ export const galleryViews = sqliteTable(
     ipHash: text("ip_hash"),
     ...visitorColumns(),
     createdAt: createdAt(),
+    tenantId: tenantId(),
   },
   (t) => [
     index("gallery_views_gallery_created_idx").on(t.galleryId, t.createdAt),
@@ -566,22 +645,36 @@ export const galleryViews = sqliteTable(
 );
 
 /** Generic fixed-window rate limiter (see `rateLimit`): key = `<scope>:<key>`, e.g. `pin:<ip_hash>:<gallery_id>`. */
-export const rateLimits = sqliteTable("rate_limits", {
-  key: text("key").primaryKey(),
-  count: integer("count").notNull().default(0),
-  windowStart: text("window_start").notNull(),
-});
+export const rateLimits = sqliteTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    count: integer("count").notNull().default(0),
+    windowStart: text("window_start").notNull(),
+    tenantId: tenantId(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.key] }),
+    // TEMPORARY, UNIQUE on purpose: see settings_key_idx (drop before a 2nd tenant).
+    uniqueIndex("rate_limits_key_idx").on(t.key),
+  ],
+);
 
 /**
  * Tombstones of deleted galleries (0019): ONLY the Drive folder id and when it
  * was deleted, so sync does not re-create the gallery. See gallery-delete.ts.
  */
-export const ignoredFolders = sqliteTable("ignored_folders", {
-  driveFolderId: text("drive_folder_id").primaryKey(),
-  deletedAt: text("deleted_at")
-    .notNull()
-    .default(sql`(strftime('%Y-%m-%dT%H:%M:%SZ','now'))`),
-});
+export const ignoredFolders = sqliteTable(
+  "ignored_folders",
+  {
+    driveFolderId: text("drive_folder_id").notNull(),
+    deletedAt: text("deleted_at")
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%SZ','now'))`),
+    tenantId: tenantId(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.driveFolderId] })],
+);
 
 export type Setting = typeof settings.$inferSelect;
 export type NewSetting = typeof settings.$inferInsert;

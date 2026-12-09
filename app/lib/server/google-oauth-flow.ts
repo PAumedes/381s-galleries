@@ -174,7 +174,7 @@ async function consumeState(
     .bind(`${SETTINGS_KEYS.oauthStateUsedPrefix}%`, nowSec)
     .run();
   const r = await env.DB.prepare(
-    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO NOTHING",
+    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO NOTHING",
   )
     .bind(`${SETTINGS_KEYS.oauthStateUsedPrefix}${nonce}`, String(expSec))
     .run();

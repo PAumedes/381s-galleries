@@ -60,7 +60,10 @@ export async function putSetting(
   await getDb(env as Env)
     .insert(schema.settings)
     .values({ key, value })
-    .onConflictDoUpdate({ target: schema.settings.key, set: { value } });
+    .onConflictDoUpdate({
+      target: [schema.settings.tenantId, schema.settings.key],
+      set: { value },
+    });
 }
 
 export async function deleteSetting(

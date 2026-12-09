@@ -1,7 +1,7 @@
-import type { TenantLocale } from "../constants";
+import { TENANT_1_ID, type TenantLocale } from "../constants";
 
-/** Tenant #1: the existing studio (fixed id, seeded by migration 0028). */
-export const TENANT_1_ID = "00000000-0000-4000-8000-000000000001";
+/** Tenant #1: the existing studio (fixed id, seeded by migration 0028; defined in constants.ts). */
+export { TENANT_1_ID };
 
 /** What the rest of the app may know about the tenant of a request. */
 export interface Tenant {

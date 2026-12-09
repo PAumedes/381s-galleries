@@ -156,7 +156,8 @@ describe("T6.45 deploy workflow", () => {
       expect(j[id] ?? "x").not.toMatch(/secrets\./);
     }
     expect(j.deploy ?? "").toMatch(/CLOUDFLARE_API_TOKEN: \$\{\{ secrets\./);
-    expect(src.match(/secrets\./g)?.length).toBe(2);
+    // Deploy step + the informational pre-migration state step (T7.2a): 2 each.
+    expect(src.match(/secrets\./g)?.length).toBe(4);
     expect(src.split("\njobs:\n")[0]).not.toMatch(/secrets\./);
   });
 
@@ -233,8 +234,17 @@ describe("T6.45 deploy workflow", () => {
   });
 
   it("nothing can fail open: no continue-on-error, no `|| true`", () => {
-    expect(code).not.toMatch(/continue-on-error/);
+    // One exception (T7.2a): the informational step that prints the row counts
+    // and the Time Travel bookmark before the migrations. Nothing else.
+    expect(code.match(/continue-on-error/g)).toHaveLength(1);
+    expect(code).toMatch(
+      /- name: Record database state before migrations\n\s+continue-on-error: true/,
+    );
     expect(code).not.toMatch(/\|\|\s*true/);
+    const rec = code.indexOf("Record database state before migrations");
+    expect(rec).toBeGreaterThan(0);
+    expect(rec).toBeLessThan(code.indexOf("migrations apply"));
+    expect(code).toMatch(/d1 time-travel info DB/);
   });
 
   it("deploy checks out the triggering sha (no `ref:` override)", () => {

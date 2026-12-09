@@ -8,6 +8,7 @@ import type { MockDrive } from "../app/lib/server/drive-mock";
 import { FOLDER_MIME } from "../app/lib/server/drive-types";
 import type { MockEntry } from "../app/lib/server/fixtures";
 import { runSync } from "../app/lib/server/sync";
+import { TENANT_1_ID } from "../app/lib/constants";
 
 /**
  * T-refactor-runSync characterization: pins the observable behaviour of every
@@ -151,13 +152,17 @@ function recordingEnv(failBatchAt?: number) {
     const seen = new Map<string, string>();
     return log
       .map((l) =>
-        l.replace(
-          /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
-          (u) => {
-            if (!seen.has(u)) seen.set(u, `<uuid${seen.size + 1}>`);
-            return seen.get(u)!;
-          },
-        ),
+        // The SQL literal of the tenant_id DEFAULT (T7.2a) is a constant; the
+        // mocked random uuids start at the same value, so name it apart.
+        l
+          .replaceAll(`'${TENANT_1_ID}'`, "'<tenant1>'")
+          .replace(
+            /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
+            (u) => {
+              if (!seen.has(u)) seen.set(u, `<uuid${seen.size + 1}>`);
+              return seen.get(u)!;
+            },
+          ),
       )
       .join("\n");
   };

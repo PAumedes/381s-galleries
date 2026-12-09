@@ -64,7 +64,8 @@ describe("migration 0028_tenants (T7.1)", () => {
     await applyD1Migrations(env.DB, all.slice(0, idx));
     const before = await triggers();
     expect(before).toContain("clients_pin_epoch");
-    await applyD1Migrations(env.DB, all);
+    // Up to this migration only (0029 rewrites the triggers, see migration-0029.test.ts).
+    await applyD1Migrations(env.DB, all.slice(0, idx + 1));
     expect(await triggers()).toEqual(before);
   });
 

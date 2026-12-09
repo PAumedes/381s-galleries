@@ -60,7 +60,7 @@ async function cacheAccessToken(
     return;
   }
   await env.DB.prepare(
-    "INSERT INTO settings (key, value) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM settings WHERE key = ?3 AND value = ?4) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+    "INSERT INTO settings (key, value) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM settings WHERE key = ?3 AND value = ?4) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value",
   )
     .bind(ACCESS_KEY, value, REFRESH_KEY, onlyIfRefresh)
     .run();

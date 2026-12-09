@@ -26,8 +26,10 @@ describe("migration 0019_ignored_folders", () => {
     expect(cols.map((c) => c.name).sort()).toEqual([
       "deleted_at",
       "drive_folder_id",
+      "tenant_id", // T7.2a (0029): the tombstone is per tenant, PK (tenant_id, drive_folder_id)
     ]);
-    expect(cols.find((c) => c.name === "drive_folder_id")?.pk).toBe(1);
+    expect(cols.find((c) => c.name === "drive_folder_id")?.pk).toBe(2);
+    expect(cols.find((c) => c.name === "tenant_id")?.pk).toBe(1);
     expect(
       (
         await env.DB.prepare("SELECT COUNT(*) AS n FROM galleries").first<{
