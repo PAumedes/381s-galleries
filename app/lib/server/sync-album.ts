@@ -209,7 +209,7 @@ const warmMarker = (db: Db, galleryId: string, syncedAt: string) => {
     .insert(schema.settings)
     .values({ key, value: syncedAt })
     .onConflictDoUpdate({
-      target: schema.settings.key,
+      target: [schema.settings.tenantId, schema.settings.key],
       set: { value: syncedAt },
     });
 };
@@ -223,7 +223,10 @@ function pendingDeletesStmt(db: Db, pass: AlbumPass, goneIds: string[]) {
   return db
     .insert(schema.settings)
     .values({ key: PENDING_DELETES_KEY, value })
-    .onConflictDoUpdate({ target: schema.settings.key, set: { value } });
+    .onConflictDoUpdate({
+      target: [schema.settings.tenantId, schema.settings.key],
+      set: { value },
+    });
 }
 
 /** Inserts for the new photos, in capture order, appended after the existing sort values. */

@@ -509,7 +509,8 @@ describe("deleteGallery", () => {
         "SELECT name FROM pragma_table_info('ignored_folders')",
       ).all<{ name: string }>()
     ).results.map((c) => c.name);
-    expect(cols.sort()).toEqual(["deleted_at", "drive_folder_id"]);
+    // tenant_id (T7.2a) is an id, not gallery data.
+    expect(cols.sort()).toEqual(["deleted_at", "drive_folder_id", "tenant_id"]);
     const list = await ignoredFolders(e);
     expect(list).toHaveLength(1);
     expect(list[0].driveFolderId).toBe("folder-a");

@@ -65,6 +65,7 @@ describe("migration 0020_clients (T6.40a)", () => {
       "pin_epoch",
       "pin_hash", // added by 0021 (T6.52)
       "slug",
+      "tenant_id", // added by 0029 (T7.2a)
     ]);
     expect(r).toMatchObject({
       default_mode: "proofing",

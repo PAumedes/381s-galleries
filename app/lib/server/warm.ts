@@ -228,7 +228,7 @@ export async function runScheduledWarm(
 
   const lockValue = `${nowIso(new Date(Date.now() + LOCK_MS))}|${crypto.randomUUID()}`;
   const got = await env.DB.prepare(
-    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
+    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
   )
     .bind(SETTINGS_KEYS.warmLock, lockValue, nowIso())
     .run();

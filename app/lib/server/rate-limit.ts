@@ -39,7 +39,7 @@ async function rateLimit(
   }
   const row = await env.DB.prepare(
     `INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)
-     ON CONFLICT (key) DO UPDATE SET
+     ON CONFLICT (tenant_id, key) DO UPDATE SET
        count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,
        window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END
      RETURNING count`,

@@ -59,7 +59,7 @@ export async function saveCursor(
 ): Promise<void> {
   await env.DB.prepare(
     `INSERT INTO settings (key, value) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ?3)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+       ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value`,
   )
     .bind(key, serializeCursor(cursor, stamp), galleryId)
     .run();
