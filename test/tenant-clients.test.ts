@@ -334,6 +334,23 @@ describe("T7.2c clients.ts per tenant", () => {
     expect(d.slug).toBe("otro-cliente");
   });
 
+  it("a client slug that exists only in the other tenant is free (generated and checked)", async () => {
+    await run(
+      "INSERT INTO clients (id, slug, name, tenant_id) VALUES ('cccccccc-0000-4000-8000-0000000000a9', 'only-a-client', 'OA', ?1)",
+      T1,
+    );
+    expect(await clientSlugs(e, T2)).toEqual(["acme"]);
+    expect(await uniqueClientSlug(e, T2, "Only A Client")).toBe(
+      "only-a-client",
+    );
+    expect(await uniqueClientSlug(e, T1, "Only A Client")).not.toBe(
+      "only-a-client",
+    );
+    expect((await allSlugs(e, T2)).has("only-a-client")).toBe(false);
+    expect(await slugInUseInTenant(e, T2, "only-a-client")).toBe(false);
+    expect(await slugInUseInTenant(e, T1, "only-a-client")).toBe(true);
+  });
+
   it("slug helpers are per tenant", async () => {
     expect(await clientSlugs(e, T1)).toEqual(["acme"]);
     expect([...(await allSlugs(e, T2))].sort()).toEqual([
@@ -542,6 +559,61 @@ describe("T7.2c client logo per tenant", () => {
     expect(await r2Keys()).toEqual(keys);
   });
 
+  /** Lets `wrap` see (and delay) the statement whose SQL starts with `prefix`. */
+  const spied = (
+    prefix: string,
+    wrap: (real: D1PreparedStatement, binds: unknown[]) => unknown,
+  ) =>
+    ({
+      ...env,
+      DB: new Proxy(env.DB, {
+        get(t, k) {
+          const v = (t as never)[k] as (...a: unknown[]) => unknown;
+          if (k !== "prepare") return typeof v === "function" ? v.bind(t) : v;
+          return (sql: string) => {
+            const real = v.call(t, sql) as D1PreparedStatement;
+            return sql.startsWith(prefix)
+              ? { bind: (...b: unknown[]) => wrap(real, b) }
+              : real;
+          };
+        },
+      }),
+    }) as Env;
+
+  it("a lost upload race in tenant B is a conflict, not a missing client", async () => {
+    const racing = spied("UPDATE clients SET logo_type = ?1", (real, b) => ({
+      run: async () => {
+        // A competing upload commits first.
+        await run(
+          "UPDATE clients SET logo_v = 'competitor0000000' WHERE id = ?1",
+          CB,
+        );
+        return real.bind(...b).run();
+      },
+    }));
+    const keys = await r2Keys();
+    expect(await saveClientLogo(racing, T2, CB, PNG)).toEqual({
+      ok: false,
+      error: "conflict",
+    });
+    expect(await r2Keys()).toEqual(keys);
+  });
+
+  // Defense in depth: even if the pointer read were fooled into returning A's
+  // pointer (it cannot be: it names the tenant), the UPDATE names the tenant too.
+  it("the logo UPDATEs name the tenant even when the pointer read is fooled", async () => {
+    const fooled = spied("SELECT logo_type, logo_v FROM clients", () => ({
+      first: async () => ({ logo_type: "image/png", logo_v: VA }),
+    }));
+    const row = () =>
+      all("SELECT logo_type, logo_v FROM clients WHERE id = ?1", CA);
+    const before = await row();
+    await saveClientLogo(fooled, T2, CA, PNG);
+    expect(await row()).toEqual(before);
+    await removeClientLogo(fooled, T2, CA);
+    expect(await row()).toEqual(before);
+  });
+
   it("removeClientLogo as A keeps B's pointer and object", async () => {
     const b = await snapB();
     expect(await removeClientLogo(e, T1, CA)).toBe(true);
@@ -638,6 +710,14 @@ describe("T7.2c galleries.client_id across tenants (triggers removed on purpose)
       CB,
       GA2,
     );
+  });
+
+  it("the no-preview warning counts only B's albums", async () => {
+    await run("UPDATE clients SET default_mode = 'proofing' WHERE id = ?1", CB);
+    const applied = await act(T2, CB, forms().applyDefaults!);
+    // B's album GB (proofing, no preview photo) is the only one: A's GA2 is not counted.
+    expect(JSON.stringify(applied)).toMatch(/\b1\b/);
+    expect(JSON.stringify(applied)).not.toMatch(/\b2\b/);
   });
 
   it("B's edit page, list count, PIN set and apply-defaults ignore A's gallery", async () => {
