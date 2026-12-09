@@ -109,6 +109,13 @@ beforeEach(async () => {
         t,
       );
   }
+  // Tenant A has a cover and a PIN, so a write that leaks into it (clearing the
+  // cover, removing the PIN) changes something the snapshots can see.
+  await run(
+    "UPDATE galleries SET pin_hash = 'hash', cover_photo_id = ?1 WHERE id = ?2",
+    PA[0],
+    GA,
+  );
 });
 
 const req = (id: string, fields: Record<string, string>) =>
@@ -275,7 +282,7 @@ describe("T7.2b galleryAction: another tenant's gallery is a missing gallery", (
     expect(res).toMatchObject({ ok: false });
     expect(
       (await all("SELECT cover_photo_id FROM galleries WHERE id = ?1", GA))[0],
-    ).toEqual({ cover_photo_id: null });
+    ).toEqual({ cover_photo_id: PA[0] }); // unchanged: the seeded cover
   });
 });
 

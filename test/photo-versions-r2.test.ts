@@ -143,7 +143,7 @@ describe("T6.53c gallery delete: R2 calls", () => {
     await db.update(schema.galleries).set({ versioning: false });
     for (const id of ["A", "B"]) await seedVersioned(GID, id, [{ n: 1 }]);
     const del = vi.spyOn(env.CACHE, "delete");
-    expect(await deleteGallery(M, GID)).toBe("deleted");
+    expect(await deleteGallery(M, TENANT_1_ID, GID)).toBe("deleted");
     expect(del).toHaveBeenCalledTimes(1);
   });
 
@@ -154,9 +154,9 @@ describe("T6.53c gallery delete: R2 calls", () => {
     await put("B", "", "/v2");
     // One R2 call per request: needs several requests, each making progress.
     let rounds = 0;
-    let out = await deleteGallery(M, GID, { r2CallsMax: 1 });
+    let out = await deleteGallery(M, TENANT_1_ID, GID, { r2CallsMax: 1 });
     while (out === "continue" && rounds++ < 10)
-      out = await deleteGallery(M, GID, { r2CallsMax: 1 });
+      out = await deleteGallery(M, TENANT_1_ID, GID, { r2CallsMax: 1 });
     expect(out).toBe("deleted");
     expect(await keys()).toEqual([]);
     const left = await db
@@ -184,15 +184,15 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
 
   it("deleteGallery with versioning off (switched off after v2+ existed) removes every v<N> key", async () => {
     await seedOff();
-    expect(await deleteGallery(M, GID)).toBe("deleted");
+    expect(await deleteGallery(M, TENANT_1_ID, GID)).toBe("deleted");
     expect(await keys()).toEqual([]);
   });
 
   it("deleteGallery with versioning off resumes under a small budget", async () => {
     await seedOff();
-    let out = await deleteGallery(M, GID, { r2CallsMax: 1 });
+    let out = await deleteGallery(M, TENANT_1_ID, GID, { r2CallsMax: 1 });
     for (let i = 0; out === "continue" && i < 10; i++)
-      out = await deleteGallery(M, GID, { r2CallsMax: 1 });
+      out = await deleteGallery(M, TENANT_1_ID, GID, { r2CallsMax: 1 });
     expect(out).toBe("deleted");
     expect(await keys()).toEqual([]);
   });
@@ -203,7 +203,7 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
     const del = vi.spyOn(env.CACHE, "delete");
     const prep = vi.spyOn(env.DB, "prepare");
     const batch = vi.spyOn(env.DB, "batch");
-    expect(await deleteGallery(M, GID)).toBe("deleted");
+    expect(await deleteGallery(M, TENANT_1_ID, GID)).toBe("deleted");
     expect(del).toHaveBeenCalledTimes(1);
     // pinned on main: 5 statements outside the batches, 3 batches
     expect({ prepare: prep.mock.calls.length, batch: batch.mock.calls.length })
@@ -322,7 +322,7 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
   it("(c2) the same big album under gallery delete loses no key either", async () => {
     await db.update(schema.galleries).set({ versioning: false });
     await bulk(1001);
-    expect(await deleteGallery(M, GID)).toBe("deleted");
+    expect(await deleteGallery(M, TENANT_1_ID, GID)).toBe("deleted");
     expect(await keys()).toEqual([]);
   }, 120_000);
 

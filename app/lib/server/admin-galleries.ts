@@ -61,9 +61,9 @@ export async function galleryAction(
     return fail("", t("admin.msg.invalidRequest"));
   }
   const intent = str(form, "intent");
-  if (intent === "delete") return deleteIntent(env, g, form, t);
+  if (intent === "delete") return deleteIntent(env, tenantId, g, form, t);
   // A gallery being deleted accepts nothing else.
-  if (await isDeleting(env, g.driveFolderId))
+  if (await isDeleting(env, tenantId, g.driveFolderId))
     return fail(intent, t("admin.msg.stale"));
   switch (intent) {
     case "details":

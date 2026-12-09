@@ -222,7 +222,9 @@ describe("delete intent: success", () => {
 describe("a deletion in progress", () => {
   it("stays listed as deleting, other intents are stale, and a resubmit finishes", async () => {
     await env.CACHE.put("p-g/thumb", "x");
-    expect(await deleteGallery(e, G, { r2CallsMax: 0 })).toBe("continue");
+    expect(await deleteGallery(e, TENANT_1_ID, G, { r2CallsMax: 0 })).toBe(
+      "continue",
+    );
     expect(
       (await listGalleries(e, TENANT_1_ID, "todas"))
         .map((g) => [g.id, g.deleting])
@@ -302,7 +304,7 @@ describe("download token in flight", () => {
     const token = (
       (await res.json()) as { tokens: { url: string }[] }
     ).tokens[0].url.replace("/dl/", "");
-    expect(await deleteGallery(e, G)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, G)).toBe("deleted");
     const drive = {
       async streamFile() {
         return new Response("x");
@@ -345,7 +347,7 @@ describe("download token in flight", () => {
     const token = (
       (await res.json()) as { tokens: { url: string }[] }
     ).tokens[0].url.replace("/dl/", "");
-    await deleteGallery(e, G, { r2CallsMax: 0 });
+    await deleteGallery(e, TENANT_1_ID, G, { r2CallsMax: 0 });
     const drive = {
       async streamFile() {
         return new Response("x");
@@ -371,7 +373,7 @@ describe("Ajustes: ignored folders", () => {
     });
 
   it("setupData lists the tombstones (opaque handle and date only, never the Drive id)", async () => {
-    await deleteGallery(e, G);
+    await deleteGallery(e, TENANT_1_ID, G);
     const d = await setupData(new Request(SETUP), e);
     expect(d.ignoredFolders).toHaveLength(1);
     expect(Object.keys(d.ignoredFolders[0]).sort()).toEqual([
@@ -381,7 +383,7 @@ describe("Ajustes: ignored folders", () => {
     expect(JSON.stringify(d)).not.toContain(FOLDER);
   });
   it("401 non-admin, 403 cross-site, and unconfirmed or unknown requests remove nothing", async () => {
-    await deleteGallery(e, G);
+    await deleteGallery(e, TENANT_1_ID, G);
     const f = {
       intent: "reinclude",
       handle: await folderHandle(e, FOLDER),
@@ -408,7 +410,7 @@ describe("Ajustes: ignored folders", () => {
     expect(await ignoredFolders(e)).toHaveLength(1);
   });
   it("with confirmation it removes the tombstone", async () => {
-    await deleteGallery(e, G);
+    await deleteGallery(e, TENANT_1_ID, G);
     const r = await setupAction(
       sPost({
         intent: "reinclude",
@@ -424,7 +426,7 @@ describe("Ajustes: ignored folders", () => {
 
 describe("editor page for a deleted gallery", () => {
   it("404 after deletion", async () => {
-    await deleteGallery(e, G);
+    await deleteGallery(e, TENANT_1_ID, G);
     const r = await caught(
       editData(new Request("http://localhost/admin/g/x"), e, G, TENANT_1_ID),
     );

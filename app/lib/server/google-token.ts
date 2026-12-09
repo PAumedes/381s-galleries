@@ -5,6 +5,7 @@ import {
   SETTINGS_KEYS,
   deleteSetting,
   getSetting,
+  getTenantSetting,
   putSetting,
 } from "./settings";
 
@@ -229,6 +230,14 @@ export async function getAccessToken(
 
 export async function isGoogleConnected(env: GoogleEnv): Promise<boolean> {
   return (await getSetting(env, REFRESH_KEY)) !== undefined;
+}
+
+/** `isGoogleConnected` for one tenant (T7.2b); T7.2h/T7.5 make the whole module per tenant. */
+export async function isGoogleConnectedFor(
+  env: GoogleEnv,
+  tenantId: string,
+): Promise<boolean> {
+  return (await getTenantSetting(env, tenantId, REFRESH_KEY)) !== undefined;
 }
 
 export async function disconnectGoogle(env: GoogleEnv): Promise<void> {

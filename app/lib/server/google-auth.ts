@@ -7,6 +7,7 @@ export {
   GoogleAuthError,
   GoogleExchangeError,
   isGoogleConnected,
+  isGoogleConnectedFor,
 } from "./google-token";
 export type { CallbackReason } from "./google-token";
 export {

@@ -232,7 +232,7 @@ export async function loadGalleryEdit(env: Env, tenantId: string, id: string) {
     /** Client folders for the album select (T6.40c): id, name, public slug. */
     clients,
     /** Deletion started but not finished: the editor only offers to continue it. */
-    deleting: await isDeleting(env, g.driveFolderId),
+    deleting: await isDeleting(env, tenantId, g.driveFolderId),
     /** Photos ready (R2 warm marker current) / visible; null in mock mode (nothing to warm). */
     cacheProgress:
       env.DRIVE_MODE === "mock" ? null : await warmProgress(env, g.id),

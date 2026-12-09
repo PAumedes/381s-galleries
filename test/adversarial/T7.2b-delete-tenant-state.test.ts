@@ -82,15 +82,14 @@ describe("T7.2b delete intent of tenant B must not use tenant A's state", () => 
 
   it("the tombstone of B's deleting gallery belongs to tenant B (so B's list shows 'deleting')", async () => {
     // Force "continue": a pending R2 entry cannot be drained with 0 calls.
-    const { deleteGallery } = await import(
-      "../../app/lib/server/gallery-delete"
-    );
+    const { deleteGallery } =
+      await import("../../app/lib/server/gallery-delete");
     await run(
       "INSERT INTO photos (id, gallery_id, set_name, base_name, drive_highres_id, tenant_id) VALUES ('pb1', ?1, 'S', 'x', 'h', ?2)",
       GB,
       T2,
     );
-    const out = await deleteGallery(e, GB, { r2CallsMax: 0 });
+    const out = await deleteGallery(e, T2, GB, { r2CallsMax: 0 });
     expect(out).toBe("continue");
     const tomb = await all(
       "SELECT tenant_id FROM ignored_folders WHERE drive_folder_id = 'folder-b'",

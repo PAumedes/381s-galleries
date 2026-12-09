@@ -10,6 +10,7 @@ import type { GalleryActionResult, GalleryRow } from "./shared";
  */
 export async function deleteIntent(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -19,7 +20,7 @@ export async function deleteIntent(
     return fail(intent, t("admin.msg.deleteSlugMismatch"));
   let outcome: Awaited<ReturnType<typeof deleteGallery>>;
   try {
-    outcome = await deleteGallery(env, g.id);
+    outcome = await deleteGallery(env, tenantId, g.id);
   } catch {
     // R2 or D1 failed: the gallery stays marked (and listed as "deleting");
     // submitting again resumes, every step is repeatable.

@@ -19,7 +19,7 @@
     "app/lib/server/download-serve.ts": 3,
     "app/lib/server/downloads.ts": 5,
     "app/lib/server/favorites.ts": 9,
-    "app/lib/server/gallery-delete.ts": 19,
+    "app/lib/server/gallery-delete.ts": 18,
     "app/lib/server/gallery-open-data.ts": 2,
     "app/lib/server/gallery-resolve.ts": 2,
     "app/lib/server/gallery-views.ts": 3,

@@ -409,7 +409,7 @@ describe("T6.58 wizard actions", () => {
 describe("T6.58 banner on the admin home", () => {
   const home = (e: Env) => adminIndexData(get("/admin"), e, TENANT_1_ID);
   const visible = (e: Env, connected: boolean, galleries: number) =>
-    wizardBannerVisible(e, { connected, galleries });
+    wizardBannerVisible(e, TENANT_1_ID, { connected, galleries });
 
   it("shows when there is no gallery yet (demo mode counts as connected)", async () => {
     expect((await home(mock)).wizard).toBe(true);

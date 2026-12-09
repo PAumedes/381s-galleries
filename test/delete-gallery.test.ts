@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -264,7 +265,7 @@ describe("deleteGallery", () => {
     ]);
     const before = await snapshot();
 
-    expect(await deleteGallery(e, A)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, A)).toBe("deleted");
     // T6.30: the warm-on-open cursor is gallery data
     expect(await count("settings", "key = ?1", `warm_cursor:${A}`)).toBe(0);
     expect(await count("settings", "key = ?1", `warm_cursor:${B}`)).toBe(1);
@@ -310,7 +311,7 @@ describe("deleteGallery", () => {
       A,
     ).run();
     for (const v of VARIANTS) await env.CACHE.put(`ph-a2/${v}`, "x");
-    await deleteGallery(e, A);
+    await deleteGallery(e, TENANT_1_ID, A);
     const left = (await env.CACHE.list()).objects.map((o) => o.key).sort();
     expect(left).toEqual(VARIANTS.map((v) => `ph-b/${v}`).sort());
   });
@@ -344,9 +345,9 @@ describe("deleteGallery", () => {
         return typeof v === "function" ? (v as () => unknown).bind(t) : v;
       },
     });
-    expect(await deleteGallery({ ...e, CACHE: wrapped } as Env, A)).toBe(
-      "deleted",
-    );
+    expect(
+      await deleteGallery({ ...e, CACHE: wrapped } as Env, TENANT_1_ID, A),
+    ).toBe("deleted");
     expect(seen.length).toBeGreaterThanOrEqual(3);
     expect(seen.every((s) => s.n <= 1000)).toBe(true);
     expect(seen.every((s) => s.galleryRowThere)).toBe(true);
@@ -371,7 +372,9 @@ describe("deleteGallery", () => {
       await env.DB.batch(rows.slice(i, i + 50));
     for (let i = 0; i < 700; i++) await env.CACHE.put(`bulk-${i}/thumb`, "x");
 
-    expect(await deleteGallery(e, A, { r2CallsMax: 1 })).toBe("continue");
+    expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 1 })).toBe(
+      "continue",
+    );
     // hidden: archived, off the home page, still has its row; the folder is tombstoned
     const g = await sql(
       "SELECT status, show_on_home AS home FROM galleries WHERE id = ?1",
@@ -384,9 +387,13 @@ describe("deleteGallery", () => {
     // exactly one R2 call of floor(1000 / 3) = 333 photos was spent (seed() adds one photo: 701)
     expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - 333);
     // progress is kept: the re-submit does not start over
-    expect(await deleteGallery(e, A, { r2CallsMax: 1 })).toBe("continue");
+    expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 1 })).toBe(
+      "continue",
+    );
     expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - 666);
-    expect(await deleteGallery(e, A, { r2CallsMax: 1 })).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 1 })).toBe(
+      "deleted",
+    );
     expect(await count("galleries", "id = ?1", A)).toBe(0);
     expect((await env.CACHE.list()).objects).toHaveLength(0);
   });
@@ -410,7 +417,9 @@ describe("deleteGallery", () => {
     )
       .bind(JSON.stringify(pend))
       .run();
-    expect(await deleteGallery(e, A, { r2CallsMax: 1 })).toBe("continue");
+    expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 1 })).toBe(
+      "continue",
+    );
     const left = async () =>
       JSON.parse(
         (await sql(
@@ -444,7 +453,9 @@ describe("deleteGallery", () => {
       .bind(JSON.stringify(["old-1", "old-2"]))
       .run();
     // budget 2: one call flushes the pending ids, one is left for 333 photos
-    expect(await deleteGallery(e, A, { r2CallsMax: 2 })).toBe("continue");
+    expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 2 })).toBe(
+      "continue",
+    );
     expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - 333);
     expect(await count("settings", "key = 'r2_pending_deletes'")).toBe(0);
   });
@@ -459,23 +470,25 @@ describe("deleteGallery", () => {
       },
     });
     await expect(
-      deleteGallery({ ...e, CACHE: broken } as Env, A),
+      deleteGallery({ ...e, CACHE: broken } as Env, TENANT_1_ID, A),
     ).rejects.toThrow();
     expect(await count("photos", "gallery_id = ?1", A)).toBe(1);
     expect(await count("favorites", "gallery_id = ?1", A)).toBe(1);
     // the sync lock does not stay taken
     expect(await count("settings", "key = 'sync_lock'")).toBe(0);
-    expect(await deleteGallery(e, A)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, A)).toBe("deleted");
   });
 
   it("a double submit is idempotent: the second call is not_found and changes nothing", async () => {
     await seed(A, "a");
     await seed(B, "b");
-    expect(await deleteGallery(e, A)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, A)).toBe("deleted");
     const snap = await snapshot();
-    expect(await deleteGallery(e, A)).toBe("not_found");
+    expect(await deleteGallery(e, TENANT_1_ID, A)).toBe("not_found");
     expect(await snapshot()).toEqual(snap);
-    expect(await deleteGallery(e, "no-such-gallery")).toBe("not_found");
+    expect(await deleteGallery(e, TENANT_1_ID, "no-such-gallery")).toBe(
+      "not_found",
+    );
   });
 
   it("refuses while a sync holds the lock, deleting nothing; the lock is released afterwards", async () => {
@@ -487,7 +500,7 @@ describe("deleteGallery", () => {
       "INSERT INTO settings (key, value) VALUES ('sync_lock', ?1)",
       `${future}|owner`,
     ).run();
-    expect(await deleteGallery(e, A)).toBe("busy");
+    expect(await deleteGallery(e, TENANT_1_ID, A)).toBe("busy");
     expect(await count("galleries", "id = ?1", A)).toBe(1);
     expect(await count("photos", "gallery_id = ?1", A)).toBe(1);
     expect(await count("ignored_folders")).toBe(0);
@@ -497,13 +510,13 @@ describe("deleteGallery", () => {
       }>())!.value,
     ).toBe(`${future}|owner`);
     await sql("DELETE FROM settings WHERE key = 'sync_lock'").run();
-    expect(await deleteGallery(e, A)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, A)).toBe("deleted");
     expect(await count("settings", "key = 'sync_lock'")).toBe(0);
   });
 
   it("keeps only the Drive folder id and the deletion time (no title, slug, or visitor data)", async () => {
     await seed(A, "a");
-    await deleteGallery(e, A);
+    await deleteGallery(e, TENANT_1_ID, A);
     const cols = (
       await env.DB.prepare(
         "SELECT name FROM pragma_table_info('ignored_folders')",
@@ -528,7 +541,7 @@ describe("tombstones and sync", () => {
     await runSync(e, { drive: d });
     const g = await galleryBy("retrato-sofia");
     expect(g).toBeTruthy();
-    expect(await deleteGallery(e, g.id)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, g.id)).toBe("deleted");
     expect(await galleryBy("retrato-sofia")).toBeUndefined();
 
     await runSync(e, { drive: d, force: true });
@@ -559,19 +572,23 @@ describe("tombstones and sync", () => {
       `${(await sql("SELECT id FROM photos WHERE gallery_id = ?1 LIMIT 1", g.id).first<{ id: string }>())!.id}/thumb`,
       "x",
     );
-    expect(await deleteGallery(e, g.id, { r2CallsMax: 0 })).toBe("continue");
+    expect(await deleteGallery(e, TENANT_1_ID, g.id, { r2CallsMax: 0 })).toBe(
+      "continue",
+    );
     const photosBefore = await count("photos", "gallery_id = ?1", g.id);
     await runSync(e, { drive: d, force: true });
     expect(await count("photos", "gallery_id = ?1", g.id)).toBe(photosBefore);
     const row = await galleryBy("retrato-sofia");
     expect(row.status).toBe("archived");
     expect(row.archivedBySync).toBe(false);
-    expect(await deleteGallery(e, g.id)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, g.id)).toBe("deleted");
   });
 
   it("re-including is a no-op for a folder whose gallery is still being deleted", async () => {
     await seed(A, "a");
-    expect(await deleteGallery(e, A, { r2CallsMax: 0 })).toBe("continue");
+    expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 0 })).toBe(
+      "continue",
+    );
     expect(await ignoredFolders(e)).toEqual([]); // not listed yet
     expect(await reincludeFolder(e, "folder-a")).toBe(false);
     expect(await count("ignored_folders")).toBe(1);
@@ -581,7 +598,7 @@ describe("tombstones and sync", () => {
     const spy = vi.spyOn(console, "error");
     const log = vi.spyOn(console, "log");
     await seed(A, "a");
-    await deleteGallery(e, A);
+    await deleteGallery(e, TENANT_1_ID, A);
     const out = JSON.stringify([...spy.mock.calls, ...log.mock.calls]);
     expect(out).not.toContain(A);
     spy.mockRestore();

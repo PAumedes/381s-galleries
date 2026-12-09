@@ -36,8 +36,9 @@ import { cacheEntry } from "./image-source";
 import { shortMac } from "./crypto";
 import {
   deleteSetting,
-  getSetting,
-  putSetting,
+  deleteTenantSetting,
+  getTenantSetting,
+  putTenantSetting,
   SETTINGS_KEYS,
 } from "./settings";
 
@@ -52,7 +53,8 @@ const LOCK_MS = 5 * 60_000;
 
 /**
  * Every table with rows tied to a gallery, with the statement that deletes
- * them (`?1` = gallery id). The guard test introspects the migrated schema
+ * them (`?1` = gallery id, `?2` = tenant id: every statement names its tenant,
+ * T7.2b). The guard test introspects the migrated schema
  * and fails if a table with a gallery/photo/visitor reference is missing here
  * or in EXEMPT_TABLES. Order: children before parents.
  */
@@ -60,20 +62,24 @@ const DELETE_STATEMENTS = {
   // Keys embed the gallery id (`pin:<ip>:<id>`, `pinG:<id>`, `dl:`, `img:`...);
   // `dlj:<jti>` counters carry no gallery id: found through the download rows,
   // so this must run before `downloads` is deleted.
-  rate_limits: `DELETE FROM rate_limits WHERE instr(key, ?1) > 0
-    OR key IN (SELECT 'dlj:' || token_id FROM downloads WHERE gallery_id = ?1 AND token_id IS NOT NULL)`,
-  favorites: "DELETE FROM favorites WHERE gallery_id = ?1",
+  rate_limits: `DELETE FROM rate_limits WHERE tenant_id = ?2 AND (instr(key, ?1) > 0
+    OR key IN (SELECT 'dlj:' || token_id FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND token_id IS NOT NULL))`,
+  favorites: "DELETE FROM favorites WHERE tenant_id = ?2 AND gallery_id = ?1",
   // Approvals (T6.53f): also reached by the FK cascades; before visitors and versions.
-  photo_approvals: "DELETE FROM photo_approvals WHERE gallery_id = ?1",
-  downloads: "DELETE FROM downloads WHERE gallery_id = ?1",
-  gallery_views: "DELETE FROM gallery_views WHERE gallery_id = ?1",
-  visitors: "DELETE FROM visitors WHERE gallery_id = ?1",
+  photo_approvals:
+    "DELETE FROM photo_approvals WHERE tenant_id = ?2 AND gallery_id = ?1",
+  downloads: "DELETE FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1",
+  gallery_views:
+    "DELETE FROM gallery_views WHERE tenant_id = ?2 AND gallery_id = ?1",
+  visitors: "DELETE FROM visitors WHERE tenant_id = ?2 AND gallery_id = ?1",
   // Versions and rounds (T6.53a): also reached by the FK cascades, deleted
   // explicitly so the data rule never rests on the cascade alone.
-  photo_versions: "DELETE FROM photo_versions WHERE gallery_id = ?1",
-  delivery_rounds: "DELETE FROM delivery_rounds WHERE gallery_id = ?1",
-  photos: "DELETE FROM photos WHERE gallery_id = ?1",
-  galleries: "DELETE FROM galleries WHERE id = ?1",
+  photo_versions:
+    "DELETE FROM photo_versions WHERE tenant_id = ?2 AND gallery_id = ?1",
+  delivery_rounds:
+    "DELETE FROM delivery_rounds WHERE tenant_id = ?2 AND gallery_id = ?1",
+  photos: "DELETE FROM photos WHERE tenant_id = ?2 AND gallery_id = ?1",
+  galleries: "DELETE FROM galleries WHERE tenant_id = ?2 AND id = ?1",
 } as const;
 
 export const GALLERY_TABLES = Object.keys(DELETE_STATEMENTS);
@@ -81,7 +87,7 @@ export const GALLERY_TABLES = Object.keys(DELETE_STATEMENTS);
 /** Tables that are deliberately NOT emptied by a gallery deletion, with the reason. */
 export const EXEMPT_TABLES: Record<string, string> = {
   settings:
-    "Studio-wide configuration (Drive root, logo, tokens): not gallery data.",
+    "Tenant-wide configuration (Drive root, logo, tokens): not gallery data (only the gallery's own warm rows go).",
   ignored_folders:
     "The tombstones themselves: only a Drive folder id and a date, kept on purpose.",
 };
@@ -93,19 +99,24 @@ export interface DeleteOptions {
   r2CallsMax?: number;
 }
 
-async function takeSyncLock(env: Env): Promise<string | null> {
+async function takeSyncLock(
+  env: Env,
+  tenantId: string,
+): Promise<string | null> {
   const value = `${nowIso(new Date(Date.now() + LOCK_MS))}|${crypto.randomUUID()}`;
   const got = await env.DB.prepare(
-    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
+    "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
   )
-    .bind(SETTINGS_KEYS.syncLock, value, nowIso())
+    .bind(tenantId, SETTINGS_KEYS.syncLock, value, nowIso())
     .run();
   return got.meta.changes ? value : null;
 }
 
-async function releaseSyncLock(env: Env, value: string) {
-  await env.DB.prepare("DELETE FROM settings WHERE key = ?1 AND value = ?2")
-    .bind(SETTINGS_KEYS.syncLock, value)
+async function releaseSyncLock(env: Env, tenantId: string, value: string) {
+  await env.DB.prepare(
+    "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
+  )
+    .bind(tenantId, SETTINGS_KEYS.syncLock, value)
     .run();
 }
 
@@ -118,10 +129,14 @@ const r2Keys = (ids: string[]) =>
   ids.flatMap((id) => IMAGE_VARIANTS.map((v) => `${id}/${v}`));
 
 /** The R2 entries (`<id>` or `<id>/v<N>`) still waiting to be deleted. */
-export async function readPending(env: Pick<Env, "DB">): Promise<string[]> {
+export async function readPending(
+  env: Pick<Env, "DB">,
+  tenantId: string,
+): Promise<string[]> {
   try {
     const v: unknown = JSON.parse(
-      (await getSetting(env, SETTINGS_KEYS.r2PendingDeletes)) ?? "[]",
+      (await getTenantSetting(env, tenantId, SETTINGS_KEYS.r2PendingDeletes)) ??
+        "[]",
     );
     return Array.isArray(v)
       ? [...new Set(v.filter((x): x is string => typeof x === "string"))]
@@ -133,31 +148,33 @@ export async function readPending(env: Pick<Env, "DB">): Promise<string[]> {
 
 export async function deleteGallery(
   env: Env,
+  tenantId: string,
   galleryId: string,
   opts: DeleteOptions = {},
 ): Promise<DeleteOutcome> {
-  const lock = await takeSyncLock(env);
+  const lock = await takeSyncLock(env, tenantId);
   if (!lock) return "busy";
   try {
-    return await deleteLocked(env, galleryId, opts);
+    return await deleteLocked(env, tenantId, galleryId, opts);
   } finally {
-    await releaseSyncLock(env, lock);
+    await releaseSyncLock(env, tenantId, lock);
   }
 }
 
 /** Archives the gallery and tombstones its Drive folder so sync never re-imports it. */
 async function archiveAndTombstone(
   env: Env,
+  tenantId: string,
   galleryId: string,
   folder: string,
 ) {
   await env.DB.batch([
     env.DB.prepare(
-      "UPDATE galleries SET status = 'archived', show_on_home = 0, archived_by_sync = 0, archived_prev_status = NULL WHERE id = ?1",
-    ).bind(galleryId),
+      "UPDATE galleries SET status = 'archived', show_on_home = 0, archived_by_sync = 0, archived_prev_status = NULL WHERE tenant_id = ?2 AND id = ?1",
+    ).bind(galleryId, tenantId),
     env.DB.prepare(
-      "INSERT OR IGNORE INTO ignored_folders (drive_folder_id, deleted_at) VALUES (?1, ?2)",
-    ).bind(folder, nowIso()),
+      "INSERT OR IGNORE INTO ignored_folders (tenant_id, drive_folder_id, deleted_at) VALUES (?1, ?2, ?3)",
+    ).bind(tenantId, folder, nowIso()),
   ]);
 }
 
@@ -165,21 +182,26 @@ async function archiveAndTombstone(
  * Finishes the R2 deletes an earlier sync left pending, within the call budget.
  * Returns the calls left, or null when the budget ran out first (progress saved).
  */
-async function drainPendingR2(env: Env, calls: number): Promise<number | null> {
-  const pending = await readPending(env);
+async function drainPendingR2(
+  env: Env,
+  tenantId: string,
+  calls: number,
+): Promise<number | null> {
+  const pending = await readPending(env, tenantId);
   if (!pending.length) return calls;
   const parts = chunk(pending, PHOTOS_PER_R2_CALL);
   const take = parts.slice(0, calls);
   for (const part of take) await env.CACHE.delete(r2Keys(part));
   if (take.length < parts.length) {
-    await putSetting(
+    await putTenantSetting(
       env,
+      tenantId,
       SETTINGS_KEYS.r2PendingDeletes,
       JSON.stringify(parts.slice(take.length).flat()),
     );
     return null;
   }
-  await deleteSetting(env, SETTINGS_KEYS.r2PendingDeletes);
+  await deleteTenantSetting(env, tenantId, SETTINGS_KEYS.r2PendingDeletes);
   return calls - take.length;
 }
 
@@ -192,6 +214,7 @@ async function drainPendingR2(env: Env, calls: number): Promise<number | null> {
  */
 async function purgeVersionCaches(
   env: Env,
+  tenantId: string,
   galleryId: string,
   calls: number,
 ): Promise<number | null> {
@@ -200,7 +223,13 @@ async function purgeVersionCaches(
     await getDb(env)
       .select({ id: V.photoId, version: V.version })
       .from(V)
-      .where(and(eq(V.galleryId, galleryId), gte(V.version, 2)))
+      .where(
+        and(
+          eq(V.tenantId, tenantId),
+          eq(V.galleryId, galleryId),
+          gte(V.version, 2),
+        ),
+      )
       .orderBy(V.photoId, V.version)
   ).map((r) => cacheEntry(r.id, r.version));
   const parts = chunk(entries, PHOTOS_PER_R2_CALL);
@@ -209,9 +238,9 @@ async function purgeVersionCaches(
   const cleaned = now.reduce((n, p) => n + p.length, 0);
   if (cleaned > 0)
     await env.DB.prepare(
-      "DELETE FROM photo_versions WHERE rowid IN (SELECT rowid FROM photo_versions WHERE gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
+      "DELETE FROM photo_versions WHERE rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
     )
-      .bind(galleryId, cleaned)
+      .bind(galleryId, cleaned, tenantId)
       .run();
   return now.length < parts.length ? null : calls - now.length;
 }
@@ -222,6 +251,7 @@ async function purgeVersionCaches(
  */
 async function purgePhotoCaches(
   env: Env,
+  tenantId: string,
   galleryId: string,
   calls: number,
 ): Promise<boolean> {
@@ -229,7 +259,12 @@ async function purgePhotoCaches(
     await getDb(env)
       .select({ id: schema.photos.id })
       .from(schema.photos)
-      .where(eq(schema.photos.galleryId, galleryId))
+      .where(
+        and(
+          eq(schema.photos.tenantId, tenantId),
+          eq(schema.photos.galleryId, galleryId),
+        ),
+      )
       .orderBy(schema.photos.id)
   ).map((p) => p.id);
   const parts = chunk(ids, PHOTOS_PER_R2_CALL);
@@ -240,30 +275,35 @@ async function purgePhotoCaches(
   const cleaned = now.reduce((n, p) => n + p.length, 0);
   if (cleaned > 0)
     await env.DB.prepare(
-      "DELETE FROM photos WHERE id IN (SELECT id FROM photos WHERE gallery_id = ?1 ORDER BY id LIMIT ?2)",
+      "DELETE FROM photos WHERE tenant_id = ?3 AND id IN (SELECT id FROM photos WHERE tenant_id = ?3 AND gallery_id = ?1 ORDER BY id LIMIT ?2)",
     )
-      .bind(galleryId, cleaned)
+      .bind(galleryId, cleaned, tenantId)
       .run();
   return false;
 }
 
 /** The final batch: every per-gallery row, plus its (otherwise exempt) settings rows. */
-async function deleteGalleryRows(env: Env, galleryId: string) {
+async function deleteGalleryRows(
+  env: Env,
+  tenantId: string,
+  galleryId: string,
+) {
+  const settingsRow = (key: string) =>
+    env.DB.prepare(
+      "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2",
+    ).bind(tenantId, key);
   await env.DB.batch([
     ...Object.values(DELETE_STATEMENTS).map((s) =>
-      env.DB.prepare(s).bind(galleryId),
+      env.DB.prepare(s).bind(galleryId, tenantId),
     ),
-    env.DB.prepare("DELETE FROM settings WHERE key = ?1").bind(
-      SETTINGS_KEYS.warmCursorPrefix + galleryId,
-    ),
-    env.DB.prepare("DELETE FROM settings WHERE key = ?1").bind(
-      SETTINGS_KEYS.warmPendingPrefix + galleryId,
-    ),
+    settingsRow(SETTINGS_KEYS.warmCursorPrefix + galleryId),
+    settingsRow(SETTINGS_KEYS.warmPendingPrefix + galleryId),
   ]);
 }
 
 async function deleteLocked(
   env: Env,
+  tenantId: string,
   galleryId: string,
   { r2CallsMax = R2_CALLS_PER_REQUEST }: DeleteOptions,
 ): Promise<DeleteOutcome> {
@@ -271,21 +311,27 @@ async function deleteLocked(
     .select({
       folder: schema.galleries.driveFolderId,
       // Whatever the flag says now: rows of versions >= 2 outlive a switch-off.
-      hasVersions: sql<number>`exists (select 1 from photo_versions pv where pv.gallery_id = ${schema.galleries.id} and pv.version >= 2)`,
+      hasVersions: sql<number>`exists (select 1 from photo_versions pv where pv.tenant_id = ${schema.galleries.tenantId} and pv.gallery_id = ${schema.galleries.id} and pv.version >= 2)`,
     })
     .from(schema.galleries)
-    .where(eq(schema.galleries.id, galleryId));
+    .where(
+      and(
+        eq(schema.galleries.tenantId, tenantId),
+        eq(schema.galleries.id, galleryId),
+      ),
+    );
   if (!g) return "not_found";
-  await archiveAndTombstone(env, galleryId, g.folder);
+  await archiveAndTombstone(env, tenantId, galleryId, g.folder);
 
-  let calls = await drainPendingR2(env, Math.max(0, r2CallsMax));
+  let calls = await drainPendingR2(env, tenantId, Math.max(0, r2CallsMax));
   if (calls === null) return "continue";
   if (g.hasVersions) {
-    calls = await purgeVersionCaches(env, galleryId, calls);
+    calls = await purgeVersionCaches(env, tenantId, galleryId, calls);
     if (calls === null) return "continue";
   }
-  if (!(await purgePhotoCaches(env, galleryId, calls))) return "continue";
-  await deleteGalleryRows(env, galleryId);
+  if (!(await purgePhotoCaches(env, tenantId, galleryId, calls)))
+    return "continue";
+  await deleteGalleryRows(env, tenantId, galleryId);
   return "deleted";
 }
 
@@ -367,11 +413,17 @@ export async function reincludeFolder(
 /** True while a gallery is being deleted (tombstoned but its row still exists). */
 export async function isDeleting(
   env: Env,
+  tenantId: string,
   driveFolderId: string,
 ): Promise<boolean> {
   const [r] = await getDb(env)
     .select({ id: schema.ignoredFolders.driveFolderId })
     .from(schema.ignoredFolders)
-    .where(eq(schema.ignoredFolders.driveFolderId, driveFolderId));
+    .where(
+      and(
+        eq(schema.ignoredFolders.tenantId, tenantId),
+        eq(schema.ignoredFolders.driveFolderId, driveFolderId),
+      ),
+    );
   return !!r;
 }

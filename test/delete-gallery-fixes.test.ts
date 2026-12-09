@@ -68,7 +68,7 @@ const sPost = (f: Record<string, string>) =>
 
 describe("opaque handle for ignored folders", () => {
   it("setupData carries a handle and the date, never the folder id", async () => {
-    await deleteGallery(e, G);
+    await deleteGallery(e, TENANT_1_ID, G);
     const d = await setupData(new Request(SETUP), e);
     expect(d.ignoredFolders).toHaveLength(1);
     expect(Object.keys(d.ignoredFolders[0]).sort()).toEqual([
@@ -90,7 +90,7 @@ describe("opaque handle for ignored folders", () => {
     );
   });
   it("re-including by handle works; the raw folder id is not accepted", async () => {
-    await deleteGallery(e, G);
+    await deleteGallery(e, TENANT_1_ID, G);
     const raw = await setupAction(
       sPost({ intent: "reinclude", folder: FOLDER, confirm: "1" }),
       e,
@@ -169,7 +169,7 @@ describe("pending R2 deletes of sync-removed photos", () => {
     for (const id of ["gone-1", "gone-2"])
       for (const v of ["thumb", "view-sm", "view-lg"])
         await env.CACHE.put(`${id}/${v}`, "x");
-    expect(await deleteGallery(e, G)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, G)).toBe("deleted");
     expect((await env.CACHE.list()).objects).toEqual([]);
     const rows = await env.DB.prepare(
       "SELECT key FROM settings WHERE key IN ('r2_pending_deletes','keep_me')",
@@ -184,7 +184,7 @@ describe("pending R2 deletes of sync-removed photos", () => {
       .run();
     failing = true;
     await expect(
-      deleteGallery({ ...e, CACHE: flakyCache } as Env, G),
+      deleteGallery({ ...e, CACHE: flakyCache } as Env, TENANT_1_ID, G),
     ).rejects.toThrow();
     const r = await env.DB.prepare(
       "SELECT value FROM settings WHERE key = 'r2_pending_deletes'",
@@ -201,7 +201,7 @@ describe("re-including clears the change token", () => {
     ).first();
     expect(token).not.toBeNull();
     const g = (await db.select().from(schema.galleries))[0]!;
-    await deleteGallery(e, g.id);
+    await deleteGallery(e, TENANT_1_ID, g.id);
     await setupAction(
       sPost({
         intent: "reinclude",
@@ -225,7 +225,7 @@ describe("re-including then the cron (non-forced) sync", () => {
     const g = (await db.select().from(schema.galleries)).find(
       (x) => x.id !== G,
     )!;
-    expect(await deleteGallery(e, g.id)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, g.id)).toBe("deleted");
     await runSync(e, { drive: d }); // tombstoned: skipped
     expect(
       (await db.select().from(schema.galleries)).some(
