@@ -151,6 +151,7 @@ Creá hasta seis recetas de proceso (las dos con marca de agua son opcionales) (
 
 - Los **originales y los tamaños** viven en tu Drive: la base solo guarda galerías, ajustes, visitas y favoritos.
 - **D1 Time Travel** permite volver la base a cualquier momento de los últimos 7 días en Workers Free (30 días en el plan Paid): `npx wrangler d1 time-travel info DB`.
+- El workflow **Deploy** imprime, antes de aplicar las migraciones, la cantidad de filas por tabla y el *bookmark* de Time Travel (paso informativo: nunca hace fallar el deploy). Si una migración sale mal, el rollback es `npx wrangler d1 time-travel restore DB --bookmark=<ese bookmark>`.
 - Exportar a un archivo:
 
 ```sh

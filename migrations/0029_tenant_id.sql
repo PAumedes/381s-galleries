@@ -21,6 +21,13 @@
 -- list (all existing columns, same order, tenant_id last = tenant #1 by the
 -- DEFAULT), the copy dropped, (5) the triggers recreated. One transaction: a
 -- failure leaves the old schema untouched. Take a `wrangler d1 export` first.
+-- Atomicity of the remote apply is UNVERIFIED (wrangler sends the file plus the
+-- d1_migrations insert as one query), so the migration starts with
+-- `DROP TABLE IF EXISTS _bak_<t>` guards: a retry after a partial failure works
+-- (a failure after the DROPs would leave the data only in `_bak_*`: restore with
+-- Time Travel, see DEPLOY.md). WRITE COST: about 6 row-writes per photo row
+-- (copy, refill, 3 indexes, ...) and 2-4 per row of the other tables, against
+-- the Free plan limit of 100k row-writes per day for the whole account.
 --
 -- KEYS (parent targets of the composite FKs include tenant_id so a child can
 -- never belong to another tenant than its gallery / photo / visitor / round):
@@ -38,7 +45,13 @@
 -- are per tenant. Temporary key-only indexes (`galleries_slug_nocase_idx`,
 -- `clients_slug_nocase_idx`, `settings_key_idx`, `rate_limits_key_idx`) keep the
 -- tenant-less lookups of the not-yet-migrated call sites off a table scan, as
--- the old single-column PK / unique index did (T7.2z drops them).
+-- the old single-column PK / unique index did (T7.2z drops them). The `settings`
+-- and `rate_limits` ones are UNIQUE ON PURPOSE: migrations run BEFORE the new
+-- Worker is deployed, so the OLD code (`ON CONFLICT(key)`) runs on this schema
+-- for a while and needs a unique `key` target; the new code uses
+-- `ON CONFLICT(tenant_id, key)`; both resolve. Consequence: until T7.2z a
+-- settings / rate_limits key is globally unique. They MUST be dropped before a
+-- second tenant exists.
 -- tenant_id FKs are NO ACTION: a tenant with data cannot be deleted by accident
 -- (T7.8 deletes explicitly).
 --
@@ -50,6 +63,32 @@
 -- NEW: galleries_client_tenant_{insert,update} reject a client of another
 -- tenant (a composite FK cannot be used: ON DELETE SET NULL would also null
 -- tenant_id); a client id that does not exist still fails on the plain FK.
+DROP TABLE IF EXISTS `_bak_clients`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_galleries`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_delivery_rounds`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_photos`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_visitors`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_photo_versions`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_favorites`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_photo_approvals`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_downloads`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_gallery_views`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_rate_limits`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_settings`;
+--> statement-breakpoint
+DROP TABLE IF EXISTS `_bak_ignored_folders`;
+--> statement-breakpoint
 DROP TRIGGER `clients_pin_epoch`;
 --> statement-breakpoint
 DROP TRIGGER `clients_slug_namespace_insert`;
@@ -429,7 +468,7 @@ CREATE TABLE `gallery_views` (
 	`visitor_id` text,
 	`country` text,
 	`created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')) NOT NULL,
-	`ip_hash` text CHECK(`ip_hash` IS NULL OR length(`ip_hash`) <= 64), `region` text CHECK(`region` IS NULL OR length(`region`) <= 100), `city` text CHECK(`city` IS NULL OR length(`city`) <= 100), `continent` text CHECK(`continent` IS NULL OR length(`continent`) <= 2), `timezone` text CHECK(`timezone` IS NULL OR length(`timezone`) <= 64), `asn` integer CHECK(`asn` IS NULL OR (`asn` >= 0 AND `asn` <= 4294967295)), `as_org` text CHECK(`as_org` IS NULL OR length(`as_org`) <= 100), `lang` text CHECK(`lang` IS NULL OR length(`lang`) <= 35), `referrer_host` text CHECK(`referrer_host` IS NULL OR length(`referrer_host`) <= 253), `browser` text CHECK(`browser` IS NULL OR length(`browser`) <= 40), `browser_version` text CHECK(`browser_version` IS NULL OR length(`browser_version`) <= 10), `os` text CHECK(`os` IS NULL OR length(`os`) <= 40), `device` text CHECK(`device` IS NULL OR `device` IN ('mobile','tablet','desktop','bot','unknown')),
+	`ip_hash` text, `region` text CHECK(`region` IS NULL OR length(`region`) <= 100), `city` text CHECK(`city` IS NULL OR length(`city`) <= 100), `continent` text CHECK(`continent` IS NULL OR length(`continent`) <= 2), `timezone` text CHECK(`timezone` IS NULL OR length(`timezone`) <= 64), `asn` integer CHECK(`asn` IS NULL OR (`asn` >= 0 AND `asn` <= 4294967295)), `as_org` text CHECK(`as_org` IS NULL OR length(`as_org`) <= 100), `lang` text CHECK(`lang` IS NULL OR length(`lang`) <= 35), `referrer_host` text CHECK(`referrer_host` IS NULL OR length(`referrer_host`) <= 253), `browser` text CHECK(`browser` IS NULL OR length(`browser`) <= 40), `browser_version` text CHECK(`browser_version` IS NULL OR length(`browser_version`) <= 10), `os` text CHECK(`os` IS NULL OR length(`os`) <= 40), `device` text CHECK(`device` IS NULL OR `device` IN ('mobile','tablet','desktop','bot','unknown')),
 	`tenant_id` text DEFAULT '00000000-0000-4000-8000-000000000001' NOT NULL,
 	FOREIGN KEY (`tenant_id`) REFERENCES `tenants`(`id`) ON UPDATE no action ON DELETE no action
 );
@@ -451,7 +490,7 @@ CREATE TABLE `rate_limits` (
 	FOREIGN KEY (`tenant_id`) REFERENCES `tenants`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE INDEX `rate_limits_key_idx` ON `rate_limits` (`key`);
+CREATE UNIQUE INDEX `rate_limits_key_idx` ON `rate_limits` (`key`);
 --> statement-breakpoint
 INSERT INTO `rate_limits` (`key`, `count`, `window_start`) SELECT `key`, `count`, `window_start` FROM `_bak_rate_limits`;
 --> statement-breakpoint
@@ -465,7 +504,7 @@ CREATE TABLE `settings` (
 	FOREIGN KEY (`tenant_id`) REFERENCES `tenants`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-CREATE INDEX `settings_key_idx` ON `settings` (`key`);
+CREATE UNIQUE INDEX `settings_key_idx` ON `settings` (`key`);
 --> statement-breakpoint
 INSERT INTO `settings` (`key`, `value`) SELECT `key`, `value` FROM `_bak_settings`;
 --> statement-breakpoint

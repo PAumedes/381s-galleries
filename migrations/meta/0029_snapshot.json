@@ -1902,7 +1902,7 @@
           "columns": [
             "key"
           ],
-          "isUnique": false
+          "isUnique": true
         }
       },
       "foreignKeys": {
@@ -1964,7 +1964,7 @@
           "columns": [
             "key"
           ],
-          "isUnique": false
+          "isUnique": true
         }
       },
       "foreignKeys": {

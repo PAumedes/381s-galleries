@@ -67,6 +67,23 @@ jobs:
         with:
           name: worker-build
           path: .
+      # Informational only: production row counts and the Time Travel bookmark
+      # BEFORE the migrations, so a bad migration can be undone with
+      # `wrangler d1 time-travel restore DB --bookmark=<this bookmark>`.
+      # Never fails the deploy (continue-on-error and `|| true`); no approval gate.
+      - name: Record database state before migrations
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::No Cloudflare secrets; state not recorded."
+            exit 0
+          fi
+          pnpm exec wrangler d1 time-travel info DB || echo "::warning::time-travel info failed (ignored)."
+          pnpm exec wrangler d1 execute DB --remote --command "SELECT 'galleries' AS t, COUNT(*) AS n FROM galleries UNION ALL SELECT 'photos', COUNT(*) FROM photos UNION ALL SELECT 'photo_versions', COUNT(*) FROM photo_versions UNION ALL SELECT 'visitors', COUNT(*) FROM visitors UNION ALL SELECT 'favorites', COUNT(*) FROM favorites UNION ALL SELECT 'photo_approvals', COUNT(*) FROM photo_approvals UNION ALL SELECT 'downloads', COUNT(*) FROM downloads UNION ALL SELECT 'gallery_views', COUNT(*) FROM gallery_views UNION ALL SELECT 'clients', COUNT(*) FROM clients UNION ALL SELECT 'settings', COUNT(*) FROM settings UNION ALL SELECT 'rate_limits', COUNT(*) FROM rate_limits" || echo "::warning::row counts failed (ignored)."
+          exit 0
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -126,9 +126,11 @@ export const settings = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.key] }),
-    // TEMPORARY (T7.2z drops it): tenant-less `WHERE key = ?` lookups of the
-    // not-yet-migrated call sites, as the old PK served them.
-    index("settings_key_idx").on(t.key),
+    // TEMPORARY, UNIQUE on purpose (T7.2z drops it, BEFORE a second tenant
+    // exists): migrations run before the new Worker, so the OLD code's
+    // `ON CONFLICT(key)` needs a unique key target; it also serves the
+    // tenant-less lookups. Until then a settings key is globally unique.
+    uniqueIndex("settings_key_idx").on(t.key),
   ],
 );
 
@@ -653,8 +655,8 @@ export const rateLimits = sqliteTable(
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.key] }),
-    // TEMPORARY (T7.2z drops it): see settings_key_idx.
-    index("rate_limits_key_idx").on(t.key),
+    // TEMPORARY, UNIQUE on purpose: see settings_key_idx (drop before a 2nd tenant).
+    uniqueIndex("rate_limits_key_idx").on(t.key),
   ],
 );
 

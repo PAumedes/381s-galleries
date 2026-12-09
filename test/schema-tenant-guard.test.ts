@@ -117,6 +117,16 @@ describe("schema guard (T7.2a): every table is tenant-scoped or explicitly exemp
     expect(pk).toEqual(["tenant_id", "key"]);
   });
 
+  it("there are no views (a view would bypass the tenant rule); any future one must be listed here", async () => {
+    const ALLOWED_VIEWS: string[] = [];
+    const views = (
+      await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='view' ORDER BY name",
+      ).all<{ name: string }>()
+    ).results.map((r) => r.name);
+    expect(views.filter((v) => !ALLOWED_VIEWS.includes(v))).toEqual([]);
+  });
+
   it("T7.2z marker: tenant_id still has the temporary DEFAULT tenant #1 on every table", async () => {
     for (const t of (await tables()).filter((x) => !(x in EXEMPT))) {
       const c = (
@@ -132,6 +142,9 @@ describe("schema guard (T7.2a): every table is tenant-scoped or explicitly exemp
   // T7.2z removes the DEFAULT (table rebuild) and makes every insert name its
   // tenant. When it lands, delete the marker test above and enable this one:
   // every tenant_id column has NO default, so an insert without a tenant fails.
+  it.todo(
+    "T7.2z: settings_key_idx and rate_limits_key_idx (UNIQUE on key alone) are dropped BEFORE a second tenant exists: the same key can live in two tenants",
+  );
   it.todo(
     "T7.2z: no tenant_id column has a DEFAULT (an insert that names no tenant is rejected)",
   );

@@ -1,6 +1,6 @@
 import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, it } from "vitest";
 import { testMigrations } from "../support/d1";
 
 // DEPLOY WINDOW: Deploy runs `wrangler d1 migrations apply` BEFORE `wrangler deploy`,
@@ -40,10 +40,11 @@ const OLD: Record<string, [string, unknown[]]> = {
        ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
     ["warm_cursor:g1", "done", "g1"],
   ],
-  "settings.ts:63 putSetting / sync-album.ts warm marker + pending deletes (drizzle onConflictDoUpdate target key)": [
-    `insert into "settings" ("key", "value") values (?, ?) on conflict ("key") do update set "value" = ?`,
-    ["studio_name", "x", "x"],
-  ],
+  "settings.ts:63 putSetting / sync-album.ts warm marker + pending deletes (drizzle onConflictDoUpdate target key)":
+    [
+      `insert into "settings" ("key", "value") values (?, ?) on conflict ("key") do update set "value" = ?`,
+      ["studio_name", "x", "x"],
+    ],
 };
 
 beforeAll(async () => {

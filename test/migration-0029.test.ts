@@ -213,7 +213,129 @@ describe("migration 0029_tenant_id (T7.2a)", () => {
   });
 });
 
+describe("T7.2a query plans stay indexed", () => {
+  // Binds as many dummy values as the query has numbered parameters.
+  const plan = async (q: string, ..._ignored: unknown[]) =>
+    (
+      await rows<{ detail: string }>(
+        `EXPLAIN QUERY PLAN ${q}`,
+        ...Array.from(
+          {
+            length: Math.max(
+              0,
+              ...[...q.matchAll(/\?(\d)/g)].map((m) => +m[1]!),
+            ),
+          },
+          () => T1,
+        ),
+      )
+    )
+      .map((r) => r.detail)
+      .join(" | ");
+
+  it("tenant-less slug lookups (the call sites not yet migrated) do not scan", async () => {
+    for (const t of ["galleries", "clients"])
+      expect(
+        await plan(`SELECT id FROM ${t} WHERE slug = ?1 COLLATE NOCASE`, "x"),
+        t,
+      ).toMatch(/USING (COVERING )?INDEX \w+_slug_nocase_(idx|unique)/);
+  });
+
+  it("tenant-less settings / rate_limits key lookups keep their index (the old PK served them)", async () => {
+    for (const q of [
+      "SELECT value FROM settings WHERE key = ?1",
+      "DELETE FROM settings WHERE key = ?1 AND value = ?2",
+      "DELETE FROM rate_limits WHERE key = ?1",
+      "UPDATE rate_limits SET count = count - 1 WHERE key = ?1 AND count > 0",
+      "SELECT window_start FROM rate_limits WHERE key = ?1",
+    ])
+      expect(await plan(q, "a", "b"), q).toMatch(
+        /SEARCH \w+ USING (COVERING )?INDEX/,
+      );
+  });
+
+  it("tenant-scoped slug lookups and the namespace probes use the per-tenant unique index", async () => {
+    for (const t of ["galleries", "clients"])
+      expect(
+        await plan(
+          `SELECT 1 FROM ${t} WHERE tenant_id = ?1 AND slug = ?2 COLLATE NOCASE`,
+          T1,
+          "x",
+        ),
+        t,
+      ).toMatch(/USING (COVERING )?INDEX \w+_slug_nocase_unique/);
+  });
+
+  it("the gallery-scoped lookups of the hot paths keep their indexes", async () => {
+    for (const q of [
+      "SELECT id FROM photos WHERE gallery_id = ?1 AND set_name = ?2 ORDER BY sort",
+      "SELECT 1 FROM visitors WHERE gallery_id = ?1 AND email = ?2 COLLATE NOCASE",
+      "SELECT 1 FROM downloads WHERE gallery_id = ?1 AND created_at > ?2",
+      "SELECT 1 FROM gallery_views WHERE gallery_id = ?1 AND ip_hash = ?2 AND created_at > ?3",
+      "SELECT 1 FROM favorites WHERE gallery_id = ?1 AND visitor_id = ?2",
+      "SELECT 1 FROM photo_approvals WHERE gallery_id = ?1 AND visitor_id = ?2",
+      "SELECT 1 FROM settings WHERE key = ?1",
+    ] as const) {
+      const p = await plan(q);
+      expect(p, q).not.toMatch(
+        /SCAN (photos|visitors|downloads|gallery_views|favorites|photo_approvals)\b/,
+      );
+    }
+  });
+});
+
+describe("T7.2a temporary global uniqueness of settings / rate_limits keys", () => {
+  // The key-only UNIQUE indexes exist for the deploy window (OLD code runs
+  // `ON CONFLICT(key)` on the new schema). T7.2z drops them BEFORE a second
+  // tenant exists; until then the same key cannot live in two tenants.
+  it("documents it: the same settings / rate_limits key in two tenants is rejected", async () => {
+    await run(
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?1,'g-key','v')",
+      T1,
+    );
+    expect(
+      await rejects(
+        "INSERT INTO settings (tenant_id, key, value) VALUES (?1,'g-key','v')",
+        T2,
+      ),
+    ).toMatch(/UNIQUE/i);
+    await run(
+      "INSERT INTO rate_limits (tenant_id, key, window_start) VALUES (?1,'g-rk','x')",
+      T1,
+    );
+    expect(
+      await rejects(
+        "INSERT INTO rate_limits (tenant_id, key, window_start) VALUES (?1,'g-rk','x')",
+        T2,
+      ),
+    ).toMatch(/UNIQUE/i);
+    await run("DELETE FROM settings WHERE key = 'g-key'");
+    await run("DELETE FROM rate_limits WHERE key = 'g-rk'");
+  });
+
+  it("both the OLD (key) and the NEW (tenant_id, key) conflict targets resolve", async () => {
+    for (const target of ["key", "tenant_id, key"]) {
+      for (const v of ["1", "2"])
+        await run(
+          `INSERT INTO settings (key, value) VALUES ('both','${v}') ON CONFLICT(${target}) DO UPDATE SET value = excluded.value`,
+        );
+      await run(
+        `INSERT INTO rate_limits (key, window_start) VALUES ('both','x') ON CONFLICT(${target}) DO UPDATE SET count = count + 1`,
+      );
+    }
+    await run("DELETE FROM settings WHERE key = 'both'");
+    await run("DELETE FROM rate_limits WHERE key = 'both'");
+  });
+});
+
 describe("T7.2a uniqueness per tenant", () => {
+  // Simulates the T7.2z end state: the temporary key-only UNIQUE indexes are
+  // gone, so settings / rate_limits are really keyed per tenant.
+  beforeAll(async () => {
+    await run("DROP INDEX settings_key_idx");
+    await run("DROP INDEX rate_limits_key_idx");
+  });
+
   const gal = (id: string, tenant: string, slug: string, folder: string) =>
     run(
       "INSERT INTO galleries (id, tenant_id, slug, title, drive_folder_id) VALUES (?1, ?2, ?3, 'T', ?4)",
@@ -684,76 +806,5 @@ describe("T7.2a triggers behave as before, per tenant", () => {
         T1,
       ),
     ).toHaveLength(1);
-  });
-});
-
-describe("T7.2a query plans stay indexed", () => {
-  // Binds as many dummy values as the query has numbered parameters.
-  const plan = async (q: string, ..._ignored: unknown[]) =>
-    (
-      await rows<{ detail: string }>(
-        `EXPLAIN QUERY PLAN ${q}`,
-        ...Array.from(
-          {
-            length: Math.max(
-              0,
-              ...[...q.matchAll(/\?(\d)/g)].map((m) => +m[1]!),
-            ),
-          },
-          () => T1,
-        ),
-      )
-    )
-      .map((r) => r.detail)
-      .join(" | ");
-
-  it("tenant-less slug lookups (the call sites not yet migrated) do not scan", async () => {
-    for (const t of ["galleries", "clients"])
-      expect(
-        await plan(`SELECT id FROM ${t} WHERE slug = ?1 COLLATE NOCASE`, "x"),
-        t,
-      ).toMatch(/USING (COVERING )?INDEX \w+_slug_nocase_(idx|unique)/);
-  });
-
-  it("tenant-less settings / rate_limits key lookups keep their index (the old PK served them)", async () => {
-    for (const q of [
-      "SELECT value FROM settings WHERE key = ?1",
-      "DELETE FROM settings WHERE key = ?1 AND value = ?2",
-      "DELETE FROM rate_limits WHERE key = ?1",
-      "UPDATE rate_limits SET count = count - 1 WHERE key = ?1 AND count > 0",
-      "SELECT window_start FROM rate_limits WHERE key = ?1",
-    ])
-      expect(await plan(q, "a", "b"), q).toMatch(
-        /SEARCH \w+ USING (COVERING )?INDEX/,
-      );
-  });
-
-  it("tenant-scoped slug lookups and the namespace probes use the per-tenant unique index", async () => {
-    for (const t of ["galleries", "clients"])
-      expect(
-        await plan(
-          `SELECT 1 FROM ${t} WHERE tenant_id = ?1 AND slug = ?2 COLLATE NOCASE`,
-          T1,
-          "x",
-        ),
-        t,
-      ).toMatch(/USING (COVERING )?INDEX \w+_slug_nocase_unique/);
-  });
-
-  it("the gallery-scoped lookups of the hot paths keep their indexes", async () => {
-    for (const q of [
-      "SELECT id FROM photos WHERE gallery_id = ?1 AND set_name = ?2 ORDER BY sort",
-      "SELECT 1 FROM visitors WHERE gallery_id = ?1 AND email = ?2 COLLATE NOCASE",
-      "SELECT 1 FROM downloads WHERE gallery_id = ?1 AND created_at > ?2",
-      "SELECT 1 FROM gallery_views WHERE gallery_id = ?1 AND ip_hash = ?2 AND created_at > ?3",
-      "SELECT 1 FROM favorites WHERE gallery_id = ?1 AND visitor_id = ?2",
-      "SELECT 1 FROM photo_approvals WHERE gallery_id = ?1 AND visitor_id = ?2",
-      "SELECT 1 FROM settings WHERE key = ?1",
-    ] as const) {
-      const p = await plan(q);
-      expect(p, q).not.toMatch(
-        /SCAN (photos|visitors|downloads|gallery_views|favorites|photo_approvals)\b/,
-      );
-    }
   });
 });
