@@ -32,7 +32,7 @@ import {
   clientSlugs,
   slugInUseInTenant,
 } from "../app/lib/server/slug-namespace";
-import { wizardAction } from "../app/lib/server/admin-wizard";
+import { wizardAction, wizardData } from "../app/lib/server/admin-wizard";
 import adminClientsRoute from "../app/routes/admin.clients.tsx?raw";
 import adminClientRoute from "../app/routes/admin.clients.$id.tsx?raw";
 import wizardRoute from "../app/routes/admin.empezar.tsx?raw";
@@ -268,6 +268,33 @@ describe("T7.2c clientAction: another tenant's client is a missing client", () =
   });
 });
 
+describe("T7.2c wizard per tenant", () => {
+  it("B's wizard sees nothing of A, and dismissing as B writes B's setting only", async () => {
+    const d = await wizardData(new Request(`${BASE}/admin/empezar`), e, T2);
+    expect(d.clients).toBe(1);
+    expect(new Set(d.galleries.recent.map((g) => g.id))).toEqual(
+      new Set([GB, GB2]),
+    );
+    expect(JSON.stringify(d)).not.toContain(GA);
+    const a = await snapA();
+    const thrown = await wizardAction(
+      new Request(`${BASE}/admin/empezar`, {
+        method: "POST",
+        body: new URLSearchParams({ intent: "dismiss" }),
+      }),
+      e,
+      T2,
+    ).catch((x) => x);
+    expect((thrown as Response).status).toBe(303);
+    expect(
+      await all(
+        "SELECT tenant_id FROM settings WHERE key = 'wizard_dismissed'",
+      ),
+    ).toEqual([{ tenant_id: T2 }]);
+    expect(await snapA()).toBe(a);
+  });
+});
+
 describe("T7.2c clients.ts per tenant", () => {
   it("getClient / listClients see only the caller's tenant", async () => {
     expect(await getClient(e, T2, CA)).toBeNull();
@@ -460,7 +487,7 @@ describe("T7.2c routes pass the request's tenant (no hard-coded tenant)", () => 
   it.each([
     ["admin.clients", adminClientsRoute, 2],
     ["admin.clients.$id", adminClientRoute, 2],
-    ["admin.empezar", wizardRoute, 1],
+    ["admin.empezar", wizardRoute, 2],
   ])("%s reads tenantContext", (_n, src, uses) => {
     expect(src.match(/context\.get\(tenantContext\)\.id/g)).toHaveLength(uses);
     expect(src).not.toContain("TENANT_1_ID");

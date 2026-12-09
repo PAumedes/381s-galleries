@@ -17,8 +17,8 @@ export const meta = ({
   { title: wizardMetaTitle(metaT(matches), data?.step ?? 0) },
 ];
 
-export async function loader({ request }: Route.LoaderArgs) {
-  return wizardData(request, env);
+export async function loader({ request, context }: Route.LoaderArgs) {
+  return wizardData(request, env, context.get(tenantContext).id);
 }
 
 export async function action({ request, context }: Route.ActionArgs) {

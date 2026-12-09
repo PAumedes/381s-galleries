@@ -1,5 +1,5 @@
-import { desc, eq, ne, sql } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { schema } from "../../db";
 import { requestT } from "../../i18n/dictionaries";
 import { galleryPath } from "../gallery-path";
 import {
@@ -13,12 +13,14 @@ import {
 import { adminAction } from "./admin";
 import type { ClientActionResult } from "./admin-clients/errors";
 import { fail, str } from "./admin-galleries/actions/shared";
+import { inTenant } from "./admin-galleries/scope";
 import { createWizardClient } from "./admin-wizard/create-client";
 import { dismissWizard, wizardDismissed } from "./admin-wizard/dismiss";
 import { requireAdmin } from "./auth";
-import { isGoogleConnected } from "./google-auth";
+import { isGoogleConnectedFor } from "./google-auth";
 import { publicOrigin, publicGalleryUrl } from "./public-url";
-import { getSetting, SETTINGS_KEYS } from "./settings";
+import { getTenantSetting, SETTINGS_KEYS } from "./settings";
+import { forTenant } from "./tenant-db";
 
 export { wizardDismissed } from "./admin-wizard/dismiss";
 
@@ -74,28 +76,32 @@ export interface WizardData {
   target: WizardTarget | null;
 }
 
-/** Not archived: archived albums are gone from the owner's point of view. */
-const notArchived = ne(schema.galleries.status, "archived");
+/** The tenant's albums that are not archived (archived ones are gone from the owner's point of view). */
+const liveAlbums = (tenantId: string) =>
+  and(
+    inTenant(schema.galleries, tenantId),
+    ne(schema.galleries.status, "archived"),
+  );
 
-async function counts(env: Env) {
+async function counts(env: Env, tenantId: string) {
   const g = schema.galleries;
-  const [row] = await getDb(env)
-    .select({
-      clients: sql<number>`(SELECT count(*) FROM ${schema.clients})`,
+  const [row] = await forTenant(env, tenantId)
+    .db.select({
+      clients: sql<number>`(SELECT count(*) FROM ${schema.clients} WHERE ${schema.clients.tenantId} = ${tenantId})`,
       galleries: sql<number>`count(*)`,
       published: sql<number>`coalesce(sum(${g.status} = 'published'), 0)`,
     })
     .from(g)
-    .where(notArchived);
+    .where(liveAlbums(tenantId));
   return row!;
 }
 
-async function newest(env: Env) {
+async function newest(env: Env, tenantId: string) {
   const g = schema.galleries;
   const c = schema.clients;
   return (
-    getDb(env)
-      .select({
+    forTenant(env, tenantId)
+      .db.select({
         id: g.id,
         title: g.title,
         slug: g.slug,
@@ -110,8 +116,8 @@ async function newest(env: Env) {
         clientPin: sql<number>`${c.pinHash} IS NOT NULL`,
       })
       .from(g)
-      .leftJoin(c, eq(c.id, g.clientId))
-      .where(notArchived)
+      .leftJoin(c, and(eq(c.id, g.clientId), eq(c.tenantId, g.tenantId)))
+      .where(liveAlbums(tenantId))
       // Published first: steps 5 and 6 talk about the gallery the client can actually open.
       .orderBy(
         desc(sql`${g.status} = 'published'`),
@@ -126,21 +132,25 @@ async function newest(env: Env) {
 export async function wizardData(
   request: Request,
   env: Env,
+  tenantId: string,
 ): Promise<WizardData> {
   await requireAdmin(request, env);
-  return loadWizard(request, env);
+  return loadWizard(request, env, tenantId);
 }
 
 /** The state of the wizard, without the login check (the caller did it). */
 export async function loadWizard(
   request: Request,
   env: Env,
+  tenantId: string,
 ): Promise<WizardData> {
   const mock = env.DRIVE_MODE === "mock";
-  const connected = await isGoogleConnected(env);
-  const rootName = (await getSetting(env, SETTINGS_KEYS.driveRootName)) ?? null;
-  const n = await counts(env);
-  const rows = await newest(env);
+  const connected = await isGoogleConnectedFor(env, tenantId);
+  const rootName =
+    (await getTenantSetting(env, tenantId, SETTINGS_KEYS.driveRootName)) ??
+    null;
+  const n = await counts(env, tenantId);
+  const rows = await newest(env, tenantId);
   const driveReady = mock || (connected && rootName !== null);
   const states = wizardStates({
     driveReady,
@@ -222,7 +232,7 @@ export async function wizardAction(
     case "createClient":
       return createWizardClient(env, tenantId, form, t, wizardStepHref(4));
     case "dismiss":
-      return dismissWizard(env, "/admin");
+      return dismissWizard(env, tenantId, "/admin");
     default:
       return fail(intent, t("admin.msg.unknownAction"));
   }

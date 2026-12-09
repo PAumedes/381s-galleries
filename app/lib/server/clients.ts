@@ -3,7 +3,6 @@ import { schema } from "../../db";
 import type { GalleryMode } from "../constants";
 import { clientOf, inTenant } from "./admin-galleries/scope";
 import { CONTROL_RE } from "./admin-galleries/actions/shared";
-import { isConstraintError } from "./admin-galleries/actions/details";
 import { clientLogoKey, purgeClientLogoObject } from "./client-logo";
 import { isAllowedSlug, uniqueSlug } from "./slug";
 import {
@@ -74,14 +73,27 @@ export async function uniqueClientSlug(
   return uniqueSlug(name, await allSlugs(env, tenantId));
 }
 
-/** Maps the DB's slug errors (unique index, namespace trigger) to slugTaken. */
+/** The messages of an error and its causes (drizzle wraps the driver error). */
+function messages(err: unknown): string[] {
+  const out: string[] = [];
+  for (let e = err, i = 0; e != null && i < 8; i++) {
+    out.push(String(e instanceof Error ? e.message : e));
+    e = e instanceof Error ? e.cause : undefined;
+  }
+  return out;
+}
+
+/**
+ * Maps the DB's slug errors (unique index, namespace trigger) to slugTaken;
+ * any other failure (a foreign key, a CHECK, an outage) is not a taken slug.
+ */
 function rethrow(err: unknown): never {
   if (
-    isConstraintError(err) ||
-    String(err instanceof Error ? err.cause : "").includes(
-      SLUG_TAKEN_TRIGGER_MESSAGE,
-    ) ||
-    String(err).includes(SLUG_TAKEN_TRIGGER_MESSAGE)
+    messages(err).some(
+      (m) =>
+        /UNIQUE constraint failed/i.test(m) ||
+        m.includes(SLUG_TAKEN_TRIGGER_MESSAGE),
+    )
   )
     throw new ClientError("slugTaken");
   throw err;

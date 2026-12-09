@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadWizard } from "../../app/lib/server/admin-wizard";
@@ -34,6 +35,7 @@ describe("T6.58 adversarial", () => {
     const d = await loadWizard(
       new Request("http://localhost/admin/empezar?paso=6"),
       live,
+      TENANT_1_ID,
     );
     expect(d.states[4]).toBe("done"); // step 5 says a gallery is published
     expect(d.target?.status).toBe("published"); // but step 6 says "still a draft"

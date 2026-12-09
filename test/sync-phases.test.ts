@@ -156,6 +156,9 @@ function recordingEnv(failBatchAt?: number) {
         // mocked random uuids start at the same value, so name it apart.
         l
           .replaceAll(`'${TENANT_1_ID}'`, "'<tenant1>'")
+          // A bound tenant parameter (JSON-quoted in the log) is named too, so a
+          // wrong tenant in a parameter fails the golden instead of looking like any uuid.
+          .replaceAll(`"${TENANT_1_ID}"`, '"<tenant1>"')
           .replace(
             /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
             (u) => {
