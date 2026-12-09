@@ -247,6 +247,43 @@ describe("T6.45 deploy workflow", () => {
     expect(code).toMatch(/d1 time-travel info DB/);
   });
 
+  it("the row counts are one small query per table (D1 rejects a long compound SELECT), still non-blocking", () => {
+    const start = code.indexOf("Record database state before migrations");
+    const step = code.slice(start, code.indexOf("- name: Deploy", start));
+    // `too many terms in compound SELECT` in production: never chain tables.
+    expect(step).not.toMatch(/UNION/i);
+    const execs = step.match(/d1 execute DB --remote[^\n]*/g) ?? [];
+    expect(execs).toHaveLength(1); // one command inside a loop over the tables
+    expect(execs[0]).toMatch(/SELECT COUNT\(\*\)[^;]*FROM \$t"/);
+    expect(execs[0]).toMatch(/\|\| echo "::warning::/);
+    const loop = /for t in ([^;\n]+); do/.exec(step)?.[1].split(/\s+/) ?? [];
+    for (const table of [
+      "clients",
+      "galleries",
+      "delivery_rounds",
+      "photos",
+      "visitors",
+      "photo_versions",
+      "favorites",
+      "photo_approvals",
+      "downloads",
+      "gallery_views",
+      "rate_limits",
+      "settings",
+      "ignored_folders",
+    ])
+      expect(loop, table).toContain(table);
+    expect(step).toMatch(/\bdone\b/);
+    // The secrets guard and the bookmark stay in front of the counts.
+    expect(step.indexOf("-z \"$CLOUDFLARE_API_TOKEN\"")).toBeGreaterThan(-1);
+    expect(step.indexOf("-z \"$CLOUDFLARE_API_TOKEN\"")).toBeLessThan(
+      step.indexOf("time-travel info"),
+    );
+    expect(step.indexOf("time-travel info")).toBeLessThan(
+      step.indexOf("for t in"),
+    );
+  });
+
   it("deploy checks out the triggering sha (no `ref:` override)", () => {
     expect(j.deploy ?? "").not.toMatch(/^\s*ref:/m);
   });
