@@ -1,4 +1,7 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
+import { RouterContextProvider } from "react-router";
+import { tenantContext } from "../app/lib/server/context";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { es } from "../app/i18n/es";
 import { clientAction, clientEditData } from "../app/lib/server/admin-clients";
@@ -22,6 +25,11 @@ import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { GIF, JPEG, PNG, WEBP, bytes, multipart, svg } from "./logo-fixtures";
 
+const tenantCtx = () => {
+  const ctx = new RouterContextProvider();
+  ctx.set(tenantContext, { id: TENANT_1_ID } as never);
+  return ctx;
+};
 const e = { ...env, DRIVE_MODE: "mock", ALLOW_DEV_ADMIN: "1" } as Env;
 const nonAdmin = { ...e, ALLOW_DEV_ADMIN: "0" } as Env;
 const BASE = "http://localhost";
@@ -52,8 +60,11 @@ describe("T6.61 client logo: saveClientLogo validation (same rules as the studio
   ] as const)(
     "accepts a valid %s and stores it under a versioned key",
     async (_n, data, type) => {
-      const c = await createClient(e, { name: "Acme" });
-      expect(await saveClientLogo(e, c.id, data)).toEqual({ ok: true, type });
+      const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+      expect(await saveClientLogo(e, TENANT_1_ID, c.id, data)).toEqual({
+        ok: true,
+        type,
+      });
       const row = await logoRow(c.id);
       expect(row?.logo_type).toBe(type);
       expect(row?.logo_v).toMatch(/^[0-9a-f]{16}$/);
@@ -80,9 +91,10 @@ describe("T6.61 client logo: saveClientLogo validation (same rules as the studio
   ] as const)(
     "refuses %s: nothing stored, nothing changed",
     async (_n, data, error) => {
-      const c = await createClient(e, { name: "Acme" });
+      const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
       const res = await saveClientLogo(
         e,
+        TENANT_1_ID,
         c.id,
         data as Uint8Array<ArrayBuffer>,
       );
@@ -94,7 +106,9 @@ describe("T6.61 client logo: saveClientLogo validation (same rules as the studio
   );
 
   it("an unknown client is notFound and leaves no object behind", async () => {
-    await expect(saveClientLogo(e, "nope", PNG)).rejects.toMatchObject({
+    await expect(
+      saveClientLogo(e, TENANT_1_ID, "nope", PNG),
+    ).rejects.toMatchObject({
       code: "notFound",
     });
     expect(await keys()).toEqual([]);
@@ -103,10 +117,10 @@ describe("T6.61 client logo: saveClientLogo validation (same rules as the studio
 
 describe("T6.61 client logo: replace, remove, delete client", () => {
   it("replacing purges the old object and keeps exactly one (one logo per client)", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const first = await versionOf(c.id);
-    await saveClientLogo(e, c.id, JPEG);
+    await saveClientLogo(e, TENANT_1_ID, c.id, JPEG);
     const second = await versionOf(c.id);
     expect(second).not.toBe(first);
     expect((await logoRow(c.id))?.logo_type).toBe("image/jpeg");
@@ -114,88 +128,91 @@ describe("T6.61 client logo: replace, remove, delete client", () => {
   });
 
   it("uploading the same file twice leaves exactly one object, the one the row names", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await saveClientLogo(e, c.id, PNG);
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     expect(await keys()).toEqual([
       `${CLIENT_LOGO_R2_PREFIX}${c.id}-${await versionOf(c.id)}`,
     ]);
   });
 
   it("the version is random, not a hash of the file (a known file cannot be used to guess it)", async () => {
-    const a = await createClient(e, { name: "A" });
-    const b = await createClient(e, { name: "B" });
-    await saveClientLogo(e, a.id, PNG);
-    await saveClientLogo(e, b.id, PNG);
+    const a = await createClient(e, TENANT_1_ID, { name: "A" });
+    const b = await createClient(e, TENANT_1_ID, { name: "B" });
+    await saveClientLogo(e, TENANT_1_ID, a.id, PNG);
+    await saveClientLogo(e, TENANT_1_ID, b.id, PNG);
     expect(await versionOf(a.id)).not.toBe(await versionOf(b.id));
   });
 
   it("a refused replacement keeps the current logo", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const v = await versionOf(c.id);
-    await saveClientLogo(e, c.id, GIF);
+    await saveClientLogo(e, TENANT_1_ID, c.id, GIF);
     expect(await versionOf(c.id)).toBe(v);
     expect(await keys()).toHaveLength(1);
   });
 
   it("removeClientLogo clears the row and deletes the object; a second call is a no-op", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await saveClientLogo(e, c.id, PNG);
-    await removeClientLogo(e, c.id);
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
+    await removeClientLogo(e, TENANT_1_ID, c.id);
     expect(await logoRow(c.id)).toEqual(NONE);
     expect(await keys()).toEqual([]);
-    await removeClientLogo(e, c.id);
+    await removeClientLogo(e, TENANT_1_ID, c.id);
   });
 
   it("removing one client's logo leaves the other client's alone", async () => {
-    const a = await createClient(e, { name: "A" });
-    const b = await createClient(e, { name: "B" });
-    await saveClientLogo(e, a.id, PNG);
-    await saveClientLogo(e, b.id, PNG);
-    await removeClientLogo(e, a.id);
+    const a = await createClient(e, TENANT_1_ID, { name: "A" });
+    const b = await createClient(e, TENANT_1_ID, { name: "B" });
+    await saveClientLogo(e, TENANT_1_ID, a.id, PNG);
+    await saveClientLogo(e, TENANT_1_ID, b.id, PNG);
+    await removeClientLogo(e, TENANT_1_ID, a.id);
     expect(await keys()).toEqual([
       `${CLIENT_LOGO_R2_PREFIX}${b.id}-${await versionOf(b.id)}`,
     ]);
   });
 
   it("deleting the client deletes its logo object (no orphan); other clients keep theirs", async () => {
-    const a = await createClient(e, { name: "A" });
-    const b = await createClient(e, { name: "B" });
-    await saveClientLogo(e, a.id, PNG);
-    await saveClientLogo(e, b.id, PNG);
-    await deleteClient(e, a.id);
-    expect(await getClient(e, a.id)).toBeNull();
+    const a = await createClient(e, TENANT_1_ID, { name: "A" });
+    const b = await createClient(e, TENANT_1_ID, { name: "B" });
+    await saveClientLogo(e, TENANT_1_ID, a.id, PNG);
+    await saveClientLogo(e, TENANT_1_ID, b.id, PNG);
+    await deleteClient(e, TENANT_1_ID, a.id);
+    expect(await getClient(e, TENANT_1_ID, a.id)).toBeNull();
     expect(await keys()).toEqual([
       `${CLIENT_LOGO_R2_PREFIX}${b.id}-${await versionOf(b.id)}`,
     ]);
   });
 
   it("deleting a client without a logo touches no R2 object", async () => {
-    const a = await createClient(e, { name: "A" });
-    const b = await createClient(e, { name: "B" });
-    await saveClientLogo(e, b.id, PNG);
-    await deleteClient(e, a.id);
+    const a = await createClient(e, TENANT_1_ID, { name: "A" });
+    const b = await createClient(e, TENANT_1_ID, { name: "B" });
+    await saveClientLogo(e, TENANT_1_ID, b.id, PNG);
+    await deleteClient(e, TENANT_1_ID, a.id);
     expect(await keys()).toHaveLength(1);
   });
 
   it("renaming the client's slug keeps the logo", async () => {
-    const c = await createClient(e, { name: "A", slug: "old-slug" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "A",
+      slug: "old-slug",
+    });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const v = await versionOf(c.id);
-    await updateClient(e, c.id, { slug: "new-slug" });
+    await updateClient(e, TENANT_1_ID, c.id, { slug: "new-slug" });
     expect(await versionOf(c.id)).toBe(v);
     expect(await keys()).toHaveLength(1);
   });
 
   it("orphan audit: after any mix of operations every stored client-logo object is named by a client row", async () => {
-    const a = await createClient(e, { name: "A" });
-    const b = await createClient(e, { name: "B" });
-    const c = await createClient(e, { name: "C" });
-    for (const x of [a, b, c]) await saveClientLogo(e, x.id, PNG);
-    await saveClientLogo(e, a.id, JPEG);
-    await removeClientLogo(e, b.id);
-    await deleteClient(e, c.id);
+    const a = await createClient(e, TENANT_1_ID, { name: "A" });
+    const b = await createClient(e, TENANT_1_ID, { name: "B" });
+    const c = await createClient(e, TENANT_1_ID, { name: "C" });
+    for (const x of [a, b, c]) await saveClientLogo(e, TENANT_1_ID, x.id, PNG);
+    await saveClientLogo(e, TENANT_1_ID, a.id, JPEG);
+    await removeClientLogo(e, TENANT_1_ID, b.id);
+    await deleteClient(e, TENANT_1_ID, c.id);
     const named = (
       await env.DB.prepare(
         "SELECT id, logo_v FROM clients WHERE logo_v IS NOT NULL",
@@ -210,13 +227,17 @@ describe("T6.61 client logo: serving /brand/client-logo/:client?v=", () => {
   const get = (slug: string, qs = "") =>
     serveClientLogo(
       new Request(`${BASE}/brand/client-logo/${slug}${qs}`),
-      slug,
       e,
+      TENANT_1_ID,
+      slug,
     );
 
   it("serves the file only with the exact current version; inert headers, private cache", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const v = await versionOf(c.id);
     const res = await get("acme", `?v=${v}`);
     expect(res.status).toBe(200);
@@ -234,16 +255,22 @@ describe("T6.61 client logo: serving /brand/client-logo/:client?v=", () => {
   });
 
   it("the slug is matched case-insensitively", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     expect((await get("ACME", `?v=${await versionOf(c.id)}`)).status).toBe(200);
   });
 
   it("is not enumerable: no version, a wrong version, a stale version and a guessed slug or id are all the same 404", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const stale = await versionOf(c.id);
-    await saveClientLogo(e, c.id, JPEG);
+    await saveClientLogo(e, TENANT_1_ID, c.id, JPEG);
     const current = await versionOf(c.id);
     const bodies = new Set<string>();
     for (const [slug, qs] of [
@@ -264,21 +291,27 @@ describe("T6.61 client logo: serving /brand/client-logo/:client?v=", () => {
   });
 
   it("a client without a logo, a removed logo and a deleted client are 404", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
     expect((await get("acme", "?v=0123456789abcdef")).status).toBe(404);
-    await saveClientLogo(e, c.id, PNG);
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const v = await versionOf(c.id);
-    await removeClientLogo(e, c.id);
+    await removeClientLogo(e, TENANT_1_ID, c.id);
     expect((await get("acme", `?v=${v}`)).status).toBe(404);
-    await saveClientLogo(e, c.id, PNG);
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const v2 = await versionOf(c.id);
-    await deleteClient(e, c.id);
+    await deleteClient(e, TENANT_1_ID, c.id);
     expect((await get("acme", `?v=${v2}`)).status).toBe(404);
   });
 
   it("a tampered type column or a missing object is 404 (never a guessed Content-Type)", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const v = await versionOf(c.id);
     await env.DB.prepare(
       "UPDATE clients SET logo_type = 'text/html' WHERE id = ?1",
@@ -296,13 +329,17 @@ describe("T6.61 client logo: serving /brand/client-logo/:client?v=", () => {
   });
 
   it("is wired as a public route", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const res = (await logoLoader({
       request: new Request(
         `${BASE}${clientLogoPath("acme", await versionOf(c.id))}`,
       ),
       params: { client: "acme" },
+      context: tenantCtx(),
     } as never)) as Response;
     expect(res.status).toBe(200);
     expect(JSON.stringify(routes)).toContain("brand/client-logo/:client");
@@ -327,14 +364,24 @@ describe("T6.61 client logo: admin intents", () => {
     data,
   });
   const set = (id: string, data: Uint8Array, h: HeadersInit = {}, en = e) =>
-    clientAction(post(id, { intent: "logoSet", file: file(data) }, h), en, id);
+    clientAction(
+      post(id, { intent: "logoSet", file: file(data) }, h),
+      en,
+      TENANT_1_ID,
+      id,
+    );
   const thrownStatus = async (p: Promise<unknown>) =>
     ((await p.catch((x) => x)) as Response).status;
   const editData = (id: string) =>
-    clientEditData(new Request(`${BASE}/admin/clients/${id}`), e, id);
+    clientEditData(
+      new Request(`${BASE}/admin/clients/${id}`),
+      e,
+      TENANT_1_ID,
+      id,
+    );
 
   it("uploads, then the edit loader reports the version (never the R2 key)", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     expect(await set(c.id, PNG)).toMatchObject({
       intent: "logoSet",
       ok: true,
@@ -345,19 +392,24 @@ describe("T6.61 client logo: admin intents", () => {
   });
 
   it("the edit loader has logoV = null without a logo", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     expect((await editData(c.id)).client.logoV).toBeNull();
   });
 
   it("refuses with a localized message: missing, empty, too large, invalid, unsafe svg", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     const bad = (key: keyof typeof es) => ({
       intent: "logoSet",
       ok: false,
       error: es[key],
     });
     expect(
-      await clientAction(post(c.id, { intent: "logoSet" }), e, c.id),
+      await clientAction(
+        post(c.id, { intent: "logoSet" }),
+        e,
+        TENANT_1_ID,
+        c.id,
+      ),
     ).toMatchObject(bad("admin.msg.logoMissing"));
     expect(await set(c.id, bytes())).toMatchObject(
       bad("admin.msg.logoMissing"),
@@ -374,7 +426,7 @@ describe("T6.61 client logo: admin intents", () => {
   });
 
   it("a body far over the cap is refused before it is parsed", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     const r = await set(c.id, new Uint8Array(LOGO_MAX_BYTES * 3));
     expect(r).toMatchObject({
       ok: false,
@@ -384,13 +436,14 @@ describe("T6.61 client logo: admin intents", () => {
   });
 
   it("the filename and declared type do not matter: the bytes decide", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     const r = await clientAction(
       post(c.id, {
         intent: "logoSet",
         file: file(PNG, "evil.svg", "image/svg+xml"),
       }),
       e,
+      TENANT_1_ID,
       c.id,
     );
     expect(r).toMatchObject({ ok: true });
@@ -398,16 +451,21 @@ describe("T6.61 client logo: admin intents", () => {
   });
 
   it("remove clears it; remove without a logo is a harmless success; unknown client is 404", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     await set(c.id, PNG);
     const rm = () =>
-      clientAction(post(c.id, { intent: "logoRemove" }), e, c.id);
+      clientAction(post(c.id, { intent: "logoRemove" }), e, TENANT_1_ID, c.id);
     expect(await rm()).toMatchObject({ intent: "logoRemove", ok: true });
     expect(await keys()).toEqual([]);
     expect(await rm()).toMatchObject({ ok: true });
     expect(
       await thrownStatus(
-        clientAction(post("nope", { intent: "logoRemove" }), e, "nope"),
+        clientAction(
+          post("nope", { intent: "logoRemove" }),
+          e,
+          TENANT_1_ID,
+          "nope",
+        ),
       ),
     ).toBe(404);
     expect(await thrownStatus(set("nope", PNG))).toBe(404);
@@ -415,7 +473,7 @@ describe("T6.61 client logo: admin intents", () => {
   });
 
   it("requires the admin and refuses cross-site posts, changing nothing", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     expect(await thrownStatus(set(c.id, PNG, {}, nonAdmin))).toBe(401);
     expect(
       await thrownStatus(set(c.id, PNG, { "Sec-Fetch-Site": "cross-site" })),
@@ -428,10 +486,18 @@ describe("T6.61 client logo: admin intents", () => {
   });
 
   it("deleting the client through the admin intent removes the logo object", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
     await set(c.id, PNG);
     await expect(
-      clientAction(post(c.id, { intent: "delete", slug: "acme" }), e, c.id),
+      clientAction(
+        post(c.id, { intent: "delete", slug: "acme" }),
+        e,
+        TENANT_1_ID,
+        c.id,
+      ),
     ).rejects.toMatchObject({ status: 303 });
     expect(await keys()).toEqual([]);
   });
@@ -469,21 +535,21 @@ describe("T6.61 table-coverage guard (clients columns)", () => {
 
 describe("T6.61 adversary fixes", () => {
   it("an oversized non-upload body is the generic invalid-request error, not the logo one", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     const big = new Request(`${BASE}/admin/clients/${c.id}`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: "intent=pinRemove&x=" + "a".repeat(LOGO_MAX_BYTES * 2),
     });
-    expect(await clientAction(big, e, c.id)).toMatchObject({
+    expect(await clientAction(big, e, TENANT_1_ID, c.id)).toMatchObject({
       ok: false,
       error: es["admin.msg.invalidRequest"],
     });
   });
 
   it("a failing object delete on replace is logged by name only and does not fail the upload", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const logged: unknown[][] = [];
     const orig = console.error;
     console.error = (...a: unknown[]) => void logged.push(a);
@@ -501,7 +567,9 @@ describe("T6.61 adversary fixes", () => {
           },
         }),
       } as Env;
-      expect(await saveClientLogo(failing, c.id, JPEG)).toMatchObject({
+      expect(
+        await saveClientLogo(failing, TENANT_1_ID, c.id, JPEG),
+      ).toMatchObject({
         ok: true,
       });
     } finally {

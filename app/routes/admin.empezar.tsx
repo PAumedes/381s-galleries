@@ -4,6 +4,7 @@ import { WizardView } from "../components/admin/wizard/WizardView";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
 import { wizardMetaTitle } from "../lib/wizard";
+import { tenantContext } from "../lib/server/context";
 import { wizardAction, wizardData } from "../lib/server/admin-wizard";
 import type { Route } from "./+types/admin.empezar";
 
@@ -20,8 +21,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   return wizardData(request, env);
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  return wizardAction(request, env);
+export async function action({ request, context }: Route.ActionArgs) {
+  return wizardAction(request, env, context.get(tenantContext).id);
 }
 
 export default function AdminWizard({

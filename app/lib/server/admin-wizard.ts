@@ -207,6 +207,7 @@ export type WizardActionResult = ClientActionResult;
 export async function wizardAction(
   request: Request,
   env: Env,
+  tenantId: string,
 ): Promise<WizardActionResult> {
   await adminAction(request, env);
   const t = requestT(request);
@@ -219,7 +220,7 @@ export async function wizardAction(
   const intent = str(form, "intent");
   switch (intent) {
     case "createClient":
-      return createWizardClient(env, form, t, wizardStepHref(4));
+      return createWizardClient(env, tenantId, form, t, wizardStepHref(4));
     case "dismiss":
       return dismissWizard(env, "/admin");
     default:

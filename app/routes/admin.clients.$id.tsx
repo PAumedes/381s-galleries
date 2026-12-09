@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { ClientEditView } from "../components/admin/clients/ClientEditView";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
+import { tenantContext } from "../lib/server/context";
 import { clientAction, clientEditData } from "../lib/server/admin-clients";
 import type { Route } from "./+types/admin.clients.$id";
 
@@ -12,12 +13,12 @@ export const meta = ({ matches }: MetaMatches) => [
   { title: metaT(matches)("admin.meta.clientEdit") },
 ];
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  return clientEditData(request, env, params.id);
+export async function loader({ request, params, context }: Route.LoaderArgs) {
+  return clientEditData(request, env, context.get(tenantContext).id, params.id);
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
-  return clientAction(request, env, params.id);
+export async function action({ request, params, context }: Route.ActionArgs) {
+  return clientAction(request, env, context.get(tenantContext).id, params.id);
 }
 
 export default function AdminClientEdit({

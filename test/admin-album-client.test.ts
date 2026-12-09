@@ -90,7 +90,7 @@ const save = async (
 
 describe("T6.40c assign an album to a client (details save)", () => {
   it("assigns, keeps the slug, and a missing clientId field leaves the client alone", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     await addGallery("g1", "boda");
     const r = await save("g1", { clientId: c.id });
     expect(r.ok).toBe(true);
@@ -111,7 +111,7 @@ describe("T6.40c assign an album to a client (details save)", () => {
   });
 
   it("first assignment copies mode and show_on_home and the message names them (ES/EN)", async () => {
-    const c = await createClient(e, {
+    const c = await createClient(e, TENANT_1_ID, {
       name: "Acme",
       defaultMode: "proofing",
       defaultShowOnHome: true,
@@ -133,14 +133,20 @@ describe("T6.40c assign an album to a client (details save)", () => {
   });
 
   it("does not list a field that already had the client's value", async () => {
-    const c = await createClient(e, { name: "Acme", defaultMode: "delivery" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultMode: "delivery",
+    });
     await addGallery("g1", "boda");
     const r = await save("g1", { clientId: c.id }, "en");
     expect(r.message).not.toMatch(/mode/i);
   });
 
   it("show_on_home copies only for a published, PIN-less, unexpired album", async () => {
-    const c = await createClient(e, { name: "Acme", defaultShowOnHome: true });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultShowOnHome: true,
+    });
     await addGallery("draft", "d1");
     await run("UPDATE galleries SET status = 'draft' WHERE id = 'draft'");
     await addGallery("pin", "p1");
@@ -160,12 +166,12 @@ describe("T6.40c assign an album to a client (details save)", () => {
   });
 
   it("copies defaults exactly once: later saves, other clients and 'none' keep the album's own settings", async () => {
-    const a = await createClient(e, {
+    const a = await createClient(e, TENANT_1_ID, {
       name: "Acme",
       defaultMode: "proofing",
       defaultShowOnHome: true,
     });
-    const b = await createClient(e, {
+    const b = await createClient(e, TENANT_1_ID, {
       name: "Beta",
       defaultMode: "delivery",
       defaultShowOnHome: false,
@@ -200,7 +206,10 @@ describe("T6.40c assign an album to a client (details save)", () => {
   });
 
   it("Prueba default warns about photos without preview-wm but never blocks", async () => {
-    const c = await createClient(e, { name: "Acme", defaultMode: "proofing" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultMode: "proofing",
+    });
     await addGallery("g1", "boda");
     await addPhoto("p1", "g1", "wm1");
     await addPhoto("p2", "g1", null);
@@ -218,7 +227,7 @@ describe("T6.40c assign an album to a client (details save)", () => {
   });
 
   it("a client deleted before the save leaves the album unassigned, not an FK error", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     await addGallery("g1", "boda");
     await run("DELETE FROM clients WHERE id = ?1", c.id);
     const r = await save("g1", { clientId: c.id });
@@ -229,7 +238,7 @@ describe("T6.40c assign an album to a client (details save)", () => {
 
 describe("T6.40c loaders and canonical URLs", () => {
   it("edit loader: clientId, clientSlug, client choices (<=cap, assigned always included), no drive ids, +1 query", async () => {
-    const c = await createClient(e, { name: "Zeta" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Zeta" });
     for (let i = 0; i < CLIENT_CHOICES_MAX + 1; i++)
       await run(
         "INSERT INTO clients (id, slug, name) VALUES (?1, ?1, ?2)",
@@ -259,7 +268,10 @@ describe("T6.40c loaders and canonical URLs", () => {
   });
 
   it("card url and home item use /<client>/<album> for assigned albums only", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
     await addGallery("g1", "boda");
     await addGallery("g2", "fiesta");
     await save("g1", { clientId: c.id });
@@ -280,8 +292,14 @@ describe("T6.40c loaders and canonical URLs", () => {
   });
 
   it("list: client column, filter none / one client / unknown, combined with status and search; clients for the select", async () => {
-    const a = await createClient(e, { name: "Acme", slug: "acme" });
-    const b = await createClient(e, { name: "Beta", slug: "beta" });
+    const a = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
+    const b = await createClient(e, TENANT_1_ID, {
+      name: "Beta",
+      slug: "beta",
+    });
     await addGallery("g1", "boda");
     await addGallery("g2", "fiesta");
     await addGallery("g3", "cumple");

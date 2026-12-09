@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { eq } from "drizzle-orm";
@@ -293,9 +294,19 @@ describe("T6.52 invalidation", () => {
         method: "POST",
         body: new URLSearchParams(b),
       });
-    await clientAction(form({ intent: "pinSet", pin: "x" }), e, CA);
+    await clientAction(
+      form({ intent: "pinSet", pin: "x" }),
+      e,
+      TENANT_1_ID,
+      CA,
+    );
     try {
-      await clientAction(form({ intent: "delete", slug: "acme" }), e, CA);
+      await clientAction(
+        form({ intent: "delete", slug: "acme" }),
+        e,
+        TENANT_1_ID,
+        CA,
+      );
     } catch (r) {
       expect((r as Response).status).toBe(303);
     }
@@ -479,7 +490,8 @@ describe("T6.52 admin set / change / remove", () => {
       method: "POST",
       body: new URLSearchParams(b),
     });
-  const run = (b: Record<string, string>) => clientAction(form(b), e, CA);
+  const run = (b: Record<string, string>) =>
+    clientAction(form(b), e, TENANT_1_ID, CA);
   const pinHash = async () =>
     (
       await env.DB.prepare("SELECT pin_hash FROM clients WHERE id = ?1")
@@ -528,7 +540,12 @@ describe("T6.52 admin set / change / remove", () => {
     });
     expect(await pinHash()).toBeNull();
     await expect(
-      clientAction(form({ intent: "pinSet", pin: "123456" }), e, "nope"),
+      clientAction(
+        form({ intent: "pinSet", pin: "123456" }),
+        e,
+        TENANT_1_ID,
+        "nope",
+      ),
     ).rejects.toMatchObject({ status: 404 });
   });
 
@@ -548,6 +565,7 @@ describe("T6.52 admin set / change / remove", () => {
     const d = await clientEditData(
       new Request("http://localhost/admin/clients/" + CA),
       e,
+      TENANT_1_ID,
       CA,
     );
     expect(d.client).toMatchObject({ hasPin: true });
@@ -556,6 +574,7 @@ describe("T6.52 admin set / change / remove", () => {
     const d2 = await clientEditData(
       new Request("http://localhost/admin/clients/" + CA),
       e,
+      TENANT_1_ID,
       CA,
     );
     expect(d2.client.hasPin).toBe(false);

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -67,7 +68,14 @@ async function seed(
 const slugs = async (page: number) =>
   ((await loadClientTiles(e, "acme", page))?.tiles ?? []).map((t) => t.slug);
 const adminStatus = async () =>
-  (await clientEditData(new Request("http://localhost/x"), e, "c1")).publicPage;
+  (
+    await clientEditData(
+      new Request("http://localhost/x"),
+      e,
+      TENANT_1_ID,
+      "c1",
+    )
+  ).publicPage;
 
 beforeAll(migrateDb);
 beforeEach(async () => {

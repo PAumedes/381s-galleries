@@ -2,6 +2,7 @@ import { and, eq, gte, inArray } from "drizzle-orm";
 import { schema } from "../../db";
 import { D1_IN_CHUNK, PHOTO_INSERT_ROWS } from "./d1-limits";
 import { uniqueSlug } from "./slug";
+import { TENANT_1_ID } from "../constants"; // T7.2d: the sync run carries its tenant
 import { SLUG_TAKEN_TRIGGER_MESSAGE, allSlugs } from "./slug-namespace";
 import { SETTINGS_KEYS } from "./settings";
 import { graceElapsed } from "./sync-archive";
@@ -440,7 +441,8 @@ export async function syncAlbum(
     // The create batch is atomic, so nothing was written: re-read the slugs
     // (a client appeared after the snapshot), undo the counters, retry once.
     run.op(2);
-    for (const s of await allSlugs(run.env as Env)) pass.takenSlugs.add(s);
+    for (const s of await allSlugs(run.env as Env, TENANT_1_ID))
+      pass.takenSlugs.add(s);
     Object.assign(pass.result, before);
     pass.pendingIds = pendingBefore;
     await writeAlbum(run, pass, a, ex, rows);

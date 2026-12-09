@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -214,6 +215,7 @@ describe("T6.53d2 TIFF-only albums on the client page", () => {
     const admin = await clientEditData(
       new Request("http://localhost/x"),
       e,
+      TENANT_1_ID,
       "c-acme",
     );
     expect(admin.publicPage.visible).toBe(2);

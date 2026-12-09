@@ -185,6 +185,7 @@ describe("T6.40f client folders end to end", () => {
       createClientAction(
         post("/admin/clients", { name: "ACME Corp", slug: "acme" }),
         e,
+        TENANT_1_ID,
       ),
     );
     expect(created.status).toBe(303);
@@ -199,6 +200,7 @@ describe("T6.40f client folders end to end", () => {
         defaultShowOnHome: "1",
       }),
       e,
+      TENANT_1_ID,
       clientId,
     );
     expect(saved.ok).toBe(true);
@@ -254,6 +256,7 @@ describe("T6.40f client folders end to end", () => {
         defaultMode: "delivery",
       }),
       e,
+      TENANT_1_ID,
       clientId,
     );
     expect(await albumRow("g-boda")).toMatchObject({
@@ -297,6 +300,7 @@ describe("T6.40f client folders end to end", () => {
         defaultMode: "delivery",
       }),
       e,
+      TENANT_1_ID,
       clientId,
     );
     const off = await viaSlug("acme");
@@ -310,6 +314,7 @@ describe("T6.40f client folders end to end", () => {
     const wrong = await clientAction(
       post(`/admin/clients/${clientId}`, { intent: "delete", slug: "nope" }),
       e,
+      TENANT_1_ID,
       clientId,
     );
     expect(wrong.ok).toBe(false);
@@ -318,6 +323,7 @@ describe("T6.40f client folders end to end", () => {
       clientAction(
         post(`/admin/clients/${clientId}`, { intent: "delete", slug: "acme" }),
         e,
+        TENANT_1_ID,
         clientId,
       ),
     );
@@ -367,6 +373,7 @@ describe("T6.40f client folders end to end", () => {
       createClientAction(
         post("/admin/clients", { name: "ACME again", slug: "acme" }),
         e,
+        TENANT_1_ID,
       ),
     );
     expect(again.status).toBe(303);
@@ -378,6 +385,7 @@ describe("T6.40f client folders end to end", () => {
       createClientAction(
         post("/admin/clients", { name: "ACME Corp", slug: "acme" }),
         e,
+        TENANT_1_ID,
       ),
     );
     const clientId = created.headers.get("Location")!.split("/").pop()!;
@@ -431,6 +439,7 @@ describe("T6.40f client folders end to end", () => {
       createClientAction(
         post("/admin/clients", { name: "ACME Corp", slug: "acme" }),
         e,
+        TENANT_1_ID,
       ),
     );
     const clientId = created.headers.get("Location")!.split("/").pop()!;
@@ -446,6 +455,7 @@ describe("T6.40f client folders end to end", () => {
         pin: "client-pin-1",
       }),
       e,
+      TENANT_1_ID,
       clientId,
     );
     expect(setPin.ok).toBe(true);
@@ -521,6 +531,7 @@ describe("T6.40f client folders end to end", () => {
     await clientAction(
       post(`/admin/clients/${clientId}`, { intent: "pinRemove" }),
       e,
+      TENANT_1_ID,
       clientId,
     );
     expect((await viaClient("acme", "fiesta")).data!.state).toBe("open");
@@ -532,12 +543,14 @@ describe("T6.40f client folders end to end", () => {
         pin: "client-pin-2",
       }),
       e,
+      TENANT_1_ID,
       clientId,
     );
     await redirectTarget(
       clientAction(
         post(`/admin/clients/${clientId}`, { intent: "delete", slug: "acme" }),
         e,
+        TENANT_1_ID,
         clientId,
       ),
     );

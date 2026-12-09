@@ -11,6 +11,7 @@ const isMode = (v: string): v is GalleryMode =>
 /** The whole details form: unchecked checkboxes are absent, i.e. false. */
 export async function saveIntent(
   env: Env,
+  tenantId: string,
   id: string,
   f: FormData,
   t: TFunction,
@@ -21,7 +22,7 @@ export async function saveIntent(
       defaultMode: t("admin.msg.modeInvalid"),
     });
   try {
-    await updateClient(env, id, {
+    await updateClient(env, tenantId, id, {
       name: str(f, "name"),
       slug: str(f, "slug"),
       pageEnabled: f.get("pageEnabled") === "1",

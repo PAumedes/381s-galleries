@@ -9,11 +9,12 @@ import type { ClientActionResult } from "../admin-clients/errors";
  */
 export async function createWizardClient(
   env: Env,
+  tenantId: string,
   form: FormData,
   t: TFunction,
   backTo: string,
 ): Promise<ClientActionResult> {
-  const result = await createIntent(env, form, t, () => backTo);
+  const result = await createIntent(env, tenantId, form, t, () => backTo);
   // The wizard's form is told apart from the clients screen's by its own intent.
   return { ...result, intent: "createClient" };
 }

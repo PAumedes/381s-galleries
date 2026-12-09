@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -68,6 +69,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
     const admin = await clientEditData(
       new Request("http://localhost/x"),
       e,
+      TENANT_1_ID,
       "c1",
     );
     const shown = new Set(page!.tiles.map((t) => t.slug));
@@ -137,6 +139,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
     const admin = await clientEditData(
       new Request("http://localhost/x"),
       e,
+      TENANT_1_ID,
       "c1",
     );
     expect(admin.publicPage.visible).toBe(page!.tiles.length);
@@ -178,6 +181,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
     const admin = await clientEditData(
       new Request("http://localhost/x"),
       e,
+      TENANT_1_ID,
       "c1",
     );
     expect(listed).toBe(CLIENT_CANDIDATE_CAP);

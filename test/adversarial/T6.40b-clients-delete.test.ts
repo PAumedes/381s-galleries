@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migrateDb, resetTables } from "../support/d1";
@@ -16,7 +17,10 @@ const post = (id: string, f: Record<string, string>, h: HeadersInit = {}) =>
 
 describe("T6.40b delete", () => {
   it("cross-site delete is refused and the client survives", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
     await clientAction(
       post(
         c.id,
@@ -24,14 +28,21 @@ describe("T6.40b delete", () => {
         { "sec-fetch-site": "cross-site", origin: "https://evil.example" },
       ),
       e,
+      TENANT_1_ID,
       c.id,
     ).catch(() => {});
-    expect(await getClient(e, c.id)).not.toBeNull();
+    expect(await getClient(e, TENANT_1_ID, c.id)).not.toBeNull();
   });
 
   it("deleting a client with 250 albums unassigns all, keeps them, touches nobody else", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
-    const o = await createClient(e, { name: "Other", slug: "other" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
+    const o = await createClient(e, TENANT_1_ID, {
+      name: "Other",
+      slug: "other",
+    });
     for (let i = 0; i < 250; i++)
       await env.DB.prepare(
         "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id) VALUES (?1,?2,?3,'T',?4)",
@@ -41,6 +52,7 @@ describe("T6.40b delete", () => {
     await clientAction(
       post(c.id, { intent: "delete", slug: " ACME " }),
       e,
+      TENANT_1_ID,
       c.id,
     ).catch(() => {});
     const r = await env.DB.prepare(

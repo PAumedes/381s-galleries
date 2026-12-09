@@ -39,6 +39,7 @@ import type {
   SyncResult,
   SyncRun,
 } from "./sync-types";
+import { TENANT_1_ID } from "../constants"; // T7.2d: the sync run carries its tenant
 import { clientSlugs } from "./slug-namespace";
 import { ignoredFolderIds } from "./gallery-delete";
 import { getRootFolderId } from "./drive-factory";
@@ -203,7 +204,7 @@ async function applyLibrary(
     // Client slugs share the namespace (T6.40a): a new album must not take one.
     takenSlugs: new Set([
       ...allRows.map((g) => g.slug.toLowerCase()),
-      ...(await (op(), clientSlugs(run.env as Env))),
+      ...(await (op(), clientSlugs(run.env as Env, TENANT_1_ID))),
     ]),
     pendingIds: pending,
     versions: new Map(),

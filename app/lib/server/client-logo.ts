@@ -3,6 +3,7 @@ import { LOGO_TYPES, validateLogo } from "./logo";
 import { logoNotFound, logoResponse } from "./logo-response";
 import type { LogoCheck, LogoType } from "./logo";
 import { isAllowedSlug } from "./slug";
+import { forTenant } from "./tenant-db";
 
 /**
  * One logo per client (T6.61), stored like the studio logo: the object in R2
@@ -41,10 +42,14 @@ function newVersion(): string {
 
 async function readPointer(
   env: Pick<Env, "DB">,
+  tenantId: string,
   clientId: string,
 ): Promise<Pointer | null> {
-  return env.DB.prepare("SELECT logo_type, logo_v FROM clients WHERE id = ?1")
-    .bind(clientId)
+  return forTenant(env, tenantId)
+    .prepare(
+      "SELECT logo_type, logo_v FROM clients WHERE id = ?1 AND tenant_id = ?2",
+    )
+    .bind(clientId, tenantId)
     .first<Pointer>();
 }
 
@@ -59,12 +64,13 @@ export type ClientLogoSave = LogoCheck | { ok: false; error: "conflict" };
  */
 export async function saveClientLogo(
   env: LogoEnv,
+  tenantId: string,
   clientId: string,
   bytes: Uint8Array<ArrayBuffer>,
 ): Promise<ClientLogoSave> {
   const check = validateLogo(bytes);
   if (!check.ok) return check;
-  const previous = await readPointer(env, clientId);
+  const previous = await readPointer(env, tenantId, clientId);
   if (!previous) throw new ClientError("notFound");
   const v = newVersion();
   const key = r2KeyOf(clientId, v);
@@ -76,10 +82,11 @@ export async function saveClientLogo(
   try {
     // Compare-and-swap on the pointer we read: a concurrent upload that
     // committed first makes this one lose (and clean up its own object).
-    const res = await env.DB.prepare(
-      "UPDATE clients SET logo_type = ?1, logo_v = ?2 WHERE id = ?3 AND logo_v IS ?4",
-    )
-      .bind(check.type, v, clientId, previous.logo_v)
+    const res = await forTenant(env, tenantId)
+      .prepare(
+        "UPDATE clients SET logo_type = ?1, logo_v = ?2 WHERE id = ?3 AND tenant_id = ?5 AND logo_v IS ?4",
+      )
+      .bind(check.type, v, clientId, previous.logo_v, tenantId)
       .run();
     changes = res.meta.changes;
   } catch (err) {
@@ -89,7 +96,8 @@ export async function saveClientLogo(
   }
   if (!changes) {
     await deleteObjectQuietly(env, key);
-    if (!(await readPointer(env, clientId))) throw new ClientError("notFound");
+    if (!(await readPointer(env, tenantId, clientId)))
+      throw new ClientError("notFound");
     return { ok: false, error: "conflict" };
   }
   if (previous.logo_v)
@@ -103,14 +111,16 @@ export async function saveClientLogo(
  */
 export async function removeClientLogo(
   env: LogoEnv,
+  tenantId: string,
   clientId: string,
 ): Promise<boolean> {
-  const previous = await readPointer(env, clientId);
+  const previous = await readPointer(env, tenantId, clientId);
   if (!previous) return false;
-  await env.DB.prepare(
-    "UPDATE clients SET logo_type = NULL, logo_v = NULL WHERE id = ?1",
-  )
-    .bind(clientId)
+  await forTenant(env, tenantId)
+    .prepare(
+      "UPDATE clients SET logo_type = NULL, logo_v = NULL WHERE id = ?1 AND tenant_id = ?2",
+    )
+    .bind(clientId, tenantId)
     .run();
   if (previous.logo_v)
     await deleteObjectQuietly(env, r2KeyOf(clientId, previous.logo_v));
@@ -120,9 +130,10 @@ export async function removeClientLogo(
 /** The R2 key of the client's logo object, or null (read before the client row goes). */
 export async function clientLogoKey(
   env: Pick<Env, "DB">,
+  tenantId: string,
   clientId: string,
 ): Promise<string | null> {
-  const p = await readPointer(env, clientId);
+  const p = await readPointer(env, tenantId, clientId);
   return p?.logo_v ? r2KeyOf(clientId, p.logo_v) : null;
 }
 
@@ -144,20 +155,24 @@ const CLIENT_LOGO_CACHE = "private, max-age=31536000, immutable";
 /**
  * Public resource: GET /brand/client-logo/:client?v=<token>. The token must
  * equal the stored one: without it, with a stale one, or for any other slug
- * the answer is the same 404, so the route cannot be used to find out which
+ * the answer is the same 404 (also for a slug of another tenant), so the route cannot be used to find out which
  * clients have a logo. A client PIN switches the route off for that client
  * (same 404), so a URL learned before the PIN was set stops working.
  */
 export async function serveClientLogo(
   request: Request,
-  slug: string | undefined,
   env: LogoEnv,
+  tenantId: string,
+  slug: string | undefined,
 ): Promise<Response> {
   if (!slug || !isAllowedSlug(slug.toLowerCase())) return logoNotFound();
-  const row = await env.DB.prepare(
-    "SELECT id, logo_type, logo_v, pin_hash FROM clients WHERE slug = ?1 COLLATE NOCASE",
-  )
-    .bind(slug)
+  // The slug is looked up in the tenant of the Host only: a slug of another
+  // tenant is a missing slug (the same 404).
+  const row = await forTenant(env, tenantId)
+    .prepare(
+      "SELECT id, logo_type, logo_v, pin_hash FROM clients WHERE tenant_id = ?2 AND slug = ?1 COLLATE NOCASE",
+    )
+    .bind(slug, tenantId)
     .first<{ id: string; pin_hash: string | null } & Pointer>();
   const asked = new URL(request.url).searchParams.getAll("v");
   if (
