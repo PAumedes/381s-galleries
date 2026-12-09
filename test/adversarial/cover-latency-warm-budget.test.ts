@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -71,6 +72,7 @@ const save = (drive: DriveClient, pending: Promise<unknown>[]) =>
       body: new URLSearchParams({ intent: "cover", photoId: "p1" }),
     }),
     mockAdmin,
+    TENANT_1_ID,
     G,
     {
       ctx: {

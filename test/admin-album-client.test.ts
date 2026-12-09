@@ -74,6 +74,7 @@ function details(id: string, over: Record<string, string> = {}, lang = "es") {
       body,
     }),
     e,
+    TENANT_1_ID,
     id,
   );
 }
@@ -238,7 +239,7 @@ describe("T6.40c loaders and canonical URLs", () => {
     await addGallery("g1", "boda");
     await save("g1", { clientId: c.id });
     const m = meterD1(e);
-    const d = await loadGalleryEdit(m.env, "g1");
+    const d = await loadGalleryEdit(m.env, TENANT_1_ID, "g1");
     expect(d!.gallery.clientId).toBe(c.id);
     expect(d!.gallery.clientSlug).toBe(c.slug);
     expect(d!.clients.length).toBe(CLIENT_CHOICES_MAX);
@@ -248,7 +249,12 @@ describe("T6.40c loaders and canonical URLs", () => {
     expect(JSON.stringify(d)).not.toContain("drive-secret");
     // 3 queries before T6.40c (gallery, photos, deleting check) + the client choices.
     expect(m.used()).toBe(4);
-    const full = await editData(new Request(`${BASE}/admin/g/g1`), e, "g1");
+    const full = await editData(
+      new Request(`${BASE}/admin/g/g1`),
+      e,
+      "g1",
+      TENANT_1_ID,
+    );
     expect(full.origin).toBeTruthy();
   });
 
@@ -285,7 +291,11 @@ describe("T6.40c loaders and canonical URLs", () => {
     await save("g2", { clientId: b.id });
     const list = async (qs: string) => {
       const m = meterD1(e);
-      const d = await adminIndexData(new Request(`${BASE}/admin?${qs}`), m.env);
+      const d = await adminIndexData(
+        new Request(`${BASE}/admin?${qs}`),
+        m.env,
+        TENANT_1_ID,
+      );
       return { d, n: m.used() };
     };
     const all = await list("");

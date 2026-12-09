@@ -1,11 +1,12 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { resolveExpiry, validTimezone } from "../../../studio-time";
 import { isValidDate } from "../../../admin-gallery";
 import { RESERVED_SLUGS, SLUG_MAX, SLUG_RE } from "../../slug";
-import { slugInUse } from "../../slug-namespace";
+import { slugInUseInTenant } from "../../slug-namespace";
+import { forTenant } from "../../tenant-db";
 import { isExpired } from "../../time";
+import { galleryOf } from "../scope";
 import { isAssignedTo, planClientChange } from "./client-assignment";
 import { CONTROL_RE, done, fail, str } from "./shared";
 import type { GalleryRow } from "./shared";
@@ -68,6 +69,7 @@ function parseExpiry(
 /** Saves the details; false when the slug unique constraint lost a race. */
 async function writeDetails(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   clientSet: object,
   v: {
@@ -78,15 +80,15 @@ async function writeDetails(
   },
 ): Promise<boolean> {
   try {
-    await getDb(env)
-      .update(schema.galleries)
+    await forTenant(env, tenantId)
+      .db.update(schema.galleries)
       .set({
         ...v,
         // An expired gallery stops qualifying: the opt-in does not survive.
         ...clientSet,
         ...(isExpired(v.expiresAt, Date.now()) ? { showOnHome: false } : {}),
       })
-      .where(eq(schema.galleries.id, g.id));
+      .where(galleryOf(tenantId, g.id));
     return true;
   } catch (err) {
     if (isConstraintError(err)) return false;
@@ -96,6 +98,7 @@ async function writeDetails(
 
 export async function saveDetails(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -121,18 +124,18 @@ export async function saveDetails(
   if (
     !errors.slug &&
     slug !== g.slug.toLowerCase() &&
-    (await slugTaken(env, slug, g.id))
+    (await slugTaken(env, tenantId, slug, g.id))
   )
     errors.slug = t("admin.msg.slugTaken");
 
-  const client = await planClientChange(env, g, f, t, expiresAt);
+  const client = await planClientChange(env, tenantId, g, f, t, expiresAt);
   if (client.error) errors.clientId = client.error;
 
   if (Object.keys(errors).length)
     return fail(intent, t("admin.msg.checkFields"), errors);
 
   if (
-    !(await writeDetails(env, g, client.set, {
+    !(await writeDetails(env, tenantId, g, client.set, {
       title,
       slug,
       eventDate: eventDate || null,
@@ -143,7 +146,8 @@ export async function saveDetails(
       slug: t("admin.msg.slugTaken"),
     });
   const vanished =
-    client.assignId && !(await isAssignedTo(env, g.id, client.assignId));
+    client.assignId &&
+    !(await isAssignedTo(env, tenantId, g.id, client.assignId));
   return done(
     intent,
     [
@@ -165,7 +169,12 @@ export function isConstraintError(err: unknown): boolean {
   return false;
 }
 
-/** True when another gallery or any client already uses `slug` (one namespace). */
-export function slugTaken(env: Env, slug: string, selfId: string) {
-  return slugInUse(env, slug, { galleryId: selfId });
+/** True when another gallery or any client of the tenant already uses `slug` (one namespace per tenant). */
+export function slugTaken(
+  env: Env,
+  tenantId: string,
+  slug: string,
+  selfId: string,
+) {
+  return slugInUseInTenant(env, tenantId, slug, { galleryId: selfId });
 }

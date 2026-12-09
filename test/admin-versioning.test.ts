@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -36,6 +37,7 @@ const act = (b: Record<string, string>) =>
       body: new URLSearchParams(b),
     }),
     e,
+    TENANT_1_ID,
     GID,
   );
 const flag = async () =>
@@ -46,14 +48,18 @@ const flag = async () =>
 describe("T6.53b2 versioning toggle", () => {
   it("is off by default and the editor data carries it", async () => {
     expect(await flag()).toBe(false);
-    expect((await loadGalleryEdit(e, GID))!.gallery.versioning).toBe(false);
+    expect(
+      (await loadGalleryEdit(e, TENANT_1_ID, GID))!.gallery.versioning,
+    ).toBe(false);
   });
 
   it("turns on and off, with a message either way", async () => {
     const on = await act({ intent: "versioning", versioning: "1" });
     expect(on).toMatchObject({ ok: true, intent: "versioning" });
     expect(await flag()).toBe(true);
-    expect((await loadGalleryEdit(e, GID))!.gallery.versioning).toBe(true);
+    expect(
+      (await loadGalleryEdit(e, TENANT_1_ID, GID))!.gallery.versioning,
+    ).toBe(true);
     const off = await act({ intent: "versioning", versioning: "0" });
     expect(off).toMatchObject({ ok: true });
     expect(await flag()).toBe(false);
@@ -86,6 +92,7 @@ describe("T6.53b2 versioning toggle", () => {
           body,
         }),
         e,
+        TENANT_1_ID,
         GID,
       );
     };

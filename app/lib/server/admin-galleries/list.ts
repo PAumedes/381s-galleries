@@ -1,6 +1,6 @@
 import type { GalleryMode, GalleryStatus } from "../../constants";
 import { and, asc, eq, isNull, sql, type SQL } from "drizzle-orm";
-import { getDb, schema } from "../../../db";
+import { schema } from "../../../db";
 import {
   CLIENT_FILTER_NONE,
   groupIssues,
@@ -8,7 +8,9 @@ import {
 } from "../../admin-gallery";
 import type { Filter } from "../../admin-gallery";
 import { listCoverIdSql } from "../cover";
+import { forTenant } from "../tenant-db";
 import { isExpired } from "../time";
+import { inTenant } from "./scope";
 
 const FILTER_STATUS: Record<Filter, "published" | "draft" | "archived" | null> =
   {
@@ -19,7 +21,7 @@ const FILTER_STATUS: Record<Filter, "published" | "draft" | "archived" | null> =
   };
 
 /** A gallery whose deletion is in progress (tombstoned, row not gone yet): stays listed so it can be continued. */
-const isDeletingSql = sql<boolean>`EXISTS (SELECT 1 FROM ignored_folders i WHERE i.drive_folder_id = ${schema.galleries.driveFolderId})`;
+const isDeletingSql = sql<boolean>`EXISTS (SELECT 1 FROM ignored_folders i WHERE i.tenant_id = galleries.tenant_id AND i.drive_folder_id = ${schema.galleries.driveFolderId})`;
 
 export interface GalleryListRow {
   id: string;
@@ -53,11 +55,16 @@ function clientFilterSql(v: string): SQL | undefined {
     : eq(schema.galleries.clientId, v);
 }
 
-function selectListRows(env: Env, filter: Filter, clientFilter: string) {
+function selectListRows(
+  env: Env,
+  tenantId: string,
+  filter: Filter,
+  clientFilter: string,
+) {
   const g = schema.galleries;
   const status = FILTER_STATUS[filter];
-  return getDb(env)
-    .select({
+  return forTenant(env, tenantId)
+    .db.select({
       id: g.id,
       title: g.title,
       slug: g.slug,
@@ -71,15 +78,22 @@ function selectListRows(env: Env, filter: Filter, clientFilter: string) {
       expiresAt: g.expiresAt,
       syncIssuesJson: g.syncIssuesJson,
       coverPhotoId: listCoverIdSql(),
-      photoCount: sql<number>`(SELECT count(*) FROM photos p WHERE p.gallery_id = galleries.id AND p.missing_since IS NULL)`,
+      photoCount: sql<number>`(SELECT count(*) FROM photos p WHERE p.tenant_id = galleries.tenant_id AND p.gallery_id = galleries.id AND p.missing_since IS NULL)`,
       deleting: sql<number>`${isDeletingSql}`,
-      views: sql<number>`(SELECT count(*) FROM gallery_views v WHERE v.gallery_id = galleries.id)`,
-      downloads: sql<number>`(SELECT count(*) FROM downloads d WHERE d.gallery_id = galleries.id AND d.photo_id IS NOT NULL)`,
+      views: sql<number>`(SELECT count(*) FROM gallery_views v WHERE v.tenant_id = galleries.tenant_id AND v.gallery_id = galleries.id)`,
+      downloads: sql<number>`(SELECT count(*) FROM downloads d WHERE d.tenant_id = galleries.tenant_id AND d.gallery_id = galleries.id AND d.photo_id IS NOT NULL)`,
     })
     .from(g)
-    .leftJoin(schema.clients, eq(g.clientId, schema.clients.id))
+    .leftJoin(
+      schema.clients,
+      and(
+        eq(g.clientId, schema.clients.id),
+        inTenant(schema.clients, tenantId),
+      ),
+    )
     .where(
       and(
+        inTenant(g, tenantId),
         status ? eq(g.status, status) : undefined,
         clientFilterSql(clientFilter),
       ),
@@ -127,20 +141,25 @@ function toListRow(
 
 export async function listGalleries(
   env: Env,
+  tenantId: string,
   filter: Filter,
   q = "",
   clientFilter = "",
 ): Promise<GalleryListRow[]> {
-  const rows = await selectListRows(env, filter, clientFilter);
+  const rows = await selectListRows(env, tenantId, filter, clientFilter);
   const now = Date.now();
   return searchRows(rows, q).map((r) => toListRow(r, now));
 }
 
 /** Number of galleries per status (for the empty-state decision). */
-export async function countGalleries(env: Env): Promise<number> {
-  const [r] = await getDb(env)
-    .select({ n: sql<number>`count(*)` })
-    .from(schema.galleries);
+export async function countGalleries(
+  env: Env,
+  tenantId: string,
+): Promise<number> {
+  const [r] = await forTenant(env, tenantId)
+    .db.select({ n: sql<number>`count(*)` })
+    .from(schema.galleries)
+    .where(inTenant(schema.galleries, tenantId));
   return r?.n ?? 0;
 }
 
@@ -150,12 +169,14 @@ export async function countGalleries(env: Env): Promise<number> {
  */
 export async function countGalleryTotals(
   env: Env,
+  tenantId: string,
 ): Promise<{ all: number; active: number }> {
-  const [r] = await getDb(env)
-    .select({
+  const [r] = await forTenant(env, tenantId)
+    .db.select({
       all: sql<number>`count(*)`,
       active: sql<number>`coalesce(sum(${schema.galleries.status} != 'archived'), 0)`,
     })
-    .from(schema.galleries);
+    .from(schema.galleries)
+    .where(inTenant(schema.galleries, tenantId));
   return { all: r?.all ?? 0, active: r?.active ?? 0 };
 }

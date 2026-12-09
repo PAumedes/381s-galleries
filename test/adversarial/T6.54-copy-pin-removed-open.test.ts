@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -37,7 +38,13 @@ describe("T6.54 album 'PIN removed' message vs client PIN", () => {
     const t = makeT("en", enAdmin);
     const fd = new FormData();
     fd.set("mode", "remove");
-    const res = (await savePin(e, { id: "g1" } as never, fd, t)) as unknown;
+    const res = (await savePin(
+      e,
+      TENANT_1_ID,
+      { id: "g1" } as never,
+      fd,
+      t,
+    )) as unknown;
     const text = JSON.stringify(res);
     const after = (
       await loadGallery(

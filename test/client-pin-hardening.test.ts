@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -77,6 +78,7 @@ const gal = (id: string, b: Record<string, string>, lang = "es") =>
       body: new URLSearchParams(b),
     }),
     e,
+    TENANT_1_ID,
     id,
   );
 

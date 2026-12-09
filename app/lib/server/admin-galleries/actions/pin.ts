@@ -1,9 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { isExpired } from "../../time";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { PIN_MAX, PIN_MIN } from "../../../pin-rules";
 import { hashPin } from "../../crypto";
+import { forTenant } from "../../tenant-db";
+import { galleryOf, inTenant } from "../scope";
 import { CONTROL_RE, done, fail, str } from "./shared";
 import type { GalleryRow } from "./shared";
 
@@ -18,17 +20,27 @@ export const isValidPin = (pin: string) =>
  * not expired and its client (if any) has no PIN. Read after the update, so the
  * "open to anyone with the link" message is only shown when it is true.
  */
-async function opensToAnyone(env: Env, galleryId: string): Promise<boolean> {
-  const [row] = await getDb(env)
-    .select({
+async function opensToAnyone(
+  env: Env,
+  tenantId: string,
+  galleryId: string,
+): Promise<boolean> {
+  const [row] = await forTenant(env, tenantId)
+    .db.select({
       status: schema.galleries.status,
       expiresAt: schema.galleries.expiresAt,
       clientId: schema.galleries.clientId,
       clientPin: schema.clients.pinHash,
     })
     .from(schema.galleries)
-    .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
-    .where(eq(schema.galleries.id, galleryId));
+    .leftJoin(
+      schema.clients,
+      and(
+        eq(schema.galleries.clientId, schema.clients.id),
+        inTenant(schema.clients, tenantId),
+      ),
+    )
+    .where(galleryOf(tenantId, galleryId));
   return (
     !!row &&
     row.status === "published" &&
@@ -39,19 +51,20 @@ async function opensToAnyone(env: Env, galleryId: string): Promise<boolean> {
 
 export async function savePin(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
 ) {
   const intent = "pin";
   const mode = str(f, "mode");
-  const db = getDb(env);
+  const db = forTenant(env, tenantId).db;
   if (mode === "remove") {
     await db
       .update(schema.galleries)
       .set({ pinHash: null })
-      .where(eq(schema.galleries.id, g.id));
-    const open = await opensToAnyone(env, g.id);
+      .where(galleryOf(tenantId, g.id));
+    const open = await opensToAnyone(env, tenantId, g.id);
     return done(
       intent,
       t(open ? "admin.msg.pinRemovedOpen" : "admin.msg.pinRemoved"),
@@ -68,6 +81,6 @@ export async function savePin(
   await db
     .update(schema.galleries)
     .set({ pinHash, showOnHome: false })
-    .where(eq(schema.galleries.id, g.id));
+    .where(galleryOf(tenantId, g.id));
   return done(intent, t("admin.msg.pinSaved"));
 }

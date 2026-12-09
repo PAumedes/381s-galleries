@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -123,6 +124,7 @@ const save = (
       body: new URLSearchParams({ intent: "cover", ...fields }),
     }),
     e,
+    TENANT_1_ID,
     G,
     deps,
   );
@@ -291,7 +293,7 @@ describe("cover save warms R2 for that photo only", () => {
     await seed({ mode: "proofing" }, ["p1", "p2"], (id) =>
       id === "p2" ? { driveWmId: null } : {},
     );
-    const data = await loadGalleryEdit(mockAdmin, G);
+    const data = await loadGalleryEdit(mockAdmin, TENANT_1_ID, G);
     const by = Object.fromEntries(data!.photos.map((p) => [p.id, p]));
     expect(by.p1!.hasWm).toBe(true);
     expect(by.p2!.hasWm).toBe(false);
@@ -337,7 +339,7 @@ describe("admin image caching headers", () => {
 
   it("loader hands each photo a token; the token hides Drive ids", async () => {
     await seed();
-    const data = await loadGalleryEdit(googleEnv, G);
+    const data = await loadGalleryEdit(googleEnv, TENANT_1_ID, G);
     const p = data!.photos[0]!;
     expect(p.v).toMatch(/^[0-9a-f]{16}$/);
     expect(p.v).toBe(await tokenOf(p.id));
@@ -397,7 +399,7 @@ describe("admin image caching headers", () => {
   it("a photo with an unknown file version never gets a token (never immutable)", async () => {
     await seed({}, ["p1"], () => ({ variantVersions: null }));
     expect(await tokenOf("p1")).toBeNull();
-    const data = await loadGalleryEdit(googleEnv, G);
+    const data = await loadGalleryEdit(googleEnv, TENANT_1_ID, G);
     expect(data!.photos[0]!.v ?? null).toBeNull();
     const r = await get("p1", "thumb", "anything");
     expect(r.headers.get("Cache-Control")).toBe("private, no-store");

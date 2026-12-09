@@ -1,7 +1,9 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "../../../../db";
+import { and, eq } from "drizzle-orm";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { isExpired } from "../../time";
+import { forTenant } from "../../tenant-db";
+import { galleryOf, inTenant } from "../scope";
 import { done, fail } from "./shared";
 import type { GalleryRow } from "./shared";
 
@@ -12,6 +14,7 @@ import type { GalleryRow } from "./shared";
  */
 export async function saveHome(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -28,26 +31,36 @@ export async function saveHome(
       showOnHome: t("admin.msg.homeExpired"),
     });
   // Looked up only when turning on (one extra read), never for the other intents.
-  const pinned = on && (g.pinHash !== null || (await clientHasPin(env, g)));
+  const pinned =
+    on && (g.pinHash !== null || (await clientHasPin(env, tenantId, g)));
   if (on && (pinned || g.status !== "published"))
     return fail(intent, t("admin.msg.checkFields"), {
       showOnHome: pinned
         ? t("admin.msg.homePin")
         : t("admin.msg.homeUnpublished"),
     });
-  await getDb(env)
-    .update(schema.galleries)
+  await forTenant(env, tenantId)
+    .db.update(schema.galleries)
     .set({ showOnHome: on })
-    .where(eq(schema.galleries.id, g.id));
+    .where(galleryOf(tenantId, g.id));
   return done(intent, on ? t("admin.msg.homeOn") : t("admin.msg.homeOff"));
 }
 
 /** True when the album's client has a PIN (it gates the album like its own). */
-async function clientHasPin(env: Env, g: GalleryRow): Promise<boolean> {
+async function clientHasPin(
+  env: Env,
+  tenantId: string,
+  g: GalleryRow,
+): Promise<boolean> {
   if (!g.clientId) return false;
-  const [c] = await getDb(env)
-    .select({ pinHash: schema.clients.pinHash })
+  const [c] = await forTenant(env, tenantId)
+    .db.select({ pinHash: schema.clients.pinHash })
     .from(schema.clients)
-    .where(eq(schema.clients.id, g.clientId));
+    .where(
+      and(
+        inTenant(schema.clients, tenantId),
+        eq(schema.clients.id, g.clientId),
+      ),
+    );
   return !!c && c.pinHash !== null;
 }

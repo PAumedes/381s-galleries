@@ -275,8 +275,8 @@ describe("T6.45 deploy workflow", () => {
       expect(loop, table).toContain(table);
     expect(step).toMatch(/\bdone\b/);
     // The secrets guard and the bookmark stay in front of the counts.
-    expect(step.indexOf("-z \"$CLOUDFLARE_API_TOKEN\"")).toBeGreaterThan(-1);
-    expect(step.indexOf("-z \"$CLOUDFLARE_API_TOKEN\"")).toBeLessThan(
+    expect(step.indexOf('-z "$CLOUDFLARE_API_TOKEN"')).toBeGreaterThan(-1);
+    expect(step.indexOf('-z "$CLOUDFLARE_API_TOKEN"')).toBeLessThan(
       step.indexOf("time-travel info"),
     );
     expect(step.indexOf("time-travel info")).toBeLessThan(

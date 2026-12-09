@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq, sql } from "drizzle-orm";
@@ -126,7 +127,7 @@ const post = (
   });
 };
 const act = (fields: Record<string, string | Blob>, en: Env = e) =>
-  galleryAction(post(fields), en, G);
+  galleryAction(post(fields), en, TENANT_1_ID, G);
 const row = async () =>
   (
     await db.select().from(schema.galleries).where(eq(schema.galleries.id, G))
@@ -344,6 +345,7 @@ describe("admin: per-device cover (intent cover/focus with device)", () => {
             { headers: { "Sec-Fetch-Site": "cross-site" } },
           ),
           e,
+          TENANT_1_ID,
           G,
         ),
       ),
@@ -355,14 +357,14 @@ describe("admin: per-device cover (intent cover/focus with device)", () => {
     await seed();
     await act({ intent: "cover", device: "mobile", photoId: P2 });
     await act({ intent: "focus", device: "mobile", focusX: "1", focusY: "2" });
-    let d = (await loadGalleryEdit(e, G))!;
+    let d = (await loadGalleryEdit(e, TENANT_1_ID, G))!;
     expect(d.gallery.coverPhotoIdMobile).toBe(P2);
     expect(d.gallery.coverFocusMobile).toEqual({ x: 1, y: 2 });
     await db
       .update(schema.photos)
       .set({ missingSince: "2026-01-01T00:00:00Z" })
       .where(eq(schema.photos.id, P2));
-    d = (await loadGalleryEdit(e, G))!;
+    d = (await loadGalleryEdit(e, TENANT_1_ID, G))!;
     expect(d.gallery.coverPhotoIdMobile).toBeNull();
   });
 });

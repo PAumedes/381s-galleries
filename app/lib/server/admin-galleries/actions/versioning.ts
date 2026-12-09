@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
-import { deleteSetting, SETTINGS_KEYS } from "../../settings";
+import { SETTINGS_KEYS } from "../../settings";
+import { forTenant } from "../../tenant-db";
+import { galleryOf } from "../scope";
 import { done, fail } from "./shared";
 import type { GalleryRow } from "./shared";
 
@@ -12,6 +13,7 @@ import type { GalleryRow } from "./shared";
  */
 export async function saveVersioning(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -30,13 +32,18 @@ export async function saveVersioning(
       intent,
       on ? t("admin.msg.versionsOn") : t("admin.msg.versionsOff"),
     );
-  await getDb(env)
+  const tdb = forTenant(env, tenantId);
+  await tdb.db
     .update(schema.galleries)
     .set({ versioning: on })
-    .where(eq(schema.galleries.id, g.id));
+    .where(galleryOf(tenantId, g.id));
   // Drive may report no change after the switch: forget the changes token so
   // the next sync rescans and reads (or drops) the versions.
-  await deleteSetting(env, SETTINGS_KEYS.driveChangesToken);
+  // The token of THIS tenant's Drive only (settings are per tenant).
+  await tdb
+    .prepare("DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2")
+    .bind(tenantId, SETTINGS_KEYS.driveChangesToken)
+    .run();
   return done(
     intent,
     on ? t("admin.msg.versionsOn") : t("admin.msg.versionsOff"),

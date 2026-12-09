@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -122,6 +123,7 @@ describe("failed deletion is handled and resumable", () => {
         body: new URLSearchParams({ intent: "delete", slug: "boda-ana" }),
       }),
       envx,
+      TENANT_1_ID,
       G,
     ).then(
       (v) => v,
@@ -135,13 +137,13 @@ describe("failed deletion is handled and resumable", () => {
     };
     expect(r.ok).toBe(false);
     expect(r.error).toBe(es["admin.msg.deleteFailed"]);
-    const [row] = await listGalleries(e, "todas");
+    const [row] = await listGalleries(e, TENANT_1_ID, "todas");
     expect(row.id).toBe(G);
     expect(row.deleting).toBe(true);
     failing = false;
     const done = (await run({ ...e, CACHE: flakyCache } as Env)) as Response;
     expect(done.status).toBe(303);
-    expect(await listGalleries(e, "todas")).toEqual([]);
+    expect(await listGalleries(e, TENANT_1_ID, "todas")).toEqual([]);
   });
   it("es and en both have the new keys", () => {
     for (const k of [

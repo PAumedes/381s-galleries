@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -16,6 +17,7 @@ const act = (id: string, f: Record<string, string>) =>
       body: new URLSearchParams(f),
     }),
     e,
+    TENANT_1_ID,
     id,
   );
 

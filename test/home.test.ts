@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -230,6 +231,7 @@ describe("admin intent home", () => {
         body: new URLSearchParams(b),
       }),
       env_,
+      TENANT_1_ID,
       id,
     );
   const flag = async (id: string) =>
@@ -287,6 +289,7 @@ describe("admin intent home", () => {
         headers: { Origin: "https://evil.example" },
       }),
       e,
+      TENANT_1_ID,
       id,
     )
       .then(() => 200)

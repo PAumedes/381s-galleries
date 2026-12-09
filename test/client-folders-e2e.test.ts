@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { getTableColumns, getTableName, is } from "drizzle-orm";
@@ -232,6 +233,7 @@ describe("T6.40f client folders end to end", () => {
           clientId: clientIdValue,
         }),
         e,
+        TENANT_1_ID,
         id,
       );
     expect((await details("g-boda", "boda", clientId)).ok).toBe(true);

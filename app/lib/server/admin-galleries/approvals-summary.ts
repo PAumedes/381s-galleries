@@ -5,8 +5,10 @@
  * shown version counts (a new version re-opens it). Counts only: no visitor
  * ids, emails or Drive ids leave this module.
  */
-import { eq, sql } from "drizzle-orm";
-import { getDb, schema } from "../../../db";
+import { and, eq, sql } from "drizzle-orm";
+import { schema } from "../../../db";
+import { forTenant } from "../tenant-db";
+import { inTenant } from "./scope";
 
 export interface ApprovalsSummary {
   approved: number;
@@ -20,18 +22,19 @@ export interface ApprovalsSummary {
  */
 export async function approvalsSummary(
   env: Env,
+  tenantId: string,
   galleryId: string,
   shown: ReadonlyMap<string, number>,
 ): Promise<ApprovalsSummary> {
   const A = schema.photoApprovals;
-  const rows = await getDb(env)
-    .select({
+  const rows = await forTenant(env, tenantId)
+    .db.select({
       photoId: A.photoId,
       version: A.version,
       n: sql<number>`COUNT(*)`,
     })
     .from(A)
-    .where(eq(A.galleryId, galleryId))
+    .where(and(inTenant(A, tenantId), eq(A.galleryId, galleryId)))
     .groupBy(A.photoId, A.version);
   const approved = new Set(
     rows

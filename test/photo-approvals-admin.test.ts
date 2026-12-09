@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,7 +43,7 @@ const approve = (photoId: string, version: number, visitorId: string) =>
     .insert(schema.photoApprovals)
     .values({ galleryId: G, photoId, version, visitorId });
 const summary = async (e: Env = env) =>
-  (await loadGalleryEdit(e, G))!.approvals;
+  (await loadGalleryEdit(e, TENANT_1_ID, G))!.approvals;
 
 describe("T6.53f admin overview: approvals summary", () => {
   it("counts photos approved at their latest version, however many visitors approved", async () => {
@@ -88,14 +89,14 @@ describe("T6.53f admin overview: approvals summary", () => {
       .set({ versioning: false })
       .where(eq(schema.galleries.id, G));
     const off = countingEnv(env);
-    const data = (await loadGalleryEdit(off.e, G))!;
+    const data = (await loadGalleryEdit(off.e, TENANT_1_ID, G))!;
     expect("approvals" in data).toBe(false);
     await db
       .update(schema.galleries)
       .set({ versioning: true })
       .where(eq(schema.galleries.id, G));
     const on = countingEnv(env);
-    await loadGalleryEdit(on.e, G);
+    await loadGalleryEdit(on.e, TENANT_1_ID, G);
     // versioned albums already pay for their version rows (T6.53c): +1 for them, +budget for approvals
     expect(on.count() - off.count()).toBe(1 + VERSIONED_APPROVALS_D1_QUERIES);
   });
@@ -103,7 +104,9 @@ describe("T6.53f admin overview: approvals summary", () => {
   it("never carries a visitor id, an email or a Drive id", async () => {
     await seedVersioned(G, "A", [{ n: 1 }]);
     await approve("A", 1, "v1");
-    const json = JSON.stringify((await loadGalleryEdit(env, G))!.approvals);
+    const json = JSON.stringify(
+      (await loadGalleryEdit(env, TENANT_1_ID, G))!.approvals,
+    );
     expect(json).not.toMatch(/v1|@x\.co|HI-|visitor/);
   });
 });

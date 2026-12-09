@@ -6,7 +6,7 @@ import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
 import { galleryAction, loadGalleryEdit } from "../lib/server/admin-galleries";
 import { requireAdmin } from "../lib/server/auth";
-import { executionContext } from "../lib/server/context";
+import { executionContext, tenantContext } from "../lib/server/context";
 import { getDrive } from "../lib/server/drive-factory";
 import { publicOrigin } from "../lib/server/public-url";
 import type { Route } from "./+types/admin.g.$id";
@@ -18,15 +18,20 @@ export const meta = ({ matches }: MetaMatches) => [
 ];
 
 /** Admin-guarded loader body: 401 for non-admins, 404 for an unknown gallery. */
-export async function editData(request: Request, e: Env, id: string) {
+export async function editData(
+  request: Request,
+  e: Env,
+  id: string,
+  tenantId: string,
+) {
   await requireAdmin(request, e);
-  const data = await loadGalleryEdit(e, id);
+  const data = await loadGalleryEdit(e, tenantId, id);
   if (!data) throw new Response("Not found", { status: 404 });
   return { ...data, origin: publicOrigin(e, request) };
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  return editData(request, env, params.id);
+export async function loader({ request, params, context }: Route.LoaderArgs) {
+  return editData(request, env, params.id, context.get(tenantContext).id);
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -36,7 +41,13 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     env.DRIVE_MODE === "mock"
       ? undefined
       : { ctx: context.get(executionContext), drive: getDrive(env) };
-  return galleryAction(request, env, params.id, warm);
+  return galleryAction(
+    request,
+    env,
+    context.get(tenantContext).id,
+    params.id,
+    warm,
+  );
 }
 
 export default function AdminGalleryEdit({ loaderData }: Route.ComponentProps) {

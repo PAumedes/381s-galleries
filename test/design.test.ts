@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -43,6 +44,7 @@ const act = (fields: Record<string, string>) =>
       body: new URLSearchParams(fields),
     }),
     e,
+    TENANT_1_ID,
     G,
   );
 const row = async () =>
@@ -239,7 +241,7 @@ describe("payloads", () => {
       gridStyle: "filas",
       gridGap: "amplio",
     });
-    const g = (await loadGalleryEdit(env, G))!.gallery;
+    const g = (await loadGalleryEdit(env, TENANT_1_ID, G))!.gallery;
     expect([g.palette, g.coverLayout, g.gridStyle, g.gridGap]).toEqual([
       "oscuro",
       "minima",

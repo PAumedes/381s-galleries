@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { migrateDb } from "../support/d1";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -20,6 +21,7 @@ describe("T1.1r2 admin index reason lookup", () => {
       const r = await adminIndexData(
         new Request(`http://localhost/admin?google=error&reason=${reason}`),
         e,
+        TENANT_1_ID,
       );
       expect(r.message === null || typeof r.message === "string").toBe(true);
     });

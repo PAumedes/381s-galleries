@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
@@ -48,7 +49,7 @@ describe("gallery action messages", () => {
       "admin_lang=EN",
       "lang=en",
     ]) {
-      const r = await galleryAction(post(bad, cookie), e, ID);
+      const r = await galleryAction(post(bad, cookie), e, TENANT_1_ID, ID);
       expect(r.ok).toBe(false);
       expect(r.error).toBe("Revisá los campos marcados.");
       expect(r.fieldErrors?.title).toBe(
@@ -57,7 +58,12 @@ describe("gallery action messages", () => {
     }
   });
   it("admin_lang=en -> English, field errors too", async () => {
-    const r = await galleryAction(post(bad, "admin_lang=en"), e, ID);
+    const r = await galleryAction(
+      post(bad, "admin_lang=en"),
+      e,
+      TENANT_1_ID,
+      ID,
+    );
     expect(r.error).toBe("Check the highlighted fields.");
     expect(r.fieldErrors?.title).toBe("Title must be 1 to 120 characters.");
   });
@@ -65,12 +71,14 @@ describe("gallery action messages", () => {
     const ok = await galleryAction(
       post({ intent: "design", palette: "oscuro" }, "admin_lang=en"),
       e,
+      TENANT_1_ID,
       ID,
     );
     expect(ok).toMatchObject({ ok: true, message: "Design saved." });
     const unk = await galleryAction(
       post({ intent: "zz" }, "admin_lang=en"),
       e,
+      TENANT_1_ID,
       ID,
     );
     expect(unk.error).toBe("Unknown action.");
@@ -79,6 +87,7 @@ describe("gallery action messages", () => {
     const r = await galleryAction(
       post({ intent: "details", title: "x", slug: "admin" }, "admin_lang=en"),
       e,
+      TENANT_1_ID,
       ID,
     );
     expect(r.fieldErrors?.slug).toBe("That slug is reserved. Pick another.");
@@ -88,6 +97,7 @@ describe("gallery action messages", () => {
         "admin_lang=en",
       ),
       e,
+      TENANT_1_ID,
       ID,
     );
     expect(s.error).toMatch(/^The gallery's photos changed/);
@@ -147,6 +157,7 @@ describe("admin index google flash message", () => {
         headers: cookie ? { cookie } : {},
       }),
       e,
+      TENANT_1_ID,
     );
   it("is translated", async () => {
     expect((await get("google=connected")).message).toBe(

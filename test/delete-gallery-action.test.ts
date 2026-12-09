@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -98,7 +99,12 @@ const del = (
   envx = e,
   id = G,
 ) =>
-  galleryAction(post({ intent: "delete", ...fields }, headers, id), envx, id);
+  galleryAction(
+    post({ intent: "delete", ...fields }, headers, id),
+    envx,
+    TENANT_1_ID,
+    id,
+  );
 const caught = async (p: Promise<unknown>) =>
   (await p.then(
     (v) => v,
@@ -144,7 +150,9 @@ describe("delete intent: guards", () => {
     },
   );
   it("a missing slug field deletes nothing", async () => {
-    const r = await caught(galleryAction(post({ intent: "delete" }), e, G));
+    const r = await caught(
+      galleryAction(post({ intent: "delete" }), e, TENANT_1_ID, G),
+    );
     expect(r.ok).toBe(false);
     expect(await exists(G)).toBe(true);
   });
@@ -189,9 +197,14 @@ describe("delete intent: success", () => {
     const d = await adminIndexData(
       new Request("http://localhost/admin?deleted=1"),
       e,
+      TENANT_1_ID,
     );
     expect(d.message).toBe(es["admin.msg.galleryDeleted"]);
-    const none = await adminIndexData(new Request("http://localhost/admin"), e);
+    const none = await adminIndexData(
+      new Request("http://localhost/admin"),
+      e,
+      TENANT_1_ID,
+    );
     expect(none.message).toBeNull();
   });
   it("neither the redirect nor an error carries the gallery id, the folder id or an IP", async () => {
@@ -211,15 +224,18 @@ describe("a deletion in progress", () => {
     await env.CACHE.put("p-g/thumb", "x");
     expect(await deleteGallery(e, G, { r2CallsMax: 0 })).toBe("continue");
     expect(
-      (await listGalleries(e, "todas")).map((g) => [g.id, g.deleting]).sort(),
+      (await listGalleries(e, TENANT_1_ID, "todas"))
+        .map((g) => [g.id, g.deleting])
+        .sort(),
     ).toEqual([
       [G, true],
       [H, false],
     ]);
-    expect(await countGalleries(e)).toBe(2);
+    expect(await countGalleries(e, TENANT_1_ID)).toBe(2);
     const stale = await galleryAction(
       post({ intent: "details", title: "Zombi", slug: "zombi" }),
       e,
+      TENANT_1_ID,
       G,
     );
     expect(stale.ok).toBe(false);
@@ -228,7 +244,7 @@ describe("a deletion in progress", () => {
         .bind(G)
         .first(),
     ).toEqual({ title: "Boda Ana" });
-    const data = await loadGalleryEdit(e, G);
+    const data = await loadGalleryEdit(e, TENANT_1_ID, G);
     expect(data?.deleting).toBe(true);
     expect((await caught(del({ slug: "boda-ana" }))).status).toBe(303);
     expect(await exists(G)).toBe(false);
@@ -410,7 +426,7 @@ describe("editor page for a deleted gallery", () => {
   it("404 after deletion", async () => {
     await deleteGallery(e, G);
     const r = await caught(
-      editData(new Request("http://localhost/admin/g/x"), e, G),
+      editData(new Request("http://localhost/admin/g/x"), e, G, TENANT_1_ID),
     );
     expect(r.status).toBe(404);
   });

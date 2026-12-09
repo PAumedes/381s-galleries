@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -42,6 +43,7 @@ const post = (...entries: [string, string][]) => {
   return galleryAction(
     new Request(`http://localhost/admin/g/${GID}`, { method: "POST", body }),
     e,
+    TENANT_1_ID,
     GID,
   );
 };
@@ -77,11 +79,15 @@ describe("T6.60 migration 0026: galleries.slideshow", () => {
 
 describe("T6.60 admin intent slideshow", () => {
   it("is off in the editor data by default and turns on and off", async () => {
-    expect((await loadGalleryEdit(e, GID))!.gallery.slideshow).toBe(false);
+    expect(
+      (await loadGalleryEdit(e, TENANT_1_ID, GID))!.gallery.slideshow,
+    ).toBe(false);
     const on = await post(["intent", "slideshow"], ["slideshow", "1"]);
     expect(on).toMatchObject({ ok: true, intent: "slideshow" });
     expect(await stored()).toBe(true);
-    expect((await loadGalleryEdit(e, GID))!.gallery.slideshow).toBe(true);
+    expect(
+      (await loadGalleryEdit(e, TENANT_1_ID, GID))!.gallery.slideshow,
+    ).toBe(true);
     const off = await post(["intent", "slideshow"], ["slideshow", "0"]);
     expect(off).toMatchObject({ ok: true });
     expect(await stored()).toBe(false);
@@ -134,6 +140,7 @@ describe("T6.60 admin intent slideshow", () => {
         },
       }),
       e,
+      TENANT_1_ID,
       GID,
     ).catch((x: unknown) => x);
     expect(await stored()).toBe(false);

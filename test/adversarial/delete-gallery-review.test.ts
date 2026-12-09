@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -74,6 +75,7 @@ describe("delete-gallery review", () => {
         body: new URLSearchParams({ intent: "delete", slug: "boda-ana" }),
       }),
       { ...e, CACHE: failingCache } as Env,
+      TENANT_1_ID,
       G,
     ).then(
       (v) => v,
@@ -86,7 +88,9 @@ describe("delete-gallery review", () => {
     await deleteGallery({ ...e, CACHE: failingCache } as Env, G).catch(
       () => undefined,
     );
-    const inList = (await listGalleries(e, "todas")).some((g) => g.id === G);
+    const inList = (await listGalleries(e, TENANT_1_ID, "todas")).some(
+      (g) => g.id === G,
+    );
     const inIgnored = (await ignoredFolders(e)).length > 0;
     expect(inList || inIgnored).toBe(true);
   });

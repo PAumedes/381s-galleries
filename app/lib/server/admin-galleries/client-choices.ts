@@ -1,5 +1,7 @@
 import { asc, sql } from "drizzle-orm";
-import { getDb, schema } from "../../../db";
+import { schema } from "../../../db";
+import { forTenant } from "../tenant-db";
+import { inTenant } from "./scope";
 
 /** Clients offered in the album select and the list filter (one query). */
 export const CLIENT_CHOICES_MAX = 500;
@@ -18,17 +20,19 @@ export interface ClientChoice {
  */
 export async function listClientChoices(
   env: Env,
+  tenantId: string,
   keepId: string | null = null,
 ): Promise<ClientChoice[]> {
   const c = schema.clients;
-  const rows = await getDb(env)
-    .select({
+  const rows = await forTenant(env, tenantId)
+    .db.select({
       id: c.id,
       name: c.name,
       slug: c.slug,
       hasPin: sql<number>`${c.pinHash} IS NOT NULL`,
     })
     .from(c)
+    .where(inTenant(c, tenantId))
     .orderBy(
       sql`${c.id} = ${keepId ?? ""} DESC`,
       asc(sql`${c.name} COLLATE NOCASE`),

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createClient } from "../app/lib/server/clients";
@@ -406,7 +407,7 @@ describe("T6.58 wizard actions", () => {
 });
 
 describe("T6.58 banner on the admin home", () => {
-  const home = (e: Env) => adminIndexData(get("/admin"), e);
+  const home = (e: Env) => adminIndexData(get("/admin"), e, TENANT_1_ID);
   const visible = (e: Env, connected: boolean, galleries: number) =>
     wizardBannerVisible(e, { connected, galleries });
 

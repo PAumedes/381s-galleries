@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -250,6 +251,7 @@ describe("T6.37 status change schedules the warm", () => {
         body: new URLSearchParams(fields),
       }),
       mockAdmin,
+      TENANT_1_ID,
       G,
       deps,
     );
@@ -335,11 +337,13 @@ describe("T6.37 photos-ready indicator", () => {
   it("the editor data carries it for real Drive modes, null in mock mode", async () => {
     await gallery();
     await photos(2);
-    expect((await loadGalleryEdit(e, G))!.cacheProgress).toEqual({
+    expect((await loadGalleryEdit(e, TENANT_1_ID, G))!.cacheProgress).toEqual({
       warmed: 0,
       total: 2,
     });
-    expect((await loadGalleryEdit(mockAdmin, G))!.cacheProgress).toBeNull();
+    expect(
+      (await loadGalleryEdit(mockAdmin, TENANT_1_ID, G))!.cacheProgress,
+    ).toBeNull();
   });
 });
 

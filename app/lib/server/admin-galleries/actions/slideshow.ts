@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
+import { forTenant } from "../../tenant-db";
+import { galleryOf } from "../scope";
 import { done, fail } from "./shared";
 import type { GalleryRow } from "./shared";
 
@@ -11,6 +12,7 @@ import type { GalleryRow } from "./shared";
  */
 export async function saveSlideshow(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -24,10 +26,10 @@ export async function saveSlideshow(
     });
   const on = raw === "1";
   if (g.slideshow !== on)
-    await getDb(env)
-      .update(schema.galleries)
+    await forTenant(env, tenantId)
+      .db.update(schema.galleries)
       .set({ slideshow: on })
-      .where(eq(schema.galleries.id, g.id));
+      .where(galleryOf(tenantId, g.id));
   return done(
     intent,
     on ? t("admin.msg.slideshowOn") : t("admin.msg.slideshowOff"),

@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../../db";
+import { photoVisible, schema } from "../../../db";
 import { validTimezone } from "../../studio-time";
 import { groupIssues, ISSUE_LABELS, utcIsoToLocal } from "../../admin-gallery";
 import { adminImageToken } from "../images";
@@ -7,9 +7,11 @@ import { warmProgress } from "../warm";
 import { hasWmSql, focusOf, resolveCover } from "../cover";
 import { hasPreview } from "../tiff";
 import { isDeleting } from "../gallery-delete";
+import { forTenant, type TenantDb } from "../tenant-db";
 import { atLatestVersion, loadGalleryVersions } from "../photo-versions";
 import { approvalsSummary } from "./approvals-summary";
 import { listClientChoices } from "./client-choices";
+import { galleryOf, inTenant } from "./scope";
 
 /** Hash of the visible photo ids (order independent): changes when the photo set changes. */
 export async function photoSetVersion(ids: readonly string[]): Promise<string> {
@@ -39,7 +41,11 @@ export interface EditPhoto {
 type GalleryRow = typeof schema.galleries.$inferSelect;
 
 /** The visible photos with everything the editor derives from them (flags, image token inputs). */
-function editPhotoRows(db: ReturnType<typeof getDb>, galleryId: string) {
+function editPhotoRows(
+  db: TenantDb["db"],
+  tenantId: string,
+  galleryId: string,
+) {
   return db
     .select({
       id: schema.photos.id,
@@ -60,7 +66,13 @@ function editPhotoRows(db: ReturnType<typeof getDb>, galleryId: string) {
       variantVersions: schema.photos.variantVersions,
     })
     .from(schema.photos)
-    .where(and(eq(schema.photos.galleryId, galleryId), photoVisible))
+    .where(
+      and(
+        inTenant(schema.photos, tenantId),
+        eq(schema.photos.galleryId, galleryId),
+        photoVisible,
+      ),
+    )
     .orderBy(
       asc(schema.photos.setName),
       asc(schema.photos.sort),
@@ -180,19 +192,19 @@ function editGallery(
   };
 }
 
-export async function loadGalleryEdit(env: Env, id: string) {
-  const db = getDb(env);
+export async function loadGalleryEdit(env: Env, tenantId: string, id: string) {
+  const db = forTenant(env, tenantId).db;
   const [g] = await db
     .select()
     .from(schema.galleries)
-    .where(eq(schema.galleries.id, id));
+    .where(galleryOf(tenantId, id));
   if (!g) return null;
-  const clients = await listClientChoices(env, g.clientId);
+  const clients = await listClientChoices(env, tenantId, g.clientId);
   const {
     rows: ps,
     fellBack,
     shown,
-  } = await atShownVersions(env, g, await editPhotoRows(db, id));
+  } = await atShownVersions(env, g, await editPhotoRows(db, tenantId, id));
   const photos: EditPhoto[] = await Promise.all(
     ps.map(async (p) => ({
       id: p.id,
@@ -233,6 +245,8 @@ export async function loadGalleryEdit(env: Env, id: string) {
     version: await photoSetVersion(photos.map((p) => p.id)),
     issues: editIssues(g, noWm, fellBack, noPreview, ps.length),
     // Versioned albums only (T6.53f): one aggregate query; absent otherwise.
-    ...(shown && { approvals: await approvalsSummary(env, g.id, shown) }),
+    ...(shown && {
+      approvals: await approvalsSummary(env, tenantId, g.id, shown),
+    }),
   };
 }

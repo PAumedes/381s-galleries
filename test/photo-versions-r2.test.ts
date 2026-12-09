@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import {
@@ -254,6 +255,7 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
         body: new URLSearchParams({ intent: "versioning", versioning: "0" }),
       }),
       M,
+      TENANT_1_ID,
       GID,
     );
     expect(res).toMatchObject({ ok: true });

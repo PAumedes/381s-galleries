@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migrateDb, resetTables } from "../support/d1";
@@ -80,6 +81,7 @@ describe("T6.40c adversarial", () => {
         }),
       }),
       e,
+      TENANT_1_ID,
       "g1",
     );
     expect(fired).toBe(true);
@@ -101,6 +103,7 @@ describe("T6.40c adversarial", () => {
     const d = await adminIndexData(
       new Request(`http://localhost/admin?cliente=${z.id}`),
       e0,
+      TENANT_1_ID,
     );
     expect(d.clients.some((c) => c.id === z.id)).toBe(true);
   });
@@ -110,7 +113,7 @@ describe("T6.40c adversarial", () => {
       await createClient(e0, { name: `A${String(i).padStart(3, "0")}` });
     const z = await createClient(e0, { name: "Zeta last" });
     await addGallery("g1", "boda");
-    const d = await loadGalleryEdit(e0, "g1");
+    const d = await loadGalleryEdit(e0, TENANT_1_ID, "g1");
     expect(d!.clients.some((c) => c.id === z.id)).toBe(true);
   });
 });

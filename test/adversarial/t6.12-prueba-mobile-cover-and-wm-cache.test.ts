@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -62,7 +63,7 @@ describe("T6.12 Prueba + mobile cover", () => {
         // trigger needs the photo in the same gallery: it is.
         (await import("drizzle-orm")).eq(schema.galleries.id, G),
       );
-    const edit = await loadGalleryEdit(env, G);
+    const edit = await loadGalleryEdit(env, TENANT_1_ID, G);
     const pub = await loadGallery(
       new Request("https://x.test/prueba-t612"),
       "prueba-t612",
