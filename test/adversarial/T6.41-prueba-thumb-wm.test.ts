@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -85,7 +86,7 @@ describe("T6.41 Prueba: no variant ever fetches a clean file", () => {
           { photoId: P[i], variant },
           { ...env, DRIVE_MODE: "google" } as Env,
           { waitUntil() {} },
-          { drive },
+          { tenantId: TENANT_1_ID, drive },
         );
         await res.arrayBuffer();
         for (const f of fetched) expect(wm).toContain(f);

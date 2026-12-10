@@ -1,6 +1,6 @@
 import { crossSite } from "./access";
 import { requireAdmin } from "./auth";
-import { getSetting, SETTINGS_KEYS } from "./settings";
+import { getTenantSetting, SETTINGS_KEYS } from "./settings";
 import { DEFAULT_STUDIO_NAME } from "../default-studio-name";
 import { NOSNIFF, PRIVATE_NO_STORE } from "./http";
 
@@ -79,16 +79,17 @@ function envStudioName(env: { STUDIO_NAME?: string }): string {
 
 const nameCache = new WeakMap<Request, Promise<string>>();
 
-/** Studio name: settings first, env STUDIO_NAME fallback; cached per request. */
+/** Studio name of the tenant: its setting first, env STUDIO_NAME fallback; cached per request. */
 export function getStudioName(
   env: Pick<Env, "DB" | "STUDIO_NAME">,
+  tenantId: string,
   request?: Request,
 ): Promise<string> {
   const hit = request && nameCache.get(request);
   if (hit) return hit;
   const p = (async () => {
     try {
-      const v = await getSetting(env, SETTINGS_KEYS.studioName);
+      const v = await getTenantSetting(env, tenantId, SETTINGS_KEYS.studioName);
       return (v && validStudioName(v)) || envStudioName(env);
     } catch {
       return envStudioName(env);

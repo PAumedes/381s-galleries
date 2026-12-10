@@ -436,7 +436,7 @@ describe("public payload: mobile cover", () => {
       { photoId: P1, variant: "view-lg" },
       e,
       ctx,
-      { drive: noDrive },
+      { tenantId: TENANT_1_ID, drive: noDrive },
     );
     expect(img.status).toBe(302);
     expect(img.headers.get("Location")).toContain("/2048/"); // mock wm file
@@ -456,7 +456,7 @@ describe("public payload: mobile cover", () => {
         { photoId: P2, variant },
         e,
         ctx,
-        { drive: noDrive },
+        { tenantId: TENANT_1_ID, drive: noDrive },
       );
       expect(img.status).toBe(404);
     }
@@ -470,7 +470,7 @@ describe("public payload: mobile cover", () => {
       { photoId: P2, variant: "view-lg" },
       e,
       ctx,
-      { drive: noDrive },
+      { tenantId: TENANT_1_ID, drive: noDrive },
     );
     expect(img.status).toBe(404);
   });
@@ -485,7 +485,7 @@ describe("admin image variant thumb-wm (admin preview of a Prueba grid)", () => 
       { photoId: P1, variant: "thumb-wm" },
       e,
       ctx,
-      { drive: noDrive },
+      { tenantId: TENANT_1_ID, drive: noDrive },
     );
     expect(r.status).toBe(302);
     expect(r.headers.get("Cache-Control")).toBe("private, no-store");
@@ -494,7 +494,7 @@ describe("admin image variant thumb-wm (admin preview of a Prueba grid)", () => 
       { photoId: P1, variant: "thumb-wm" },
       e,
       ctx,
-      { drive: noDrive },
+      { tenantId: TENANT_1_ID, drive: noDrive },
     );
     expect(pub.status).toBe(404);
     expect(
@@ -504,7 +504,7 @@ describe("admin image variant thumb-wm (admin preview of a Prueba grid)", () => 
           { photoId: P1, variant: "thumb-wm" },
           nonAdmin,
           ctx,
-          { drive: noDrive },
+          { tenantId: TENANT_1_ID, drive: noDrive },
         ),
       ),
     ).toBe(401);
@@ -514,7 +514,7 @@ describe("admin image variant thumb-wm (admin preview of a Prueba grid)", () => 
       { photoId: P2, variant: "thumb-wm" },
       e,
       ctx,
-      { drive: noDrive },
+      { tenantId: TENANT_1_ID, drive: noDrive },
     );
     expect(none.status).toBe(404);
   });

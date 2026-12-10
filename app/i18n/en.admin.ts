@@ -338,6 +338,8 @@ export const enAdmin = {
   "admin.setup.sync.photos":
     "Photos: {added} new, {updated} updated, {removed} removed",
   "admin.setup.sync.issues": "Notices: {n}",
+  "admin.setup.sync.conflicts":
+    "Albums not added because their folder is already in use by another account: {n}",
   "admin.setup.section.logo": "Logo",
   "admin.setup.logo.onLight": "Logo for light backgrounds",
   "admin.setup.logo.onDark": "Logo for dark backgrounds (optional)",

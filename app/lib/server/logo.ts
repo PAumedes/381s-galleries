@@ -1,6 +1,12 @@
-import { inArray } from "drizzle-orm";
-import { getDb, schema } from "../../db";
-import { deleteSetting, putSetting, SETTINGS_KEYS } from "./settings";
+import { and, eq, inArray } from "drizzle-orm";
+import { schema } from "../../db";
+import { TENANT_1_ID } from "../constants";
+import { forTenant } from "./tenant-db";
+import {
+  deleteTenantSetting,
+  putTenantSetting,
+  SETTINGS_KEYS,
+} from "./settings";
 import {
   LOGO_MAX_BYTES,
   LOGO_TYPES,
@@ -108,19 +114,23 @@ function parseMeta(raw: string | undefined): LogoMeta | null {
 
 async function readMetas(
   env: Pick<Env, "DB">,
+  tenantId: string,
 ): Promise<Record<LogoVariant, LogoMeta | null>> {
   const out: Record<LogoVariant, LogoMeta | null> = {
     "on-light": null,
     "on-dark": null,
   };
   try {
-    const rows = await getDb(env as Env)
-      .select()
+    const rows = await forTenant(env, tenantId)
+      .db.select()
       .from(schema.settings)
       .where(
-        inArray(
-          schema.settings.key,
-          LOGO_VARIANTS.map((v) => SLOTS[v].setting),
+        and(
+          eq(schema.settings.tenantId, tenantId),
+          inArray(
+            schema.settings.key,
+            LOGO_VARIANTS.map((v) => SLOTS[v].setting),
+          ),
         ),
       );
     for (const v of LOGO_VARIANTS)
@@ -134,13 +144,30 @@ async function readMetas(
 /** Public, non-secret cache-busting versions (null = the bundled logo). */
 export async function getLogoVersions(
   env: Pick<Env, "DB">,
+  tenantId: string,
 ): Promise<{ onLight: string | null; onDark: string | null }> {
-  const m = await readMetas(env);
+  const m = await readMetas(env, tenantId);
   return { onLight: m["on-light"]?.v ?? null, onDark: m["on-dark"]?.v ?? null };
 }
 
-async function versionOf(b: Uint8Array<ArrayBuffer>): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+/**
+ * Content hash that names the R2 object. The bucket is shared until T7.3
+ * prefixes keys per tenant, so another tenant's identical file must get its
+ * own key (else its reset would delete this tenant's object): every tenant but
+ * #1 (whose keys stay byte-for-byte what they were) mixes its id in.
+ */
+async function versionOf(
+  b: Uint8Array<ArrayBuffer>,
+  tenantId: string,
+): Promise<string> {
+  const salt =
+    tenantId === TENANT_1_ID
+      ? new Uint8Array()
+      : new TextEncoder().encode(`${tenantId}:`);
+  const input = new Uint8Array(salt.length + b.length);
+  input.set(salt);
+  input.set(b, salt.length);
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
   return [...d.slice(0, 8)]
     .map((x) => x.toString(16).padStart(2, "0"))
     .join("");
@@ -153,21 +180,23 @@ async function versionOf(b: Uint8Array<ArrayBuffer>): Promise<string> {
  */
 export async function saveLogo(
   env: Pick<Env, "DB" | "CACHE">,
+  tenantId: string,
   variant: LogoVariant,
   bytes: Uint8Array<ArrayBuffer>,
 ): Promise<LogoCheck> {
   const check = validateLogo(bytes);
   if (!check.ok) return check;
-  const v = await versionOf(bytes);
+  const v = await versionOf(bytes, tenantId);
   const key = r2KeyOf(variant, v);
   await env.CACHE.put(key, bytes, {
     httpMetadata: { contentType: check.type },
     customMetadata: { v },
   });
-  const previous = (await readMetas(env))[variant];
+  const previous = (await readMetas(env, tenantId))[variant];
   try {
-    await putSetting(
+    await putTenantSetting(
       env,
+      tenantId,
       SLOTS[variant].setting,
       JSON.stringify({ t: check.type, v }),
     );
@@ -184,10 +213,11 @@ export async function saveLogo(
 /** Back to the bundled logos: clears the pointers first, then the objects. */
 export async function resetLogos(
   env: Pick<Env, "DB" | "CACHE">,
+  tenantId: string,
 ): Promise<void> {
-  const metas = await readMetas(env);
+  const metas = await readMetas(env, tenantId);
   for (const variant of LOGO_VARIANTS)
-    await deleteSetting(env, SLOTS[variant].setting);
+    await deleteTenantSetting(env, tenantId, SLOTS[variant].setting);
   for (const variant of LOGO_VARIANTS) {
     const m = metas[variant];
     if (m) await env.CACHE.delete(r2KeyOf(variant, m.v)).catch(() => {});
@@ -199,9 +229,10 @@ export async function serveLogo(
   request: Request,
   variant: string | undefined,
   env: Pick<Env, "DB" | "CACHE">,
+  tenantId: string,
 ): Promise<Response> {
   if (!isLogoVariant(variant)) return logoNotFound();
-  const meta = (await readMetas(env))[variant];
+  const meta = (await readMetas(env, tenantId))[variant];
   if (!meta) return logoNotFound();
   const obj = await env.CACHE.get(r2KeyOf(variant, meta.v));
   if (!obj || obj.customMetadata?.v !== meta.v) return logoNotFound();

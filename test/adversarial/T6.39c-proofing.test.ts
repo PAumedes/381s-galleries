@@ -45,7 +45,7 @@ describe("T6.39c Prueba never fetches clean files", () => {
       const g = await setup("proofing", withWm);
       await putSetting(base, SETTINGS_KEYS.warmPendingPrefix + g, "2026-01-01");
       const a = fakeWarmDrive();
-      await warmGalleryOnOpen(base, a.drive, "s-" + g.slice(-3));
+      await warmGalleryOnOpen(base, TENANT_1_ID, a.drive, "s-" + g.slice(-3));
       await resetTables("rate_limits");
       await warmGalleryAtPublish(base, a.drive, g);
       await resetTables("rate_limits");
@@ -70,7 +70,7 @@ describe("T6.39c Prueba never fetches clean files", () => {
       if (path === "pending")
         await warmPendingGalleries(base, TENANT_1_ID, drive);
       if (path === "open")
-        await warmGalleryOnOpen(base, drive, "s-" + g.slice(-3));
+        await warmGalleryOnOpen(base, TENANT_1_ID, drive, "s-" + g.slice(-3));
       if (path === "cron") await runWarmCron(base, drive);
       // call 1 was in flight when the switch happened; nothing after it may be clean
       expect(calls.slice(1).filter(clean)).toEqual([]);

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -78,7 +79,7 @@ it("visitor B cannot attach their per-photo downloads to visitor A's bulk header
     new Request(`https://s.test/dl/${token}`),
     token,
     googleEnv,
-    { drive },
+    { tenantId: TENANT_1_ID, drive },
   );
   const rows = await db.select().from(schema.downloads);
   const header = rows.find((r) => r.id === a.bulkId)!;

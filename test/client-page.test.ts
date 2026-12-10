@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -7,7 +8,7 @@ import {
   CLIENT_PAGE_D1_QUERIES,
   D1_MAX_BOUND_PARAMS,
 } from "../app/lib/server/d1-limits";
-import { executionContext } from "../app/lib/server/context";
+import { executionContext, tenantContext } from "../app/lib/server/context";
 import { galleryLoader } from "../app/lib/server/gallery-route";
 import { loadHome } from "../app/lib/server/home";
 import * as slugRoute from "../app/routes/$slug";
@@ -21,6 +22,7 @@ const ORIGIN = "https://gallery.381studios.ar";
 
 const ctx = () => {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(executionContext, {
     waitUntil() {},
     passThroughException() {},

@@ -21,8 +21,9 @@ export async function handleManifest(
   request: Request,
   slug: string,
   env: AccessEnv & { STUDIO_NAME: string },
+  tenantId: string,
 ): Promise<Response> {
-  const studio = await getStudioName(env, request);
+  const studio = await getStudioName(env, tenantId, request);
   const hit = slug.includes(".")
     ? undefined
     : await findGalleryWithClient(env, slug);
@@ -44,8 +45,9 @@ export async function handleManifest(
 export async function handleGenericManifest(
   request: Request,
   env: Pick<Env, "DB" | "STUDIO_NAME">,
+  tenantId: string,
 ): Promise<Response> {
-  const studio = await getStudioName(env, request);
+  const studio = await getStudioName(env, tenantId, request);
   return new Response(JSON.stringify(buildManifest({ studio })), {
     headers: HEADERS,
   });

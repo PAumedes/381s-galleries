@@ -1,7 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "../../db";
 import { decryptSecret, encryptSecret } from "./crypto";
-import { TENANT_1_ID } from "../constants";
 import {
   SETTINGS_KEYS,
   deleteTenantSetting,
@@ -105,6 +104,7 @@ interface TokenResponse {
 
 export async function exchangeCode(
   env: GoogleEnv,
+  tenantId: string,
   code: string,
   redirectUri: string,
   fetchImpl: FetchImpl = fetch,
@@ -131,16 +131,15 @@ export async function exchangeCode(
     throw new GoogleExchangeError("scope");
   }
   if (!validAccess(body)) throw new GoogleExchangeError("exchange");
-  // T7.2h/T7.5: the OAuth callback will carry its tenant; until then tenant #1.
   await putTenantSetting(
     env,
-    TENANT_1_ID,
+    tenantId,
     REFRESH_KEY,
     await encryptSecret(body.refresh_token, env.TOKEN_KEY),
   );
   await cacheAccessToken(
     env,
-    TENANT_1_ID,
+    tenantId,
     body.access_token,
     body.expires_in,
     Date.now(),
@@ -263,10 +262,6 @@ export async function getTenantAccessToken(
   }
   return pending;
 }
-
-/** Tenant #1's token for the callers not converted yet (T7.2e/f/i/h pass their tenant). */
-export const getAccessToken = (env: GoogleEnv, opts: AccessOptions = {}) =>
-  getTenantAccessToken(env, TENANT_1_ID, opts);
 
 export async function isGoogleConnected(env: GoogleEnv): Promise<boolean> {
   return (await getSetting(env, REFRESH_KEY)) !== undefined;

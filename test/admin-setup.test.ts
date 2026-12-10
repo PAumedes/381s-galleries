@@ -24,10 +24,11 @@ import { loader as layoutLoader, adminLayoutData } from "../app/routes/admin";
 import { setupAction, setupData } from "../app/routes/admin.setup";
 import { loader as rootLoader } from "../app/root";
 import { RouterContextProvider } from "react-router";
-import { nonceContext } from "../app/lib/server/context";
+import { nonceContext, tenantContext } from "../app/lib/server/context";
 
 function ctxWithNonce() {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(nonceContext, "test-nonce");
   return c;
 }
@@ -147,6 +148,7 @@ describe("setup loader", () => {
   it("reports state without secrets", async () => {
     await exchangeCode(
       e,
+      TENANT_1_ID,
       "c",
       "http://localhost/admin/google/callback",
       async () =>
@@ -244,6 +246,7 @@ describe("setup action: disconnect", () => {
   it("removes Google credentials", async () => {
     await exchangeCode(
       e,
+      TENANT_1_ID,
       "c",
       "http://localhost/admin/google/callback",
       async () =>
@@ -405,7 +408,7 @@ describe("setup action: studio name + root loader", () => {
   it("accepts 1 and 60 chars, trims, and the root loader uses it", async () => {
     expect((await run("  Estudio Ñandú  ")).ok).toBe(true);
     expect(await getSetting(e, "studio_name")).toBe("Estudio Ñandú");
-    expect(await getStudioName(e)).toBe("Estudio Ñandú");
+    expect(await getStudioName(e, TENANT_1_ID)).toBe("Estudio Ñandú");
     const rd = (await rootLoader({
       request: new Request("http://localhost/"),
       context: ctxWithNonce(),
@@ -415,7 +418,7 @@ describe("setup action: studio name + root loader", () => {
     expect((await run("x".repeat(60))).ok).toBe(true);
   });
   it("falls back to env STUDIO_NAME", async () => {
-    expect(await getStudioName(e)).toBe(env.STUDIO_NAME);
+    expect(await getStudioName(e, TENANT_1_ID)).toBe(env.STUDIO_NAME);
   });
   it("stored value is rendered as data (loader returns it verbatim)", async () => {
     await run("<b>x</b>");

@@ -93,6 +93,7 @@ async function guarded(
  */
 export async function warmGalleryOnOpen(
   baseEnv: Env,
+  tenantId: string,
   drive: DriveClient,
   slug: string,
   d1Budget = OPEN_WARM_D1_BUDGET,
@@ -100,7 +101,10 @@ export async function warmGalleryOnOpen(
   if (baseEnv.DRIVE_MODE === "mock")
     return { warmed: 0, failed: 0, skipped: "mock" };
   const { env, span } = metered(baseEnv, drive, OPEN_WARM_BUDGET, d1Budget);
-  const [g] = await getDb(env).select().from(G).where(eq(G.slug, slug));
+  const [g] = await getDb(env)
+    .select()
+    .from(G)
+    .where(and(eq(G.tenantId, tenantId), eq(G.slug, slug)));
   if (!isAvailable(g)) return { warmed: 0, failed: 0, skipped: "unavailable" };
   return guarded(env, g, () => walkGrid(env, drive, g, span));
 }

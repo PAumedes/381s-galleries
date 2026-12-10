@@ -1,8 +1,9 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
-import { executionContext } from "../../app/lib/server/context";
+import { executionContext, tenantContext } from "../../app/lib/server/context";
 import { galleryLoader } from "../../app/lib/server/gallery-route";
 import { migrateDb, resetTables } from "../support/d1";
 
@@ -34,6 +35,7 @@ beforeEach(async () => {
 // segment is a non-canonical URL and gets a 302 to /kilo/kpub.
 it("a Kelvin-sign client segment is not treated as the album's client", async () => {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(executionContext, {
     waitUntil() {},
     passThroughException() {},

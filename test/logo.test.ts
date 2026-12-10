@@ -17,7 +17,7 @@ import { setupAction } from "../app/routes/admin.setup";
 import { loader as rootLoader } from "../app/root";
 import { loader as logoLoader } from "../app/routes/brand.logo.$variant";
 import { RouterContextProvider } from "react-router";
-import { nonceContext } from "../app/lib/server/context";
+import { nonceContext, tenantContext } from "../app/lib/server/context";
 import { applySecurityHeaders } from "../app/lib/server/security-headers";
 import {
   GIF,
@@ -266,7 +266,7 @@ describe("setup action: logo upload", () => {
   it("stores a valid PNG under a server-built versioned key and records type + version", async () => {
     const r = await setupAction(upload(PNG), e, TENANT_1_ID);
     expect(r).toMatchObject({ intent: "logo", ok: true });
-    const v = await getLogoVersions(e);
+    const v = await getLogoVersions(e, TENANT_1_ID);
     expect(await r2Keys()).toEqual([`brand/logo-on-light-${v.onLight}`]);
     expect(v.onLight).toMatch(/^[0-9a-f]{16}$/);
     expect(v.onDark).toBeNull();
@@ -274,22 +274,22 @@ describe("setup action: logo upload", () => {
   });
   it("stores the dark variant independently", async () => {
     await setupAction(upload(WEBP, { variant: "on-dark" }), e, TENANT_1_ID);
-    const v = await getLogoVersions(e);
+    const v = await getLogoVersions(e, TENANT_1_ID);
     expect(await r2Keys()).toEqual([`brand/logo-on-dark-${v.onDark}`]);
     expect(v.onLight).toBeNull();
     expect(v.onDark).not.toBeNull();
   });
   it("replacing changes the version; same bytes keep it", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
-    const a = (await getLogoVersions(e)).onLight;
+    const a = (await getLogoVersions(e, TENANT_1_ID)).onLight;
     await setupAction(upload(PNG), e, TENANT_1_ID);
-    expect((await getLogoVersions(e)).onLight).toBe(a);
+    expect((await getLogoVersions(e, TENANT_1_ID)).onLight).toBe(a);
     await setupAction(
       upload(JPEG, { name: "a.jpg", type: "image/jpeg" }),
       e,
       TENANT_1_ID,
     );
-    expect((await getLogoVersions(e)).onLight).not.toBe(a);
+    expect((await getLogoVersions(e, TENANT_1_ID)).onLight).not.toBe(a);
   });
   it("trusts the bytes, not the filename or the declared Content-Type", async () => {
     // Real PNG labelled as HTML: accepted and stored as image/png.
@@ -302,6 +302,7 @@ describe("setup action: logo upload", () => {
       new Request("http://localhost/brand/logo/on-light"),
       "on-light",
       e,
+      TENANT_1_ID,
     );
     expect(res.headers.get("Content-Type")).toBe("image/png");
     // HTML labelled as PNG: refused, nothing changes.
@@ -325,13 +326,13 @@ describe("setup action: logo upload", () => {
     expect(r).toMatchObject({ intent: "logo", ok: false });
     expect(typeof r.error).toBe("string");
     expect(await r2Keys()).toEqual([]);
-    expect((await getLogoVersions(e)).onLight).toBeNull();
+    expect((await getLogoVersions(e, TENANT_1_ID)).onLight).toBeNull();
   });
   it("a refused upload keeps the previous logo", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
-    const v = (await getLogoVersions(e)).onLight;
+    const v = (await getLogoVersions(e, TENANT_1_ID)).onLight;
     await setupAction(upload(GIF), e, TENANT_1_ID);
-    expect((await getLogoVersions(e)).onLight).toBe(v);
+    expect((await getLogoVersions(e, TENANT_1_ID)).onLight).toBe(v);
   });
   it("refuses a file over 512 KB (declared and body size)", async () => {
     const big = bytes(svg(`<!-- ${"a".repeat(LOGO_MAX_BYTES)} -->`));
@@ -423,18 +424,19 @@ describe("logo storage: versioned keys", () => {
   it("replacing a logo leaves exactly the new object", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
     await setupAction(upload(JPEG, { type: "image/jpeg" }), e, TENANT_1_ID);
-    const v = (await getLogoVersions(e)).onLight;
+    const v = (await getLogoVersions(e, TENANT_1_ID)).onLight;
     expect(await r2Keys()).toEqual([`brand/logo-on-light-${v}`]);
   });
   it("re-uploading identical bytes keeps the object", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
     await setupAction(upload(PNG), e, TENANT_1_ID);
     expect(await r2Keys()).toHaveLength(1);
-    const v = (await getLogoVersions(e)).onLight;
+    const v = (await getLogoVersions(e, TENANT_1_ID)).onLight;
     const res = await serveLogo(
       new Request(`http://localhost/brand/logo/on-light?v=${v}`),
       "on-light",
       e,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(200);
   });
@@ -451,11 +453,15 @@ describe("setup action: logoReset", () => {
     );
     expect(r).toMatchObject({ intent: "logoReset", ok: true });
     expect(await r2Keys()).toEqual([]);
-    expect(await getLogoVersions(e)).toEqual({ onLight: null, onDark: null });
+    expect(await getLogoVersions(e, TENANT_1_ID)).toEqual({
+      onLight: null,
+      onDark: null,
+    });
     const res = await serveLogo(
       new Request("http://localhost/brand/logo/on-light"),
       "on-light",
       e,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(404);
   });
@@ -464,6 +470,7 @@ describe("setup action: logoReset", () => {
       new Request("http://localhost/brand/logo/nope"),
       "nope",
       e,
+      TENANT_1_ID,
     );
     expect(await shape(res)).toEqual({
       status: 404,
@@ -484,7 +491,7 @@ describe("setup action: logoReset", () => {
         setupAction(req({ "Sec-Fetch-Site": "cross-site" }), e, TENANT_1_ID),
       ),
     ).toBe(403);
-    expect((await getLogoVersions(e)).onLight).not.toBeNull();
+    expect((await getLogoVersions(e, TENANT_1_ID)).onLight).not.toBeNull();
   });
   it("works on a urlencoded form too", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
@@ -497,7 +504,7 @@ describe("setup action: logoReset", () => {
       TENANT_1_ID,
     );
     expect(r.ok).toBe(true);
-    expect((await getLogoVersions(e)).onLight).toBeNull();
+    expect((await getLogoVersions(e, TENANT_1_ID)).onLight).toBeNull();
   });
 });
 
@@ -507,10 +514,11 @@ describe("GET /brand/logo/:variant", () => {
       new Request(`http://localhost/brand/logo/${variant}${qs}`),
       variant,
       env_,
+      TENANT_1_ID,
     );
   it("serves the bytes with type from validation and hardened headers", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
-    const v = (await getLogoVersions(e)).onLight!;
+    const v = (await getLogoVersions(e, TENANT_1_ID)).onLight!;
     const res = await get("on-light", `?v=${v}`);
     expect(res.status).toBe(200);
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(PNG);
@@ -614,7 +622,7 @@ describe("GET /brand/logo/:variant", () => {
   });
   it("404 when the R2 object does not match the recorded version", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
-    const v = (await getLogoVersions(e)).onLight;
+    const v = (await getLogoVersions(e, TENANT_1_ID)).onLight;
     await env.CACHE.put(`brand/logo-on-light-${v}`, "<script>x</script>", {
       customMetadata: { v: "ffffffffffffffff" },
     });
@@ -625,6 +633,7 @@ describe("GET /brand/logo/:variant", () => {
     const res = (await logoLoader({
       request: new Request("http://localhost/brand/logo/on-light"),
       params: { variant: "on-light" },
+      context: { get: () => ({ id: TENANT_1_ID }) },
     } as never)) as Response;
     expect(res.status).toBe(200);
   });
@@ -633,6 +642,7 @@ describe("GET /brand/logo/:variant", () => {
 describe("root loader exposes only versions", () => {
   it("includes logo versions (null by default) and no keys or metadata", async () => {
     const c = new RouterContextProvider();
+    c.set(tenantContext, { id: TENANT_1_ID } as never);
     c.set(nonceContext, "n");
     const call = async () =>
       (await rootLoader({

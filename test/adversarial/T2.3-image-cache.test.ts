@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -37,7 +38,7 @@ async function get(variant: string, d: DriveClient) {
     { photoId: P, variant },
     e,
     { waitUntil: (p: Promise<unknown>) => void pending.push(p) },
-    { drive: d },
+    { tenantId: TENANT_1_ID, drive: d },
   );
   let text: string;
   try {

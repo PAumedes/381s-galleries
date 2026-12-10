@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import {
   matchRoutes,
@@ -7,7 +8,7 @@ import {
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, nowIso, schema } from "../app/db";
 import { hashPin } from "../app/lib/server/crypto";
-import { executionContext } from "../app/lib/server/context";
+import { executionContext, tenantContext } from "../app/lib/server/context";
 import { SLUG_LOADER_D1_QUERIES } from "../app/lib/server/d1-limits";
 import { galleryLoader } from "../app/lib/server/gallery-route";
 import { handleManifest } from "../app/lib/server/manifest";
@@ -73,6 +74,7 @@ const sessionCookie = (h: Headers) =>
     .split(";")[0]!;
 const ctx = () => {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(executionContext, {
     waitUntil() {},
     passThroughException() {},
@@ -388,7 +390,12 @@ describe("T6.40d canonical URL in meta, manifest and helper", () => {
 
   const manifest = async (slug: string) =>
     (
-      await handleManifest(req(`/api/g/${slug}/manifest.webmanifest`), slug, e)
+      await handleManifest(
+        req(`/api/g/${slug}/manifest.webmanifest`),
+        slug,
+        e,
+        TENANT_1_ID,
+      )
     ).json() as Promise<Record<string, string>>;
 
   it("handleManifest: assigned, PIN, unassigned and unavailable", async () => {

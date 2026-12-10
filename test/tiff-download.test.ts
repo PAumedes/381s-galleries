@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -127,7 +128,7 @@ const dl = (
     new Request(`${BASE}/dl/${token}`, { headers: IP, ...init }),
     token,
     e,
-    { drive },
+    { tenantId: TENANT_1_ID, drive },
   );
 const TIFF_HEAD = new Uint8Array([0x49, 0x49, 0x2a, 0x00, 1, 2, 3, 4]);
 

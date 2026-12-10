@@ -8,9 +8,9 @@ import {
 } from "./orphan-sweep";
 import type { SweepTotals } from "./orphan-sweep";
 import {
-  deleteSetting,
-  getSetting,
-  putSetting,
+  deleteTenantSetting,
+  getTenantSetting,
+  putTenantSetting,
   SETTINGS_KEYS,
 } from "./settings";
 
@@ -31,9 +31,10 @@ export interface SweepActionResult {
 }
 
 /** True when a scan finished recently enough that its totals were shown to the owner. */
-async function scannedRecently(env: Env): Promise<boolean> {
+async function scannedRecently(env: Env, tenantId: string): Promise<boolean> {
   const at = Date.parse(
-    (await getSetting(env, SETTINGS_KEYS.orphanSweepScanned)) ?? "",
+    (await getTenantSetting(env, tenantId, SETTINGS_KEYS.orphanSweepScanned)) ??
+      "",
   );
   return Number.isFinite(at) && Date.now() - at <= SWEEP_SCAN_VALID_MS;
 }
@@ -45,10 +46,14 @@ async function scannedRecently(env: Env): Promise<boolean> {
  */
 async function scanContinues(
   env: Env,
+  tenantId: string,
   cursor: string | null,
 ): Promise<boolean> {
   if (cursor === null) return true;
-  return (await getSetting(env, SETTINGS_KEYS.orphanSweepNext)) === cursor;
+  return (
+    (await getTenantSetting(env, tenantId, SETTINGS_KEYS.orphanSweepNext)) ===
+    cursor
+  );
 }
 
 /**
@@ -57,6 +62,7 @@ async function scanContinues(
  */
 export async function sweepIntent(
   env: Env,
+  tenantId: string,
   intent: "sweepScan" | "sweepDelete",
   form: FormData,
   t: TFunction,
@@ -76,20 +82,36 @@ export async function sweepIntent(
     if (phase === "delete") {
       if (form.get("confirm") !== "1")
         return fail(t("admin.msg.sweepConfirm"), resume);
-      if (!(await scannedRecently(env)))
+      if (!(await scannedRecently(env, tenantId)))
         return fail(t("admin.msg.sweepNoScan"));
     }
-    const chained = phase === "scan" && (await scanContinues(env, cursor));
+    const chained =
+      phase === "scan" && (await scanContinues(env, tenantId, cursor));
     const page = await sweepPage(env, { mode: phase, cursor, totals });
     const done = page.cursor === null;
     if (phase === "delete") {
-      if (done) await deleteSetting(env, SETTINGS_KEYS.orphanSweepScanned);
+      if (done)
+        await deleteTenantSetting(
+          env,
+          tenantId,
+          SETTINGS_KEYS.orphanSweepScanned,
+        );
     } else if (chained && !done)
-      await putSetting(env, SETTINGS_KEYS.orphanSweepNext, page.cursor ?? "");
+      await putTenantSetting(
+        env,
+        tenantId,
+        SETTINGS_KEYS.orphanSweepNext,
+        page.cursor ?? "",
+      );
     else {
-      await deleteSetting(env, SETTINGS_KEYS.orphanSweepNext);
+      await deleteTenantSetting(env, tenantId, SETTINGS_KEYS.orphanSweepNext);
       if (chained)
-        await putSetting(env, SETTINGS_KEYS.orphanSweepScanned, nowIso());
+        await putTenantSetting(
+          env,
+          tenantId,
+          SETTINGS_KEYS.orphanSweepScanned,
+          nowIso(),
+        );
     }
     return {
       intent,

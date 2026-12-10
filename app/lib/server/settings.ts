@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "../../db";
 import { forTenant } from "./tenant-db";
 
@@ -22,6 +22,8 @@ export const SETTINGS_KEYS = {
   /** Uploaded logo metadata `{t: type, v: version}` per variant (file in R2 under brand/). */
   logoOnLight: "logo_on_light",
   logoOnDark: "logo_on_dark",
+  /** Albums a sync could not add because their Drive folder is bound to another account (count only; T7.2d). Kept until a run ends with none, so quiet "unchanged" runs never hide it. */
+  syncConflicts: "sync_conflicts",
   /** Cache-warm lock `<iso>|<uuid>` (expiry + owner), like sync_lock. */
   warmLock: "warm_lock",
   /** ISO time until which the warm cron skips its scan (nothing was stale). */
@@ -94,6 +96,24 @@ export async function getTenantSetting(
       and(eq(schema.settings.tenantId, tenantId), eq(schema.settings.key, key)),
     );
   return r?.value;
+}
+
+/** Several settings of one tenant in ONE query (a missing key is simply absent). */
+export async function getTenantSettings(
+  env: SettingsEnv,
+  tenantId: string,
+  keys: string[],
+): Promise<Map<string, string>> {
+  const rows = await forTenant(env, tenantId)
+    .db.select()
+    .from(schema.settings)
+    .where(
+      and(
+        eq(schema.settings.tenantId, tenantId),
+        inArray(schema.settings.key, keys),
+      ),
+    );
+  return new Map(rows.map((r) => [r.key, r.value]));
 }
 
 export async function putTenantSetting(

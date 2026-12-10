@@ -1,10 +1,11 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { inArray } from "drizzle-orm";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
 import { hashPin } from "../app/lib/server/crypto";
-import { executionContext } from "../app/lib/server/context";
+import { executionContext, tenantContext } from "../app/lib/server/context";
 import {
   CLIENT_PAGE_D1_QUERIES,
   D1_MAX_BOUND_PARAMS,
@@ -24,6 +25,7 @@ const PIN_AT = [5, 70, 129]; // one on every page (index in newest-first order)
 
 const ctx = () => {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(executionContext, {
     waitUntil() {},
     passThroughException() {},

@@ -41,6 +41,11 @@ export function SyncSection({
           })}
         </p>
       )}
+      {!!data.conflicts && (
+        <p data-testid="sync-conflicts" role="alert" className="text-small">
+          {t("admin.setup.sync.conflicts", { n: number(data.conflicts) })}
+        </p>
+      )}
       <Form method="post">
         <input type="hidden" name="intent" value="sync" />
         <button type="submit" className={btnPrimary} disabled={busy}>

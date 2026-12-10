@@ -1,15 +1,16 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   disconnectGoogle,
   exchangeCode,
-  getAccessToken,
   handleCallback,
   handleConnect,
   isGoogleConnected,
 } from "../../app/lib/server/google-auth";
 
+import { getTenantAccessToken } from "../../app/lib/server/google-token";
 const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 const e = {
   ...env,
@@ -37,9 +38,9 @@ beforeEach(async () => {
 
 describe("T1.1 adversarial", () => {
   it("misconfigured TOKEN_KEY must not permanently delete the stored refresh token", async () => {
-    await exchangeCode(e, "c", R, async () => j(good));
+    await exchangeCode(e, TENANT_1_ID, "c", R, async () => j(good));
     const bad = { ...e, TOKEN_KEY: "not-a-valid-key" } as Env;
-    await getAccessToken(bad, {
+    await getTenantAccessToken(bad, TENANT_1_ID, {
       forceRefresh: true,
       fetchImpl: async () => j({}),
     }).catch(() => {});
@@ -48,12 +49,12 @@ describe("T1.1 adversarial", () => {
   });
 
   it("stale invalid_grant for an old refresh token must not wipe a newer reconnect", async () => {
-    await exchangeCode(e, "c", R, async () => j(good));
-    const p = getAccessToken(e, {
+    await exchangeCode(e, TENANT_1_ID, "c", R, async () => j(good));
+    const p = getTenantAccessToken(e, TENANT_1_ID, {
       forceRefresh: true,
       fetchImpl: async () => {
         // admin reconnects while the old-token refresh is in flight
-        await exchangeCode(e, "c2", R, async () =>
+        await exchangeCode(e, TENANT_1_ID, "c2", R, async () =>
           j({ ...good, refresh_token: "RT2" }),
         );
         return j({ error: "invalid_grant" }, 400);
@@ -64,8 +65,8 @@ describe("T1.1 adversarial", () => {
   });
 
   it("refresh response with empty access_token is rejected, not cached", async () => {
-    await exchangeCode(e, "c", R, async () => j(good));
-    const tok = await getAccessToken(e, {
+    await exchangeCode(e, TENANT_1_ID, "c", R, async () => j(good));
+    const tok = await getTenantAccessToken(e, TENANT_1_ID, {
       forceRefresh: true,
       fetchImpl: async () => j({ access_token: "", expires_in: 3600 }),
     }).catch(() => "REJECTED");
@@ -74,7 +75,7 @@ describe("T1.1 adversarial", () => {
 
   it("exchange rejects a grant that includes extra (write) scopes", async () => {
     await expect(
-      exchangeCode(e, "c", R, async () =>
+      exchangeCode(e, TENANT_1_ID, "c", R, async () =>
         j({ ...good, scope: `${SCOPE} https://www.googleapis.com/auth/drive` }),
       ),
     ).rejects.toThrow();
@@ -84,6 +85,7 @@ describe("T1.1 adversarial", () => {
     const res = await handleConnect(
       new Request("http://localhost/admin/google/connect"),
       e,
+      TENANT_1_ID,
     );
     const cookie = res.headers.get("Set-Cookie")!.split(";")[0];
     const state = new URL(res.headers.get("Location")!).searchParams.get(
@@ -97,9 +99,9 @@ describe("T1.1 adversarial", () => {
         },
       );
     const ok = () => async () => j(good);
-    const first = await handleCallback(mk(), e, ok());
+    const first = await handleCallback(mk(), e, TENANT_1_ID, ok());
     expect(first.headers.get("Location")).toContain("connected");
-    const second = await handleCallback(mk(), e, ok());
+    const second = await handleCallback(mk(), e, TENANT_1_ID, ok());
     expect(second.status).toBe(400);
   });
 });

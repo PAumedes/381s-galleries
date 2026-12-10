@@ -117,7 +117,7 @@ describe("raw IP in the stored User-Agent", () => {
       }),
       token,
       { ...env, DRIVE_MODE: "google" } as Env,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     const [row] = (
       await env.DB.prepare("SELECT ua FROM downloads").all<{ ua: string }>()

@@ -273,14 +273,14 @@ describe("warmProgress + admin counter", () => {
     await photo("p1", "g1");
     await photo("p2", "g1");
     await photo("p3", "g1", { missingSince: "2026-01-01T00:00:00Z" });
-    expect(await warmProgress(e)).toEqual({ warmed: 0, total: 2 });
+    expect(await warmProgress(e, TENANT_1_ID)).toEqual({ warmed: 0, total: 2 });
     await warmBatch(e, { drive: fakeDrive().drive, budget: 2 });
-    expect(await warmProgress(e)).toEqual({ warmed: 1, total: 2 });
+    expect(await warmProgress(e, TENANT_1_ID)).toEqual({ warmed: 1, total: 2 });
     await db
       .update(schema.photos)
       .set({ cacheWarmKey: "stale" })
       .where(eq(schema.photos.id, "p1"));
-    expect((await warmProgress(e)).warmed).toBe(0);
+    expect((await warmProgress(e, TENANT_1_ID)).warmed).toBe(0);
   });
 
   it("setup page data carries cacheWarm", async () => {
@@ -478,7 +478,7 @@ describe("per-photo back-off (T6.2 fixes)", () => {
     const p = await row("p1");
     expect(p.cacheWarmKey).toBeNull();
     expect(p.cacheWarmFailCount).toBe(1);
-    expect((await warmProgress(e)).warmed).toBe(0);
+    expect((await warmProgress(e, TENANT_1_ID)).warmed).toBe(0);
   });
 
   it("a change of versions or file ids resets the back-off", async () => {
@@ -541,7 +541,10 @@ describe("bounded selection", () => {
     const r = await warmBatch(e, { drive: fakeDrive().drive, budget: 2 });
     expect(r.stale).toBeLessThanOrEqual(200);
     expect(r.stale).toBeGreaterThan(0);
-    expect(await warmProgress(e)).toEqual({ warmed: 1, total: 250 });
+    expect(await warmProgress(e, TENANT_1_ID)).toEqual({
+      warmed: 1,
+      total: 250,
+    });
   });
 });
 

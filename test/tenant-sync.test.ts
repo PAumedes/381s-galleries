@@ -1654,6 +1654,21 @@ describe("T7.2d warm after sync is per tenant", () => {
     );
   });
 
+  it("rotating B's mark leaves a mark of A with the SAME key and value alone", async () => {
+    await seedWarm(T2, GB, "fw-b");
+    const key = SETTINGS_KEYS.warmPendingPrefix + GB;
+    const seeded = "2026-03-01T00:00:00.000Z";
+    await put(T1, key, seeded); // identical row in the other tenant
+    expect(await setting(T2, key)).toBe(seeded);
+    await warmPendingGalleries(
+      gEnv,
+      T2,
+      fakeWarmDrive({ fail: () => true }).drive,
+    );
+    expect(await setting(T2, key)).not.toBe(seeded);
+    expect(await setting(T1, key)).toBe(seeded);
+  });
+
   it("A's older marks do not use up B's per-run slots", async () => {
     for (const n of [1, 2, 3])
       await put(

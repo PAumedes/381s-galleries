@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,7 +53,7 @@ async function get(
       waitUntil: (p: Promise<unknown>) => void pending.push(p),
       passThroughOnException() {},
     } as unknown as ExecutionContext,
-    { drive: drive.drive },
+    { tenantId: TENANT_1_ID, drive: drive.drive },
   );
   await Promise.all(pending);
   return { res, calls: drive.calls };

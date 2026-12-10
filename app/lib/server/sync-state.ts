@@ -30,6 +30,23 @@ export async function getSetting(
   return settings.getTenantSetting(env, tenantId, key);
 }
 
+/** The sync token and the conflict note in one counted query (the token read every run already costs one). */
+export async function getTokenAndConflicts(
+  env: SyncEnv,
+  tenantId: string,
+  op: Op,
+): Promise<{ stored: string | undefined; conflictsPending: boolean }> {
+  op();
+  const rows = await settings.getTenantSettings(env, tenantId, [
+    TOKEN_KEY,
+    SETTINGS_KEYS.syncConflicts,
+  ]);
+  return {
+    stored: rows.get(TOKEN_KEY),
+    conflictsPending: rows.has(SETTINGS_KEYS.syncConflicts),
+  };
+}
+
 export async function putSetting(
   env: SyncEnv,
   tenantId: string,
@@ -64,6 +81,8 @@ export async function flushR2(
   op: Op,
   pending: string[],
 ): Promise<string[]> {
+  // A bad tenant must fail before ANY R2 object is deleted.
+  forTenant(env, tenantId);
   const ids = [...new Set(pending)];
   if (ids.length === 0) return [];
   const done = await deleteEntriesFromR2(env, op, ids);

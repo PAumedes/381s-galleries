@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,7 +52,7 @@ describe("T6.53c warm-on-open warms the latest version first", () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     await seedVersioned(G, "B", [{ n: 1 }], { sort: 1 });
     const { drive, calls } = fakeWarmDrive();
-    const r = await warmGalleryOnOpen(e, drive, "retoque");
+    const r = await warmGalleryOnOpen(e, TENANT_1_ID, drive, "retoque");
     expect(r.finished).toBe(true);
     expect(calls.sort()).toEqual(
       [
@@ -77,7 +78,7 @@ describe("T6.53c warm-on-open warms the latest version first", () => {
     await db.update(schema.galleries).set({ mode: "proofing" });
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }, { n: 3, wm: false }]);
     const { drive, calls } = fakeWarmDrive();
-    await warmGalleryOnOpen(e, drive, "retoque");
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, "retoque");
     expect(calls.every((c) => c.endsWith("-A-v2") && /^T?WM-/.test(c))).toBe(
       true,
     );
@@ -87,7 +88,7 @@ describe("T6.53c warm-on-open warms the latest version first", () => {
   it("marks the photo warmed with the key of what it fetched", async () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     const { drive } = fakeWarmDrive();
-    await warmGalleryOnOpen(e, drive, "retoque");
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, "retoque");
     const [row] = await db.select().from(schema.photos);
     const latest = {
       ...row,
@@ -101,7 +102,7 @@ describe("T6.53c warm-on-open warms the latest version first", () => {
     await db.update(schema.galleries).set({ versioning: false });
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     const { drive, calls } = fakeWarmDrive();
-    await warmGalleryOnOpen(e, drive, "retoque");
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, "retoque");
     expect(calls.sort()).toEqual(["HI-A-v2", "TH-A-v2", "WEB-A-v2"]);
     expect(await keys()).toEqual(["A/thumb", "A/view-lg", "A/view-sm"]);
   });
@@ -110,7 +111,7 @@ describe("T6.53c warm-on-open warms the latest version first", () => {
     for (let i = 0; i < 12; i++)
       await seedVersioned(G, `P${i}`, [{ n: 1 }, { n: 2 }], { sort: i });
     const c = countingEnv(e);
-    await warmGalleryOnOpen(c.e, fakeWarmDrive().drive, "retoque");
+    await warmGalleryOnOpen(c.e, TENANT_1_ID, fakeWarmDrive().drive, "retoque");
     expect(c.count()).toBeLessThanOrEqual(OPEN_WARM_D1_BUDGET);
   });
 });

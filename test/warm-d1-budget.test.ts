@@ -99,7 +99,12 @@ describe("T6.39b D1 allowance of warm-on-open and warm-at-publish", () => {
     await seedPhotos(g, 40);
     const { e, count } = countingEnv(base);
     const { drive } = fakeWarmDrive();
-    const r = await warmGalleryOnOpen(e, drive, "s-" + g.slice(-3));
+    const r = await warmGalleryOnOpen(
+      e,
+      TENANT_1_ID,
+      drive,
+      "s-" + g.slice(-3),
+    );
     expect(r.stopped).toBe("budget");
     expect(count()).toBeLessThanOrEqual(OPEN_WARM_D1_BUDGET);
     const cur = await db.select().from(schema.settings);
@@ -129,7 +134,7 @@ describe("T6.39b D1 allowance of warm-on-open and warm-at-publish", () => {
           await db.update(schema.galleries).set({ mode: "proofing" });
       },
     });
-    await warmGalleryOnOpen(e, drive, "s-" + g.slice(-3));
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, "s-" + g.slice(-3));
     expect(calls.length).toBeLessThanOrEqual(1);
   });
 

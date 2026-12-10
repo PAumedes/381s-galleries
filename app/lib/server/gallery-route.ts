@@ -1,8 +1,8 @@
 import { data, redirect, type RouterContextProvider } from "react-router";
 
 import { getLang, langCookie } from "../../i18n/lang";
-import { executionContext } from "./context";
-import { getDrive } from "./drive-factory";
+import { executionContext, tenantContext } from "./context";
+import { getTenantDrive } from "./drive-factory";
 import { loadGallery, unlockGallery, type GalleryData } from "./gallery";
 import { warmGalleryOnOpen } from "./gallery-warm";
 import { resolveGallery, type GalleryTarget } from "./gallery-resolve";
@@ -65,6 +65,7 @@ export async function galleryLoader(
   env: RouteEnv,
 ) {
   const headers = baseHeaders(request);
+  const tenantId = context.get(tenantContext).id;
   const res = await resolveGallery(env, target);
   if (res.kind === "redirect")
     return redirect(res.path + new URL(request.url).search, {
@@ -88,7 +89,12 @@ export async function galleryLoader(
     context
       .get(executionContext)
       .waitUntil(
-        warmGalleryOnOpen(env, getDrive(env), target.album).catch(() => {}),
+        warmGalleryOnOpen(
+          env,
+          tenantId,
+          getTenantDrive(env, tenantId),
+          target.album,
+        ).catch(() => {}),
       );
   if (result.setCookie) headers.append("Set-Cookie", result.setCookie);
   const clientSlug =

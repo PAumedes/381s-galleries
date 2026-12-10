@@ -52,7 +52,7 @@ describe("T6.39c D1 matrix", () => {
           await seedPhotos(g, n);
           const { e, count } = countingEnv(base);
           const { drive } = fakeWarmDrive({ fail });
-          await warmGalleryOnOpen(e, drive, "s-" + g.slice(-3));
+          await warmGalleryOnOpen(e, TENANT_1_ID, drive, "s-" + g.slice(-3));
           expect(count()).toBeLessThanOrEqual(OPEN_WARM_D1_BUDGET);
         });
         it(`publish ${mode} ${fname} n=${n} (cover set)`, async () => {

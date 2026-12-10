@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
 import { clientLogoPath } from "../app/lib/client-logo-url";
 import { saveClientLogo } from "../app/lib/server/client-logo";
-import { executionContext } from "../app/lib/server/context";
+import { executionContext, tenantContext } from "../app/lib/server/context";
 import { hashPin } from "../app/lib/server/crypto";
 import {
   CLIENT_PAGE_D1_QUERIES,
@@ -32,6 +32,7 @@ async function load(
   base: Env = e,
 ) {
   const ctx = new RouterContextProvider();
+  ctx.set(tenantContext, { id: TENANT_1_ID } as never);
   ctx.set(executionContext, {
     waitUntil() {},
     passThroughException() {},

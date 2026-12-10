@@ -13,7 +13,7 @@ import { DriveError, FOLDER_MIME } from "../app/lib/server/drive-types";
 import type { DriveClient } from "../app/lib/server/drive-types";
 import { runScheduledSync, runSync } from "../app/lib/server/sync";
 import {
-  getDrive,
+  getTenantDrive,
   getRootFolderId,
   resetMockDrive,
 } from "../app/lib/server/drive-factory";
@@ -118,16 +118,16 @@ function tree(
 
 describe("drive factory", () => {
   it("returns a singleton mock in mock mode and defaults the root", async () => {
-    const a = getDrive(e);
-    expect(getDrive(e)).toBe(a);
+    const a = getTenantDrive(e, TENANT_1_ID);
+    expect(getTenantDrive(e, TENANT_1_ID)).toBe(a);
     expect(await getRootFolderId(e, TENANT_1_ID)).toBe(buildFixtures().rootId);
   });
   it("resetMockDrive drops the singleton and its mutations", async () => {
-    const a = getDrive(e) as MockDrive;
+    const a = getTenantDrive(e, TENANT_1_ID) as MockDrive;
     const root = buildFixtures().rootId;
     a.addFile(root, { name: "zzz-folder", mimeType: FOLDER_MIME });
     resetMockDrive();
-    const b = getDrive(e);
+    const b = getTenantDrive(e, TENANT_1_ID);
     expect(b).not.toBe(a);
     expect((await b.listChildren(root)).map((f) => f.name)).not.toContain(
       "zzz-folder",

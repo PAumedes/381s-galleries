@@ -37,7 +37,6 @@ import { disconnectGoogleFor } from "../lib/server/google-token";
 import {
   deleteTenantSetting,
   getTenantSetting,
-  putSetting,
   putTenantSetting,
   SETTINGS_KEYS,
 } from "../lib/server/settings";
@@ -52,10 +51,17 @@ import type { Route } from "./+types/admin.setup";
 
 export const headers = () => adminHeaders();
 
+async function conflictCount(e: Env, tenantId: string): Promise<number> {
+  const raw = await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncConflicts);
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 /**
  * The sync state, the Google connection, the root and the tombstones are the
- * request's tenant's (T7.2d); the studio name, logo and cache progress are
- * still tenant #1's until T7.2h/T7.2i.
+ * request's tenant's (T7.2d), and so are the studio name, the logo, the cache
+ * progress count and the orphan-sweep state. What stays tenant-less is the
+ * shared R2 cache (sweep and logo object keys are not tenant-prefixed until T7.3).
  */
 export async function setupData(request: Request, e: Env, tenantId: string) {
   await requireAdmin(request, e);
@@ -75,12 +81,14 @@ export async function setupData(request: Request, e: Env, tenantId: string) {
     rootName:
       (await getTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootName)) ??
       null,
-    studioName: await getStudioName(e, request),
+    studioName: await getStudioName(e, tenantId, request),
     lastSyncAt:
       (await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastOk)) ?? null,
-    cacheWarm: await warmProgress(e),
-    logo: await getLogoVersions(e),
+    cacheWarm: await warmProgress(e, tenantId),
+    logo: await getLogoVersions(e, tenantId),
     lastError,
+    // Count only: the sync keeps it until a run finishes with no conflict.
+    conflicts: await conflictCount(e, tenantId),
     // Opaque handles only: Drive ids never reach the browser.
     ignoredFolders: await Promise.all(
       (await ignoredFolders(e, tenantId)).map(async (f) => ({
@@ -179,6 +187,7 @@ async function syncNow(
 
 async function uploadLogo(
   e: Env,
+  tenantId: string,
   form: FormData,
   t: TFunction,
 ): Promise<SetupActionResult> {
@@ -187,7 +196,7 @@ async function uploadLogo(
     return fail("logo", t("admin.msg.unknownAction"));
   const file = await readLogoFile(form);
   if ("error" in file) return fail("logo", t(file.error));
-  const saved = await saveLogo(e, variant, file.bytes);
+  const saved = await saveLogo(e, tenantId, variant, file.bytes);
   if (!saved.ok) return fail("logo", t(LOGO_ERRORS[saved.error]));
   return { intent: "logo", ok: true, message: t("admin.msg.logoSaved") };
 }
@@ -239,18 +248,18 @@ export async function setupAction(
     case "studio": {
       const name = validStudioName(String(form.get("studioName") ?? ""));
       if (!name) return fail("studio", t("admin.msg.nameLength"));
-      await putSetting(e, SETTINGS_KEYS.studioName, name);
+      await putTenantSetting(e, tenantId, SETTINGS_KEYS.studioName, name);
       return { intent, ok: true, message: t("admin.msg.nameSaved") };
     }
     case "reinclude":
       return reinclude(e, tenantId, form, t);
     case "sweepScan":
     case "sweepDelete":
-      return sweepIntent(e, intent, form, t);
+      return sweepIntent(e, tenantId, intent, form, t);
     case "logo":
-      return uploadLogo(e, form, t);
+      return uploadLogo(e, tenantId, form, t);
     case "logoReset":
-      await resetLogos(e);
+      await resetLogos(e, tenantId);
       return { intent, ok: true, message: t("admin.msg.logoReset") };
     default:
       return fail(intent, t("admin.msg.unknownAction"));

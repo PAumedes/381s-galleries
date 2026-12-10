@@ -21,6 +21,7 @@ import {
   dropSetting,
   flushR2,
   getSetting,
+  getTokenAndConflicts,
   LAST_ERROR_KEY,
   newLockValue,
   PENDING_DELETES_KEY,
@@ -115,11 +116,20 @@ async function hasMaturingMissing({ db, tenantId }: SyncRun): Promise<boolean> {
 async function detectChanges(
   run: SyncRun,
   force: boolean,
-): Promise<{ unchanged: true } | { unchanged: false; nextToken: string }> {
+): Promise<
+  | { unchanged: true }
+  | { unchanged: false; nextToken: string; conflictsPending: boolean }
+> {
   const { env, tenantId, drive, guard, op } = run;
-  const stored = await getSetting(env, tenantId, TOKEN_KEY, op);
+  const { stored, conflictsPending } = await getTokenAndConflicts(
+    env,
+    tenantId,
+    op,
+  );
   let nextToken: string | undefined;
-  if (stored && !force) {
+  // A pending conflict note forces a rescan: the other account may have let go
+  // of the folder without any change in THIS Drive.
+  if (stored && !force && !conflictsPending) {
     op(2);
     if (!(await hasMaturingMissing(run))) {
       try {
@@ -144,7 +154,7 @@ async function detectChanges(
     nextToken = await drive.getStartPageToken();
     guard.check();
   }
-  return { unchanged: false, nextToken };
+  return { unchanged: false, nextToken, conflictsPending };
 }
 
 /**
@@ -265,6 +275,28 @@ function newRun(
   };
 }
 
+/**
+ * The persistent conflict note: set while a finished run still has albums it
+ * could not add, cleared only by a run that finishes with none. Quiet
+ * "unchanged" runs never reach this, so they cannot clear it.
+ */
+async function recordConflicts(
+  { env, tenantId, op }: SyncRun,
+  conflicts: number,
+  wasPending: boolean,
+): Promise<void> {
+  if (conflicts > 0)
+    await putSetting(
+      env,
+      tenantId,
+      SETTINGS_KEYS.syncConflicts,
+      String(conflicts),
+      op,
+    );
+  else if (wasPending)
+    await dropSetting(env, tenantId, SETTINGS_KEYS.syncConflicts, op);
+}
+
 export async function runSync(
   env: SyncEnv,
   tenantId: string,
@@ -318,6 +350,11 @@ export async function runSync(
       pending,
     );
 
+    await recordConflicts(
+      run,
+      result.conflicts ?? 0,
+      detected.conflictsPending,
+    );
     await putSetting(env, tenantId, TOKEN_KEY, nextToken, op);
 
     await flushR2(env, tenantId, op, pendingIds);

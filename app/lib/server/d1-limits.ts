@@ -22,6 +22,13 @@ export const D1_IN_CHUNK = 90;
 export const PHOTO_INSERT_ROWS = 5;
 /** Rows per multi-row photo_versions INSERT: 17 bound columns each (16 + `tenant_id`, T7.2d), 5 * 17 = 85 <= 100 (6 rows would bind 102). */
 export const VERSION_INSERT_ROWS = 5;
+/**
+ * New-album creates per sync run that may end in "folder already bound to
+ * another tenant". Each failed create costs a D1 batch (one query); past this
+ * many the run stops creating albums and the next run retries them, so a
+ * Drive tree full of foreign folders cannot burn the whole query allowance.
+ */
+export const SYNC_CONFLICT_ATTEMPTS_MAX = 5;
 /** Statements per db.batch() call (one D1 round trip). */
 export const D1_BATCH_MAX = 100;
 

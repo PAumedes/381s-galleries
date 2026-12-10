@@ -316,7 +316,7 @@ describe("download token in flight", () => {
       }),
       token,
       { ...e, DRIVE_MODE: "google" } as Env,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(dl.status).toBe(410);
     expect(
@@ -357,7 +357,7 @@ describe("download token in flight", () => {
       new Request(`${BASE}/dl/${token}`),
       token,
       { ...e, DRIVE_MODE: "google" } as Env,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(dl.status).toBe(410);
   });

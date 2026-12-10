@@ -5,7 +5,7 @@ import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
 import { loader as rootLoader } from "../app/root";
-import { nonceContext } from "../app/lib/server/context";
+import { nonceContext, tenantContext } from "../app/lib/server/context";
 import { galleryAction } from "../app/lib/server/admin-galleries";
 import { adminIndexData } from "../app/routes/admin._index";
 import { setupAction } from "../app/routes/admin.setup";
@@ -181,6 +181,7 @@ describe("admin index google flash message", () => {
 describe("root loader", () => {
   const run = async (url: string, cookie?: string) => {
     const c = new RouterContextProvider();
+    c.set(tenantContext, { id: TENANT_1_ID } as never);
     c.set(nonceContext, "n");
     const r = (await rootLoader({
       request: new Request(url, { headers: cookie ? { cookie } : {} }),
@@ -233,6 +234,7 @@ describe("root loader", () => {
   });
   it("admin pages never set the public lang cookie", async () => {
     const c = new RouterContextProvider();
+    c.set(tenantContext, { id: TENANT_1_ID } as never);
     c.set(nonceContext, "n");
     const r = (await rootLoader({
       request: new Request("http://localhost/admin?lang=en"),

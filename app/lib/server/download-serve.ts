@@ -78,6 +78,8 @@ function tiffFailure(kind: keyof typeof TIFF_MESSAGES): Response {
 
 export interface DownloadDeps {
   drive: DriveClient;
+  /** The request's tenant: a token for a photo of another tenant is as gone as a forged one. */
+  tenantId: string;
 }
 
 /** The signed token's claims, or null when forged, expired or malformed. */
@@ -126,7 +128,11 @@ async function downloadRateLimited(
 }
 
 /** The photo, gallery and Drive file a token still entitles to; null = gone. */
-async function loadDownloadTarget(env: DlEnv, claims: DlToken) {
+async function loadDownloadTarget(
+  env: DlEnv,
+  tenantId: string,
+  claims: DlToken,
+) {
   const [row] = await getDb(env as Env)
     .select({ photo: schema.photos, ...accessSelect })
     .from(schema.photos)
@@ -137,6 +143,7 @@ async function loadDownloadTarget(env: DlEnv, claims: DlToken) {
     .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
     .where(
       and(
+        eq(schema.galleries.tenantId, tenantId),
         eq(schema.photos.id, claims.p),
         eq(schema.photos.galleryId, claims.g),
         photoVisible,
@@ -283,7 +290,7 @@ export async function serveDownload(
   if (!claims) return gone();
   const limited = await downloadRateLimited(request, env, claims);
   if (limited) return limited;
-  const target = await loadDownloadTarget(env, claims);
+  const target = await loadDownloadTarget(env, deps.tenantId, claims);
   if (!target) return gone();
   const { photo, gallery, fileId } = target;
 

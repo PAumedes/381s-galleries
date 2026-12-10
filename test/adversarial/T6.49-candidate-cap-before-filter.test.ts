@@ -1,8 +1,9 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
-import { executionContext } from "../../app/lib/server/context";
+import { executionContext, tenantContext } from "../../app/lib/server/context";
 import { galleryLoader } from "../../app/lib/server/gallery-route";
 import { CLIENT_CANDIDATE_CAP } from "../../app/lib/server/home";
 import { migrateDb, resetTables } from "../support/d1";
@@ -12,6 +13,7 @@ const e = env as Env;
 
 async function load(path: string) {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(executionContext, {
     waitUntil() {},
     passThroughException() {},

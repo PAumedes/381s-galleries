@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { shape } from "./support/http";
 import { migrateDb } from "./support/d1";
@@ -98,7 +99,7 @@ async function get(
     { photoId: o.photoId ?? P, variant },
     o.e ?? googleEnv,
     ctx,
-    { drive: o.drive ?? fakeDrive().drive },
+    { tenantId: TENANT_1_ID, drive: o.drive ?? fakeDrive().drive },
   );
   await flush();
   return res;

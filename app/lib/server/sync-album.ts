@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { schema } from "../../db";
 import { uniqueSlug } from "./slug";
 import { SLUG_TAKEN_TRIGGER_MESSAGE, allSlugs } from "./slug-namespace";
+import { SYNC_CONFLICT_ATTEMPTS_MAX } from "./d1-limits";
 import { flushBatches } from "./sync-state";
 import { photoStatements } from "./sync-photo-statements";
 import type { AlbumPass } from "./sync-photo-statements";
@@ -56,25 +57,27 @@ function updateGalleryStmt(
 
 function insertGalleryStmt(
   { env, db, tenantId }: SyncRun,
-  { syncedAt, takenSlugs }: AlbumPass,
+  pass: AlbumPass,
   a: AlbumDraft,
   galleryId: string,
   issuesJson: string,
 ) {
   const full = nfc(a.folder.name);
   const { title, eventDate } = parseFolderDate(full);
+  const slug = uniqueSlug(full, pass.takenSlugs);
+  pass.lastSlug = slug;
   return db.insert(schema.galleries).values({
     id: galleryId,
     tenantId,
     driveFolderId: a.folder.id,
-    slug: uniqueSlug(full, takenSlugs),
+    slug,
     title,
     eventDate,
     status: env.DRIVE_MODE === "mock" ? "published" : "draft",
     mode: a.hasWm ? "proofing" : "delivery",
     syncIssuesJson: issuesJson,
     driveModifiedAt: a.folder.modifiedTime,
-    lastSyncedAt: syncedAt,
+    lastSyncedAt: pass.syncedAt,
   });
 }
 
@@ -162,6 +165,7 @@ export async function syncAlbum(
   ex: GalleryRow | undefined,
   rows: Row[],
 ): Promise<void> {
+  if (!ex && (pass.result.conflicts ?? 0) >= SYNC_CONFLICT_ATTEMPTS_MAX) return; // over the cap: left for the next run (the conflict note keeps it coming)
   const before = structuredClone(pass.result);
   const pendingBefore = pass.pendingIds;
   const undo = () => {
@@ -183,6 +187,8 @@ export async function syncAlbum(
   }
   if (outcome === "conflict") {
     undo();
+    // Nothing was created: the slug it reserved is free for the next album.
+    if (pass.lastSlug) pass.takenSlugs.delete(pass.lastSlug);
     pass.result.conflicts = (pass.result.conflicts ?? 0) + 1;
     console.error("sync: album skipped, its folder is bound to another tenant");
   }

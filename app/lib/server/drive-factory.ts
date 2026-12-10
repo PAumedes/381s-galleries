@@ -3,7 +3,6 @@ import { createMockDrive } from "./drive-mock";
 import type { MockDrive } from "./drive-mock";
 import type { DriveClient } from "./drive-types";
 import { buildFixtures } from "./fixtures";
-import { TENANT_1_ID } from "../constants";
 import { getTenantAccessToken } from "./google-token";
 import { SETTINGS_KEYS, getTenantSetting } from "./settings";
 
@@ -44,13 +43,6 @@ export function getTenantDrive(env: Env, tenantId: string): DriveClient {
     subrequests: () => client.subrequests() + oauthFetches,
   };
 }
-
-/**
- * Tenant #1's Drive for the callers not converted yet (the image/download
- * routes, warm-on-open, the minute warm cron: T7.2e/f/i pass their tenant).
- */
-export const getDrive = (env: Env): DriveClient =>
-  getTenantDrive(env, TENANT_1_ID);
 
 /** The tenant's root folder id from its settings; in mock mode defaults to the fixtures root. */
 export async function getRootFolderId(

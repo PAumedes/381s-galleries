@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -71,7 +72,7 @@ it("tokens issued for a multi-id (bulk-gated) request stop working when allow_bu
       new Request("https://s.test/dl/" + token),
       token,
       { ...env, DRIVE_MODE: "google" } as Env,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(r.status).toBe(410);
   }

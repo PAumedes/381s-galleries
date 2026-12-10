@@ -11,6 +11,8 @@ export interface SetupViewData {
   /** Versions of the uploaded logos (null = bundled). */
   logo?: { onLight: string | null; onDark: string | null };
   lastError: { at: string; message: string } | null;
+  /** Albums the last finished sync could not add (folder bound to another account); 0 = none. */
+  conflicts?: number;
   /** Deleted galleries' Drive folders that sync skips (only id + date are kept). */
   ignoredFolders?: { handle: string; deletedAt: string }[];
 }
@@ -25,6 +27,8 @@ export interface SetupActionData {
     galleries: { created: number; updated: number; archived: number };
     photos: { added: number; updated: number; removed: number };
     issues: number;
+    /** Albums skipped because their folder is bound to another account. */
+    conflicts?: number;
   };
   /** Orphan cache sweep progress (T6.59): numbers only. */
   sweep?: SweepState;

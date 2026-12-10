@@ -385,7 +385,7 @@ describe("T6.39 findings: Prueba switch, D1 budget, real totals", () => {
       { photoId: id, variant: "thumb" },
       e,
       { waitUntil: () => undefined },
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(calls).toEqual(["TWM-" + id]); // R2's clean object ignored: watermarked file fetched
   });

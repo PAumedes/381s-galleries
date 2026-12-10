@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -69,7 +70,7 @@ it("a photo whose Drive response lacks Content-Length is counted as cached altho
   await mk("g-nl", 3, ["nolen"]);
   const r = await warmBatch(e, { drive: drive(() => false, {}) });
   expect(await env.CACHE.head("nolen/thumb")).toBeNull();
-  const prog = await warmProgress(e);
+  const prog = await warmProgress(e, TENANT_1_ID);
   // counter claims cached while R2 is empty
   expect(r.warmed === 0 || prog.warmed === 0).toBe(true);
 });

@@ -26,6 +26,8 @@ export interface AlbumPass {
   result: SyncResult;
   syncedAt: string;
   takenSlugs: Set<string>;
+  /** Slug chosen for the gallery insert in flight (released again if the create fails on a folder conflict). */
+  lastSlug?: string;
   /** Removed photo ids whose R2 keys still need deleting (persisted with the row deletes). */
   pendingIds: string[];
   /** Rounds and version rows of the versioned galleries of this run (T6.53b). */

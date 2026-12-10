@@ -1,5 +1,6 @@
 // T6.52 adversary: routes the shipped tests never exercise with a client PIN
 // (download tokens, bulk, /dl, favorites, visitor, manifest).
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -107,7 +108,7 @@ const dl = async (url: string) =>
     new Request(`${O}${url}`, { headers: { "CF-Connecting-IP": "9.9.9.9" } }),
     url.replace("/dl/", ""),
     e,
-    {} as never,
+    { tenantId: TENANT_1_ID } as never,
   );
 
 describe("T6.52 adversary: client PIN on API routes", () => {
@@ -144,10 +145,15 @@ describe("T6.52 adversary: client PIN on API routes", () => {
       ).status,
     ).toBe(404);
     const m = await (
-      await handleManifest(new Request(`${O}/m`), "boda", {
-        ...e,
-        STUDIO_NAME: "S",
-      })
+      await handleManifest(
+        new Request(`${O}/m`),
+        "boda",
+        {
+          ...e,
+          STUDIO_NAME: "S",
+        },
+        TENANT_1_ID,
+      )
     ).text();
     expect(m).not.toContain("Boda secreta");
   });

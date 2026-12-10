@@ -19,11 +19,9 @@
     "app/lib/server/gallery-views.ts": 3,
     "app/lib/server/gallery-warm-walk.ts": 2,
     "app/lib/server/gallery-warm.ts": 4,
-    "app/lib/server/google-oauth-flow.ts": 2,
     "app/lib/server/google-token.ts": 2,
     "app/lib/server/home.ts": 3,
     "app/lib/server/images.ts": 2,
-    "app/lib/server/logo.ts": 2,
     "app/lib/server/orphan-sweep.ts": 2,
     "app/lib/server/photo-versions.ts": 3,
     "app/lib/server/rate-limit.ts": 5,
@@ -31,7 +29,7 @@
     "app/lib/server/warm-cover.ts": 2,
     "app/lib/server/warm-gate.ts": 2,
     "app/lib/server/warm-key.ts": 2,
-    "app/lib/server/warm-stale.ts": 4,
+    "app/lib/server/warm-stale.ts": 3,
     "app/lib/server/warm.ts": 5,
     "app/routes/admin.g.$id.preview.tsx": 2
   }

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -32,6 +33,7 @@ const get = async (slug: string) =>
     new Request(`https://s.test/api/g/${slug}/manifest.webmanifest`),
     slug,
     env,
+    TENANT_1_ID,
   ).then((r) => r.json())) as Record<string, string>;
 
 describe("T5.2 PIN gallery manifest (orchestrator decision)", () => {

@@ -336,6 +336,8 @@ export const esAdmin = {
   "admin.setup.sync.photos":
     "Fotos: {added} fotos nuevas, {updated} actualizadas, {removed} eliminadas",
   "admin.setup.sync.issues": "Avisos: {n}",
+  "admin.setup.sync.conflicts":
+    "Álbumes sin agregar porque su carpeta ya está en uso en otra cuenta: {n}",
   "admin.setup.section.logo": "Logo",
   "admin.setup.logo.onLight": "Logo para fondos claros",
   "admin.setup.logo.onDark": "Logo para fondos oscuros (opcional)",

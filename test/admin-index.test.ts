@@ -42,6 +42,7 @@ describe("/admin index", () => {
     expect(off.message).toContain("permisos");
     await exchangeCode(
       e,
+      TENANT_1_ID,
       "c",
       "http://localhost/admin/google/callback",
       async () =>

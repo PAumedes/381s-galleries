@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -19,7 +20,7 @@ async function get(d: DriveClient) {
     { photoId: P, variant: "view-sm" },
     e,
     { waitUntil: (p: Promise<unknown>) => void pending.push(p) },
-    { drive: d },
+    { tenantId: TENANT_1_ID, drive: d },
   );
   const text = await res.text();
   await Promise.allSettled(pending);

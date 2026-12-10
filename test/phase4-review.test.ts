@@ -102,6 +102,7 @@ describe("google connect/callback route auth", () => {
     for (const fn of [connect, callback]) {
       const r = (await (fn as (a: unknown) => Promise<unknown>)({
         request: new Request("http://localhost/admin/google/x"),
+        context: { get: () => ({ id: TENANT_1_ID }) },
       }).catch((x) => x)) as Response;
       expect(r.status).toBe(401);
     }

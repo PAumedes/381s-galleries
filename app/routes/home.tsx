@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 
 import { HomePage } from "../components/HomePage";
 import { getStudioName } from "../lib/server/admin";
+import { tenantContext } from "../lib/server/context";
+import { TENANT_1_ID } from "../lib/constants";
 import { loadHome } from "../lib/server/home";
 import { publicOrigin } from "../lib/server/public-url";
 import { homeMeta } from "../lib/og";
@@ -22,8 +24,10 @@ export function headers() {
 
 // `args` is optional: tests (and no-request callers) call the loader bare.
 export async function loader(args?: Route.LoaderArgs) {
+  // Bare callers (tests) have no request: tenant #1.
+  const tenantId = args ? args.context.get(tenantContext).id : TENANT_1_ID;
   const [studioName, home] = await Promise.all([
-    getStudioName(env),
+    getStudioName(env, tenantId),
     loadHome(env),
   ]);
   return {
