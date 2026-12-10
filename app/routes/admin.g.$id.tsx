@@ -7,7 +7,7 @@ import { adminHeaders } from "../lib/server/admin";
 import { galleryAction, loadGalleryEdit } from "../lib/server/admin-galleries";
 import { requireAdmin } from "../lib/server/auth";
 import { executionContext, tenantContext } from "../lib/server/context";
-import { getDrive } from "../lib/server/drive-factory";
+import { getTenantDrive } from "../lib/server/drive-factory";
 import { publicOrigin } from "../lib/server/public-url";
 import type { Route } from "./+types/admin.g.$id";
 
@@ -37,17 +37,15 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 export async function action({ request, params, context }: Route.ActionArgs) {
   // A cover save warms R2 for that photo in the background (never in mock
   // mode: the mock Drive serves placeholders).
+  const tenantId = context.get(tenantContext).id;
   const warm =
     env.DRIVE_MODE === "mock"
       ? undefined
-      : { ctx: context.get(executionContext), drive: getDrive(env) };
-  return galleryAction(
-    request,
-    env,
-    context.get(tenantContext).id,
-    params.id,
-    warm,
-  );
+      : {
+          ctx: context.get(executionContext),
+          drive: getTenantDrive(env, tenantId),
+        };
+  return galleryAction(request, env, tenantId, params.id, warm);
 }
 
 export default function AdminGalleryEdit({ loaderData }: Route.ComponentProps) {

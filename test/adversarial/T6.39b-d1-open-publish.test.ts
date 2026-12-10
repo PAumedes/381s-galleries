@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -37,7 +38,7 @@ describe("T6.39b D1 budget of the un-metered warms", () => {
     await seedPhotos(g, 40);
     const { e, count } = countingEnv(base);
     const { drive } = fakeWarmDrive();
-    await warmGalleryOnOpen(e, drive, "s-" + g.slice(-3));
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, "s-" + g.slice(-3));
     expect(count()).toBeLessThanOrEqual(50 - LOADER_RESERVE);
   });
 

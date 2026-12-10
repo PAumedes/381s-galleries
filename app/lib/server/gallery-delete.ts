@@ -34,8 +34,8 @@ import { getDb, nowIso, schema } from "../../db";
 import { safeEqual } from "./auth";
 import { cacheEntry } from "./image-source";
 import { shortMac } from "./crypto";
+import { forTenant } from "./tenant-db";
 import {
-  deleteSetting,
   deleteTenantSetting,
   getTenantSetting,
   putTenantSetting,
@@ -349,33 +349,44 @@ export const folderHandle = (
   driveFolderId: string,
 ) => shortMac(env.SESSION_SECRET, `ignored-folder:${driveFolderId}`);
 
-/** Tombstoned folders whose deletion is complete (no gallery row left), newest first. */
-export async function ignoredFolders(env: Env): Promise<IgnoredFolder[]> {
+/** The tenant's tombstoned folders whose deletion is complete (no gallery row of the tenant left), newest first. */
+export async function ignoredFolders(
+  env: Env,
+  tenantId: string,
+): Promise<IgnoredFolder[]> {
   const t = schema.ignoredFolders;
-  return getDb(env)
-    .select({ driveFolderId: t.driveFolderId, deletedAt: t.deletedAt })
+  return forTenant(env, tenantId)
+    .db.select({ driveFolderId: t.driveFolderId, deletedAt: t.deletedAt })
     .from(t)
     .where(
-      sql`NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.drive_folder_id = ${t.driveFolderId})`,
+      and(
+        eq(t.tenantId, tenantId),
+        sql`NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = ${t.tenantId} AND galleries.drive_folder_id = ${t.driveFolderId})`,
+      ),
     )
     .orderBy(sql`${t.deletedAt} DESC`, t.driveFolderId);
 }
 
-/** Every tombstoned folder id, including deletions still in progress (sync skips all of them). */
-export async function ignoredFolderIds(env: Env): Promise<Set<string>> {
-  const rows = await getDb(env)
-    .select({ id: schema.ignoredFolders.driveFolderId })
-    .from(schema.ignoredFolders);
+/** Every folder id the tenant tombstoned, including deletions still in progress (its sync skips all of them). */
+export async function ignoredFolderIds(
+  env: Env,
+  tenantId: string,
+): Promise<Set<string>> {
+  const rows = await forTenant(env, tenantId)
+    .db.select({ id: schema.ignoredFolders.driveFolderId })
+    .from(schema.ignoredFolders)
+    .where(eq(schema.ignoredFolders.tenantId, tenantId));
   return new Set(rows.map((r) => r.id));
 }
 
-/** Resolve a handle to its tombstoned folder id (every candidate compared in constant time); undefined = unknown. */
+/** Resolve a handle to the tenant's tombstoned folder id (every candidate compared in constant time); undefined = unknown. */
 async function folderForHandle(
   env: Env,
+  tenantId: string,
   handle: string,
 ): Promise<string | undefined> {
   let found: string | undefined;
-  for (const f of await ignoredFolders(env))
+  for (const f of await ignoredFolders(env, tenantId))
     if (safeEqual(await folderHandle(env, f.driveFolderId), handle))
       found = f.driveFolderId;
   return found;
@@ -384,10 +395,11 @@ async function folderForHandle(
 /** "Volver a incluir" as the browser asks for it: by opaque handle. False (no-op) for an unknown handle. */
 export async function reincludeByHandle(
   env: Env,
+  tenantId: string,
   handle: string,
 ): Promise<boolean> {
-  const folder = await folderForHandle(env, handle);
-  return folder !== undefined && (await reincludeFolder(env, folder));
+  const folder = await folderForHandle(env, tenantId, handle);
+  return folder !== undefined && (await reincludeFolder(env, tenantId, folder));
 }
 
 /**
@@ -398,15 +410,17 @@ export async function reincludeByHandle(
  */
 export async function reincludeFolder(
   env: Env,
+  tenantId: string,
   driveFolderId: string,
 ): Promise<boolean> {
-  const res = await env.DB.prepare(
-    "DELETE FROM ignored_folders WHERE drive_folder_id = ?1 AND NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.drive_folder_id = ignored_folders.drive_folder_id)",
-  )
-    .bind(driveFolderId)
+  const res = await forTenant(env, tenantId)
+    .prepare(
+      "DELETE FROM ignored_folders WHERE tenant_id = ?1 AND drive_folder_id = ?2 AND NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = ignored_folders.tenant_id AND galleries.drive_folder_id = ignored_folders.drive_folder_id)",
+    )
+    .bind(tenantId, driveFolderId)
     .run();
   if (res.meta.changes === 0) return false;
-  await deleteSetting(env, SETTINGS_KEYS.driveChangesToken);
+  await deleteTenantSetting(env, tenantId, SETTINGS_KEYS.driveChangesToken);
   return true;
 }
 

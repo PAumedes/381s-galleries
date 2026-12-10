@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -53,12 +54,13 @@ const get = (variant: string, v?: string) =>
     new Request(`https://x.example/brand/logo/${variant}${v ? `?v=${v}` : ""}`),
     variant,
     env,
+    TENANT_1_ID,
   );
 
 describe("adversarial: logo storage consistency", () => {
   it("a failed D1 write during REPLACE must not leave the published logo 404ing", async () => {
-    await saveLogo(env, "on-light", PNG);
-    const before = (await getLogoVersions(env)).onLight!;
+    await saveLogo(env, TENANT_1_ID, "on-light", PNG);
+    const before = (await getLogoVersions(env, TENANT_1_ID)).onLight!;
     expect((await get("on-light", before)).status).toBe(200);
 
     const broken = {
@@ -67,10 +69,12 @@ describe("adversarial: logo storage consistency", () => {
         if (isSettingsWrite(sql)) throw new Error("D1 down");
       }),
     } as unknown as Env;
-    await expect(saveLogo(broken, "on-light", JPEG)).rejects.toThrow();
+    await expect(
+      saveLogo(broken, TENANT_1_ID, "on-light", JPEG),
+    ).rejects.toThrow();
 
     // Root loader still announces `before`; the page <img> points at it.
-    const announced = (await getLogoVersions(env)).onLight;
+    const announced = (await getLogoVersions(env, TENANT_1_ID)).onLight;
     expect(announced).toBe(before);
     const res = await get("on-light", announced!);
     // R2 object was already overwritten (customMetadata.v = new) => 404 on every public page.
@@ -92,12 +96,12 @@ describe("adversarial: logo storage consistency", () => {
         }
       }),
     } as unknown as Env;
-    const pa = saveLogo(slowFirst, "on-light", a);
+    const pa = saveLogo(slowFirst, TENANT_1_ID, "on-light", a);
     await new Promise((r) => setTimeout(r, 50)); // A put its R2 object
-    await saveLogo(env, "on-light", b); // B: R2 + pointer
+    await saveLogo(env, TENANT_1_ID, "on-light", b); // B: R2 + pointer
     release();
     await pa; // A's stale pointer overwrites B's
-    const v = (await getLogoVersions(env)).onLight!;
+    const v = (await getLogoVersions(env, TENANT_1_ID)).onLight!;
     expect((await get("on-light", v)).status).toBe(200);
   });
 });

@@ -21,7 +21,7 @@ import type { DriveClient } from "./drive-types";
 import type { Variant } from "./images";
 import { latestOf } from "./photo-versions";
 import { hit, type RateRule } from "./rate-limit";
-import { SETTINGS_KEYS, getSetting } from "./settings";
+import { SETTINGS_KEYS, getTenantSetting } from "./settings";
 import {
   OPEN_WARM_BUDGET,
   d1Exhausted,
@@ -70,7 +70,11 @@ async function guarded(
     failed: 0,
     skipped,
   });
-  const syncLock = await getSetting(env, SETTINGS_KEYS.syncLock);
+  const syncLock = await getTenantSetting(
+    env,
+    g.tenantId,
+    SETTINGS_KEYS.syncLock,
+  );
   if (syncLock && syncLock.split("|")[0] > new Date().toISOString())
     return skip("sync_running");
   if (running.has(g.id)) return skip("running");
@@ -89,6 +93,7 @@ async function guarded(
  */
 export async function warmGalleryOnOpen(
   baseEnv: Env,
+  tenantId: string,
   drive: DriveClient,
   slug: string,
   d1Budget = OPEN_WARM_D1_BUDGET,
@@ -96,7 +101,10 @@ export async function warmGalleryOnOpen(
   if (baseEnv.DRIVE_MODE === "mock")
     return { warmed: 0, failed: 0, skipped: "mock" };
   const { env, span } = metered(baseEnv, drive, OPEN_WARM_BUDGET, d1Budget);
-  const [g] = await getDb(env).select().from(G).where(eq(G.slug, slug));
+  const [g] = await getDb(env)
+    .select()
+    .from(G)
+    .where(and(eq(G.tenantId, tenantId), eq(G.slug, slug)));
   if (!isAvailable(g)) return { warmed: 0, failed: 0, skipped: "unavailable" };
   return guarded(env, g, () => walkGrid(env, drive, g, span));
 }

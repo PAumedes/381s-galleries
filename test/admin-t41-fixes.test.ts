@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -44,6 +45,7 @@ describe("root change confirm", () => {
     const r = await setupAction(
       post({ intent: "root", folder: NEW }),
       e,
+      TENANT_1_ID,
       stub(),
     );
     expect(r.ok).toBe(false);
@@ -55,6 +57,7 @@ describe("root change confirm", () => {
     const r = await setupAction(
       post({ intent: "root", folder: NEW, confirm: "1" }),
       e,
+      TENANT_1_ID,
       stub(),
     );
     expect(r.ok).toBe(true);
@@ -67,6 +70,7 @@ describe("root change confirm", () => {
     const r = await setupAction(
       post({ intent: "root", folder: NEW }),
       e,
+      TENANT_1_ID,
       stub(),
     );
     expect(r.ok).toBe(true);
@@ -76,7 +80,7 @@ describe("root change confirm", () => {
     await deleteSetting(e, SETTINGS_KEYS.driveRootId);
     await deleteSetting(e, SETTINGS_KEYS.driveChangesToken);
     const drive = createMockDrive();
-    await runSync(e, { drive });
+    await runSync(e, TENANT_1_ID, { drive });
     const before = await getDb(e).select().from(schema.galleries);
     expect(before.length).toBeGreaterThan(0);
     const other: DriveClient = {
@@ -101,10 +105,11 @@ describe("root change confirm", () => {
     const s = await setupAction(
       post({ intent: "root", folder: NEW, confirm: "1" }),
       e,
+      TENANT_1_ID,
       other,
     );
     expect(s.ok).toBe(true);
-    const r = await runSync(e, { drive: other });
+    const r = await runSync(e, TENANT_1_ID, { drive: other });
     expect(r.skipped).toBeUndefined();
     expect(r.galleries.archived).toBe(0);
     const rows = await getDb(e).select().from(schema.galleries);
@@ -115,7 +120,12 @@ describe("root change confirm", () => {
 describe("sync now cooldown", () => {
   it("rejects within 30s of sync_last_ok", async () => {
     await putSetting(e, SETTINGS_KEYS.syncLastOk, new Date().toISOString());
-    const r = await setupAction(post({ intent: "sync" }), e, createMockDrive());
+    const r = await setupAction(
+      post({ intent: "sync" }),
+      e,
+      TENANT_1_ID,
+      createMockDrive(),
+    );
     expect(r.ok).toBe(false);
     expect(r.error).toBe("Se sincronizó hace instantes");
   });
@@ -127,7 +137,12 @@ describe("sync now cooldown", () => {
       SETTINGS_KEYS.syncLastOk,
       new Date(Date.now() - 31_000).toISOString(),
     );
-    const r = await setupAction(post({ intent: "sync" }), e, createMockDrive());
+    const r = await setupAction(
+      post({ intent: "sync" }),
+      e,
+      TENANT_1_ID,
+      createMockDrive(),
+    );
     expect(r.ok).toBe(true);
   });
 });

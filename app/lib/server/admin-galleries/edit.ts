@@ -235,7 +235,9 @@ export async function loadGalleryEdit(env: Env, tenantId: string, id: string) {
     deleting: await isDeleting(env, tenantId, g.driveFolderId),
     /** Photos ready (R2 warm marker current) / visible; null in mock mode (nothing to warm). */
     cacheProgress:
-      env.DRIVE_MODE === "mock" ? null : await warmProgress(env, g.id),
+      env.DRIVE_MODE === "mock"
+        ? null
+        : await warmProgress(env, tenantId, g.id),
     /** Counts only (never ids): visible photos, and those with a preview-wm. */
     photoCount: ps.length,
     wmCount: ps.length - noWm.length,

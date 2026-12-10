@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { schema } from "../../app/db";
@@ -11,7 +12,7 @@ setup();
 describe("T1.3 archive is a one-way, lossy trap", () => {
   it("a transient empty root listing archives every gallery and they never come back", async () => {
     const inner = createMockDrive();
-    await runSync(e, { drive: inner });
+    await runSync(e, TENANT_1_ID, { drive: inner });
     const g0 = await galleryBy("retrato-sofia");
     expect(g0.status).toBe("published");
     let blind = true;
@@ -25,11 +26,11 @@ describe("T1.3 archive is a one-way, lossy trap", () => {
         return r;
       },
     };
-    await runSync(e, { drive: flaky, force: true });
+    await runSync(e, TENANT_1_ID, { drive: flaky, force: true });
     // empty root listing aborts the sync: nothing is archived
     expect((await galleryBy("retrato-sofia")).status).toBe("published");
     blind = false;
-    await runSync(e, { drive: flaky, force: true });
+    await runSync(e, TENANT_1_ID, { drive: flaky, force: true });
     // folder is back and live; gallery must not stay archived
     expect((await galleryBy("retrato-sofia")).status).toBe("published");
   });
@@ -39,12 +40,12 @@ describe("T1.3 archive is a one-way, lossy trap", () => {
   // behaviour is covered by T4.2-sync-clobbers-admin.test.ts.
   it.skip("trashed then restored album stays archived", async () => {
     const inner = createMockDrive();
-    await runSync(e, { drive: inner });
+    await runSync(e, TENANT_1_ID, { drive: inner });
     await db
       .update(schema.galleries)
       .set({ status: "archived" })
       .where(eq(schema.galleries.slug, "retrato-sofia"));
-    await runSync(e, { drive: inner, force: true }); // folder is present and live
+    await runSync(e, TENANT_1_ID, { drive: inner, force: true }); // folder is present and live
     expect((await galleryBy("retrato-sofia")).status).not.toBe("archived");
   });
 });

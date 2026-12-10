@@ -100,7 +100,7 @@ describe("T6.12 admin thumb-wm in Prueba", () => {
       { photoId: P1, variant: "thumb-wm" },
       e,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
       { admin: true },
     );
     expect(driveCalls).toBe(0);
@@ -126,7 +126,10 @@ describe("T6.12 Prueba desktop cover", () => {
       { photoId: id, variant: "view-lg" },
       { ...env, DRIVE_MODE: "google" } as Env,
       ctx,
-      { drive: { streamFile: async () => new Response("x") } as never },
+      {
+        tenantId: TENANT_1_ID,
+        drive: { streamFile: async () => new Response("x") } as never,
+      },
     );
     expect(r.status).toBe(200);
   });

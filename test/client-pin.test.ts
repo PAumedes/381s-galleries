@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
 import { clientAction, clientEditData } from "../app/lib/server/admin-clients";
-import { executionContext } from "../app/lib/server/context";
+import { executionContext, tenantContext } from "../app/lib/server/context";
 import { SLUG_LOADER_D1_QUERIES } from "../app/lib/server/d1-limits";
 import { hashPin } from "../app/lib/server/crypto";
 import {
@@ -385,7 +385,7 @@ describe("T6.52 what else the gate covers", () => {
       { photoId: "p-boda", variant: "thumb" },
       e,
       { waitUntil() {} },
-      {} as never,
+      { tenantId: TENANT_1_ID } as never,
     );
 
   it("images of a PIN client's album are 404 without the unlock and served with it", async () => {
@@ -443,6 +443,7 @@ describe("T6.52 what else the gate covers", () => {
 describe("T6.52 D1 budget", () => {
   const ctx = () => {
     const c = new RouterContextProvider();
+    c.set(tenantContext, { id: TENANT_1_ID } as never);
     c.set(executionContext, {
       waitUntil() {},
       passThroughException() {},

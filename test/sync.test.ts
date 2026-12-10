@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { shape } from "./support/http";
 import { env } from "cloudflare:workers";
@@ -12,7 +13,7 @@ import { DriveError, FOLDER_MIME } from "../app/lib/server/drive-types";
 import type { DriveClient } from "../app/lib/server/drive-types";
 import { runScheduledSync, runSync } from "../app/lib/server/sync";
 import {
-  getDrive,
+  getTenantDrive,
   getRootFolderId,
   resetMockDrive,
 } from "../app/lib/server/drive-factory";
@@ -117,16 +118,16 @@ function tree(
 
 describe("drive factory", () => {
   it("returns a singleton mock in mock mode and defaults the root", async () => {
-    const a = getDrive(e);
-    expect(getDrive(e)).toBe(a);
-    expect(await getRootFolderId(e)).toBe(buildFixtures().rootId);
+    const a = getTenantDrive(e, TENANT_1_ID);
+    expect(getTenantDrive(e, TENANT_1_ID)).toBe(a);
+    expect(await getRootFolderId(e, TENANT_1_ID)).toBe(buildFixtures().rootId);
   });
   it("resetMockDrive drops the singleton and its mutations", async () => {
-    const a = getDrive(e) as MockDrive;
+    const a = getTenantDrive(e, TENANT_1_ID) as MockDrive;
     const root = buildFixtures().rootId;
     a.addFile(root, { name: "zzz-folder", mimeType: FOLDER_MIME });
     resetMockDrive();
-    const b = getDrive(e);
+    const b = getTenantDrive(e, TENANT_1_ID);
     expect(b).not.toBe(a);
     expect((await b.listChildren(root)).map((f) => f.name)).not.toContain(
       "zzz-folder",
@@ -134,11 +135,11 @@ describe("drive factory", () => {
   });
   it("uses the settings root when present", async () => {
     await setRoot("abc");
-    expect(await getRootFolderId(e)).toBe("abc");
+    expect(await getRootFolderId(e, TENANT_1_ID)).toBe("abc");
   });
   it("no root outside mock mode", async () => {
     expect(
-      await getRootFolderId({ ...e, DRIVE_MODE: "google" } as Env),
+      await getRootFolderId({ ...e, DRIVE_MODE: "google" } as Env, TENANT_1_ID),
     ).toBeUndefined();
   });
 });
@@ -149,7 +150,7 @@ describe("first sync on fixtures", () => {
   beforeEach(async () => {
     drive = createMockDrive();
     await setRoot(buildFixtures().rootId);
-    result = await runSync(e, { drive });
+    result = await runSync(e, TENANT_1_ID, { drive });
   });
 
   it("creates 3 galleries and the right photo counts", async () => {
@@ -179,7 +180,7 @@ describe("first sync on fixtures", () => {
     await db.delete(schema.galleries);
     await db.delete(schema.settings);
     await setRoot(buildFixtures().rootId);
-    await runSync({ ...e, DRIVE_MODE: "google" } as Env, {
+    await runSync({ ...e, DRIVE_MODE: "google" } as Env, TENANT_1_ID, {
       drive: createMockDrive(),
     });
     expect((await galleryBy("retrato-sofia")).status).toBe("draft");
@@ -258,13 +259,13 @@ describe("first sync on fixtures", () => {
   });
 
   it("idempotent: forced second run changes nothing", async () => {
-    const r = await runSync(e, { drive, force: true });
+    const r = await runSync(e, TENANT_1_ID, { drive, force: true });
     expect(r.photos).toEqual({ added: 0, updated: 0, removed: 0 });
     expect(r.galleries).toEqual({ created: 0, updated: 0, archived: 0 });
   });
 
   it("unchanged token: skipped; after a change it syncs", async () => {
-    const r = await runSync(e, { drive });
+    const r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.skipped).toBe("unchanged");
     expect(r.photos.added).toBe(0);
     const hr = await walk(
@@ -274,7 +275,7 @@ describe("first sync on fixtures", () => {
       "high-res",
     );
     drive.addFile(hr, { name: "Nueva.jpg", width: 2048, height: 1365 });
-    const r2 = await runSync(e, { drive });
+    const r2 = await runSync(e, TENANT_1_ID, { drive });
     expect(r2.skipped).toBeUndefined();
     expect(r2.photos.added).toBe(1);
   });
@@ -289,7 +290,7 @@ describe("first sync on fixtures", () => {
       height: 2048,
     });
     drive.addFile(web, { name: "Extra.jpg", width: 800, height: 1200 });
-    let r = await runSync(e, { drive });
+    let r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.photos).toEqual({ added: 1, updated: 0, removed: 0 });
     const g = await galleryBy("retrato-sofia");
     const extra = (await photosOf(g.id)).find((p) => p.baseName === "Extra")!;
@@ -300,10 +301,10 @@ describe("first sync on fixtures", () => {
 
     // rename = one missing (deleted after grace) + one added
     drive.renameFile(added.id, "Extra2.JPG");
-    r = await runSync(e, { drive });
+    r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.photos.added).toBe(1);
     expect(r.photos.removed).toBe(0);
-    r = await runSync(e, { drive, force: true, now: later() });
+    r = await runSync(e, TENANT_1_ID, { drive, force: true, now: later() });
     expect(r.photos.removed).toBe(1);
 
     // remove + R2 cleanup (first sighting marks, a later run deletes)
@@ -312,10 +313,10 @@ describe("first sync on fixtures", () => {
     await env.CACHE.put(`${p2.id}/view-lg`, "y");
     await env.CACHE.put(`${p2.id}x/thumb`, "keep");
     drive.removeFile(added.id);
-    r = await runSync(e, { drive });
+    r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.photos.removed).toBe(0);
     expect((await photosOf(g.id)).length).toBe(31);
-    r = await runSync(e, { drive, force: true, now: later() });
+    r = await runSync(e, TENANT_1_ID, { drive, force: true, now: later() });
     expect(r.photos.removed).toBe(1);
     expect(
       (await env.CACHE.list({ prefix: `${p2.id}/` })).objects,
@@ -329,7 +330,7 @@ describe("first sync on fixtures", () => {
     const th = await walk(drive, root, "Retrato Sofía", "thumb");
     const f = (await drive.listChildren(th))[0];
     drive.removeFile(f.id);
-    const r = await runSync(e, { drive });
+    const r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.photos).toEqual({ added: 0, updated: 1, removed: 0 });
   });
 
@@ -350,7 +351,7 @@ describe("first sync on fixtures", () => {
     // Same file id, same base name, new modifiedTime (in-place re-export).
     const target = await drive.getMeta(before.driveThumbId!);
     drive.renameFile(target.id, target.name.replace(/\.jpg$/i, ".jpeg"));
-    const r = await runSync(e, { drive });
+    const r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.photos.updated).toBe(1);
     const after = (await photosOf(g.id)).find((p) => p.id === before.id)!;
     expect(after.driveThumbId).toBe(before.driveThumbId);
@@ -362,19 +363,27 @@ describe("first sync on fixtures", () => {
     const root = buildFixtures().rootId;
     const album = await findChild(drive, root, "Retrato Sofía");
     drive.trashFile(album.id);
-    const r = await runSync(e, { drive });
+    const r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.galleries.archived).toBe(0);
     let g = await galleryBy("retrato-sofia");
     expect(g.status).toBe("published");
     expect(g.folderMissingSince).not.toBeNull();
-    const r1 = await runSync(e, { drive, force: true, now: later() });
+    const r1 = await runSync(e, TENANT_1_ID, {
+      drive,
+      force: true,
+      now: later(),
+    });
     expect(r1.galleries.archived).toBe(1);
     g = await galleryBy("retrato-sofia");
     expect(g.status).toBe("archived");
     expect(g.archivedPrevStatus).toBe("published");
     expect(g.archivedBySync).toBe(true);
     expect((await photosOf(g.id)).length).toBe(30);
-    const r2 = await runSync(e, { drive, force: true, now: later() });
+    const r2 = await runSync(e, TENANT_1_ID, {
+      drive,
+      force: true,
+      now: later(),
+    });
     expect(r2.galleries.archived).toBe(0);
   });
 
@@ -426,7 +435,7 @@ describe("first sync on fixtures", () => {
     );
     const fx = tree(names);
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     for (const [, title, date, slug] of cases) {
       const g = await galleryBy(slug);
       expect(g, slug).toBeTruthy();
@@ -441,11 +450,11 @@ describe("first sync on fixtures", () => {
     const fx = tree({ "2026-11-14 Boda": { "high-res": { "": ["a.jpg"] } } });
     await setRoot(fx.rootId);
     const d = createMockDrive(fx);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     await db
       .update(schema.galleries)
       .set({ eventDate: "2030-01-01", title: "Mio" });
-    await runSync(e, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
     const [g] = await db.select().from(schema.galleries);
     expect([g.eventDate, g.title]).toEqual(["2030-01-01", "Mio"]);
   });
@@ -458,7 +467,7 @@ describe("first sync on fixtures", () => {
       .set({ title: "Custom", status: "draft" })
       .where(eq(schema.galleries.slug, "retrato-sofia"));
     drive.renameFile(album.id, "Otro Nombre");
-    const r = await runSync(e, { drive });
+    const r = await runSync(e, TENANT_1_ID, { drive });
     expect(r.galleries.created).toBe(0);
     const g = await galleryBy("retrato-sofia");
     expect(g.title).toBe("Custom");
@@ -473,7 +482,7 @@ describe("lock, budget, token", () => {
       key: "sync_lock",
       value: `${new Date(Date.now() + 60_000).toISOString()}|x`,
     });
-    const r = await runSync(e, { drive: createMockDrive() });
+    const r = await runSync(e, TENANT_1_ID, { drive: createMockDrive() });
     expect(r.skipped).toBe("locked");
     expect(await db.select().from(schema.galleries)).toHaveLength(0);
     const [l] = await db
@@ -489,7 +498,7 @@ describe("lock, budget, token", () => {
       key: "sync_lock",
       value: `${new Date(Date.now() - 60_000).toISOString()}|x`,
     });
-    const r = await runSync(e, { drive: createMockDrive() });
+    const r = await runSync(e, TENANT_1_ID, { drive: createMockDrive() });
     expect(r.skipped).toBeUndefined();
     const l = await db
       .select()
@@ -500,7 +509,9 @@ describe("lock, budget, token", () => {
 
   it("lock is released when the drive throws", async () => {
     await setRoot("nope");
-    await expect(runSync(e, { drive: createMockDrive() })).rejects.toThrow();
+    await expect(
+      runSync(e, TENANT_1_ID, { drive: createMockDrive() }),
+    ).rejects.toThrow();
     const l = await db
       .select()
       .from(schema.settings)
@@ -509,16 +520,20 @@ describe("lock, budget, token", () => {
   });
 
   it("no root configured -> skipped no_root", async () => {
-    const r = await runSync({ ...e, DRIVE_MODE: "google" } as Env, {
-      drive: createMockDrive(),
-    });
+    const r = await runSync(
+      { ...e, DRIVE_MODE: "google" } as Env,
+      TENANT_1_ID,
+      {
+        drive: createMockDrive(),
+      },
+    );
     expect(r.skipped).toBe("no_root");
   });
 
   it("budget exceeded -> error, DB unchanged, token not stored", async () => {
     await setRoot(buildFixtures().rootId);
     await expect(
-      runSync(e, { drive: createMockDrive(), budget: 2 }),
+      runSync(e, TENANT_1_ID, { drive: createMockDrive(), budget: 2 }),
     ).rejects.toThrow(/budget/i);
     expect(await db.select().from(schema.galleries)).toHaveLength(0);
     expect(await db.select().from(schema.photos)).toHaveLength(0);
@@ -528,7 +543,7 @@ describe("lock, budget, token", () => {
 
   it("token is stored after success", async () => {
     await setRoot(buildFixtures().rootId);
-    await runSync(e, { drive: createMockDrive() });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive() });
     const [t] = await db
       .select()
       .from(schema.settings)
@@ -559,12 +574,12 @@ describe("determinism", () => {
   }
   it("shuffled listing order gives an identical DB", async () => {
     await setRoot(buildFixtures().rootId);
-    await runSync(e, { drive: createMockDrive() });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive() });
     const plain = await dump();
     await db.delete(schema.galleries);
     await db.delete(schema.settings);
     await setRoot(buildFixtures().rootId);
-    await runSync(e, {
+    await runSync(e, TENANT_1_ID, {
       drive: createMockDrive(undefined, { shuffleSeed: 42 }),
     });
     expect(await dump()).toEqual(plain);
@@ -587,7 +602,7 @@ describe("slugs and rules on custom trees", () => {
       [long]: hr("a.jpg"),
     });
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     const slugs = (await db.select().from(schema.galleries))
       .map((g) => g.slug)
       .sort();
@@ -610,7 +625,7 @@ describe("slugs and rules on custom trees", () => {
     });
     const fx = tree({ Boda: hr("a.jpg") });
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     expect((await galleryBy("boda-2"))?.title).toBe("Boda");
   });
 
@@ -639,7 +654,7 @@ describe("slugs and rules on custom trees", () => {
       parentId: album.id,
     });
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     const g = await galleryBy("a");
     const ps = await photosOf(g.id);
     expect(ps.map((p) => `${p.setName}/${p.baseName}`).sort()).toEqual(
@@ -670,7 +685,7 @@ describe("slugs and rules on custom trees", () => {
       ) as never,
     });
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     const ps = await photosOf((await galleryBy("a")).id);
     expect(ps).toHaveLength(1);
     expect(ps[0].driveHighresId).toBe("new");
@@ -684,7 +699,7 @@ describe("slugs and rules on custom trees", () => {
       },
     });
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     const [p] = await photosOf((await galleryBy("a")).id);
     expect(p.width).toBe(2048);
     expect(p.height).toBe(1365);
@@ -694,7 +709,7 @@ describe("slugs and rules on custom trees", () => {
     const fx = tree({ A: hr("b.jpg", "c.jpg") });
     const d = createMockDrive(fx);
     await setRoot(fx.rootId);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("a");
     await db
       .update(schema.photos)
@@ -702,7 +717,7 @@ describe("slugs and rules on custom trees", () => {
       .where(eq(schema.photos.baseName, "c"));
     const folder = fx.entries.find((x) => x.name === "high-res")!;
     d.addFile(folder.id, { name: "a.jpg" });
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const ps = await photosOf(g.id);
     expect(ps.find((p) => p.baseName === "c")!.sort).toBe(50);
     expect(ps.find((p) => p.baseName === "a")!.sort).toBe(51);
@@ -715,18 +730,26 @@ describe("POST /api/admin/sync", () => {
     const r = await handleSync(
       new Request(url, { method: "POST" }),
       { ...e, ALLOW_DEV_ADMIN: "0" } as Env,
+      TENANT_1_ID,
       createMockDrive(),
     ).catch((x) => x as Response);
     expect(r.status).toBe(401);
   });
   it("405 for GET", async () => {
-    const r = await handleSync(new Request(url), e, createMockDrive());
+    const r = await handleSync(
+      new Request(url),
+      e,
+      TENANT_1_ID,
+      createMockDrive(),
+    );
     expect(r.status).toBe(405);
     expect(r.headers.get("Allow")).toBe("POST");
   });
   it("T6.33 405 shape", async () => {
     expect(
-      await shape(await handleSync(new Request(url), e, createMockDrive())),
+      await shape(
+        await handleSync(new Request(url), e, TENANT_1_ID, createMockDrive()),
+      ),
     ).toEqual({
       status: 405,
       body: "Method Not Allowed",
@@ -736,14 +759,24 @@ describe("POST /api/admin/sync", () => {
   it("forces a sync and returns JSON without drive ids", async () => {
     await setRoot(buildFixtures().rootId);
     const d = createMockDrive();
-    const r = await handleSync(new Request(url, { method: "POST" }), e, d);
+    const r = await handleSync(
+      new Request(url, { method: "POST" }),
+      e,
+      TENANT_1_ID,
+      d,
+    );
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toContain("application/json");
     const text = await r.text();
     const body = JSON.parse(text);
     expect(body.photos.added).toBe(163);
     expect(text).not.toMatch(/mock-(dir|img)-/);
-    const r2 = await handleSync(new Request(url, { method: "POST" }), e, d);
+    const r2 = await handleSync(
+      new Request(url, { method: "POST" }),
+      e,
+      TENANT_1_ID,
+      d,
+    );
     expect((await r2.json<{ photos: { added: number } }>()).photos.added).toBe(
       0,
     );
@@ -753,6 +786,7 @@ describe("POST /api/admin/sync", () => {
     const r = await handleSync(
       new Request(url, { method: "POST" }),
       e,
+      TENANT_1_ID,
       createMockDrive(),
     );
     expect(r.status).toBe(500);
@@ -789,21 +823,21 @@ describe("sync safety", () => {
     const inner = createMockDrive();
     let hidden = false;
     const d = hideAlbum(inner, "Retrato Sofía", () => hidden);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     await db
       .update(schema.galleries)
       .set({ status: "draft" })
       .where(eq(schema.galleries.slug, "retrato-sofia"));
     hidden = true;
-    await runSync(e, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
     let g = await galleryBy("retrato-sofia");
     expect(g.status).toBe("draft");
     expect(g.folderMissingSince).not.toBeNull();
-    await runSync(e, { drive: d, force: true, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
     g = await galleryBy("retrato-sofia");
     expect([g.status, g.archivedPrevStatus]).toEqual(["archived", "draft"]);
     hidden = false;
-    await runSync(e, { drive: d, force: true, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
     g = await galleryBy("retrato-sofia");
     expect([
       g.status,
@@ -818,18 +852,18 @@ describe("sync safety", () => {
     const inner = createMockDrive();
     let hidden = false;
     const d = hideAlbum(inner, "Retrato Sofía", () => hidden);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     await db
       .update(schema.galleries)
       .set({ status: "published", showOnHome: true })
       .where(eq(schema.galleries.slug, "retrato-sofia"));
     hidden = true;
-    await runSync(e, { drive: d, force: true });
-    await runSync(e, { drive: d, force: true, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
     let g = await galleryBy("retrato-sofia");
     expect([g.status, g.showOnHome]).toEqual(["archived", false]);
     hidden = false;
-    await runSync(e, { drive: d, force: true, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
     g = await galleryBy("retrato-sofia");
     expect([g.status, g.showOnHome]).toEqual(["published", false]);
   });
@@ -837,11 +871,11 @@ describe("sync safety", () => {
   it("unchanged token still lets a pending grace period mature", async () => {
     await setRoot(buildFixtures().rootId);
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const album = await findChild(d, buildFixtures().rootId, "Retrato Sofía");
     d.trashFile(album.id);
-    await runSync(e, { drive: d });
-    const r = await runSync(e, { drive: d, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d });
+    const r = await runSync(e, TENANT_1_ID, { drive: d, now: later() });
     expect(r.skipped).toBeUndefined();
     expect(r.galleries.archived).toBe(1);
   });
@@ -849,7 +883,7 @@ describe("sync safety", () => {
   it("a returning photo clears missing_since", async () => {
     await setRoot(buildFixtures().rootId);
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     const hr = await walk(
       d,
@@ -859,12 +893,12 @@ describe("sync safety", () => {
     );
     const f = (await d.listChildren(hr))[0];
     d.removeFile(f.id);
-    await runSync(e, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
     expect((await photosOf(g.id)).filter((p) => p.missingSince)).toHaveLength(
       1,
     );
     d.addFile(hr, { name: f.name, width: f.width, height: f.height });
-    await runSync(e, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
     expect((await photosOf(g.id)).filter((p) => p.missingSince)).toHaveLength(
       0,
     );
@@ -884,9 +918,13 @@ describe("sync safety", () => {
         return r;
       },
     };
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     blind = true;
-    const r = await runSync(e, { drive: d, force: true, now: later() });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: later(),
+    });
     expect(r.skipped).toBe("empty_root");
     const gs = await db.select().from(schema.galleries);
     expect(
@@ -897,7 +935,7 @@ describe("sync safety", () => {
   it("listChanges 400/404 falls back to a rescan; 500 is rethrown", async () => {
     await setRoot(buildFixtures().rootId);
     const inner = createMockDrive();
-    await runSync(e, { drive: inner });
+    await runSync(e, TENANT_1_ID, { drive: inner });
     for (const status of [400, 404]) {
       const d: DriveClient = {
         ...inner,
@@ -909,7 +947,7 @@ describe("sync safety", () => {
           throw new DriveError(status, "x");
         },
       };
-      const r = await runSync(e, { drive: d });
+      const r = await runSync(e, TENANT_1_ID, { drive: d });
       expect(r.skipped).toBeUndefined();
     }
     const bad: DriveClient = {
@@ -919,13 +957,13 @@ describe("sync safety", () => {
         throw new DriveError(500, "x");
       },
     };
-    await expect(runSync(e, { drive: bad })).rejects.toThrow();
+    await expect(runSync(e, TENANT_1_ID, { drive: bad })).rejects.toThrow();
   });
 
   it("highres_empty issue when the high-res folder has no JPEGs", async () => {
     await setRoot(buildFixtures().rootId);
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const hr = await walk(
       d,
       buildFixtures().rootId,
@@ -933,7 +971,7 @@ describe("sync safety", () => {
       "high-res",
     );
     for (const f of await d.listChildren(hr)) d.removeFile(f.id);
-    await runSync(e, { drive: d, force: true, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
     const g = await galleryBy("retrato-sofia");
     expect(
       JSON.parse(g.syncIssuesJson!).map((i: { type: string }) => i.type),
@@ -960,7 +998,7 @@ describe("sync safety", () => {
     ];
     entries[0].parentId = null;
     for (let i = 0; i < 250; i++) entries.push(mk(`t${i}`, `O${i}.jpg`, "t"));
-    await runSync(e, {
+    await runSync(e, TENANT_1_ID, {
       drive: createMockDrive({ rootId: buildFixtures().rootId, entries }),
     });
     const issues = JSON.parse((await galleryBy("a")).syncIssuesJson!);
@@ -982,9 +1020,9 @@ describe("sync safety", () => {
         return inner.getStartPageToken();
       },
     };
-    await expect(runSync(e, { drive: d, force: true })).rejects.toThrow(
-      /budget/i,
-    );
+    await expect(
+      runSync(e, TENANT_1_ID, { drive: d, force: true }),
+    ).rejects.toThrow(/budget/i);
     expect(await db.select().from(schema.galleries)).toHaveLength(0);
   });
 
@@ -996,14 +1034,14 @@ describe("sync safety", () => {
         throw new Error("secret-id-123");
       },
     };
-    await expect(runScheduledSync(e, bad)).rejects.toThrow();
+    await expect(runScheduledSync(e, TENANT_1_ID, bad)).rejects.toThrow();
     const [row] = await db
       .select()
       .from(schema.settings)
       .where(eq(schema.settings.key, "sync_last_error"));
     expect(JSON.parse(row.value).message).toBe("sync failed");
     expect(row.value).not.toContain("secret");
-    await runScheduledSync(e, createMockDrive());
+    await runScheduledSync(e, TENANT_1_ID, createMockDrive());
     expect(
       await db
         .select()
@@ -1015,14 +1053,14 @@ describe("sync safety", () => {
   it("sync cleans exactly the three known R2 keys in one delete call", async () => {
     await setRoot(buildFixtures().rootId);
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     const p = (await photosOf(g.id))[0];
     for (const k of ["thumb", "view-sm", "view-lg"])
       await env.CACHE.put(`${p.id}/${k}`, "x");
     d.removeFile(p.driveHighresId);
-    await runSync(e, { drive: d, force: true });
-    await runSync(e, { drive: d, force: true, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
     expect((await env.CACHE.list({ prefix: `${p.id}/` })).objects).toHaveLength(
       0,
     );
@@ -1033,7 +1071,7 @@ describe("review fixes", () => {
   it("hard-delete clears galleries.cover_photo_id when it points at a deleted photo", async () => {
     await setRoot(buildFixtures().rootId);
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     const [victim, keeper] = await photosOf(g.id);
     await db
@@ -1041,9 +1079,13 @@ describe("review fixes", () => {
       .set({ coverPhotoId: victim.id })
       .where(eq(schema.galleries.id, g.id));
     d.removeFile(victim.driveHighresId);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     expect((await galleryBy("retrato-sofia")).coverPhotoId).toBe(victim.id);
-    const r = await runSync(e, { drive: d, force: true, now: later() });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: later(),
+    });
     expect(r.photos.removed).toBe(1);
     expect((await galleryBy("retrato-sofia")).coverPhotoId).toBeNull();
     expect((await photosOf(g.id)).some((p) => p.id === keeper.id)).toBe(true);
@@ -1067,7 +1109,7 @@ describe("review fixes", () => {
       listChildrenMany: (ids) => inner.listChildrenMany(ids),
       getStartPageToken: () => inner.getStartPageToken(),
     };
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     expect(seen).toMatch(
       /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\|[0-9a-f]{8}-[0-9a-f-]{27}$/,
     );
@@ -1084,6 +1126,7 @@ describe("review fixes", () => {
   it("scheduled sync with no root records a generic sync_last_error", async () => {
     await runScheduledSync(
       { ...e, DRIVE_MODE: "google" } as Env,
+      TENANT_1_ID,
       createMockDrive(),
     );
     const row = await lastError();
@@ -1096,7 +1139,7 @@ describe("review fixes", () => {
   it("scheduled sync with an empty root listing records sync_last_error", async () => {
     await setRoot(buildFixtures().rootId);
     const inner = createMockDrive();
-    await runSync(e, { drive: inner });
+    await runSync(e, TENANT_1_ID, { drive: inner });
     const blind: DriveClient = {
       ...inner,
       subrequests: () => inner.subrequests(),
@@ -1113,7 +1156,7 @@ describe("review fixes", () => {
     await db
       .delete(schema.settings)
       .where(eq(schema.settings.key, "drive_changes_token"));
-    const r = await runScheduledSync(e, blind);
+    const r = await runScheduledSync(e, TENANT_1_ID, blind);
     expect(r.skipped).toBe("empty_root");
     expect(JSON.parse((await lastError()).value).message).toBe(
       "root folder listed empty",
@@ -1135,13 +1178,13 @@ describe("gallery mode transitions", () => {
       .set({ mode: v ? "proofing" : "delivery" })
       .where(eq(schema.galleries.id, id));
   const rescan = (d: MockDrive) =>
-    runSync(e, { drive: d, force: true, now: later() });
+    runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
 
   it("(a) no preview-wm: admin-set ON stays ON across rescans", async () => {
     const fx = mk(false);
     await setRoot(fx.rootId);
     const d = createMockDrive(fx);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("boda");
     expect(g.mode).toBe("delivery");
     await setFlag(g.id, true);
@@ -1153,7 +1196,7 @@ describe("gallery mode transitions", () => {
     const fx = mk(false);
     await setRoot(fx.rootId);
     const d = createMockDrive(fx);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     expect((await galleryBy("boda")).mode).toBe("delivery");
     const album = await walk(d, fx.rootId, "Boda");
     const wm = d.addFile(album, { name: "preview-wm", mimeType: FOLDER_MIME });
@@ -1168,7 +1211,7 @@ describe("gallery mode transitions", () => {
     const fx = mk(true);
     await setRoot(fx.rootId);
     const d = createMockDrive(fx);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("boda");
     expect(g.mode).toBe("proofing");
     await setFlag(g.id, false);
@@ -1180,7 +1223,7 @@ describe("gallery mode transitions", () => {
     const fx = mk(true);
     await setRoot(fx.rootId);
     const d = createMockDrive(fx);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     expect((await galleryBy("boda")).mode).toBe("proofing");
     for (const f of await d.listChildren(
       await walk(d, fx.rootId, "Boda", "preview-wm"),
@@ -1206,7 +1249,7 @@ describe("thumb-wm recipe", () => {
   it("is stored as drive_thumb_wm_id with its version; optional per photo, no issue when absent", async () => {
     const fx = mk();
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     const g = await galleryBy("boda");
     expect(g.mode).toBe("proofing");
     const ps = await photosOf(g.id);
@@ -1229,7 +1272,7 @@ describe("thumb-wm recipe", () => {
       },
     });
     await setRoot(fx.rootId);
-    await runSync(e, { drive: createMockDrive(fx) });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive(fx) });
     const g = await galleryBy("boda");
     expect(g.mode).toBe("delivery");
     expect(issuesOf(g)).toContainEqual({
@@ -1242,14 +1285,14 @@ describe("thumb-wm recipe", () => {
     const fx = mk();
     await setRoot(fx.rootId);
     const d = createMockDrive(fx);
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("boda");
     const before = (await photosOf(g.id)).find((p) => p.baseName === "a")!;
     const folder = await walk(d, fx.rootId, "Boda", "thumb-wm");
     const f = await findChild(d, folder, "a.jpg");
     d.removeFile(f.id);
     d.addFile(folder, { name: "a.jpg", width: 600, height: 400 });
-    await runSync(e, { drive: d, force: true, now: later() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later() });
     const after = (await photosOf(g.id)).find((p) => p.baseName === "a")!;
     expect(after.driveThumbWmId).toBeTruthy();
     expect(after.driveThumbWmId).not.toBe(before.driveThumbWmId);

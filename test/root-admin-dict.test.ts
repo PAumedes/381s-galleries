@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
@@ -5,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { messagesForRequest } from "../app/i18n/dictionaries";
 import { isAdmin } from "../app/lib/server/auth";
 import { loader as rootLoader } from "../app/root";
-import { nonceContext } from "../app/lib/server/context";
+import { nonceContext, tenantContext } from "../app/lib/server/context";
 
 beforeAll(async () => {
   await migrateDb();
@@ -42,6 +43,7 @@ describe("root loader with a verified admin (local dev exception)", () => {
     e.DRIVE_MODE = "mock";
     try {
       const c = new RouterContextProvider();
+      c.set(tenantContext, { id: TENANT_1_ID } as never);
       c.set(nonceContext, "n");
       const r = (await rootLoader({
         request: new Request("http://localhost/admin.data?_routes=root"),

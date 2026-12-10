@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { createMockDrive } from "../app/lib/server/drive-mock";
@@ -63,11 +64,15 @@ describe("sync CF-op scaling", () => {
       },
     });
     const ec = { ...e, DB: counting } as Env;
-    await runSync(ec, { drive: d, budget: 200 });
+    await runSync(ec, TENANT_1_ID, { drive: d, budget: 200 });
     expect(spy.n).toBeLessThan(900);
     expect((await db.select().from(schema.photos)).length).toBe(400);
     spy.n = 0;
-    const r = await runSync(ec, { drive: d, force: true, budget: 200 });
+    const r = await runSync(ec, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      budget: 200,
+    });
     expect(r.photos).toEqual({ added: 0, updated: 0, removed: 0 });
     expect(spy.n).toBeLessThan(100);
   }, 120_000);

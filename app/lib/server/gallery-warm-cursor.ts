@@ -1,4 +1,5 @@
 /** The grid-walk cursor of the warm-on-open (gallery-warm.ts), kept in `settings`. */
+import { forTenant } from "./tenant-db";
 
 /** Grid-order position of a photo: the keyset the cursor remembers. */
 export type GridKey = [setName: string, sort: number, baseName: string];
@@ -52,15 +53,17 @@ export function serializeCursor(c: Cursor | "done", stamp: string): string {
  */
 export async function saveCursor(
   env: Env,
+  tenantId: string,
   key: string,
   galleryId: string,
   cursor: Cursor | "done",
   stamp: string,
 ): Promise<void> {
-  await env.DB.prepare(
-    `INSERT INTO settings (key, value) SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ?3)
+  await forTenant(env, tenantId)
+    .prepare(
+      `INSERT INTO settings (tenant_id, key, value) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ?4 AND tenant_id = ?1)
        ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value`,
-  )
-    .bind(key, serializeCursor(cursor, stamp), galleryId)
+    )
+    .bind(tenantId, key, serializeCursor(cursor, stamp), galleryId)
     .run();
 }

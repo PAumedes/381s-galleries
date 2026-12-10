@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -21,7 +22,7 @@ describe("T4.1 changing the root folder", () => {
     await getDb(e).delete(schema.settings);
     const drive = createMockDrive();
     const root = buildFixtures().rootId;
-    await runSync(e, { drive });
+    await runSync(e, TENANT_1_ID, { drive });
     const other = "1NewRootFolderIdAbcdef12345";
     const stub: DriveClient = {
       ...drive,
@@ -39,10 +40,11 @@ describe("T4.1 changing the root folder", () => {
         body: new URLSearchParams({ intent: "root", folder: other }),
       }),
       e,
+      TENANT_1_ID,
       stub,
     );
     expect(r.ok).toBe(true);
-    const next = await runSync(e, { drive: stub });
+    const next = await runSync(e, TENANT_1_ID, { drive: stub });
     expect(next.skipped).not.toBe("unchanged");
   });
 });

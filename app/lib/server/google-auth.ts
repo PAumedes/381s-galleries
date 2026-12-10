@@ -3,7 +3,6 @@
 export {
   disconnectGoogle,
   exchangeCode,
-  getAccessToken,
   GoogleAuthError,
   GoogleExchangeError,
   isGoogleConnected,

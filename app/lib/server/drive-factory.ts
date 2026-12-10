@@ -3,8 +3,8 @@ import { createMockDrive } from "./drive-mock";
 import type { MockDrive } from "./drive-mock";
 import type { DriveClient } from "./drive-types";
 import { buildFixtures } from "./fixtures";
-import { getAccessToken } from "./google-auth";
-import { SETTINGS_KEYS, getSetting } from "./settings";
+import { getTenantAccessToken } from "./google-token";
+import { SETTINGS_KEYS, getTenantSetting } from "./settings";
 
 // One in-memory tree per isolate so mutations and the changes token persist.
 let mock: MockDrive | undefined;
@@ -16,7 +16,12 @@ export function resetMockDrive(): void {
   mockRootId = undefined;
 }
 
-export function getDrive(env: Env): DriveClient {
+/**
+ * Drive client of ONE tenant's Google connection (T7.2d): its own refresh
+ * token and access cache. Mock mode has a single in-memory tree for the whole
+ * isolate (dev and tests only).
+ */
+export function getTenantDrive(env: Env, tenantId: string): DriveClient {
   if (env.DRIVE_MODE === "mock") {
     mock ??= createMockDrive();
     return mock;
@@ -25,7 +30,7 @@ export function getDrive(env: Env): DriveClient {
   // drive.subrequests() (and the sync budget) reflects every external fetch.
   let oauthFetches = 0;
   const client = createDriveClient((force) =>
-    getAccessToken(env, {
+    getTenantAccessToken(env, tenantId, {
       forceRefresh: force,
       fetchImpl: (...args) => {
         oauthFetches++;
@@ -39,11 +44,12 @@ export function getDrive(env: Env): DriveClient {
   };
 }
 
-/** Root folder id from settings; in mock mode defaults to the fixtures root. */
+/** The tenant's root folder id from its settings; in mock mode defaults to the fixtures root. */
 export async function getRootFolderId(
   env: Pick<Env, "DB" | "DRIVE_MODE">,
+  tenantId: string,
 ): Promise<string | undefined> {
-  const id = await getSetting(env, SETTINGS_KEYS.driveRootId);
+  const id = await getTenantSetting(env, tenantId, SETTINGS_KEYS.driveRootId);
   if (id) return id;
   if (env.DRIVE_MODE === "mock") {
     mockRootId ??= buildFixtures().rootId;

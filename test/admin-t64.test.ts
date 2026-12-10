@@ -237,7 +237,7 @@ describe("admin image: view-sm-wm", () => {
       { photoId, variant },
       google,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
       { admin: true },
     );
   const get = (photoId: string, variant: string, en: Env = e) =>
@@ -246,7 +246,7 @@ describe("admin image: view-sm-wm", () => {
       { photoId, variant },
       en,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
 
   it("serves the preview-wm file even for a delivery gallery, no-store, never cached in R2", async () => {
@@ -280,7 +280,7 @@ describe("admin image: view-sm-wm", () => {
       { photoId: P1, variant: "view-sm-wm" },
       google,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(pub.status).toBe(404);
   });

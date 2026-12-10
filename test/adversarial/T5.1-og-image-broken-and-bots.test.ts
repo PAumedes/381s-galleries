@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -67,6 +68,7 @@ describe("T5.1 og:image must be fetchable by a cookieless crawler", () => {
       googleEnv,
       { waitUntil() {} },
       {
+        tenantId: TENANT_1_ID,
         drive: {
           streamFile: async () => new Response("x"),
         } as unknown as DriveClient,

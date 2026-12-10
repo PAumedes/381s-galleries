@@ -3,6 +3,7 @@ import { and, asc, desc, eq, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { getDb, nowIso, photoVisible, schema } from "../../db";
 import type { SourcePhoto } from "./images";
+import { forTenant } from "./tenant-db";
 import { D1_IN_CHUNK } from "./d1-limits";
 import { atLatestVersion, loadVersionsOf } from "./photo-versions";
 import { expectedWarmKey } from "./warm-key";
@@ -152,9 +153,10 @@ export async function staleRows(
  */
 export async function warmProgress(
   env: Env,
+  tenantId: string,
   galleryId?: string,
 ): Promise<{ warmed: number; total: number }> {
-  const db = getDb(env);
+  const { db } = forTenant(env, tenantId);
   const count = (extra?: SQL) =>
     db
       .select({ n: sql<number>`count(*)` })
@@ -162,6 +164,7 @@ export async function warmProgress(
       .innerJoin(G, eq(G.id, P.galleryId))
       .where(
         and(
+          eq(G.tenantId, tenantId),
           eligible,
           galleryId ? eq(P.galleryId, galleryId) : undefined,
           extra,

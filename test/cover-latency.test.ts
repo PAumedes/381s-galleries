@@ -324,7 +324,7 @@ describe("admin image caching headers", () => {
       { photoId: id, variant },
       e,
       recorder().ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
       { admin: true },
     );
     return adminImageResponse(res);
@@ -423,7 +423,7 @@ describe("admin image caching headers", () => {
       { photoId: "p1", variant: "thumb" },
       mockAdmin,
       recorder().ctx,
-      { drive: fakeDrive().drive },
+      { tenantId: TENANT_1_ID, drive: fakeDrive().drive },
     );
     expect(viaRoute.headers.get("Cache-Control")).toBe("private, no-store");
   });
@@ -482,7 +482,7 @@ describe("admin image caching headers", () => {
       { photoId: "p1", variant: "thumb" },
       googleEnv,
       recorder().ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(r.headers.get("Cache-Control")).toBe("private, max-age=600");
   });

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -25,7 +26,7 @@ describe("T4.1 studio name", () => {
         },
       },
     } as unknown as Env;
-    await expect(getStudioName(broken)).resolves.toBe("Fallback");
+    await expect(getStudioName(broken, TENANT_1_ID)).resolves.toBe("Fallback");
   });
 
   it.each([

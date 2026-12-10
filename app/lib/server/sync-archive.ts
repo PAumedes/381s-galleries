@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { schema } from "../../db";
 import { D1_IN_CHUNK } from "./d1-limits";
 import { chunk } from "./sync-helpers";
@@ -10,7 +10,7 @@ import type { BatchItem, GalleryRow, Row, SyncRun } from "./sync-types";
 /** Reconciling photos and galleries that disappeared from Drive. */
 /** One chunked IN query per <=90 galleries instead of one select each. */
 export async function loadPhotoRows(
-  { db, op }: SyncRun,
+  { db, op, tenantId }: SyncRun,
   albums: AlbumDraft[],
   byFolder: Map<string, GalleryRow>,
 ): Promise<Map<string, Row[]>> {
@@ -23,7 +23,12 @@ export async function loadPhotoRows(
     for (const r of await db
       .select()
       .from(schema.photos)
-      .where(inArray(schema.photos.galleryId, ids))) {
+      .where(
+        and(
+          eq(schema.photos.tenantId, tenantId),
+          inArray(schema.photos.galleryId, ids),
+        ),
+      )) {
       const l = rowsByGallery.get(r.galleryId) ?? [];
       l.push(r);
       rowsByGallery.set(r.galleryId, l);
@@ -46,7 +51,7 @@ export async function archiveAbsent(
   albums: AlbumDraft[],
   syncedAt: string,
 ): Promise<number> {
-  const { db, now } = run;
+  const { db, now, tenantId } = run;
   const present = new Set(albums.map((a) => a.folder.id));
   const absent = existing.filter((g) => !present.has(g.driveFolderId));
   const gstmts: BatchItem[] = [];
@@ -59,7 +64,12 @@ export async function archiveAbsent(
       db
         .update(schema.galleries)
         .set({ folderMissingSince: syncedAt })
-        .where(inArray(schema.galleries.id, ids)),
+        .where(
+          and(
+            eq(schema.galleries.tenantId, tenantId),
+            inArray(schema.galleries.id, ids),
+          ),
+        ),
     );
   const due = absent.filter(
     (g) => g.status !== "archived" && graceElapsed(now, g.folderMissingSince),
@@ -78,7 +88,12 @@ export async function archiveAbsent(
             archivedPrevStatus: prev,
             archivedBySync: true,
           })
-          .where(inArray(schema.galleries.id, ids)),
+          .where(
+            and(
+              eq(schema.galleries.tenantId, tenantId),
+              inArray(schema.galleries.id, ids),
+            ),
+          ),
       );
   await flushBatches(run, gstmts);
   return due.length;

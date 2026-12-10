@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -79,7 +80,7 @@ describe("T6.53b D1 query counts of a versioning=0 sync (pinned before the parse
       [true, new Date(NOW.getTime() + 120_000)],
     ] as const) {
       const m = meterD1(e);
-      await runSync(m.env, {
+      await runSync(m.env, TENANT_1_ID, {
         drive: drive(changed),
         force: true,
         now,

@@ -23,7 +23,7 @@ const post = (id: string, f: Record<string, string>) =>
 describe("T4.2 sync undoes admin decisions", () => {
   it("a rescan does not reset the gallery mode the admin switched to delivery", async () => {
     const drive = createMockDrive();
-    await runSync(e, { drive });
+    await runSync(e, TENANT_1_ID, { drive });
     const [wm] = await db
       .select()
       .from(schema.galleries)
@@ -35,7 +35,7 @@ describe("T4.2 sync undoes admin decisions", () => {
       mode: "delivery",
     });
     expect(r.ok).toBe(true);
-    await runSync(e, { drive, force: true });
+    await runSync(e, TENANT_1_ID, { drive, force: true });
     const [after] = await db
       .select()
       .from(schema.galleries)
@@ -45,11 +45,11 @@ describe("T4.2 sync undoes admin decisions", () => {
 
   it("a rescan does not un-archive a gallery the admin archived", async () => {
     const drive = createMockDrive();
-    await runSync(e, { drive });
+    await runSync(e, TENANT_1_ID, { drive });
     const [g] = await db.select().from(schema.galleries).limit(1);
     const r = await post(g.id, { intent: "status", to: "archive" });
     expect(r.ok).toBe(true);
-    await runSync(e, { drive, force: true });
+    await runSync(e, TENANT_1_ID, { drive, force: true });
     const [after] = await db
       .select()
       .from(schema.galleries)

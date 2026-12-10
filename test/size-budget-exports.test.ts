@@ -49,7 +49,6 @@ describe("T6.38 google-auth.ts public runtime exports", () => {
         "buildAuthUrl",
         "disconnectGoogle",
         "exchangeCode",
-        "getAccessToken",
         "handleCallback",
         "handleConnect",
         "isGoogleConnected",

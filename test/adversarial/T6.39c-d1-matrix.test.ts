@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -51,7 +52,7 @@ describe("T6.39c D1 matrix", () => {
           await seedPhotos(g, n);
           const { e, count } = countingEnv(base);
           const { drive } = fakeWarmDrive({ fail });
-          await warmGalleryOnOpen(e, drive, "s-" + g.slice(-3));
+          await warmGalleryOnOpen(e, TENANT_1_ID, drive, "s-" + g.slice(-3));
           expect(count()).toBeLessThanOrEqual(OPEN_WARM_D1_BUDGET);
         });
         it(`publish ${mode} ${fname} n=${n} (cover set)`, async () => {
@@ -81,7 +82,7 @@ describe("T6.39c D1 matrix", () => {
           }
           const { e, count } = countingEnv(base);
           const { drive } = fakeWarmDrive({ fail });
-          await warmPendingGalleries(e, drive, { d1Budget: 30 });
+          await warmPendingGalleries(e, TENANT_1_ID, drive, { d1Budget: 30 });
           expect(count()).toBeLessThanOrEqual(30);
         });
       }

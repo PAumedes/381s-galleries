@@ -44,6 +44,11 @@ export function SyncSummary({
         })}
       </li>
       <li>{t("admin.setup.sync.issues", { n: number(result.issues) })}</li>
+      {!!result.conflicts && (
+        <li>
+          {t("admin.setup.sync.conflicts", { n: number(result.conflicts) })}
+        </li>
+      )}
     </ul>
   );
 }

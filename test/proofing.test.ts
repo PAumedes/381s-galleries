@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -116,7 +117,7 @@ async function img(
     { photoId: o.photoId ?? P, variant },
     e,
     { waitUntil: (p: Promise<unknown>) => void pending.push(p) },
-    { drive: o.drive ?? f.drive },
+    { tenantId: TENANT_1_ID, drive: o.drive ?? f.drive },
     { admin: o.admin },
   );
   await Promise.all(pending);
@@ -336,7 +337,7 @@ describe("downloads in proofing", () => {
         }),
         token,
         e,
-        { drive },
+        { tenantId: TENANT_1_ID, drive },
       );
     expect((await dl()).status).toBe(200);
     await db.update(schema.galleries).set({ mode: "proofing" });

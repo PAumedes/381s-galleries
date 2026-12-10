@@ -90,6 +90,8 @@ function etagMatches(header: string | null, etag: string): boolean {
 
 export interface ImageDeps {
   drive: DriveClient;
+  /** The request's tenant: a photo of another tenant is a plain 404, before any Drive call. */
+  tenantId: string;
 }
 
 /** Admin-only extra variant: the watermarked view-sm (cover preview in Prueba). */
@@ -126,7 +128,7 @@ function resolveVariant(
   return { v: variant as Variant, adminWm };
 }
 
-async function loadVisiblePhoto(env: Env, photoId: string) {
+async function loadVisiblePhoto(env: Env, tenantId: string, photoId: string) {
   const rows = await getDb(env)
     .select({ photo: schema.photos, ...accessSelect })
     .from(schema.photos)
@@ -135,7 +137,13 @@ async function loadVisiblePhoto(env: Env, photoId: string) {
       eq(schema.galleries.id, schema.photos.galleryId),
     )
     .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
-    .where(and(eq(schema.photos.id, photoId), photoVisible))
+    .where(
+      and(
+        eq(schema.galleries.tenantId, tenantId),
+        eq(schema.photos.id, photoId),
+        photoVisible,
+      ),
+    )
     .limit(1);
   return rows[0] && { photo: rows[0].photo, gallery: withClientPin(rows[0]) };
 }
@@ -345,7 +353,7 @@ export async function serveImage(
   if (!photoId || !resolved) return notFound();
   const { v, adminWm } = resolved;
 
-  const row = await loadVisiblePhoto(env, photoId);
+  const row = await loadVisiblePhoto(env, deps.tenantId, photoId);
   if (!row) return notFound();
   const { gallery } = row;
   if (!admin && !(await openGallery(request, gallery, env))) return notFound();

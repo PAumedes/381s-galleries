@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import {
@@ -56,7 +57,13 @@ describe("T6.47 D1 budget of a walk that ends on the D1 budget", () => {
       await seedPhotos(g, 40);
       const { e, count } = countingEnv(base);
       const { drive } = fakeWarmDrive();
-      const r = await warmGalleryOnOpen(e, drive, "s-" + g.slice(-3), budget);
+      const r = await warmGalleryOnOpen(
+        e,
+        TENANT_1_ID,
+        drive,
+        "s-" + g.slice(-3),
+        budget,
+      );
       expect(r).toMatchObject({ stopped: "budget", warmed });
       expect(count()).toBe(spent);
       expect(count()).toBeLessThanOrEqual(budget);

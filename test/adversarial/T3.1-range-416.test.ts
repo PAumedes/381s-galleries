@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -53,7 +54,7 @@ it("unsatisfiable Range (Drive 416) is not reported as 502 bad gateway", async (
     }),
     token,
     { ...env, DRIVE_MODE: "google" } as Env,
-    { drive: drive as never },
+    { tenantId: TENANT_1_ID, drive: drive as never },
   );
   expect(res.status).toBe(416);
 });

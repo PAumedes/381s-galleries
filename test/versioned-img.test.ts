@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -62,7 +63,7 @@ async function get(variant: string, query = "") {
     { photoId: P, variant },
     e,
     { waitUntil: (p: Promise<unknown>) => void pending.push(p) },
-    { drive },
+    { tenantId: TENANT_1_ID, drive },
   );
   await Promise.all(pending);
   return res;
@@ -122,7 +123,7 @@ describe("/img caching headers", () => {
       { photoId: P, variant: "thumb" },
       e,
       { waitUntil() {} },
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(res.status).toBe(304);
     expect(res.headers.get("Cache-Control")).toBe(IMMUTABLE);

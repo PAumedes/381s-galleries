@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
 import { clientEditData } from "../app/lib/server/admin-clients";
 import { hashPin } from "../app/lib/server/crypto";
-import { executionContext } from "../app/lib/server/context";
+import { executionContext, tenantContext } from "../app/lib/server/context";
 import {
   CLIENT_PAGE_D1_QUERIES,
   D1_MAX_BOUND_PARAMS,
@@ -163,6 +163,7 @@ describe("T6.49 cap counts only listable albums", () => {
   it("the public loader agrees (200 and a tile) when the only valid album is older than 1000 junk ones", async () => {
     await seed(0, 1001, (j) => (j < 1000 ? { photo: false } : {}));
     const c = new RouterContextProvider();
+    c.set(tenantContext, { id: TENANT_1_ID } as never);
     c.set(executionContext, {
       waitUntil() {},
       passThroughException() {},

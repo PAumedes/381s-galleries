@@ -1,9 +1,10 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_STUDIO_NAME } from "../app/lib/default-studio-name";
-import { nonceContext } from "../app/lib/server/context";
+import { nonceContext, tenantContext } from "../app/lib/server/context";
 import { handleGenericManifest } from "../app/lib/server/manifest";
 import wranglerRaw from "../wrangler.jsonc?raw";
 import routesSrc from "../app/routes.ts?raw";
@@ -30,6 +31,7 @@ const BAD = [
 
 async function rootData() {
   const context = new RouterContextProvider();
+  context.set(tenantContext, { id: TENANT_1_ID } as never);
   context.set(nonceContext, "n");
   const res = (await rootLoader({
     request: new Request("https://g.example/"),
@@ -48,7 +50,11 @@ describe("T6.20 neutral studio-name default through the real code paths", () => 
     mutable.STUDIO_NAME = "381 Studios";
     expect((await rootData()).studioName).toBe("381 Studios");
     const m = await (
-      await handleGenericManifest(new Request("https://g.example/m"), env)
+      await handleGenericManifest(
+        new Request("https://g.example/m"),
+        env,
+        TENANT_1_ID,
+      )
     ).json<{ name: string }>();
     expect(m.name).toBe("381 Studios");
   });
@@ -68,6 +74,7 @@ describe("T6.20 neutral studio-name default through the real code paths", () => 
       const res = await handleGenericManifest(
         new Request("https://g.example/manifest.webmanifest"),
         env,
+        TENANT_1_ID,
       );
       expect(res.headers.get("Content-Type")).toMatch(
         /^application\/manifest\+json/,
@@ -82,6 +89,7 @@ describe("T6.20 neutral studio-name default through the real code paths", () => 
     const res = await handleGenericManifest(
       new Request("https://g.example/manifest.webmanifest"),
       env,
+      TENANT_1_ID,
     );
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=300");
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");

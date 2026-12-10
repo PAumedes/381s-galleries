@@ -10,7 +10,7 @@ import {
   createClientAction,
 } from "../app/lib/server/admin-clients";
 import { galleryAction } from "../app/lib/server/admin-galleries";
-import { executionContext } from "../app/lib/server/context";
+import { executionContext, tenantContext } from "../app/lib/server/context";
 import {
   CLIENT_PAGE_D1_QUERIES,
   SLUG_LOADER_D1_QUERIES,
@@ -36,6 +36,7 @@ beforeEach(() =>
 
 const ctx = () => {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(executionContext, {
     waitUntil() {},
     passThroughException() {},

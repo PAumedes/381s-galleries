@@ -2,6 +2,7 @@ import { requireAdmin } from "./auth";
 import { publicOrigin } from "./public-url";
 import { b64urlEncode, signToken, verifyToken } from "./crypto";
 import { SETTINGS_KEYS } from "./settings";
+import { forTenant } from "./tenant-db";
 import {
   exchangeCode,
   GoogleExchangeError,
@@ -86,17 +87,21 @@ function safeEqual(a: string, b: string): boolean {
 
 const bad = () => new Response("Bad request", { status: 400 });
 
-/** Throws a 401 Response for non-admins. */
+/**
+ * Throws a 401 Response for non-admins. The signed state cookie carries the
+ * tenant that started the flow: the callback only accepts it on the same tenant.
+ */
 export async function handleConnect(
   request: Request,
   env: FlowEnv,
+  tenantId: string,
 ): Promise<Response> {
   await requireAdmin(request, env);
   const redirectUri = redirectUriFor(env, request);
   if (!redirectUri) return bad();
   const state = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
   const token = await signToken(
-    { state },
+    { state, t: tenantId },
     env.SESSION_SECRET,
     STATE_TTL_SECONDS,
   );
@@ -114,6 +119,7 @@ export async function handleConnect(
 export async function handleCallback(
   request: Request,
   env: FlowEnv,
+  tenantId: string,
   fetchImpl?: FetchImpl,
 ): Promise<Response> {
   await requireAdmin(request, env);
@@ -124,18 +130,25 @@ export async function handleCallback(
   let nonceExp: number | null = null;
   if (param) {
     for (const raw of readStateCookies(request)) {
-      const p = await verifyToken<{ state?: unknown; exp?: unknown }>(
-        raw,
-        env.SESSION_SECRET,
-      );
-      if (p && typeof p.state === "string" && safeEqual(p.state, param)) {
+      const p = await verifyToken<{
+        state?: unknown;
+        t?: unknown;
+        exp?: unknown;
+      }>(raw, env.SESSION_SECRET);
+      if (
+        p &&
+        p.t === tenantId &&
+        typeof p.state === "string" &&
+        safeEqual(p.state, param)
+      ) {
         nonceExp = typeof p.exp === "number" ? p.exp : null;
         break;
       }
     }
   }
   if (nonceExp === null) return bad();
-  if (!(await consumeState(env, param as string, nonceExp))) return bad();
+  if (!(await consumeState(env, tenantId, param as string, nonceExp)))
+    return bad();
   const secure = url.protocol === "https:";
   const done = (location: string) =>
     new Response(null, {
@@ -154,29 +167,37 @@ export async function handleCallback(
   if (url.searchParams.has("error")) return fail("denied");
   if (!code) return bad();
   try {
-    await exchangeCode(env, code, redirectUri, fetchImpl);
+    await exchangeCode(env, tenantId, code, redirectUri, fetchImpl);
   } catch (err) {
     return fail(err instanceof GoogleExchangeError ? err.reason : "exchange");
   }
   return done("/admin?google=connected");
 }
 
-/** Marks the state nonce used; false if it was already consumed. */
+/** Marks the tenant's state nonce used; false if it was already consumed. */
 async function consumeState(
   env: GoogleEnv,
+  tenantId: string,
   nonce: string,
   expSec: number,
 ): Promise<boolean> {
   const nowSec = Math.floor(Date.now() / 1000);
-  await env.DB.prepare(
-    "DELETE FROM settings WHERE key LIKE ?1 AND CAST(value AS INTEGER) < ?2",
-  )
-    .bind(`${SETTINGS_KEYS.oauthStateUsedPrefix}%`, nowSec)
+  const db = forTenant(env, tenantId);
+  await db
+    .prepare(
+      "DELETE FROM settings WHERE tenant_id = ?3 AND key LIKE ?1 AND CAST(value AS INTEGER) < ?2",
+    )
+    .bind(`${SETTINGS_KEYS.oauthStateUsedPrefix}%`, nowSec, tenantId)
     .run();
-  const r = await env.DB.prepare(
-    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO NOTHING",
-  )
-    .bind(`${SETTINGS_KEYS.oauthStateUsedPrefix}${nonce}`, String(expSec))
+  const r = await db
+    .prepare(
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?3, ?1, ?2) ON CONFLICT(tenant_id, key) DO NOTHING",
+    )
+    .bind(
+      `${SETTINGS_KEYS.oauthStateUsedPrefix}${nonce}`,
+      String(expSec),
+      tenantId,
+    )
     .run();
   return r.meta.changes > 0;
 }

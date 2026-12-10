@@ -1,6 +1,7 @@
 import type { DriveClient } from "./drive-types";
-import { getDrive } from "./drive-factory";
-import { runScheduledSync } from "./sync";
+import { TENANT_1_ID } from "../constants";
+import { getTenantDrive } from "./drive-factory";
+import { syncTenant } from "./sync-tenant";
 import { runWarmCron } from "./warm-after-sync";
 
 /** Cron expression of the cache-warming trigger (wrangler.jsonc `triggers.crons`). */
@@ -21,9 +22,11 @@ export async function dispatchScheduled(
   handlers?: ScheduledHandlers,
 ): Promise<void> {
   let drive: DriveClient | undefined;
-  const d = () => (drive ??= getDrive(env));
+  const d = () => (drive ??= getTenantDrive(env, TENANT_1_ID));
   const h: ScheduledHandlers = handlers ?? {
-    sync: () => runScheduledSync(env, d()),
+    // T7.6 (cron fan-out) replaces this single call by one `syncTenant` per
+    // tenant with changes; until then the cron syncs tenant #1, as before.
+    sync: () => syncTenant(env, TENANT_1_ID, d()),
     warm: () => runWarmCron(env, d()),
   };
   if (cron.trim() === WARM_CRON) await h.warm();

@@ -43,7 +43,7 @@ describe("T6.39c markers", () => {
         await putSetting(base, P + g, "2026-02-02T00:00:00Z");
       },
     });
-    await warmPendingGalleries(base, drive, { d1Budget: 45 });
+    await warmPendingGalleries(base, TENANT_1_ID, drive, { d1Budget: 45 });
     const m = await markers();
     expect(m.map((x) => x.value)).toContain("2026-02-02T00:00:00Z");
   });
@@ -59,7 +59,7 @@ describe("T6.39c markers", () => {
         await putSetting(base, P + g, "2026-02-02T00:00:00Z");
       },
     });
-    await warmPendingGalleries(base, drive, { d1Budget: 45 });
+    await warmPendingGalleries(base, TENANT_1_ID, drive, { d1Budget: 45 });
     expect((await markers())[0].value).toBe("2026-02-02T00:00:00Z");
   });
 
@@ -75,7 +75,7 @@ describe("T6.39c markers", () => {
           expect(await deleteGallery(base, TENANT_1_ID, g)).toBe("deleted");
       },
     });
-    await warmPendingGalleries(base, drive, { d1Budget: 45 });
+    await warmPendingGalleries(base, TENANT_1_ID, drive, { d1Budget: 45 });
     const rows = await db.select().from(schema.settings);
     expect(rows.filter((r) => r.key.includes(g))).toEqual([]);
   });
@@ -101,7 +101,7 @@ describe("T6.39c markers", () => {
     for (let run = 0; run < 3; run++) {
       await resetTables("rate_limits");
       const { drive, calls } = fakeWarmDrive({ fail: () => true });
-      await warmPendingGalleries(base, drive, { d1Budget: 45 });
+      await warmPendingGalleries(base, TENANT_1_ID, drive, { d1Budget: 45 });
       for (const c of calls) seen.add(c.slice(-7, -4));
     }
     expect(seen.size).toBe(5);

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -59,13 +60,14 @@ describe("/api/admin/sync CSRF + sync_last_ok", () => {
     const r = await handleSync(
       req({ "Sec-Fetch-Site": "same-site" }),
       e,
+      TENANT_1_ID,
       createMockDrive(),
     );
     expect(r.status).toBe(403);
   });
   it("same-origin POST succeeds and records sync_last_ok", async () => {
     expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toBeUndefined();
-    const r = await handleSync(req(same), e, createMockDrive());
+    const r = await handleSync(req(same), e, TENANT_1_ID, createMockDrive());
     expect(r.status).toBe(200);
     expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toMatch(/Z$/);
   });
@@ -75,7 +77,7 @@ describe("/api/admin/sync CSRF + sync_last_ok", () => {
       SETTINGS_KEYS.syncLastError,
       '{"at":"x","message":"y"}',
     );
-    await handleSync(req(same), e, createMockDrive());
+    await handleSync(req(same), e, TENANT_1_ID, createMockDrive());
     expect(await getSetting(e, SETTINGS_KEYS.syncLastError)).toBeUndefined();
   });
   it("setup button sync and cron both record sync_last_ok", async () => {
@@ -84,10 +86,10 @@ describe("/api/admin/sync CSRF + sync_last_ok", () => {
       method: "POST",
       body: new URLSearchParams({ intent: "sync" }),
     });
-    await setupAction(form, e, createMockDrive());
+    await setupAction(form, e, TENANT_1_ID, createMockDrive());
     expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toMatch(/Z$/);
     await deleteSetting(e, SETTINGS_KEYS.syncLastOk);
-    await runScheduledSync(e, createMockDrive());
+    await runScheduledSync(e, TENANT_1_ID, createMockDrive());
     expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toMatch(/Z$/);
   });
 });
@@ -100,6 +102,7 @@ describe("google connect/callback route auth", () => {
     for (const fn of [connect, callback]) {
       const r = (await (fn as (a: unknown) => Promise<unknown>)({
         request: new Request("http://localhost/admin/google/x"),
+        context: { get: () => ({ id: TENANT_1_ID }) },
       }).catch((x) => x)) as Response;
       expect(r.status).toBe(401);
     }

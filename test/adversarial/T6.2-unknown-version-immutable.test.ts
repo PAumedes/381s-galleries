@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -44,7 +45,7 @@ it("a photo with unknown Drive modifiedTime must not get a 1-year immutable head
     { photoId: "p-uv", variant: "view-sm" },
     e,
     { waitUntil() {} },
-    { drive },
+    { tenantId: TENANT_1_ID, drive },
   );
   expect(res.headers.get("Cache-Control")).not.toContain("immutable");
 });

@@ -2,10 +2,10 @@ import type { RouterContextProvider } from "react-router";
 import { env } from "cloudflare:workers";
 
 import { adminAction } from "../lib/server/admin";
-import { executionContext } from "../lib/server/context";
+import { executionContext, tenantContext } from "../lib/server/context";
 import { meterD1 } from "../lib/server/d1-meter";
 import { requireAdmin } from "../lib/server/auth";
-import { getDrive } from "../lib/server/drive-factory";
+import { getTenantDrive } from "../lib/server/drive-factory";
 import type { DriveClient } from "../lib/server/drive-types";
 import { SyncBudgetError } from "../lib/server/sync";
 import { syncThenWarm } from "../lib/server/sync-and-warm";
@@ -15,6 +15,7 @@ import { methodNotAllowed } from "../lib/server/http";
 export async function handleSync(
   request: Request,
   base: Env,
+  tenantId: string,
   drive?: DriveClient,
   ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<Response> {
@@ -33,8 +34,8 @@ export async function handleSync(
     throw err;
   }
   try {
-    const d = drive ?? getDrive(e);
-    const result = await syncThenWarm(meter, d, ctx);
+    const d = drive ?? getTenantDrive(e, tenantId);
+    const result = await syncThenWarm(meter, tenantId, d, ctx);
     return Response.json(result);
   } catch (err) {
     console.error(
@@ -54,9 +55,21 @@ export async function handleSync(
 type Args = { request: Request; context: RouterContextProvider };
 
 export async function loader({ request, context }: Args) {
-  return handleSync(request, env, undefined, context.get(executionContext));
+  return handleSync(
+    request,
+    env,
+    context.get(tenantContext).id,
+    undefined,
+    context.get(executionContext),
+  );
 }
 
 export async function action({ request, context }: Args) {
-  return handleSync(request, env, undefined, context.get(executionContext));
+  return handleSync(
+    request,
+    env,
+    context.get(tenantContext).id,
+    undefined,
+    context.get(executionContext),
+  );
 }

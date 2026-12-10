@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -96,7 +97,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await gallery();
     await photos(30);
     const { drive, calls } = fakeDrive();
-    const r = await warmGalleryOnOpen(e, drive, SLUG);
+    const r = await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.length).toBeLessThanOrEqual(OPEN_WARM_BUDGET);
     expect(r.stopped).toBe("budget");
@@ -112,7 +113,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await gallery();
     await photos(30);
     const { drive, calls } = fakeDrive({ cost: 5 });
-    await warmGalleryOnOpen(e, drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     expect(calls.length * 5).toBeLessThanOrEqual(OPEN_WARM_BUDGET + 5);
     expect(drive.subrequests()).toBeLessThanOrEqual(OPEN_WARM_BUDGET);
   });
@@ -123,7 +124,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     const all: string[] = [];
     for (let i = 0; i < 12; i++) {
       const { drive, calls } = fakeDrive();
-      await warmGalleryOnOpen(e, drive, SLUG);
+      await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
       all.push(...calls);
     }
     expect(new Set(all).size).toBe(all.length); // each file fetched once
@@ -142,11 +143,11 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await gallery();
     await photos(3);
     const a = fakeDrive();
-    await warmGalleryOnOpen(e, a.drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, a.drive, SLUG);
     expect(a.calls).toHaveLength(9);
     expect(await cached("p002", "view-lg")).toBe(true);
     const b = fakeDrive();
-    const r = await warmGalleryOnOpen(e, b.drive, SLUG);
+    const r = await warmGalleryOnOpen(e, TENANT_1_ID, b.drive, SLUG);
     expect(b.calls).toHaveLength(0);
     expect(r.skipped).toBe("done");
   });
@@ -154,10 +155,10 @@ describe("T6.30 warmGalleryOnOpen", () => {
   it("skips what R2 already holds without a Drive call (also with no cursor)", async () => {
     await gallery();
     await photos(2);
-    await warmGalleryOnOpen(e, fakeDrive().drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, fakeDrive().drive, SLUG);
     await resetTables("settings"); // cursor lost
     const b = fakeDrive();
-    await warmGalleryOnOpen(e, b.drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, b.drive, SLUG);
     expect(b.calls).toHaveLength(0);
   });
 
@@ -165,7 +166,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await gallery({ mode: "proofing" });
     await photos(2);
     const { drive, calls } = fakeDrive();
-    await warmGalleryOnOpen(e, drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every((c) => c.startsWith("WM-"))).toBe(true);
     for (const v of ["thumb", "view-sm", "view-lg"]) {
@@ -179,7 +180,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await gallery({ mode: "proofing" });
     await photos(2, { driveWmId: null });
     const { drive, calls } = fakeDrive();
-    await warmGalleryOnOpen(e, drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     expect(calls).toHaveLength(0);
     expect((await env.CACHE.list()).objects).toHaveLength(0);
   });
@@ -188,12 +189,14 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await gallery();
     await photos(5);
     const a = fakeDrive({ fail: new Set(["TH-p001"]) });
-    await expect(warmGalleryOnOpen(e, a.drive, SLUG)).resolves.toBeDefined();
+    await expect(
+      warmGalleryOnOpen(e, TENANT_1_ID, a.drive, SLUG),
+    ).resolves.toBeDefined();
     expect(a.calls).toContain("TH-p001");
     expect(a.calls).not.toContain("TH-p002");
     expect(await cached("p001", "thumb")).toBe(false);
     const b = fakeDrive();
-    await warmGalleryOnOpen(e, b.drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, b.drive, SLUG);
     expect(b.calls).not.toContain("TH-p001");
     expect(b.calls[0]).toBe("TH-p002");
   });
@@ -202,15 +205,16 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await gallery({ status: "draft" });
     await photos(2);
     const a = fakeDrive();
-    await warmGalleryOnOpen(e, a.drive, SLUG);
-    await warmGalleryOnOpen(e, a.drive, "nope");
+    await warmGalleryOnOpen(e, TENANT_1_ID, a.drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, a.drive, "nope");
     await db.update(schema.galleries).set({ status: "archived" });
-    await warmGalleryOnOpen(e, a.drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, a.drive, SLUG);
     await db.update(schema.galleries).set({ status: "published" });
     expect(
       (
         await warmGalleryOnOpen(
           { ...env, DRIVE_MODE: "mock" } as Env,
+          TENANT_1_ID,
           a.drive,
           SLUG,
         )
@@ -221,9 +225,9 @@ describe("T6.30 warmGalleryOnOpen", () => {
       SETTINGS_KEYS.syncLock,
       `${nowIso(new Date(Date.now() + 60_000))}|x`,
     );
-    expect((await warmGalleryOnOpen(e, a.drive, SLUG)).skipped).toBe(
-      "sync_running",
-    );
+    expect(
+      (await warmGalleryOnOpen(e, TENANT_1_ID, a.drive, SLUG)).skipped,
+    ).toBe("sync_running");
     expect(a.calls).toHaveLength(0);
   });
 
@@ -233,7 +237,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => (open = r));
     const { drive } = fakeDrive({ gate });
-    const run = warmGalleryOnOpen(e, drive, SLUG);
+    const run = warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     await new Promise((r) => setTimeout(r, 50));
     await db.delete(schema.photos);
     await db.delete(schema.galleries);
@@ -253,11 +257,17 @@ describe("T6.30 warmGalleryOnOpen", () => {
     await photos(30);
     for (let i = 0; i < OPEN_WARM_RATE.max; i++)
       expect(
-        (await warmGalleryOnOpen(e, fakeDrive({ cost: 5 }).drive, SLUG))
-          .skipped,
+        (
+          await warmGalleryOnOpen(
+            e,
+            TENANT_1_ID,
+            fakeDrive({ cost: 5 }).drive,
+            SLUG,
+          )
+        ).skipped,
       ).toBeUndefined();
     const x = fakeDrive();
-    const r = await warmGalleryOnOpen(e, x.drive, SLUG);
+    const r = await warmGalleryOnOpen(e, TENANT_1_ID, x.drive, SLUG);
     expect(r.skipped).toBe("limited");
     expect(x.calls).toHaveLength(0);
   });
@@ -269,9 +279,9 @@ describe("T6.30 warmGalleryOnOpen", () => {
     const gate = new Promise<void>((r) => (open = r));
     const { drive, calls } = fakeDrive({ gate });
     const runs = [
-      warmGalleryOnOpen(e, drive, SLUG),
-      warmGalleryOnOpen(e, drive, SLUG),
-      warmGalleryOnOpen(e, drive, SLUG),
+      warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG),
+      warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG),
+      warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG),
     ];
     await new Promise((r) => setTimeout(r, 50));
     open();
@@ -285,7 +295,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     let open!: () => void;
     const gate = new Promise<void>((r) => (open = r));
     const { drive, calls } = fakeDrive({ gate });
-    const warm = warmGalleryOnOpen(e, drive, SLUG);
+    const warm = warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     const cover = warmCoverPhoto(e, drive, G, "p000");
     await new Promise((r) => setTimeout(r, 50));
     const pending: Promise<unknown>[] = [];
@@ -294,7 +304,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
       { photoId: "p000", variant: "thumb" },
       e,
       { waitUntil: (p: Promise<unknown>) => void pending.push(p) },
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     await new Promise((r) => setTimeout(r, 100)); // visitor is now waiting or blocked in Drive
     open();
@@ -311,16 +321,17 @@ describe("T6.30 adversary fixes", () => {
     await gallery();
     await photos(2);
     const a = fakeDrive({ fail: new Set(["TH-p001"]) });
-    await warmGalleryOnOpen(e, a.drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, a.drive, SLUG);
     // later runs finish the pass; the failed file is tried again
     for (let i = 0; i < 3; i++)
       await warmGalleryOnOpen(
         e,
+        TENANT_1_ID,
         fakeDrive({ fail: new Set(["TH-p001"]) }).drive,
         SLUG,
       );
     const ok = fakeDrive();
-    await warmGalleryOnOpen(e, ok.drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, ok.drive, SLUG);
     expect(ok.calls).toContain("TH-p001");
     expect(await cached("p001", "thumb")).toBe(true);
   });
@@ -331,7 +342,7 @@ describe("T6.30 adversary fixes", () => {
     let release!: () => void;
     const stuck = new Promise<void>((r) => (release = r));
     const a = fakeDrive({ gate: stuck });
-    const stuckRun = warmGalleryOnOpen(e, a.drive, SLUG);
+    const stuckRun = warmGalleryOnOpen(e, TENANT_1_ID, a.drive, SLUG);
     await new Promise((r) => setTimeout(r, 50));
     const b = fakeDrive();
     const res = await serveImage(
@@ -339,7 +350,7 @@ describe("T6.30 adversary fixes", () => {
       { photoId: "p000", variant: "thumb" },
       e,
       { waitUntil: () => {} },
-      { drive: b.drive },
+      { tenantId: TENANT_1_ID, drive: b.drive },
     );
     release();
     await stuckRun;
@@ -351,7 +362,7 @@ describe("T6.30 adversary fixes", () => {
     await gallery({ mode: "proofing" });
     await photos(1);
     const { drive, calls } = fakeDrive();
-    await warmGalleryOnOpen(e, drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     expect(calls).toEqual(["WM-p000"]);
     for (const v of ["thumb", "view-sm", "view-lg"])
       expect((await env.CACHE.head(`p000/${v}`))?.customMetadata?.wm).toBe("1");

@@ -12,7 +12,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
-import { nonceContext } from "./lib/server/context";
+import { nonceContext, tenantContext } from "./lib/server/context";
 import { isAdmin } from "./lib/server/auth";
 import { getStudioName } from "./lib/server/admin";
 import { fallbackMessages } from "./i18n/fallback";
@@ -41,11 +41,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     messages,
     // Public canonical origin (not a secret): used by the client share URL.
     origin: validPublicOrigin(env) ?? undefined,
-    studioName: await getStudioName(env, request),
+    studioName: await getStudioName(
+      env,
+      context.get(tenantContext).id,
+      request,
+    ),
     // Studio IANA timezone (env TIMEZONE, validated): admin dates use it.
     timezone: validTimezone(env.TIMEZONE),
     // Cache-busting versions of the uploaded logos (null = bundled logo).
-    logo: await getLogoVersions(env),
+    logo: await getLogoVersions(env, context.get(tenantContext).id),
     // CSP nonce for the inline A2HS script (the browser hides it from the DOM
     // after parsing, and only the server render needs it).
     nonce: context.get(nonceContext),

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "../app/db";
@@ -29,7 +30,7 @@ const withBucket = (n: number) => {
 const scanAll = async (e: Env) => {
   let fields: Record<string, string> = { intent: "sweepScan" };
   for (;;) {
-    const r = await setupAction(post(fields), e);
+    const r = await setupAction(post(fields), e, TENANT_1_ID);
     if (!r.sweep || r.sweep.cursor === null) return r;
     fields = {
       intent: "sweepScan",
@@ -43,10 +44,14 @@ describe("T6.59 sweep intents: access", () => {
   it("needs the admin login", async () => {
     const { e } = withBucket(3);
     await expect(
-      setupAction(post({ intent: "sweepScan" }), {
-        ...e,
-        ALLOW_DEV_ADMIN: "0",
-      } as Env),
+      setupAction(
+        post({ intent: "sweepScan" }),
+        {
+          ...e,
+          ALLOW_DEV_ADMIN: "0",
+        } as Env,
+        TENANT_1_ID,
+      ),
     ).rejects.toMatchObject({ status: 401 });
   });
 
@@ -59,6 +64,7 @@ describe("T6.59 sweep intents: access", () => {
           { "Sec-Fetch-Site": "cross-site", Origin: "https://evil.example" },
         ),
         e,
+        TENANT_1_ID,
       ),
     ).rejects.toMatchObject({ status: 403 });
     expect(f.calls.list).toBe(0);
@@ -68,7 +74,7 @@ describe("T6.59 sweep intents: access", () => {
 describe("T6.59 sweep intents: scan", () => {
   it("returns a bounded page with a cursor and totals, and deletes nothing", async () => {
     const { f, e } = withBucket(2400);
-    const r = await setupAction(post({ intent: "sweepScan" }), e);
+    const r = await setupAction(post({ intent: "sweepScan" }), e, TENANT_1_ID);
     expect(r).toMatchObject({ intent: "sweepScan", ok: true });
     expect(r.sweep?.phase).toBe("scan");
     expect(r.sweep?.cursor).toBeTruthy();
@@ -93,6 +99,7 @@ describe("T6.59 sweep intents: scan", () => {
         totals: '{"scanned":-5,"orphans":"x","deleted":1e99}',
       }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(true);
     expect(r.sweep?.totals).toMatchObject({
@@ -103,6 +110,7 @@ describe("T6.59 sweep intents: scan", () => {
     const bad = await setupAction(
       post({ intent: "sweepScan", cursor: "x".repeat(5000) }),
       e,
+      TENANT_1_ID,
     );
     expect(bad.ok).toBe(false);
   });
@@ -122,6 +130,7 @@ describe("T6.59 sweep intents: scan", () => {
         totals: JSON.stringify({ scanned: 7 }),
       }),
       { ...base, CACHE: boom } as Env,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(false);
     expect(JSON.stringify(r)).not.toMatch(/secret|bucket/);
@@ -133,7 +142,11 @@ describe("T6.59 sweep intents: delete", () => {
   it("is refused without the confirmation", async () => {
     const { f, e } = withBucket(30);
     await scanAll(e);
-    const r = await setupAction(post({ intent: "sweepDelete" }), e);
+    const r = await setupAction(
+      post({ intent: "sweepDelete" }),
+      e,
+      TENANT_1_ID,
+    );
     expect(r.ok).toBe(false);
     expect(f.live.size).toBe(30);
   });
@@ -143,6 +156,7 @@ describe("T6.59 sweep intents: delete", () => {
     const r = await setupAction(
       post({ intent: "sweepDelete", confirm: "1" }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(false);
     expect(f.live.size).toBe(30);
@@ -160,6 +174,7 @@ describe("T6.59 sweep intents: delete", () => {
     const r = await setupAction(
       post({ intent: "sweepDelete", confirm: "1" }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(false);
     expect(f.live.size).toBe(30);
@@ -183,7 +198,7 @@ describe("T6.59 sweep intents: delete", () => {
     };
     let last;
     for (;;) {
-      last = await setupAction(post(fields), e);
+      last = await setupAction(post(fields), e, TENANT_1_ID);
       expect(last.ok).toBe(true);
       if (last.sweep?.cursor == null) break;
       fields = {

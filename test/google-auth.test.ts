@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -8,11 +9,11 @@ import {
   buildAuthUrl,
   disconnectGoogle,
   exchangeCode,
-  getAccessToken,
   handleCallback,
   handleConnect,
   isGoogleConnected,
 } from "../app/lib/server/google-auth";
+import { getTenantAccessToken } from "../app/lib/server/google-token";
 import { decryptSecret, signToken } from "../app/lib/server/crypto";
 
 declare module "cloudflare:test" {
@@ -90,7 +91,7 @@ describe("buildAuthUrl", () => {
 describe("exchangeCode", () => {
   it("posts form-encoded and stores encrypted tokens", async () => {
     const f = tokenFetch(good);
-    await exchangeCode(e, "the-code", REDIRECT, f);
+    await exchangeCode(e, TENANT_1_ID, "the-code", REDIRECT, f);
     expect(f).toHaveBeenCalledTimes(1);
     const [url, init] = f.mock.calls[0];
     expect(String(url)).toBe("https://oauth2.googleapis.com/token");
@@ -118,7 +119,7 @@ describe("exchangeCode", () => {
     const rest: Record<string, unknown> = { ...good };
     delete rest.refresh_token;
     await expect(
-      exchangeCode(e, "c", REDIRECT, tokenFetch(rest)),
+      exchangeCode(e, TENANT_1_ID, "c", REDIRECT, tokenFetch(rest)),
     ).rejects.toThrow(/no_refresh_token/);
     expect(await isGoogleConnected(e)).toBe(false);
     expect(await raw("google_access_token")).toBeUndefined();
@@ -126,24 +127,33 @@ describe("exchangeCode", () => {
 
   it("errors when drive.readonly scope not granted", async () => {
     await expect(
-      exchangeCode(e, "c", REDIRECT, tokenFetch({ ...good, scope: "openid" })),
+      exchangeCode(
+        e,
+        TENANT_1_ID,
+        "c",
+        REDIRECT,
+        tokenFetch({ ...good, scope: "openid" }),
+      ),
     ).rejects.toThrow(/scope/);
     expect(await isGoogleConnected(e)).toBe(false);
   });
 
   it("errors on non-OK response without leaking body", async () => {
     const f = tokenFetch({ error: "invalid_request", secret: "LEAKY" }, 400);
-    const err = await exchangeCode(e, "c", REDIRECT, f).catch((x) => x);
+    const err = await exchangeCode(e, TENANT_1_ID, "c", REDIRECT, f).catch(
+      (x) => x,
+    );
     expect(err).toBeInstanceOf(Error);
     expect(String(err.message)).not.toContain("LEAKY");
     expect(await isGoogleConnected(e)).toBe(false);
   });
 });
 
-describe("getAccessToken", () => {
+describe("getTenantAccessToken", () => {
   async function connect(expiresIn = 3600) {
     await exchangeCode(
       e,
+      TENANT_1_ID,
       "c",
       REDIRECT,
       tokenFetch({ ...good, expires_in: expiresIn }),
@@ -153,7 +163,7 @@ describe("getAccessToken", () => {
   it("cache hit makes no fetch", async () => {
     await connect();
     const f = tokenFetch({});
-    expect(await getAccessToken(e, { fetchImpl: f })).toBe(
+    expect(await getTenantAccessToken(e, TENANT_1_ID, { fetchImpl: f })).toBe(
       "ACCESS-TOKEN-SECRET",
     );
     expect(f).not.toHaveBeenCalled();
@@ -172,28 +182,35 @@ describe("getAccessToken", () => {
     await connect();
     const f = tokenFetch({ access_token: "NEW1", expires_in: 3600 });
     const now = () => Date.now() + 3600_000;
-    expect(await getAccessToken(e, { fetchImpl: f, now })).toBe("NEW1");
+    expect(
+      await getTenantAccessToken(e, TENANT_1_ID, { fetchImpl: f, now }),
+    ).toBe("NEW1");
     const body = new URLSearchParams(String(f.mock.calls[0][1]?.body));
     expect(body.get("grant_type")).toBe("refresh_token");
     expect(body.get("refresh_token")).toBe("REFRESH-TOKEN-SECRET");
     const f2 = tokenFetch({});
-    expect(await getAccessToken(e, { fetchImpl: f2 })).toBe("NEW1");
+    expect(await getTenantAccessToken(e, TENANT_1_ID, { fetchImpl: f2 })).toBe(
+      "NEW1",
+    );
     expect(f2).not.toHaveBeenCalled();
   });
 
   it("forceRefresh refreshes", async () => {
     await connect();
     const f = tokenFetch({ access_token: "NEW2", expires_in: 3600 });
-    expect(await getAccessToken(e, { forceRefresh: true, fetchImpl: f })).toBe(
-      "NEW2",
-    );
+    expect(
+      await getTenantAccessToken(e, TENANT_1_ID, {
+        forceRefresh: true,
+        fetchImpl: f,
+      }),
+    ).toBe("NEW2");
     expect(f).toHaveBeenCalledTimes(1);
   });
 
   it("invalid_grant wipes tokens and throws reconnect_required", async () => {
     await connect();
     const f = tokenFetch({ error: "invalid_grant" }, 400);
-    const err = await getAccessToken(e, {
+    const err = await getTenantAccessToken(e, TENANT_1_ID, {
       forceRefresh: true,
       fetchImpl: f,
     }).catch((x) => x);
@@ -205,9 +222,9 @@ describe("getAccessToken", () => {
   });
 
   it("not connected throws reconnect_required", async () => {
-    const err = await getAccessToken(e, { fetchImpl: tokenFetch({}) }).catch(
-      (x) => x,
-    );
+    const err = await getTenantAccessToken(e, TENANT_1_ID, {
+      fetchImpl: tokenFetch({}),
+    }).catch((x) => x);
     expect(err).toBeInstanceOf(GoogleAuthError);
     expect(err.code).toBe("reconnect_required");
   });
@@ -221,9 +238,18 @@ describe("getAccessToken", () => {
       );
     });
     const rs = await Promise.all([
-      getAccessToken(e, { forceRefresh: true, fetchImpl: f }),
-      getAccessToken(e, { forceRefresh: true, fetchImpl: f }),
-      getAccessToken(e, { forceRefresh: true, fetchImpl: f }),
+      getTenantAccessToken(e, TENANT_1_ID, {
+        forceRefresh: true,
+        fetchImpl: f,
+      }),
+      getTenantAccessToken(e, TENANT_1_ID, {
+        forceRefresh: true,
+        fetchImpl: f,
+      }),
+      getTenantAccessToken(e, TENANT_1_ID, {
+        forceRefresh: true,
+        fetchImpl: f,
+      }),
     ]);
     expect(rs).toEqual(["SHARED", "SHARED", "SHARED"]);
     expect(f).toHaveBeenCalledTimes(1);
@@ -232,7 +258,7 @@ describe("getAccessToken", () => {
 
 describe("disconnectGoogle", () => {
   it("removes both rows", async () => {
-    await exchangeCode(e, "c", REDIRECT, tokenFetch(good));
+    await exchangeCode(e, TENANT_1_ID, "c", REDIRECT, tokenFetch(good));
     await disconnectGoogle(e);
     expect(await isGoogleConnected(e)).toBe(false);
     expect(await raw("google_access_token")).toBeUndefined();
@@ -246,20 +272,26 @@ function req(path: string, cookie?: string) {
   });
 }
 async function stateCookie(state: string, ttl = 600) {
-  return `g_oauth_state=${await signToken({ state }, e.SESSION_SECRET, ttl)}`;
+  return `g_oauth_state=${await signToken({ state, t: TENANT_1_ID }, e.SESSION_SECRET, ttl)}`;
 }
 
 describe("connect route", () => {
   it("non-admin gets 401", async () => {
-    const r = await handleConnect(req("/admin/google/connect"), e).catch(
-      (x) => x,
-    );
+    const r = await handleConnect(
+      req("/admin/google/connect"),
+      e,
+      TENANT_1_ID,
+    ).catch((x) => x);
     expect(r).toBeInstanceOf(Response);
     expect(r.status).toBe(401);
   });
 
   it("admin gets 302 to Google with state matching cookie", async () => {
-    const r = await handleConnect(req("/admin/google/connect"), adminEnv);
+    const r = await handleConnect(
+      req("/admin/google/connect"),
+      adminEnv,
+      TENANT_1_ID,
+    );
     expect(r.status).toBe(302);
     const loc = new URL(r.headers.get("Location")!);
     expect(loc.host).toBe("accounts.google.com");
@@ -288,16 +320,21 @@ describe("connect route", () => {
         ADMIN_EMAIL: "a@b.c",
         // non-localhost needs real admin; emulate by dev bypass on localhost host only
       } as Env,
+      TENANT_1_ID,
     ).catch((x) => x);
     // https non-localhost host is not admin in tests => 401
     expect(r.status).toBe(401);
   });
 
   it("builds redirect_uri from PUBLIC_ORIGIN, not request.url", async () => {
-    const r = await handleConnect(req("/admin/google/connect"), {
-      ...adminEnv,
-      PUBLIC_ORIGIN: "https://gallery.example.org",
-    } as Env);
+    const r = await handleConnect(
+      req("/admin/google/connect"),
+      {
+        ...adminEnv,
+        PUBLIC_ORIGIN: "https://gallery.example.org",
+      } as Env,
+      TENANT_1_ID,
+    );
     const loc = new URL(r.headers.get("Location")!);
     expect(loc.searchParams.get("redirect_uri")).toBe(
       "https://gallery.example.org/admin/google/callback",
@@ -310,6 +347,7 @@ describe("connect route", () => {
         headers: { Host: "localhost" },
       }),
       adminEnv,
+      TENANT_1_ID,
     ).catch((x) => x);
     expect([400, 401]).toContain(r.status);
   });
@@ -320,6 +358,7 @@ describe("callback route", () => {
     handleCallback(
       req(`/admin/google/callback?${qs}`, cookie),
       adminEnv,
+      TENANT_1_ID,
       tokenFetch(good),
     );
 
@@ -328,6 +367,7 @@ describe("callback route", () => {
     await handleCallback(
       req("/admin/google/callback?code=c&state=sx", await stateCookie("sx")),
       { ...adminEnv, PUBLIC_ORIGIN: "https://gallery.example.org" } as Env,
+      TENANT_1_ID,
       f,
     );
     const body = new URLSearchParams(String(f.mock.calls[0][1]?.body));
@@ -340,6 +380,7 @@ describe("callback route", () => {
     const r = await handleCallback(
       req("/admin/google/callback?code=c&state=s"),
       e,
+      TENANT_1_ID,
       tokenFetch(good),
     ).catch((x) => x);
     expect(r.status).toBe(401);
@@ -380,6 +421,7 @@ describe("callback route", () => {
         await stateCookie("s1"),
       ),
       adminEnv,
+      TENANT_1_ID,
       f,
     );
     expect(r.status).toBe(302);
@@ -406,6 +448,7 @@ describe("callback route", () => {
     const r = await handleCallback(
       req("/admin/google/callback?code=c&state=s1", await stateCookie("s1")),
       adminEnv,
+      TENANT_1_ID,
       tokenFetch({ error: "bad" }, 400),
     );
     expect(r.status).toBe(302);

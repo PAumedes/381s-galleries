@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import { createMockDrive } from "../../app/lib/server/drive-mock";
 import type { DriveClient } from "../../app/lib/server/drive-types";
@@ -29,7 +30,7 @@ describe("T1.3 budget accounting", () => {
     const d = realistic();
     let r;
     try {
-      r = await runSync(e, { drive: d, force: true, budget: 5 });
+      r = await runSync(e, TENANT_1_ID, { drive: d, force: true, budget: 5 });
     } catch {
       return; // throwing is acceptable
     }

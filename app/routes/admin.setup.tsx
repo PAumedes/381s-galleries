@@ -12,7 +12,8 @@ import {
 import { requestT } from "../i18n/dictionaries";
 import type { TFunction } from "../i18n/t";
 import { requireAdmin } from "../lib/server/auth";
-import { getDrive } from "../lib/server/drive-factory";
+import { tenantContext } from "../lib/server/context";
+import { getTenantDrive } from "../lib/server/drive-factory";
 import { DriveError, FOLDER_MIME } from "../lib/server/drive-types";
 import type { DriveClient } from "../lib/server/drive-types";
 import {
@@ -31,11 +32,12 @@ import {
   ignoredFolders,
   reincludeByHandle,
 } from "../lib/server/gallery-delete";
-import { disconnectGoogle, isGoogleConnected } from "../lib/server/google-auth";
+import { isGoogleConnectedFor } from "../lib/server/google-auth";
+import { disconnectGoogleFor } from "../lib/server/google-token";
 import {
-  deleteSetting,
-  getSetting,
-  putSetting,
+  deleteTenantSetting,
+  getTenantSetting,
+  putTenantSetting,
   SETTINGS_KEYS,
 } from "../lib/server/settings";
 import { sweepIntent } from "../lib/server/orphan-sweep-action";
@@ -49,9 +51,21 @@ import type { Route } from "./+types/admin.setup";
 
 export const headers = () => adminHeaders();
 
-export async function setupData(request: Request, e: Env) {
+async function conflictCount(e: Env, tenantId: string): Promise<number> {
+  const raw = await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncConflicts);
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/**
+ * The sync state, the Google connection, the root and the tombstones are the
+ * request's tenant's (T7.2d), and so are the studio name, the logo, the cache
+ * progress count and the orphan-sweep state. What stays tenant-less is the
+ * shared R2 cache (sweep and logo object keys are not tenant-prefixed until T7.3).
+ */
+export async function setupData(request: Request, e: Env, tenantId: string) {
   await requireAdmin(request, e);
-  const raw = await getSetting(e, SETTINGS_KEYS.syncLastError);
+  const raw = await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastError);
   let lastError: LastError | null = null;
   try {
     const v = raw ? (JSON.parse(raw) as Partial<LastError>) : null;
@@ -63,16 +77,21 @@ export async function setupData(request: Request, e: Env) {
   const mock = e.DRIVE_MODE === "mock";
   return {
     mock,
-    connected: await isGoogleConnected(e),
-    rootName: (await getSetting(e, SETTINGS_KEYS.driveRootName)) ?? null,
-    studioName: await getStudioName(e, request),
-    lastSyncAt: (await getSetting(e, SETTINGS_KEYS.syncLastOk)) ?? null,
-    cacheWarm: await warmProgress(e),
-    logo: await getLogoVersions(e),
+    connected: await isGoogleConnectedFor(e, tenantId),
+    rootName:
+      (await getTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootName)) ??
+      null,
+    studioName: await getStudioName(e, tenantId, request),
+    lastSyncAt:
+      (await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastOk)) ?? null,
+    cacheWarm: await warmProgress(e, tenantId),
+    logo: await getLogoVersions(e, tenantId),
     lastError,
+    // Count only: the sync keeps it until a run finishes with no conflict.
+    conflicts: await conflictCount(e, tenantId),
     // Opaque handles only: Drive ids never reach the browser.
     ignoredFolders: await Promise.all(
-      (await ignoredFolders(e)).map(async (f) => ({
+      (await ignoredFolders(e, tenantId)).map(async (f) => ({
         handle: await folderHandle(e, f.driveFolderId),
         deletedAt: f.deletedAt,
       })),
@@ -98,6 +117,7 @@ const fail = (intent: string, error: string): SetupActionResult => ({
 
 async function saveRoot(
   e: Env,
+  tenantId: string,
   drive: DriveClient,
   input: string,
   confirmed: boolean,
@@ -120,27 +140,33 @@ async function saveRoot(
   if (meta.trashed) return fail("root", t("admin.msg.folderTrashed"));
   if (meta.mimeType !== FOLDER_MIME)
     return fail("root", t("admin.msg.notFolder"));
-  const current = await getSetting(e, SETTINGS_KEYS.driveRootId);
+  const current = await getTenantSetting(
+    e,
+    tenantId,
+    SETTINGS_KEYS.driveRootId,
+  );
   if (current && current !== id && !confirmed)
     return fail("root", t("admin.msg.rootChangeConfirm"));
-  await putSetting(e, SETTINGS_KEYS.driveRootId, id);
-  if (current !== id) await deleteSetting(e, SETTINGS_KEYS.driveChangesToken);
-  await putSetting(e, SETTINGS_KEYS.driveRootName, meta.name);
+  await putTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootId, id);
+  if (current !== id)
+    await deleteTenantSetting(e, tenantId, SETTINGS_KEYS.driveChangesToken);
+  await putTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootName, meta.name);
   return { intent: "root", ok: true, message: t("admin.msg.rootSaved") };
 }
 
 async function syncNow(
   e: Env,
+  tenantId: string,
   drive: DriveClient,
   t: TFunction,
 ): Promise<SetupActionResult> {
   const last = Date.parse(
-    (await getSetting(e, SETTINGS_KEYS.syncLastOk)) ?? "",
+    (await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastOk)) ?? "",
   );
   if (Number.isFinite(last) && Date.now() - last < 30_000)
     return fail("sync", t("admin.msg.syncedRecently"));
   try {
-    const result = await runRecordedSync(e, { drive, force: true });
+    const result = await runRecordedSync(e, tenantId, { drive, force: true });
     return { intent: "sync", ok: true, result };
   } catch (err) {
     console.error(
@@ -149,8 +175,9 @@ async function syncNow(
     );
     const message =
       err instanceof SyncBudgetError ? "budget exceeded" : "sync failed";
-    await putSetting(
+    await putTenantSetting(
       e,
+      tenantId,
       SETTINGS_KEYS.syncLastError,
       JSON.stringify({ at: nowIso(), message }),
     ).catch(() => {});
@@ -160,6 +187,7 @@ async function syncNow(
 
 async function uploadLogo(
   e: Env,
+  tenantId: string,
   form: FormData,
   t: TFunction,
 ): Promise<SetupActionResult> {
@@ -168,19 +196,24 @@ async function uploadLogo(
     return fail("logo", t("admin.msg.unknownAction"));
   const file = await readLogoFile(form);
   if ("error" in file) return fail("logo", t(file.error));
-  const saved = await saveLogo(e, variant, file.bytes);
+  const saved = await saveLogo(e, tenantId, variant, file.bytes);
   if (!saved.ok) return fail("logo", t(LOGO_ERRORS[saved.error]));
   return { intent: "logo", ok: true, message: t("admin.msg.logoSaved") };
 }
 
 async function reinclude(
   e: Env,
+  tenantId: string,
   form: FormData,
   t: TFunction,
 ): Promise<SetupActionResult> {
   if (form.get("confirm") !== "1")
     return fail("reinclude", t("admin.msg.reincludeConfirm"));
-  const removed = await reincludeByHandle(e, String(form.get("handle") ?? ""));
+  const removed = await reincludeByHandle(
+    e,
+    tenantId,
+    String(form.get("handle") ?? ""),
+  );
   return removed
     ? { intent: "reinclude", ok: true, message: t("admin.msg.reincluded") }
     : fail("reinclude", t("admin.msg.stale"));
@@ -189,6 +222,7 @@ async function reinclude(
 export async function setupAction(
   request: Request,
   e: Env,
+  tenantId: string,
   drive?: DriveClient,
 ): Promise<SetupActionResult> {
   await adminAction(request, e);
@@ -198,45 +232,46 @@ export async function setupAction(
   const intent = String(form.get("intent") ?? "");
   switch (intent) {
     case "disconnect":
-      await disconnectGoogle(e);
+      await disconnectGoogleFor(e, tenantId);
       return { intent, ok: true, message: t("admin.msg.driveDisconnected") };
     case "root":
       return saveRoot(
         e,
-        drive ?? getDrive(e),
+        tenantId,
+        drive ?? getTenantDrive(e, tenantId),
         String(form.get("folder") ?? ""),
         form.get("confirm") === "1",
         t,
       );
     case "sync":
-      return syncNow(e, drive ?? getDrive(e), t);
+      return syncNow(e, tenantId, drive ?? getTenantDrive(e, tenantId), t);
     case "studio": {
       const name = validStudioName(String(form.get("studioName") ?? ""));
       if (!name) return fail("studio", t("admin.msg.nameLength"));
-      await putSetting(e, SETTINGS_KEYS.studioName, name);
+      await putTenantSetting(e, tenantId, SETTINGS_KEYS.studioName, name);
       return { intent, ok: true, message: t("admin.msg.nameSaved") };
     }
     case "reinclude":
-      return reinclude(e, form, t);
+      return reinclude(e, tenantId, form, t);
     case "sweepScan":
     case "sweepDelete":
-      return sweepIntent(e, intent, form, t);
+      return sweepIntent(e, tenantId, intent, form, t);
     case "logo":
-      return uploadLogo(e, form, t);
+      return uploadLogo(e, tenantId, form, t);
     case "logoReset":
-      await resetLogos(e);
+      await resetLogos(e, tenantId);
       return { intent, ok: true, message: t("admin.msg.logoReset") };
     default:
       return fail(intent, t("admin.msg.unknownAction"));
   }
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  return setupData(request, env);
+export async function loader({ request, context }: Route.LoaderArgs) {
+  return setupData(request, env, context.get(tenantContext).id);
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  return setupAction(request, env);
+export async function action({ request, context }: Route.ActionArgs) {
+  return setupAction(request, env, context.get(tenantContext).id);
 }
 
 export default function AdminSetup({ loaderData }: Route.ComponentProps) {

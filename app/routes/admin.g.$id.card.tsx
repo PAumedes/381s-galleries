@@ -54,7 +54,7 @@ export async function cardData(
     eventDate: g.eventDate,
     url: publicGalleryUrl(e, request, g.slug, g.clientSlug),
     hasPin: g.pinHash !== null,
-    studioName: await getStudioName(e, request),
+    studioName: await getStudioName(e, tenantId, request),
     lang,
   };
 }

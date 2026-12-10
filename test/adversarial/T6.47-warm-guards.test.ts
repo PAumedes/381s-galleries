@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -71,10 +72,10 @@ describe("T6.47 warm guards (survived mutations)", () => {
     await seed("published");
     let open!: () => void;
     const gate = new Promise<void>((r) => (open = r));
-    const a = warmGalleryOnOpen(e, fakeDrive(gate).drive, SLUG);
+    const a = warmGalleryOnOpen(e, TENANT_1_ID, fakeDrive(gate).drive, SLUG);
     await new Promise((r) => setTimeout(r, 50));
     const second = fakeDrive();
-    const b = await warmGalleryOnOpen(e, second.drive, SLUG);
+    const b = await warmGalleryOnOpen(e, TENANT_1_ID, second.drive, SLUG);
     open();
     await a;
     expect(b.skipped).toBe("running");

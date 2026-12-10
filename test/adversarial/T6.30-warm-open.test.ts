@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -79,7 +80,7 @@ describe("T6.30 adversarial", () => {
   it("never warms an expired gallery (defence in depth: loader race at the expiry instant)", async () => {
     await seed(2, { expiresAt: nowIso(new Date(Date.now() - 1000)) });
     const { drive, calls } = fakeDrive();
-    const r = await warmGalleryOnOpen(e, drive, SLUG);
+    const r = await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     expect(calls).toHaveLength(0);
     expect(r.skipped).toBe("unavailable");
   });
@@ -105,7 +106,7 @@ describe("T6.30 adversarial", () => {
   it("cursor survives a soft-missing photo without skipping a visible one", async () => {
     await seed(30);
     // first run stops on the budget part-way
-    await warmGalleryOnOpen(e, fakeDrive().drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, fakeDrive().drive, SLUG);
     // first photo goes missing (no warm_stamp trigger fires for missing_since)
     await db
       .update(schema.photos)
@@ -113,7 +114,7 @@ describe("T6.30 adversarial", () => {
       .where((await import("drizzle-orm")).eq(schema.photos.id, pid(0)));
     for (let i = 0; i < 20; i++) {
       await resetTables("rate_limits");
-      await warmGalleryOnOpen(e, fakeDrive().drive, SLUG);
+      await warmGalleryOnOpen(e, TENANT_1_ID, fakeDrive().drive, SLUG);
     }
     const missing: string[] = [];
     for (let i = 1; i < 30; i++)
@@ -127,7 +128,7 @@ describe("T6.30 adversarial", () => {
     for (let i = 0; i < 6; i++) {
       await resetTables("rate_limits");
       const { drive, calls } = fakeDrive();
-      await warmGalleryOnOpen(e, drive, SLUG);
+      await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
       all.push(...calls);
     }
     expect(new Set(all).size).toBe(all.length);

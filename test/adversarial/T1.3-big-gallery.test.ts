@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import type { MockEntry } from "../../app/lib/server/fixtures";
 import { describe, expect, it } from "vitest";
 import { createMockDrive } from "../../app/lib/server/drive-mock";
@@ -59,7 +60,7 @@ describe("T1.3 big galleries", () => {
         parentId: "t",
       });
     const d = createMockDrive({ rootId: ROOT(), entries });
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("big");
     expect((await photosOf(g.id)).length).toBe(3000);
     expect((g.syncIssuesJson ?? "").length).toBeLessThan(100_000);
@@ -67,7 +68,7 @@ describe("T1.3 big galleries", () => {
       d.removeFile(`h${i}`);
       d.addFile("h", { name: `IMG_${i}.jpg`, width: 2048, height: 1366 });
     }
-    const r = await runSync(e, { drive: d, force: true });
+    const r = await runSync(e, TENANT_1_ID, { drive: d, force: true });
     expect(r.photos.updated).toBe(3000);
   }, 120_000);
 });

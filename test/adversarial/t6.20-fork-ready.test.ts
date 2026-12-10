@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import manifestRaw from "../../public/manifest.webmanifest?raw";
 import { getStudioName } from "../../app/lib/server/admin";
@@ -17,7 +18,10 @@ const mk = (origin: string, legacy: string, routes: string[]) => ({
 
 describe("T6.20 adversarial", () => {
   it("whitespace-only env STUDIO_NAME falls back to the neutral default", async () => {
-    const n = await getStudioName({ DB: noDb, STUDIO_NAME: "   " } as never);
+    const n = await getStudioName(
+      { DB: noDb, STUDIO_NAME: "   " } as never,
+      TENANT_1_ID,
+    );
     expect(n.trim()).not.toBe("");
     expect(n).toBe(DEFAULT_STUDIO_NAME);
   });

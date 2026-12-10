@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -50,7 +51,7 @@ it("a long base_name whose 200th UTF-16 unit splits an emoji still downloads", a
     new Request("https://x.test/dl/" + token),
     token,
     { ...env, DRIVE_MODE: "google" } as Env,
-    { drive: drive as never },
+    { tenantId: TENANT_1_ID, drive: drive as never },
   );
   expect(res.status).toBe(200);
 });

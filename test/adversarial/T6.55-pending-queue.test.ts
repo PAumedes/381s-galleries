@@ -31,7 +31,7 @@ const after = (min: number) => new Date(T0.getTime() + min * 60_000);
 const folder = (id: string, name: string, parentId: string | null) =>
   ({ id, name, mimeType: FOLDER_MIME, modifiedTime: T, parentId }) as MockEntry;
 const sync = (names: string[], now: Date) =>
-  runSync(M, {
+  runSync(M, TENANT_1_ID, {
     drive: createMockDrive({
       rootId: "root",
       entries: [

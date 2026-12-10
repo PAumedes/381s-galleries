@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { requireAdmin } from "../lib/server/auth";
-import { executionContext } from "../lib/server/context";
-import { getDrive } from "../lib/server/drive-factory";
+import { executionContext, tenantContext } from "../lib/server/context";
+import { getTenantDrive } from "../lib/server/drive-factory";
 import { IMMUTABLE_CACHE_CONTROL, serveImage } from "../lib/server/images";
 import type { ImageDeps } from "../lib/server/images";
 import type { Route } from "./+types/admin.img.$photoId.$variant";
@@ -43,7 +43,9 @@ export function adminImageResponse(res: Response): Response {
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
+  const tenantId = context.get(tenantContext).id;
   return serveAdminImage(request, params, env, context.get(executionContext), {
-    drive: getDrive(env),
+    drive: getTenantDrive(env, tenantId),
+    tenantId,
   });
 }

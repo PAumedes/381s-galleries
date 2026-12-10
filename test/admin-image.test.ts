@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -74,7 +75,11 @@ const get = (
   e: Env = googleEnv,
   d: DriveClient = drive,
   photoId = P,
-) => serveAdminImage(req(v), { photoId, variant: v }, e, ctx, { drive: d });
+) =>
+  serveAdminImage(req(v), { photoId, variant: v }, e, ctx, {
+    tenantId: TENANT_1_ID,
+    drive: d,
+  });
 
 describe("admin image route", () => {
   it("401 for non-admin (before touching the DB)", async () => {
@@ -84,7 +89,7 @@ describe("admin image route", () => {
       { photoId: P, variant: "thumb" },
       mockNonAdmin,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     ).catch((x) => x as Response);
     expect((r as Response).status).toBe(401);
   });
@@ -97,7 +102,7 @@ describe("admin image route", () => {
         { photoId: P, variant: v },
         mockAdmin,
         ctx,
-        { drive },
+        { tenantId: TENANT_1_ID, drive },
       );
       expect(r.status).toBe(302);
       const loc = r.headers.get("Location")!;
@@ -113,7 +118,7 @@ describe("admin image route", () => {
       { photoId: P, variant: "thumb" },
       googleEnv,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(r.status).toBe(404);
   });
@@ -131,7 +136,7 @@ describe("admin image route", () => {
         { photoId: P, variant: "thumb" },
         googleEnv,
         ctx,
-        { drive },
+        { tenantId: TENANT_1_ID, drive },
         { admin: true },
       );
       expect(r.status, JSON.stringify(g)).toBe(200);
@@ -148,7 +153,7 @@ describe("admin image route", () => {
       { photoId: P, variant: "view-sm" },
       googleEnv,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
       { admin: true },
     );
     expect(r.status).toBe(200);
@@ -172,7 +177,7 @@ describe("admin image route", () => {
       { photoId: P, variant: "thumb" },
       googleEnv,
       ctx,
-      { drive: failing },
+      { tenantId: TENANT_1_ID, drive: failing },
       { admin: true },
     );
     expect(r.status).toBe(404);
@@ -188,7 +193,7 @@ describe("admin thumb caching (phase-4 review)", () => {
       { photoId: P, variant: "thumb" },
       mockAdmin,
       ctx,
-      { drive },
+      { tenantId: TENANT_1_ID, drive },
     );
     expect(r.headers.get("Cache-Control")).toBe("private, no-store");
   });

@@ -7,7 +7,7 @@
  * gallery). A budget overrun therefore aborts before any write.
  */
 import { and, eq, isNotNull, ne, or, sql } from "drizzle-orm";
-import { getDb, nowIso, schema } from "../../db";
+import { nowIso, schema } from "../../db";
 import { parsePending } from "./sync-helpers";
 import type { AlbumDraft } from "./sync-helpers";
 export { parseFolderDate } from "./sync-helpers";
@@ -21,6 +21,7 @@ import {
   dropSetting,
   flushR2,
   getSetting,
+  getTokenAndConflicts,
   LAST_ERROR_KEY,
   newLockValue,
   PENDING_DELETES_KEY,
@@ -39,13 +40,13 @@ import type {
   SyncResult,
   SyncRun,
 } from "./sync-types";
-import { TENANT_1_ID } from "../constants"; // T7.2d: the sync run carries its tenant
 import { clientSlugs } from "./slug-namespace";
 import { ignoredFolderIds } from "./gallery-delete";
 import { getRootFolderId } from "./drive-factory";
 import { DriveError } from "./drive-types";
 import type { DriveClient } from "./drive-types";
 import { SETTINGS_KEYS } from "./settings";
+import { forTenant } from "./tenant-db";
 
 const CF_SUBREQUEST_CAP = 900;
 /** Workers limit is 1000 subrequests to Cloudflare services (D1/R2/KV). */
@@ -62,7 +63,9 @@ export interface SyncOptions {
  * Only photos that can still mature count: gallery not archived, folder
  * present in the last scan, and not in the (marks-frozen) highres_empty state.
  */
-async function hasMaturingMissing({ db }: SyncRun): Promise<boolean> {
+async function hasMaturingMissing({ db, tenantId }: SyncRun): Promise<boolean> {
+  // The raw subqueries carry the tenant on the gallery they join (`vg`): the
+  // photo / version row it reaches through `gallery_id` is then the tenant's.
   const [missingPhoto] = await db
     .select({ id: schema.photos.id })
     .from(schema.photos)
@@ -71,19 +74,23 @@ async function hasMaturingMissing({ db }: SyncRun): Promise<boolean> {
       eq(schema.photos.galleryId, schema.galleries.id),
     )
     .where(
-      or(
-        and(
-          isNotNull(schema.photos.missingSince),
-          ne(schema.galleries.status, "archived"),
-          sql`${schema.galleries.folderMissingSince} is null`,
-          sql`coalesce(${schema.galleries.syncIssuesJson}, '') not like '%"highres_empty"%'`,
+      and(
+        eq(schema.galleries.tenantId, tenantId),
+        eq(schema.photos.tenantId, tenantId),
+        or(
+          and(
+            isNotNull(schema.photos.missingSince),
+            ne(schema.galleries.status, "archived"),
+            sql`${schema.galleries.folderMissingSince} is null`,
+            sql`coalesce(${schema.galleries.syncIssuesJson}, '') not like '%"highres_empty"%'`,
+          ),
+          // A version row marked missing (T6.53b) matures like a photo. Folded
+          // into this query (the join always has rows when versions exist), so
+          // no album without versioning pays an extra query.
+          // Versioning switched on in the database: photos still without a version row need a read.
+          sql`exists (select 1 from ${schema.photos} vp join ${schema.galleries} vg on vg.id = vp.gallery_id where vg.tenant_id = ${tenantId} and vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and coalesce(vg.sync_issues_json, '') not like '%"highres_empty"%' and not exists (select 1 from ${schema.photoVersions} pv where pv.photo_id = vp.id))`,
+          sql`exists (select 1 from ${schema.photoVersions} pv join ${schema.galleries} vg on vg.id = pv.gallery_id where vg.tenant_id = ${tenantId} and vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and pv.drive_versions like '%"missingSince"%')`,
         ),
-        // A version row marked missing (T6.53b) matures like a photo. Folded
-        // into this query (the join always has rows when versions exist), so
-        // no album without versioning pays an extra query.
-        // Versioning switched on in the database: photos still without a version row need a read.
-        sql`exists (select 1 from ${schema.photos} vp join ${schema.galleries} vg on vg.id = vp.gallery_id where vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and coalesce(vg.sync_issues_json, '') not like '%"highres_empty"%' and not exists (select 1 from ${schema.photoVersions} pv where pv.photo_id = vp.id))`,
-        sql`exists (select 1 from ${schema.photoVersions} pv join ${schema.galleries} vg on vg.id = pv.gallery_id where vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and pv.drive_versions like '%"missingSince"%')`,
       ),
     )
     .limit(1);
@@ -92,6 +99,7 @@ async function hasMaturingMissing({ db }: SyncRun): Promise<boolean> {
     .from(schema.galleries)
     .where(
       and(
+        eq(schema.galleries.tenantId, tenantId),
         isNotNull(schema.galleries.folderMissingSince),
         ne(schema.galleries.status, "archived"),
       ),
@@ -108,11 +116,20 @@ async function hasMaturingMissing({ db }: SyncRun): Promise<boolean> {
 async function detectChanges(
   run: SyncRun,
   force: boolean,
-): Promise<{ unchanged: true } | { unchanged: false; nextToken: string }> {
-  const { env, drive, guard, op } = run;
-  const stored = await getSetting(env, TOKEN_KEY, op);
+): Promise<
+  | { unchanged: true }
+  | { unchanged: false; nextToken: string; conflictsPending: boolean }
+> {
+  const { env, tenantId, drive, guard, op } = run;
+  const { stored, conflictsPending } = await getTokenAndConflicts(
+    env,
+    tenantId,
+    op,
+  );
   let nextToken: string | undefined;
-  if (stored && !force) {
+  // A pending conflict note forces a rescan: the other account may have let go
+  // of the folder without any change in THIS Drive.
+  if (stored && !force && !conflictsPending) {
     op(2);
     if (!(await hasMaturingMissing(run))) {
       try {
@@ -137,7 +154,7 @@ async function detectChanges(
     nextToken = await drive.getStartPageToken();
     guard.check();
   }
-  return { unchanged: false, nextToken };
+  return { unchanged: false, nextToken, conflictsPending };
 }
 
 /**
@@ -167,13 +184,16 @@ const emptyResult = (): SyncResult => ({
  * their slugs stay taken.
  */
 async function loadLibrary(
-  { env, db, drive, guard, op }: SyncRun,
+  { env, tenantId, db, drive, guard, op }: SyncRun,
   rootId: string,
 ): Promise<Library> {
   op();
-  const ignored = await ignoredFolderIds(env as Env);
+  const ignored = await ignoredFolderIds(env as Env, tenantId);
   op();
-  const allRows = await db.select().from(schema.galleries);
+  const allRows = await db
+    .select()
+    .from(schema.galleries)
+    .where(eq(schema.galleries.tenantId, tenantId));
   const existing = allRows.filter((g) => !ignored.has(g.driveFolderId));
   // Only albums with galleries.versioning = 1 parse versions (T6.53b).
   const versioned = new Set(
@@ -204,7 +224,7 @@ async function applyLibrary(
     // Client slugs share the namespace (T6.40a): a new album must not take one.
     takenSlugs: new Set([
       ...allRows.map((g) => g.slug.toLowerCase()),
-      ...(await (op(), clientSlugs(run.env as Env, TENANT_1_ID))),
+      ...(await (op(), clientSlugs(run.env as Env, run.tenantId))),
     ]),
     pendingIds: pending,
     versions: new Map(),
@@ -232,7 +252,12 @@ async function applyLibrary(
 }
 
 /** The run context: Drive guard (external budget) and the Cloudflare-service op counter. */
-function newRun(env: SyncEnv, opts: SyncOptions, now: Date): SyncRun {
+function newRun(
+  env: SyncEnv,
+  tenantId: string,
+  opts: SyncOptions,
+  now: Date,
+): SyncRun {
   const { drive, budget = 45 } = opts;
   let cfOps = 0;
   const op: Op = (n = 1) => {
@@ -241,7 +266,8 @@ function newRun(env: SyncEnv, opts: SyncOptions, now: Date): SyncRun {
   };
   return {
     env,
-    db: getDb(env as Env),
+    tenantId,
+    db: forTenant(env, tenantId).db,
     drive,
     guard: makeGuard(drive, budget),
     op,
@@ -249,15 +275,38 @@ function newRun(env: SyncEnv, opts: SyncOptions, now: Date): SyncRun {
   };
 }
 
+/**
+ * The persistent conflict note: set while a finished run still has albums it
+ * could not add, cleared only by a run that finishes with none. Quiet
+ * "unchanged" runs never reach this, so they cannot clear it.
+ */
+async function recordConflicts(
+  { env, tenantId, op }: SyncRun,
+  conflicts: number,
+  wasPending: boolean,
+): Promise<void> {
+  if (conflicts > 0)
+    await putSetting(
+      env,
+      tenantId,
+      SETTINGS_KEYS.syncConflicts,
+      String(conflicts),
+      op,
+    );
+  else if (wasPending)
+    await dropSetting(env, tenantId, SETTINGS_KEYS.syncConflicts, op);
+}
+
 export async function runSync(
   env: SyncEnv,
+  tenantId: string,
   opts: SyncOptions,
 ): Promise<SyncResult> {
   const { drive, force = false } = opts;
   const now = opts.now ?? new Date();
   const result = emptyResult();
   const startSubs = drive.subrequests();
-  const run = newRun(env, opts, now);
+  const run = newRun(env, tenantId, opts, now);
   const { op } = run;
   const skippedAfterScan = (
     skipped: "unchanged" | "empty_root",
@@ -268,16 +317,18 @@ export async function runSync(
   });
 
   const lockValue = newLockValue(now);
-  if (!(await acquireLock(env, lockValue, now)))
+  if (!(await acquireLock(env, tenantId, lockValue, now)))
     return { ...result, skipped: "locked" };
   op();
 
   try {
     // 1b. Retry R2 cleanups that failed on a previous run, first thing.
-    let pending = parsePending(await getSetting(env, PENDING_DELETES_KEY, op));
-    if (pending.length) pending = await flushR2(env, op, pending);
+    let pending = parsePending(
+      await getSetting(env, tenantId, PENDING_DELETES_KEY, op),
+    );
+    if (pending.length) pending = await flushR2(env, tenantId, op, pending);
 
-    const rootId = await getRootFolderId(env);
+    const rootId = await getRootFolderId(env, tenantId);
     if (!rootId) return { ...result, skipped: "no_root" };
 
     // 2. Change detection; take the next token BEFORE scanning.
@@ -299,13 +350,18 @@ export async function runSync(
       pending,
     );
 
-    await putSetting(env, TOKEN_KEY, nextToken, op);
+    await recordConflicts(
+      run,
+      result.conflicts ?? 0,
+      detected.conflictsPending,
+    );
+    await putSetting(env, tenantId, TOKEN_KEY, nextToken, op);
 
-    await flushR2(env, op, pendingIds);
+    await flushR2(env, tenantId, op, pendingIds);
     result.subrequests = drive.subrequests() - startSubs;
     return result;
   } finally {
-    await releaseLock(env, lockValue);
+    await releaseLock(env, tenantId, lockValue);
   }
 }
 
@@ -316,15 +372,17 @@ export async function runSync(
  */
 export async function runRecordedSync(
   env: SyncEnv,
+  tenantId: string,
   opts: SyncOptions,
 ): Promise<SyncResult> {
-  const r = await runSync(env, opts);
+  const r = await runSync(env, tenantId, opts);
   if (!r.skipped || r.skipped === "unchanged") {
     const noop: Op = () => {};
-    await dropSetting(env, LAST_ERROR_KEY, noop);
-    await putSetting(env, SETTINGS_KEYS.syncLastOk, nowIso(), noop);
+    await dropSetting(env, tenantId, LAST_ERROR_KEY, noop);
+    await putSetting(env, tenantId, SETTINGS_KEYS.syncLastOk, nowIso(), noop);
     // New/changed photos may need warming: end the warm cron's idle back-off.
-    if (!r.skipped) await dropSetting(env, SETTINGS_KEYS.warmIdle, noop);
+    if (!r.skipped)
+      await dropSetting(env, tenantId, SETTINGS_KEYS.warmIdle, noop);
   }
   return r;
 }
@@ -335,6 +393,7 @@ export async function runRecordedSync(
  */
 export async function runScheduledSync(
   env: SyncEnv,
+  tenantId: string,
   drive: DriveClient,
 ): Promise<SyncResult> {
   const noop: Op = () => {};
@@ -342,6 +401,7 @@ export async function runScheduledSync(
     try {
       await putSetting(
         env,
+        tenantId,
         LAST_ERROR_KEY,
         JSON.stringify({ at: nowIso(), message }),
         noop,
@@ -351,10 +411,12 @@ export async function runScheduledSync(
     }
   };
   try {
-    const r = await runRecordedSync(env, { drive });
+    const r = await runRecordedSync(env, tenantId, { drive });
     if (r.skipped === "no_root") await record("no root folder configured");
     else if (r.skipped === "empty_root")
       await record("root folder listed empty");
+    else if (r.conflicts)
+      await record("folder already in use by another account");
     return r;
   } catch (err) {
     // Name only: messages may hold Drive ids.

@@ -1,13 +1,15 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
-import { executionContext } from "../../app/lib/server/context";
+import { executionContext, tenantContext } from "../../app/lib/server/context";
 import { galleryLoader } from "../../app/lib/server/gallery-route";
 import { migrateDb } from "../support/d1";
 import { countingEnv } from "../support/warm";
 
 const ctx = () => {
   const c = new RouterContextProvider();
+  c.set(tenantContext, { id: TENANT_1_ID } as never);
   c.set(executionContext, {
     waitUntil() {},
     passThroughException() {},

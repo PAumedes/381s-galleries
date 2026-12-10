@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -63,7 +64,12 @@ const drive = (files: F[], extra: MockEntry[] = []) =>
     ],
   });
 const sync = (files: F[], now: Date, extra: MockEntry[] = []) =>
-  runSync(e, { drive: drive(files, extra), force: true, now, budget: 200 });
+  runSync(e, TENANT_1_ID, {
+    drive: drive(files, extra),
+    force: true,
+    now,
+    budget: 200,
+  });
 
 const GID = "g1";
 async function addGallery(versioning: boolean) {
@@ -523,7 +529,7 @@ describe("T6.53b sync: D1 budgets", () => {
       await addGallery(versioning);
       await sync(files, T0);
       const m = meterD1(e);
-      await runSync(m.env, {
+      await runSync(m.env, TENANT_1_ID, {
         drive: drive(files),
         force: true,
         now: after(1),
@@ -567,13 +573,13 @@ describe("T6.53b sync: D1 budgets", () => {
     const n = Array.from({ length: 120 }, (_, i) => i);
     const v1 = n.map((i): F => ["hr", `IMG_${i}.jpg`]);
     const v2 = n.map((i): F => ["hr", `IMG_${i}_v2.jpg`]);
-    await runSync(ec, {
+    await runSync(ec, TENANT_1_ID, {
       drive: drive([...v1, ...v2]),
       force: true,
       now: T0,
       budget: 200,
     });
-    await runSync(ec, {
+    await runSync(ec, TENANT_1_ID, {
       drive: drive([
         ...v1,
         ...v2.map(([p, nm]): F => [

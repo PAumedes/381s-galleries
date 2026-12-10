@@ -123,7 +123,7 @@ describe("T6.37 open warm throughput", () => {
     await photos(40);
     const { drive } = fakeDrive();
     const { e: counted, count } = countingEnv(e);
-    const r = await warmGalleryOnOpen(counted, drive, SLUG);
+    const r = await warmGalleryOnOpen(counted, TENANT_1_ID, drive, SLUG);
     // The prune is one of the budget's queries, so it costs the run a photo
     // (8 instead of 9) but never pushes the invocation past the allowance.
     expect(count()).toBeLessThanOrEqual(OPEN_WARM_D1_BUDGET);
@@ -134,7 +134,7 @@ describe("T6.37 open warm throughput", () => {
     await gallery();
     await photos(40);
     const { drive } = fakeDrive();
-    await warmGalleryOnOpen(e, drive, SLUG);
+    await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     let warmed = 0;
     for (let i = 0; i < 40; i++)
       if ((await cached(pid(i), "thumb")) && (await cached(pid(i), "view-sm")))
@@ -208,7 +208,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
     all.push(...a.calls);
     for (let i = 0; i < 10; i++) {
       const b = fakeDrive();
-      await warmGalleryOnOpen(e, b.drive, SLUG);
+      await warmGalleryOnOpen(e, TENANT_1_ID, b.drive, SLUG);
       all.push(...b.calls);
     }
     expect(new Set(all).size).toBe(all.length);
@@ -330,8 +330,11 @@ describe("T6.37 photos-ready indicator", () => {
       .update(schema.photos)
       .set({ cacheExpectedKey: "a", cacheWarmKey: "a" })
       .where(eq(schema.photos.id, pid(0)));
-    expect(await warmProgress(e, G)).toEqual({ warmed: 1, total: 3 });
-    expect(await warmProgress(e)).toEqual({ warmed: 2, total: 4 });
+    expect(await warmProgress(e, TENANT_1_ID, G)).toEqual({
+      warmed: 1,
+      total: 3,
+    });
+    expect(await warmProgress(e, TENANT_1_ID)).toEqual({ warmed: 2, total: 4 });
   });
 
   it("the editor data carries it for real Drive modes, null in mock mode", async () => {
@@ -353,7 +356,7 @@ describe("T6.37 publish warm: marker and Prueba cover", () => {
     await photos(3);
     const { drive } = fakeDrive();
     await warmGalleryAtPublish(e, drive, G);
-    const p = await warmProgress(e, G);
+    const p = await warmProgress(e, TENANT_1_ID, G);
     expect(p.total).toBe(3);
     expect(p.warmed).toBe(3);
   });

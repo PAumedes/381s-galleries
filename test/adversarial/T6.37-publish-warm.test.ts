@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -107,7 +108,7 @@ describe("T6.37 adversarial", () => {
     const { d } = drive();
     await warmGalleryAtPublish(e, d, G);
     expect((await env.CACHE.head("a0/thumb")) !== null).toBe(true);
-    const p = await warmProgress(e, G);
+    const p = await warmProgress(e, TENANT_1_ID, G);
     expect(p.warmed).toBeGreaterThan(0);
   });
 });

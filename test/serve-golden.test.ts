@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { shape } from "./support/http";
 import { migrateDb, resetTables } from "./support/d1";
@@ -123,7 +124,7 @@ async function img(
     { photoId, variant },
     o.e ?? googleEnv,
     ctx,
-    { drive: o.drive ?? fakeDrive().drive },
+    { tenantId: TENANT_1_ID, drive: o.drive ?? fakeDrive().drive },
     o.opts,
   );
   await Promise.all(pending);
@@ -158,9 +159,7 @@ const dl = (
     }),
     tok,
     e,
-    {
-      drive: d,
-    },
+    { tenantId: TENANT_1_ID, drive: d },
   );
 
 /** One line per response: status, then the headers that matter, then body length. */

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { shape } from "./support/http";
 import { env } from "cloudflare:workers";
@@ -153,6 +154,7 @@ const dl = (
   e: Env = googleEnv,
 ) =>
   serveDownload(new Request(`${BASE}/dl/${token}`, init), token, e, {
+    tenantId: TENANT_1_ID,
     drive: d,
   });
 const downloadRows = () => db.select().from(schema.downloads);
@@ -830,7 +832,7 @@ describe("GET /dl/:token", () => {
     const req = new Request(`${BASE}/dl/${t}`, {
       cf: { country: "AR" },
     } as RequestInit);
-    await serveDownload(req, t, googleEnv, { drive });
+    await serveDownload(req, t, googleEnv, { tenantId: TENANT_1_ID, drive });
     expect((await downloadRows())[0].country).toBe("AR");
   });
 
