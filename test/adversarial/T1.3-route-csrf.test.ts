@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import { createMockDrive } from "../../app/lib/server/drive-mock";
 import { handleSync } from "../../app/routes/api.admin.sync";
@@ -16,6 +17,7 @@ describe("T1.3 admin sync route", () => {
         },
       }),
       e,
+      TENANT_1_ID,
       createMockDrive(),
     );
     expect(r.status).toBe(403);

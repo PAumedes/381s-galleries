@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -20,7 +21,7 @@ const T0 = new Date("2026-03-01T12:00:00Z");
 const folder = (id: string, name: string, parentId: string | null) =>
   ({ id, name, mimeType: FOLDER_MIME, modifiedTime: T, parentId }) as MockEntry;
 const sync = (names: string[]) =>
-  runSync(M, {
+  runSync(M, TENANT_1_ID, {
     drive: createMockDrive({
       rootId: "root",
       entries: [

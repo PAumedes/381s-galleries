@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { schema } from "../../app/db";
@@ -23,12 +24,16 @@ it("after switching versioning on, the NEXT (non-forced) sync reads the versions
     ["hr", "A_v2.jpg"],
   ];
   const drive = mk(files);
-  await runSync(e, { drive, now: T0, budget: 200 });
+  await runSync(e, TENANT_1_ID, { drive, now: T0, budget: 200 });
   await db
     .update(schema.galleries)
     .set({ versioning: true })
     .where(eq(schema.galleries.id, GID));
-  const r = await runSync(e, { drive, now: after(15), budget: 200 });
+  const r = await runSync(e, TENANT_1_ID, {
+    drive,
+    now: after(15),
+    budget: 200,
+  });
   expect(r.skipped).toBeUndefined();
   expect((await versions()).some((v) => v.version === 2)).toBe(true);
 });

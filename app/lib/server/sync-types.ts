@@ -1,4 +1,5 @@
-import type { getDb, schema } from "../../db";
+import type { schema } from "../../db";
+import type { TenantDb } from "./tenant-db";
 import type { DriveClient } from "./drive-types";
 import type { Guard } from "./sync-scan";
 
@@ -14,11 +15,17 @@ export interface SyncResult {
   photos: { added: number; updated: number; removed: number };
   issues: number;
   subrequests: number;
+  /**
+   * Albums skipped because their Drive folder is already bound to a gallery of
+   * ANOTHER tenant (`galleries.drive_folder_id` is globally unique). Absent
+   * when there were none; carries no id, name or owner.
+   */
+  conflicts?: number;
 }
 
 export type SyncEnv = Pick<Env, "DB" | "CACHE" | "DRIVE_MODE">;
 
-export type Db = ReturnType<typeof getDb>;
+export type Db = TenantDb["db"];
 export type Row = typeof schema.photos.$inferSelect;
 export type GalleryRow = typeof schema.galleries.$inferSelect;
 export type BatchItem = Parameters<Db["batch"]>[0][number];
@@ -28,6 +35,8 @@ export type Op = (n?: number) => void;
 /** What every phase of one sync run needs (Introduce Parameter Object). */
 export interface SyncRun {
   env: SyncEnv;
+  /** The tenant this run syncs: the lock, token, rows, tombstones and tokens it touches are all its own. */
+  tenantId: string;
   db: Db;
   drive: DriveClient;
   guard: Guard;

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { createMockDrive } from "../../app/lib/server/drive-mock";
@@ -9,7 +10,7 @@ setup();
 describe("T1.3r2 R2 keys of rows already hard-deleted must survive a failed run", () => {
   it("run fails after the DB delete committed (token write fails): next run still cleans the R2 keys", async () => {
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     const hr = await walk(d, "Retrato Sofía", "high-res");
     const victim = (await d.listChildren(hr))[0];
@@ -18,7 +19,7 @@ describe("T1.3r2 R2 keys of rows already hard-deleted must survive a failed run"
     )!;
     await env.CACHE.put(`${row.id}/thumb`, "x");
     d.removeFile(victim.id);
-    await runSync(e, { drive: d, force: true }); // mark
+    await runSync(e, TENANT_1_ID, { drive: d, force: true }); // mark
     const later = new Date(Date.now() + 2 * 3600_000);
     const failing = new Proxy(env.DB, {
       get(t, k) {
@@ -56,14 +57,14 @@ describe("T1.3r2 R2 keys of rows already hard-deleted must survive a failed run"
       },
     });
     await expect(
-      runSync({ ...e, DB: failing } as Env, {
+      runSync({ ...e, DB: failing } as Env, TENANT_1_ID, {
         drive: d,
         force: true,
         now: later,
       }),
     ).rejects.toThrow();
     expect((await photosOf(g.id)).some((p) => p.id === row.id)).toBe(false); // precondition: row gone
-    await runSync(e, { drive: d, force: true, now: later });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: later });
     expect(
       (await env.CACHE.list({ prefix: `${row.id}/` })).objects,
     ).toHaveLength(0);

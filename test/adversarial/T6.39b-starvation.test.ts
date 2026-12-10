@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -43,7 +44,8 @@ describe("T6.39b pending marker starvation", () => {
       fail: (id) =>
         broken.has(id) || bad.some((g) => id.endsWith(photoId(g, 0))),
     });
-    for (let i = 0; i < 3; i++) await warmPendingGalleries(e, drive);
+    for (let i = 0; i < 3; i++)
+      await warmPendingGalleries(e, TENANT_1_ID, drive);
     expect(calls.some((c) => c.includes(photoId(good, 0)))).toBe(true);
   });
 });

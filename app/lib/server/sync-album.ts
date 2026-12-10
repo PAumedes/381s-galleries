@@ -2,7 +2,6 @@ import { and, eq, gte, inArray } from "drizzle-orm";
 import { schema } from "../../db";
 import { D1_IN_CHUNK, PHOTO_INSERT_ROWS } from "./d1-limits";
 import { uniqueSlug } from "./slug";
-import { TENANT_1_ID } from "../constants"; // T7.2d: the sync run carries its tenant
 import { SLUG_TAKEN_TRIGGER_MESSAGE, allSlugs } from "./slug-namespace";
 import { SETTINGS_KEYS } from "./settings";
 import { graceElapsed } from "./sync-archive";
@@ -59,7 +58,7 @@ function restoreStatus(ex: GalleryRow) {
 
 /** The update of an existing gallery row after a sync (lastSyncedAt, issues, un-missing, un-archive). */
 function updateGalleryStmt(
-  { db }: SyncRun,
+  { db, tenantId }: SyncRun,
   syncedAt: string,
   a: AlbumDraft,
   ex: GalleryRow,
@@ -81,11 +80,16 @@ function updateGalleryStmt(
           }
         : {}),
     })
-    .where(eq(schema.galleries.id, ex.id));
+    .where(
+      and(
+        eq(schema.galleries.tenantId, tenantId),
+        eq(schema.galleries.id, ex.id),
+      ),
+    );
 }
 
 function insertGalleryStmt(
-  { env, db }: SyncRun,
+  { env, db, tenantId }: SyncRun,
   { syncedAt, takenSlugs }: AlbumPass,
   a: AlbumDraft,
   galleryId: string,
@@ -95,6 +99,7 @@ function insertGalleryStmt(
   const { title, eventDate } = parseFolderDate(full);
   return db.insert(schema.galleries).values({
     id: galleryId,
+    tenantId,
     driveFolderId: a.folder.id,
     slug: uniqueSlug(full, takenSlugs),
     title,
@@ -159,7 +164,7 @@ const freshOrder = (x: PhotoDraft, y: PhotoDraft) =>
  * Counts photos.updated as it goes.
  */
 function diffPhotos(
-  { db, now }: SyncRun,
+  { db, now, tenantId }: SyncRun,
   { result }: AlbumPass,
   a: AlbumDraft,
   rows: Row[],
@@ -190,7 +195,12 @@ function diffPhotos(
         db
           .update(schema.photos)
           .set({ ...f, missingSince: null })
-          .where(eq(schema.photos.id, row.id)),
+          .where(
+            and(
+              eq(schema.photos.tenantId, tenantId),
+              eq(schema.photos.id, row.id),
+            ),
+          ),
       );
   }
   const gone = rows.filter((r) => !wanted.has(keyOf(r.setName, r.baseName)));
@@ -204,11 +214,16 @@ function diffPhotos(
 }
 
 /** Marks the gallery as needing a cache warm (warm-after-sync.ts); renewed by every sync that changes photos. */
-const warmMarker = (db: Db, galleryId: string, syncedAt: string) => {
+const warmMarker = (
+  db: Db,
+  tenantId: string,
+  galleryId: string,
+  syncedAt: string,
+) => {
   const key = SETTINGS_KEYS.warmPendingPrefix + galleryId;
   return db
     .insert(schema.settings)
-    .values({ key, value: syncedAt })
+    .values({ tenantId, key, value: syncedAt })
     .onConflictDoUpdate({
       target: [schema.settings.tenantId, schema.settings.key],
       set: { value: syncedAt },
@@ -216,14 +231,19 @@ const warmMarker = (db: Db, galleryId: string, syncedAt: string) => {
 };
 
 /** Persists the removed photo ids in the same batch as the row deletes: they survive any later failure. */
-function pendingDeletesStmt(db: Db, pass: AlbumPass, goneIds: string[]) {
+function pendingDeletesStmt(
+  db: Db,
+  tenantId: string,
+  pass: AlbumPass,
+  goneIds: string[],
+) {
   pass.pendingIds = [...new Set([...pass.pendingIds, ...goneIds])].slice(
     -PENDING_DELETES_CAP,
   );
   const value = JSON.stringify(pass.pendingIds);
   return db
     .insert(schema.settings)
-    .values({ key: PENDING_DELETES_KEY, value })
+    .values({ tenantId, key: PENDING_DELETES_KEY, value })
     .onConflictDoUpdate({
       target: [schema.settings.tenantId, schema.settings.key],
       set: { value },
@@ -233,6 +253,7 @@ function pendingDeletesStmt(db: Db, pass: AlbumPass, goneIds: string[]) {
 /** Inserts for the new photos, in capture order, appended after the existing sort values. */
 function insertPhotoStmts(
   db: Db,
+  tenantId: string,
   galleryId: string,
   fresh: PhotoDraft[],
   rows: Row[],
@@ -240,11 +261,12 @@ function insertPhotoStmts(
 ): BatchItem[] {
   fresh.sort(freshOrder);
   let sort = rows.reduce((m, r) => Math.max(m, r.sort), -1) + 1;
-  // D1 allows 100 bound parameters per statement (d1-limits.ts); a photo row binds ~18.
+  // D1 allows 100 bound parameters per statement (d1-limits.ts); a photo row binds 18 (tenant_id included).
   return chunk(fresh, PHOTO_INSERT_ROWS).map((part) =>
     db.insert(schema.photos).values(
       part.map((p) => ({
         id: idOf(p),
+        tenantId,
         galleryId,
         ...photoFields(p),
         sort: sort++,
@@ -276,7 +298,7 @@ function versionTargets(
  * count independent of how many photos go), only when a photo is removed.
  */
 async function storedVersionEntries(
-  { db, op }: SyncRun,
+  { db, op, tenantId }: SyncRun,
   galleryId: string,
   goneIds: string[],
 ): Promise<string[]> {
@@ -286,7 +308,13 @@ async function storedVersionEntries(
   const rows = await db
     .select({ id: V.photoId, version: V.version })
     .from(V)
-    .where(and(eq(V.galleryId, galleryId), gte(V.version, 2)));
+    .where(
+      and(
+        eq(V.tenantId, tenantId),
+        eq(V.galleryId, galleryId),
+        gte(V.version, 2),
+      ),
+    );
   const gone = new Set(goneIds);
   return rows
     .filter((r) => gone.has(r.id))
@@ -309,8 +337,13 @@ async function queueGone(
 ): Promise<BatchItem[] | null> {
   const all = [...new Set([...pass.pendingIds, ...entries])];
   if (all.length <= PENDING_DELETES_CAP)
-    return [pendingDeletesStmt(run.db, pass, entries)];
-  pass.pendingIds = await flushR2(run.env, run.op, pass.pendingIds);
+    return [pendingDeletesStmt(run.db, run.tenantId, pass, entries)];
+  pass.pendingIds = await flushR2(
+    run.env,
+    run.tenantId,
+    run.op,
+    pass.pendingIds,
+  );
   if (pass.pendingIds.length) return null;
   const fresh = [...new Set(entries)];
   if ((await deleteEntriesFromR2(run.env, run.op, fresh)) < fresh.length)
@@ -342,7 +375,7 @@ async function photoStatements(
   galleryId: string,
   vstate: VersionState | undefined,
 ): Promise<BatchItem[]> {
-  const { db } = run;
+  const { db, tenantId } = run;
   const { result, syncedAt } = pass;
   const { fresh, updates, changed, toDelete, toMark } = diffPhotos(
     run,
@@ -391,7 +424,16 @@ async function photoStatements(
   result.photos.removed += goneIds.length;
   result.photos.added += fresh.length;
   for (const ids of chunk(goneIds, D1_IN_CHUNK))
-    stmts.push(db.delete(schema.photos).where(inArray(schema.photos.id, ids)));
+    stmts.push(
+      db
+        .delete(schema.photos)
+        .where(
+          and(
+            eq(schema.photos.tenantId, tenantId),
+            inArray(schema.photos.id, ids),
+          ),
+        ),
+    );
   for (const ids of chunk(
     toMark.map((r) => r.id),
     D1_IN_CHUNK,
@@ -400,29 +442,66 @@ async function photoStatements(
       db
         .update(schema.photos)
         .set({ missingSince: syncedAt })
-        .where(inArray(schema.photos.id, ids)),
+        .where(
+          and(
+            eq(schema.photos.tenantId, tenantId),
+            inArray(schema.photos.id, ids),
+          ),
+        ),
     );
   stmts.push(...versions.before, ...updates);
-  if (fresh.length || changed) stmts.push(warmMarker(db, galleryId, syncedAt));
+  if (fresh.length || changed)
+    stmts.push(warmMarker(db, tenantId, galleryId, syncedAt));
   stmts.push(
-    ...insertPhotoStmts(db, galleryId, fresh, rows, (p) => freshIds.get(p)!),
+    ...insertPhotoStmts(db, tenantId, galleryId, fresh, rows, (p) =>
+      freshIds.get(p)!,
+    ),
     ...versions.after,
   );
   return stmts;
 }
 
+const errorText = (e: unknown) => String(e instanceof Error ? e.message : e);
+const errorTexts = (err: unknown) => [
+  errorText(err),
+  errorText(err instanceof Error ? err.cause : ""),
+];
+
 /** True when D1 aborted with the namespace trigger (a client took the slug after our snapshot). */
 export function isSlugTakenError(err: unknown): boolean {
-  const msg = (e: unknown) => String(e instanceof Error ? e.message : e);
-  return (
-    msg(err).includes(SLUG_TAKEN_TRIGGER_MESSAGE) ||
-    msg(err instanceof Error ? err.cause : "").includes(
-      SLUG_TAKEN_TRIGGER_MESSAGE,
-    )
+  return errorTexts(err).some((m) => m.includes(SLUG_TAKEN_TRIGGER_MESSAGE));
+}
+
+/**
+ * True when D1 refused a new gallery because its Drive folder is already
+ * bound: `galleries.drive_folder_id` is unique across ALL tenants, and this
+ * run only ever reads its own rows, so the owner is another tenant. Detected
+ * from the failed insert (no cross-tenant read, no extra query).
+ */
+export function isFolderTakenError(err: unknown): boolean {
+  return errorTexts(err).some((m) =>
+    m.includes("UNIQUE constraint failed: galleries.drive_folder_id"),
   );
 }
 
 const EMPTY: VersionState = { rounds: [], versions: [] };
+
+/** Writes one album; "conflict" when its folder belongs to a gallery of another tenant (nothing was written: the create batch is atomic). */
+async function tryWrite(
+  run: SyncRun,
+  pass: AlbumPass,
+  a: AlbumDraft,
+  ex: GalleryRow | undefined,
+  rows: Row[],
+): Promise<"ok" | "conflict"> {
+  try {
+    await writeAlbum(run, pass, a, ex, rows);
+    return "ok";
+  } catch (err) {
+    if (!ex && isFolderTakenError(err)) return "conflict";
+    throw err;
+  }
+}
 
 /** Writes one album: gallery row first, then (unless high-res is empty) its photo diff. */
 export async function syncAlbum(
@@ -434,18 +513,27 @@ export async function syncAlbum(
 ): Promise<void> {
   const before = structuredClone(pass.result);
   const pendingBefore = pass.pendingIds;
+  const undo = () => {
+    Object.assign(pass.result, before);
+    pass.pendingIds = pendingBefore;
+  };
+  let outcome: "ok" | "conflict";
   try {
-    await writeAlbum(run, pass, a, ex, rows);
+    outcome = await tryWrite(run, pass, a, ex, rows);
   } catch (err) {
     if (ex || !isSlugTakenError(err)) throw err;
     // The create batch is atomic, so nothing was written: re-read the slugs
     // (a client appeared after the snapshot), undo the counters, retry once.
     run.op(2);
-    for (const s of await allSlugs(run.env as Env, TENANT_1_ID))
+    for (const s of await allSlugs(run.env as Env, run.tenantId))
       pass.takenSlugs.add(s);
-    Object.assign(pass.result, before);
-    pass.pendingIds = pendingBefore;
-    await writeAlbum(run, pass, a, ex, rows);
+    undo();
+    outcome = await tryWrite(run, pass, a, ex, rows);
+  }
+  if (outcome === "conflict") {
+    undo();
+    pass.result.conflicts = (pass.result.conflicts ?? 0) + 1;
+    console.error("sync: album skipped, its folder is bound to another tenant");
   }
 }
 

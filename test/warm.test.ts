@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -286,7 +287,11 @@ describe("warmProgress + admin counter", () => {
     await gallery("g1");
     await photo("p1", "g1");
     const ae = { ...e, DRIVE_MODE: "mock", ALLOW_DEV_ADMIN: "1" } as Env;
-    const d = await setupData(new Request("http://localhost/admin/setup"), ae);
+    const d = await setupData(
+      new Request("http://localhost/admin/setup"),
+      ae,
+      TENANT_1_ID,
+    );
     expect(d.cacheWarm).toEqual({ warmed: 0, total: 1 });
   });
 });

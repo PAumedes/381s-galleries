@@ -64,7 +64,11 @@ const failingCache = {
 describe("delete-gallery review", () => {
   it("the Ajustes loader payload must not carry Drive folder ids to the browser (CLAUDE.md)", async () => {
     await deleteGallery(e, TENANT_1_ID, G);
-    const d = await setupData(new Request("http://localhost/admin/setup"), e);
+    const d = await setupData(
+      new Request("http://localhost/admin/setup"),
+      e,
+      TENANT_1_ID,
+    );
     expect(JSON.stringify(d)).not.toContain(FOLDER);
   });
 
@@ -93,7 +97,7 @@ describe("delete-gallery review", () => {
     const inList = (await listGalleries(e, TENANT_1_ID, "todas")).some(
       (g) => g.id === G,
     );
-    const inIgnored = (await ignoredFolders(e)).length > 0;
+    const inIgnored = (await ignoredFolders(e, TENANT_1_ID)).length > 0;
     expect(inList || inIgnored).toBe(true);
   });
 
@@ -112,12 +116,12 @@ describe("delete-gallery review", () => {
   // mock Drive, so it can never be re-created. Covered with a real mock gallery in test/delete-gallery-fixes.test.ts.
   it.skip("'Volver a incluir' then the cron (non-forced) sync re-creates the gallery", async () => {
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = (await db.select().from(schema.galleries))[0]!;
     expect(await deleteGallery(e, TENANT_1_ID, g.id)).toBe("deleted");
-    await runSync(e, { drive: d }); // tombstoned: skipped
-    expect(await reincludeFolder(e, g.driveFolderId)).toBe(true);
-    await runSync(e, { drive: d }); // next scheduled sync, nothing changed in Drive
+    await runSync(e, TENANT_1_ID, { drive: d }); // tombstoned: skipped
+    expect(await reincludeFolder(e, TENANT_1_ID, g.driveFolderId)).toBe(true);
+    await runSync(e, TENANT_1_ID, { drive: d }); // next scheduled sync, nothing changed in Drive
     expect(
       (await db.select().from(schema.galleries)).some(
         (x) => x.driveFolderId === g.driveFolderId,

@@ -2,6 +2,7 @@ import { nowIso } from "../../db";
 import { IMAGE_VARIANTS } from "../constants";
 import { chunk } from "./sync-helpers";
 import * as settings from "./settings";
+import { forTenant } from "./tenant-db";
 import { SETTINGS_KEYS } from "./settings";
 import type { BatchItem, Op, SyncEnv, SyncRun } from "./sync-types";
 import { D1_BATCH_MAX } from "./d1-limits";
@@ -17,25 +18,37 @@ export const PENDING_DELETES_CAP = 2000;
 
 export const R2_DELETE_MAX = 1000;
 
-// Op-counting wrappers: every settings read/write is one D1 subrequest.
-export async function getSetting(env: SyncEnv, key: string, op: Op) {
+// Op-counting wrappers: every settings read/write is one D1 subrequest, and
+// every one names its tenant (T7.2d).
+export async function getSetting(
+  env: SyncEnv,
+  tenantId: string,
+  key: string,
+  op: Op,
+) {
   op();
-  return settings.getSetting(env, key);
+  return settings.getTenantSetting(env, tenantId, key);
 }
 
 export async function putSetting(
   env: SyncEnv,
+  tenantId: string,
   key: string,
   value: string,
   op: Op,
 ) {
   op();
-  await settings.putSetting(env, key, value);
+  await settings.putTenantSetting(env, tenantId, key, value);
 }
 
-export async function dropSetting(env: SyncEnv, key: string, op: Op) {
+export async function dropSetting(
+  env: SyncEnv,
+  tenantId: string,
+  key: string,
+  op: Op,
+) {
   op();
-  await settings.deleteSetting(env, key);
+  await settings.deleteTenantSetting(env, tenantId, key);
 }
 
 /**
@@ -47,6 +60,7 @@ export async function dropSetting(env: SyncEnv, key: string, op: Op) {
  */
 export async function flushR2(
   env: SyncEnv,
+  tenantId: string,
   op: Op,
   pending: string[],
 ): Promise<string[]> {
@@ -55,10 +69,16 @@ export async function flushR2(
   const done = await deleteEntriesFromR2(env, op, ids);
   if (done < ids.length) {
     const rest = ids.slice(done);
-    await putSetting(env, PENDING_DELETES_KEY, JSON.stringify(rest), op);
+    await putSetting(
+      env,
+      tenantId,
+      PENDING_DELETES_KEY,
+      JSON.stringify(rest),
+      op,
+    );
     return rest;
   }
-  await dropSetting(env, PENDING_DELETES_KEY, op);
+  await dropSetting(env, tenantId, PENDING_DELETES_KEY, op);
   return [];
 }
 
@@ -99,13 +119,15 @@ export const newLockValue = (now: Date) =>
 
 export async function acquireLock(
   env: SyncEnv,
+  tenantId: string,
   lockValue: string,
   now: Date,
 ): Promise<boolean> {
-  const got = await env.DB.prepare(
-    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
-  )
-    .bind(LOCK_KEY, lockValue, nowIso(now))
+  const got = await forTenant(env, tenantId)
+    .prepare(
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
+    )
+    .bind(tenantId, LOCK_KEY, lockValue, nowIso(now))
     .run();
   return Boolean(got.meta.changes);
 }
@@ -113,10 +135,14 @@ export async function acquireLock(
 /** Releases only our own lock (the value carries the owner token). */
 export async function releaseLock(
   env: SyncEnv,
+  tenantId: string,
   lockValue: string,
 ): Promise<void> {
-  await env.DB.prepare("DELETE FROM settings WHERE key = ?1 AND value = ?2")
-    .bind(LOCK_KEY, lockValue)
+  await forTenant(env, tenantId)
+    .prepare(
+      "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
+    )
+    .bind(tenantId, LOCK_KEY, lockValue)
     .run();
 }
 

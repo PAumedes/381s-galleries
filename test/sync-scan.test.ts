@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -69,7 +70,7 @@ beforeEach(async () => {
 describe("T6.38 sync scan", () => {
   it("builds albums, sets and issues; skips trashed; costs 4 list calls + root meta", async () => {
     const drive = tree();
-    const r = await runSync(e, { drive, now: NOW, force: true });
+    const r = await runSync(e, TENANT_1_ID, { drive, now: NOW, force: true });
     expect(r.galleries.created).toBe(1);
     const photos = await db.select().from(schema.photos);
     expect(photos.map((p) => `${p.setName}/${p.baseName}`).sort())
@@ -138,15 +139,20 @@ describe("T6.38 sync scan", () => {
       rootId: ROOT,
       entries: [{ ...jpg(ROOT, "root.jpg", ""), parentId: null }],
     });
-    await expect(runSync(e, { drive, now: NOW, force: true })).rejects.toThrow(
-      /usable folder/,
-    );
+    await expect(
+      runSync(e, TENANT_1_ID, { drive, now: NOW, force: true }),
+    ).rejects.toThrow(/usable folder/);
     expect(await db.select().from(schema.galleries)).toEqual([]);
   });
 
   it("budget 1 fails before the album listing and writes nothing", async () => {
     await expect(
-      runSync(e, { drive: tree(), now: NOW, force: true, budget: 1 }),
+      runSync(e, TENANT_1_ID, {
+        drive: tree(),
+        now: NOW,
+        force: true,
+        budget: 1,
+      }),
     ).rejects.toBeInstanceOf(SyncBudgetError);
     expect(await db.select().from(schema.galleries)).toEqual([]);
   });

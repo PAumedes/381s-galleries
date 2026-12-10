@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -57,7 +58,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it("an R2 outage does not stop the sync of other albums", async () => {
   vi.spyOn(env.CACHE, "delete").mockRejectedValue(new Error("r2 down"));
-  const r = await runSync(M, {
+  const r = await runSync(M, TENANT_1_ID, {
     drive: createMockDrive({
       rootId: "root",
       entries: [

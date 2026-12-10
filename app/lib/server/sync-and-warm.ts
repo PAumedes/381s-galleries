@@ -11,10 +11,20 @@ import { scheduleWarmAfterSync } from "./warm-after-sync";
  */
 export async function syncThenWarm(
   meter: D1Meter,
+  tenantId: string,
   drive: DriveClient,
   ctx?: Pick<ExecutionContext, "waitUntil">,
 ): Promise<SyncResult> {
-  const result = await runRecordedSync(meter.env, { drive, force: true });
-  scheduleWarmAfterSync(meter.env, { ctx, drive }, result, meter.used());
+  const result = await runRecordedSync(meter.env, tenantId, {
+    drive,
+    force: true,
+  });
+  scheduleWarmAfterSync(
+    meter.env,
+    tenantId,
+    { ctx, drive },
+    result,
+    meter.used(),
+  );
   return result;
 }

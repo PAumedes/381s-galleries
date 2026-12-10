@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -51,7 +52,12 @@ const drive = (files: F[]) =>
     ],
   });
 const sync = (files: F[], now: Date) =>
-  runSync(e, { drive: drive(files), force: true, now, budget: 200 });
+  runSync(e, TENANT_1_ID, {
+    drive: drive(files),
+    force: true,
+    now,
+    budget: 200,
+  });
 const GID = "g1";
 async function addGallery(versioning: boolean) {
   await db.insert(schema.galleries).values({

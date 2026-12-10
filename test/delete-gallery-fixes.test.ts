@@ -69,7 +69,7 @@ const sPost = (f: Record<string, string>) =>
 describe("opaque handle for ignored folders", () => {
   it("setupData carries a handle and the date, never the folder id", async () => {
     await deleteGallery(e, TENANT_1_ID, G);
-    const d = await setupData(new Request(SETUP), e);
+    const d = await setupData(new Request(SETUP), e, TENANT_1_ID);
     expect(d.ignoredFolders).toHaveLength(1);
     expect(Object.keys(d.ignoredFolders[0]).sort()).toEqual([
       "deletedAt",
@@ -94,14 +94,16 @@ describe("opaque handle for ignored folders", () => {
     const raw = await setupAction(
       sPost({ intent: "reinclude", folder: FOLDER, confirm: "1" }),
       e,
+      TENANT_1_ID,
     );
     expect(raw.ok).toBe(false);
     const bad = await setupAction(
       sPost({ intent: "reinclude", handle: FOLDER, confirm: "1" }),
       e,
+      TENANT_1_ID,
     );
     expect(bad.ok).toBe(false);
-    expect(await ignoredFolders(e)).toHaveLength(1);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toHaveLength(1);
     const ok = await setupAction(
       sPost({
         intent: "reinclude",
@@ -109,9 +111,10 @@ describe("opaque handle for ignored folders", () => {
         confirm: "1",
       }),
       e,
+      TENANT_1_ID,
     );
     expect(ok.ok).toBe(true);
-    expect(await ignoredFolders(e)).toEqual([]);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toEqual([]);
   });
 });
 
@@ -195,7 +198,7 @@ describe("pending R2 deletes of sync-removed photos", () => {
 
 describe("re-including clears the change token", () => {
   it("is gone after 'Volver a incluir'", async () => {
-    await runSync(e, { drive: createMockDrive() });
+    await runSync(e, TENANT_1_ID, { drive: createMockDrive() });
     const token = await env.DB.prepare(
       "SELECT 1 AS x FROM settings WHERE key = 'drive_changes_token'",
     ).first();
@@ -209,6 +212,7 @@ describe("re-including clears the change token", () => {
         confirm: "1",
       }),
       e,
+      TENANT_1_ID,
     );
     expect(
       await env.DB.prepare(
@@ -221,12 +225,12 @@ describe("re-including clears the change token", () => {
 describe("re-including then the cron (non-forced) sync", () => {
   it("re-creates the gallery from Drive without any change in Drive", async () => {
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = (await db.select().from(schema.galleries)).find(
       (x) => x.id !== G,
     )!;
     expect(await deleteGallery(e, TENANT_1_ID, g.id)).toBe("deleted");
-    await runSync(e, { drive: d }); // tombstoned: skipped
+    await runSync(e, TENANT_1_ID, { drive: d }); // tombstoned: skipped
     expect(
       (await db.select().from(schema.galleries)).some(
         (x) => x.driveFolderId === g.driveFolderId,
@@ -239,9 +243,10 @@ describe("re-including then the cron (non-forced) sync", () => {
         confirm: "1",
       }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(true);
-    await runSync(e, { drive: d }); // next scheduled sync, nothing changed in Drive
+    await runSync(e, TENANT_1_ID, { drive: d }); // next scheduled sync, nothing changed in Drive
     expect(
       (await db.select().from(schema.galleries)).some(
         (x) => x.driveFolderId === g.driveFolderId,

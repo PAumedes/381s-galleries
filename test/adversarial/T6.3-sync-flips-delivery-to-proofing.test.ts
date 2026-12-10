@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { schema } from "../../app/db";
@@ -38,7 +39,7 @@ describe("T6.3 sync must never change mode of an existing gallery", () => {
       .update(schema.settings)
       .set({ value: "root" })
       .where(eq(schema.settings.key, "drive_root_id"));
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("boda");
     expect(g.mode).toBe("delivery");
     d.addFile("alb", { name: "preview-wm", mimeType: FOLDER_MIME });
@@ -46,7 +47,7 @@ describe("T6.3 sync must never change mode of an existing gallery", () => {
       (x) => x.name === "preview-wm",
     )!;
     d.addFile(wm.id, { name: "a.jpg", width: 800, height: 600 });
-    await runSync(e, {
+    await runSync(e, TENANT_1_ID, {
       drive: d,
       force: true,
       now: new Date(Date.now() + 2 * 3600_000),

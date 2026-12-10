@@ -174,7 +174,7 @@ function recordingEnv(failBatchAt?: number) {
 
 describe("T-refactor-runSync: new gallery discovery", () => {
   it("creates galleries/photos, proofing from preview-wm, delivery otherwise, sets and sort", async () => {
-    const r = await runSync(e, { drive: newDrive(), now: NOW });
+    const r = await runSync(e, TENANT_1_ID, { drive: newDrive(), now: NOW });
     expect(r).toMatchObject({
       galleries: { created: 2, updated: 0, archived: 0 },
       photos: { added: 4, updated: 0, removed: 0 },
@@ -205,12 +205,16 @@ describe("T-refactor-runSync: new gallery discovery", () => {
 
   it("an existing gallery keeps its admin-owned fields; unchanged re-run writes nothing", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     await db
       .update(schema.galleries)
       .set({ mode: "delivery", title: "Mine" })
       .where(eq(schema.galleries.slug, ALPHA));
-    const r = await runSync(e, { drive: d, force: true, now: NOW });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: NOW,
+    });
     expect(r.galleries).toEqual({ created: 0, updated: 0, archived: 0 });
     expect(r.photos).toEqual({ added: 0, updated: 0, removed: 0 });
     const a = await gal(ALPHA);
@@ -221,10 +225,14 @@ describe("T-refactor-runSync: new gallery discovery", () => {
 describe("T-refactor-runSync: photo add / rename / move / remove", () => {
   it("rename = add + mark; move between sets likewise; delete only after grace", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     d.renameFile("a1", "A1x.jpg"); // rename
     d.addFile("a-hr", { ...jpg("n", "NEW.jpg", "a-hr") });
-    const r2 = await runSync(e, { drive: d, force: true, now: NOW });
+    const r2 = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: NOW,
+    });
     expect(r2.photos).toEqual({ added: 2, updated: 0, removed: 0 });
     expect(await names(ALPHA)).toEqual([
       "Ceremonia/A3",
@@ -233,7 +241,11 @@ describe("T-refactor-runSync: photo add / rename / move / remove", () => {
       "Highlights/A2",
       "Highlights/NEW",
     ]);
-    const r3 = await runSync(e, { drive: d, force: true, now: LATER });
+    const r3 = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: LATER,
+    });
     expect(r3.photos.removed).toBe(1);
     expect(await names(ALPHA)).not.toContain("Highlights/A1?");
     expect(await names(ALPHA)).toHaveLength(4);
@@ -243,15 +255,19 @@ describe("T-refactor-runSync: photo add / rename / move / remove", () => {
 
   it("within grace a mark is kept (not deleted, not re-stamped); a returning photo is cleared", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     d.trashFile("a2");
-    await runSync(e, { drive: d, force: true, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: NOW });
     const before = (await photos((await gal(ALPHA)).id)).find(
       (p) => p.baseName === "A2",
     )!;
     expect(before.missingSince).toBe("2026-03-01T12:00:00Z");
     const mid = new Date("2026-03-01T12:30:00Z");
-    const r = await runSync(e, { drive: d, force: true, now: mid });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: mid,
+    });
     expect(r.photos.removed).toBe(0);
     const still = (await photos((await gal(ALPHA)).id)).find(
       (p) => p.baseName === "A2",
@@ -261,11 +277,15 @@ describe("T-refactor-runSync: photo add / rename / move / remove", () => {
 
   it("variant change counts as updated and keeps the row id", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     const id = (await photos((await gal("beta")).id))[0].id;
     d.addFile("b-web", jpg("b1w2", "B1.jpg", "b-web"));
     d.removeFile("b1w");
-    const r = await runSync(e, { drive: d, force: true, now: NOW });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: NOW,
+    });
     expect(r.photos.updated).toBe(1);
     const p = (await photos((await gal("beta")).id))[0];
     expect([p.id, p.driveWebId]).toEqual([id, "b1w2"]);
@@ -275,20 +295,28 @@ describe("T-refactor-runSync: photo add / rename / move / remove", () => {
 describe("T-refactor-runSync: absent folders, archive, ignored folders", () => {
   it("folder gone: mark, archive after grace remembering prev status, rows kept, show_on_home off", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     await db
       .update(schema.galleries)
       .set({ showOnHome: true })
       .where(eq(schema.galleries.slug, "beta"));
     d.removeFile("beta");
-    const r1 = await runSync(e, { drive: d, force: true, now: NOW });
+    const r1 = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: NOW,
+    });
     expect(r1.galleries.archived).toBe(0);
     let b = await gal("beta");
     expect([b.status, b.folderMissingSince]).toEqual([
       "published",
       "2026-03-01T12:00:00Z",
     ]);
-    const r2 = await runSync(e, { drive: d, force: true, now: LATER });
+    const r2 = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: LATER,
+    });
     expect(r2.galleries.archived).toBe(1);
     b = await gal("beta");
     expect([
@@ -300,19 +328,27 @@ describe("T-refactor-runSync: absent folders, archive, ignored folders", () => {
     ]).toEqual(["archived", "published", true, false, "2026-03-01T12:00:00Z"]);
     expect(await photos(b.id)).toHaveLength(1);
     // an already archived absent gallery is not counted again
-    const r3 = await runSync(e, { drive: d, force: true, now: LATER });
+    const r3 = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: LATER,
+    });
     expect(r3.galleries.archived).toBe(0);
   });
 
   it("a returning folder restores only sync-archived galleries", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     const keep = entries().filter((x) => x.id !== "beta");
     const gone = createMockDrive({ rootId: ROOT, entries: keep });
-    await runSync(e, { drive: gone, force: true, now: NOW });
-    await runSync(e, { drive: gone, force: true, now: LATER });
+    await runSync(e, TENANT_1_ID, { drive: gone, force: true, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: gone, force: true, now: LATER });
     expect((await gal("beta")).status).toBe("archived");
-    const r = await runSync(e, { drive: newDrive(), force: true, now: LATER });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: newDrive(),
+      force: true,
+      now: LATER,
+    });
     expect(r.galleries.updated).toBe(1);
     const b = await gal("beta");
     expect([b.status, b.archivedBySync, b.folderMissingSince]).toEqual([
@@ -324,40 +360,44 @@ describe("T-refactor-runSync: absent folders, archive, ignored folders", () => {
 
   it("an admin-archived gallery stays archived when its folder is present", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     await db
       .update(schema.galleries)
       .set({ status: "archived" })
       .where(eq(schema.galleries.slug, "beta"));
-    await runSync(e, { drive: d, force: true, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: NOW });
     expect((await gal("beta")).status).toBe("archived");
   });
 
   it("tombstoned folders are not created, not updated, not marked missing", async () => {
     await db.insert(schema.ignoredFolders).values({ driveFolderId: "beta" });
     const d = newDrive();
-    const r = await runSync(e, { drive: d, now: NOW });
+    const r = await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     expect(r.galleries.created).toBe(1);
     expect(await gal("beta")).toBeUndefined();
     // existing gallery whose folder becomes tombstoned: untouched, never "missing"
     await db.delete(schema.ignoredFolders);
-    await runSync(e, { drive: d, force: true, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: NOW });
     await db.insert(schema.ignoredFolders).values({ driveFolderId: "beta" });
     d.removeFile("beta");
-    await runSync(e, { drive: d, force: true, now: LATER });
-    await runSync(e, { drive: d, force: true, now: LATER });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: LATER });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: LATER });
     const b = await gal("beta");
     expect([b.status, b.folderMissingSince]).toEqual(["published", null]);
   });
 
   it("empty root with galleries: skipped, nothing written, token and lock state kept", async () => {
-    await runSync(e, { drive: newDrive(), now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: newDrive(), now: NOW });
     const tok = await setting("drive_changes_token");
     const empty = createMockDrive({
       rootId: ROOT,
       entries: [{ ...folder(ROOT, "root", ""), parentId: null }],
     });
-    const r = await runSync(e, { drive: empty, force: true, now: LATER });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: empty,
+      force: true,
+      now: LATER,
+    });
     expect(r.skipped).toBe("empty_root");
     expect(r.galleries).toEqual({ created: 0, updated: 0, archived: 0 });
     expect(await setting("drive_changes_token")).toBe(tok);
@@ -370,7 +410,7 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
   it("a live lock skips without touching anything and keeps the other owner's lock", async () => {
     const lock = "2099-01-01T00:00:00Z|someone";
     await db.insert(schema.settings).values({ key: "sync_lock", value: lock });
-    const r = await runSync(e, { drive: newDrive(), now: NOW });
+    const r = await runSync(e, TENANT_1_ID, { drive: newDrive(), now: NOW });
     expect(r).toEqual({
       galleries: { created: 0, updated: 0, archived: 0 },
       photos: { added: 0, updated: 0, removed: 0 },
@@ -386,15 +426,19 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
     await db
       .insert(schema.settings)
       .values({ key: "sync_lock", value: "2000-01-01T00:00:00Z|old" });
-    await runSync(e, { drive: newDrive(), now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: newDrive(), now: NOW });
     expect(await setting("sync_lock")).toBeUndefined();
     await db
       .delete(schema.settings)
       .where(eq(schema.settings.key, "drive_root_id"));
-    const r = await runSync({ ...e, DRIVE_MODE: "google" } as Env, {
-      drive: newDrive(),
-      now: NOW,
-    });
+    const r = await runSync(
+      { ...e, DRIVE_MODE: "google" } as Env,
+      TENANT_1_ID,
+      {
+        drive: newDrive(),
+        now: NOW,
+      },
+    );
     expect(r.skipped).toBe("no_root");
     expect(await setting("sync_lock")).toBeUndefined();
   });
@@ -411,19 +455,19 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
       rootId: ROOT,
       entries: [{ ...folder(ROOT, "root", ""), parentId: null }],
     });
-    await runSync(e, { drive: empty, now: NOW }); // no galleries: proceeds and syncs nothing
+    await runSync(e, TENANT_1_ID, { drive: empty, now: NOW }); // no galleries: proceeds and syncs nothing
     expect((await env.CACHE.list()).objects).toHaveLength(0);
     expect(await setting("r2_pending_deletes")).toBeUndefined();
   });
 
   it("a failed R2 cleanup persists the remainder in r2_pending_deletes and the run still succeeds", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     const p = (await photos((await gal(ALPHA)).id)).find(
       (x) => x.baseName === "A2",
     )!;
     d.removeFile("a2");
-    await runSync(e, { drive: d, force: true, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: NOW });
     const bad = {
       ...e,
       CACHE: new Proxy(env.CACHE, {
@@ -435,36 +479,40 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
               : (t as never)[k],
       }),
     } as Env;
-    const r = await runSync(bad, { drive: d, force: true, now: LATER });
+    const r = await runSync(bad, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: LATER,
+    });
     expect(r.photos.removed).toBe(1);
     expect(JSON.parse((await setting("r2_pending_deletes"))!)).toEqual([p.id]);
     expect(await setting("sync_lock")).toBeUndefined();
     // next run retries first and clears it
     await env.CACHE.put(`${p.id}/thumb`, "x");
-    await runSync(e, { drive: d, force: true, now: LATER });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: LATER });
     expect(await setting("r2_pending_deletes")).toBeUndefined();
     expect((await env.CACHE.list()).objects).toHaveLength(0);
   });
 
   it("unchanged token skips; pending missing photo or folder forces a rescan; token stored after success", async () => {
     const d = newDrive();
-    await runSync(e, { drive: d, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     const t1 = await setting("drive_changes_token");
-    const r = await runSync(e, { drive: d, now: NOW });
+    const r = await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     expect(r.skipped).toBe("unchanged");
     expect(await setting("drive_changes_token")).toBe(t1);
     d.trashFile("a2");
-    await runSync(e, { drive: d, now: NOW }); // sees the change, marks
+    await runSync(e, TENANT_1_ID, { drive: d, now: NOW }); // sees the change, marks
     const t2 = await setting("drive_changes_token");
     expect(t2).not.toBe(t1);
-    const r2 = await runSync(e, { drive: d, now: LATER }); // no Drive change, grace matures
+    const r2 = await runSync(e, TENANT_1_ID, { drive: d, now: LATER }); // no Drive change, grace matures
     expect(r2.skipped).toBeUndefined();
     expect(r2.photos.removed).toBe(1);
   });
 
   it("budget exhausted while scanning: throws, DB untouched, token not stored, lock released", async () => {
     await expect(
-      runSync(e, { drive: newDrive(), budget: 2, now: NOW }),
+      runSync(e, TENANT_1_ID, { drive: newDrive(), budget: 2, now: NOW }),
     ).rejects.toThrow(/budget/i);
     expect(await gal(ALPHA)).toBeUndefined();
     expect(await setting("drive_changes_token")).toBeUndefined();
@@ -474,14 +522,14 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
   it("error mid-run: committed gallery batches stay, token not stored, lock released, next run converges", async () => {
     const rec = recordingEnv(2); // 1st batch ok (alpha), 2nd throws (beta)
     const d = newDrive();
-    await expect(runSync(rec.ec, { drive: d, now: NOW })).rejects.toThrow(
-      "boom",
-    );
+    await expect(
+      runSync(rec.ec, TENANT_1_ID, { drive: d, now: NOW }),
+    ).rejects.toThrow("boom");
     expect(await gal(ALPHA)).toBeDefined();
     expect(await gal("beta")).toBeUndefined();
     expect(await setting("drive_changes_token")).toBeUndefined();
     expect(await setting("sync_lock")).toBeUndefined();
-    const r = await runSync(e, { drive: d, now: NOW });
+    const r = await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     expect(r.galleries.created).toBe(1);
     expect(await names(ALPHA)).toHaveLength(3);
     expect(await names("beta")).toHaveLength(1);
@@ -489,11 +537,15 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
 
   it("issues: counted per album in result.issues, highres_empty added when the high-res folder empties", async () => {
     const d = newDrive();
-    const r1 = await runSync(e, { drive: d, now: NOW });
+    const r1 = await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     expect(r1.issues).toBe(7);
     const before = await names("beta");
     d.removeFile("b1");
-    const r2 = await runSync(e, { drive: d, force: true, now: LATER });
+    const r2 = await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      now: LATER,
+    });
     const b = await gal("beta");
     expect(JSON.parse(b.syncIssuesJson!)).toEqual(
       expect.arrayContaining([
@@ -512,7 +564,7 @@ describe("T-refactor-runSync: exact SQL sequence (golden)", () => {
     const out: string[] = [];
     const run = async (label: string, o: Parameters<typeof runSync>[1]) => {
       const start = rec.log.length;
-      const res = await runSync(rec.ec, o);
+      const res = await runSync(rec.ec, TENANT_1_ID, o);
       out.push(
         `## ${label}`,
         rec.normalized().split("\n").slice(start).join("\n"),

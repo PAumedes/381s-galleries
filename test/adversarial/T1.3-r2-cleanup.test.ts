@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { createMockDrive } from "../../app/lib/server/drive-mock";
@@ -10,13 +11,13 @@ setup();
 describe("T1.3 R2 cleanup", () => {
   it("removing 40 photos costs O(1) R2 calls, not 2 per photo (each counts as a subrequest)", async () => {
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     const hr = await walk(d, "Retrato Sofía", "high-res");
     const ps = await photosOf(g.id);
     for (const p of ps) await env.CACHE.put(`${p.id}/thumb`, "x");
     for (const f of (await d.listChildren(hr)).slice(0, 25)) d.removeFile(f.id);
-    await runSync(e, { drive: d, force: true }); // first sighting only marks
+    await runSync(e, TENANT_1_ID, { drive: d, force: true }); // first sighting only marks
     let ops = 0;
     const wrap = new Proxy(env.CACHE, {
       get(t, k) {
@@ -29,7 +30,7 @@ describe("T1.3 R2 cleanup", () => {
         return typeof v === "function" ? v.bind(t) : v;
       },
     });
-    const r = await runSync({ ...e, CACHE: wrap } as Env, {
+    const r = await runSync({ ...e, CACHE: wrap } as Env, TENANT_1_ID, {
       drive: d,
       force: true,
       now: LATER(),
@@ -40,7 +41,7 @@ describe("T1.3 R2 cleanup", () => {
 
   it("a failed R2 cleanup is retried later (otherwise orphans are permanent)", async () => {
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     const hr = await walk(d, "Retrato Sofía", "high-res");
     const victim = (await d.listChildren(hr))[0];
@@ -49,7 +50,7 @@ describe("T1.3 R2 cleanup", () => {
     )!;
     await env.CACHE.put(`${row.id}/thumb`, "x");
     d.removeFile(victim.id);
-    await runSync(e, { drive: d, force: true }); // first sighting only marks
+    await runSync(e, TENANT_1_ID, { drive: d, force: true }); // first sighting only marks
     const broken = new Proxy(env.CACHE, {
       get(t, k) {
         if (k === "list" || k === "delete")
@@ -58,12 +59,12 @@ describe("T1.3 R2 cleanup", () => {
         return typeof v === "function" ? v.bind(t) : v;
       },
     });
-    await runSync({ ...e, CACHE: broken } as Env, {
+    await runSync({ ...e, CACHE: broken } as Env, TENANT_1_ID, {
       drive: d,
       force: true,
       now: LATER(),
     });
-    await runSync(e, { drive: d, force: true, now: LATER() });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true, now: LATER() });
     expect(
       (await env.CACHE.list({ prefix: `${row.id}/` })).objects,
     ).toHaveLength(0);

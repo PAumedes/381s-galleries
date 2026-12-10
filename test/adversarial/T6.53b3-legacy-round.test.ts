@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { expect, it } from "vitest";
 import { runSync } from "../../app/lib/server/sync";
 import {
@@ -22,12 +23,17 @@ it.skip("a round delivered by a v2/ folder BEFORE migration 0023 (folder_round N
     ["hr", "B.jpg"],
     ["r2hr", "A.jpg"],
   ];
-  await runSync(e, { drive: mk(base), force: true, now: T0, budget: 200 });
+  await runSync(e, TENANT_1_ID, {
+    drive: mk(base),
+    force: true,
+    now: T0,
+    budget: 200,
+  });
   // simulate the migrated state: 0022 rows get folder_round NULL
   const { sql } = await import("drizzle-orm");
   await db.run(sql`update delivery_rounds set folder_round = NULL`);
   expect((await rounds()).length).toBe(1);
-  await runSync(e, {
+  await runSync(e, TENANT_1_ID, {
     drive: mk([...base, ["r2hr", "B.jpg"]]),
     force: true,
     now: after(300),
@@ -45,10 +51,15 @@ it.skip("a legacy folder round (NULL) is not joined by a suffix delivery inside 
     ["hr", "B.jpg"],
     ["r2hr", "A.jpg"],
   ];
-  await runSync(e, { drive: mk(base), force: true, now: T0, budget: 200 });
+  await runSync(e, TENANT_1_ID, {
+    drive: mk(base),
+    force: true,
+    now: T0,
+    budget: 200,
+  });
   const { sql } = await import("drizzle-orm");
   await db.run(sql`update delivery_rounds set folder_round = NULL`);
-  await runSync(e, {
+  await runSync(e, TENANT_1_ID, {
     drive: mk([...base, ["hr", "B_v2.jpg"]]),
     force: true,
     now: after(5),

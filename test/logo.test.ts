@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { shape } from "./support/http";
 import { migrateDb } from "./support/d1";
@@ -263,7 +264,7 @@ describe("readBodyLimited", () => {
 
 describe("setup action: logo upload", () => {
   it("stores a valid PNG under a server-built versioned key and records type + version", async () => {
-    const r = await setupAction(upload(PNG), e);
+    const r = await setupAction(upload(PNG), e, TENANT_1_ID);
     expect(r).toMatchObject({ intent: "logo", ok: true });
     const v = await getLogoVersions(e);
     expect(await r2Keys()).toEqual([`brand/logo-on-light-${v.onLight}`]);
@@ -272,23 +273,31 @@ describe("setup action: logo upload", () => {
     expect(JSON.stringify(r)).not.toContain("brand/");
   });
   it("stores the dark variant independently", async () => {
-    await setupAction(upload(WEBP, { variant: "on-dark" }), e);
+    await setupAction(upload(WEBP, { variant: "on-dark" }), e, TENANT_1_ID);
     const v = await getLogoVersions(e);
     expect(await r2Keys()).toEqual([`brand/logo-on-dark-${v.onDark}`]);
     expect(v.onLight).toBeNull();
     expect(v.onDark).not.toBeNull();
   });
   it("replacing changes the version; same bytes keep it", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const a = (await getLogoVersions(e)).onLight;
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     expect((await getLogoVersions(e)).onLight).toBe(a);
-    await setupAction(upload(JPEG, { name: "a.jpg", type: "image/jpeg" }), e);
+    await setupAction(
+      upload(JPEG, { name: "a.jpg", type: "image/jpeg" }),
+      e,
+      TENANT_1_ID,
+    );
     expect((await getLogoVersions(e)).onLight).not.toBe(a);
   });
   it("trusts the bytes, not the filename or the declared Content-Type", async () => {
     // Real PNG labelled as HTML: accepted and stored as image/png.
-    await setupAction(upload(PNG, { name: "x.html", type: "text/html" }), e);
+    await setupAction(
+      upload(PNG, { name: "x.html", type: "text/html" }),
+      e,
+      TENANT_1_ID,
+    );
     const res = await serveLogo(
       new Request("http://localhost/brand/logo/on-light"),
       "on-light",
@@ -302,6 +311,7 @@ describe("setup action: logo upload", () => {
         type: "image/png",
       }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(false);
   });
@@ -311,21 +321,21 @@ describe("setup action: logo upload", () => {
     ["svg with script", bytes(svg("<script>1</script>"))],
     ["png polyglot", bytes(PNG, "<svg onload=alert(1)>")],
   ])("refuses %s and writes nothing", async (_n, data) => {
-    const r = await setupAction(upload(data), e);
+    const r = await setupAction(upload(data), e, TENANT_1_ID);
     expect(r).toMatchObject({ intent: "logo", ok: false });
     expect(typeof r.error).toBe("string");
     expect(await r2Keys()).toEqual([]);
     expect((await getLogoVersions(e)).onLight).toBeNull();
   });
   it("a refused upload keeps the previous logo", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const v = (await getLogoVersions(e)).onLight;
-    await setupAction(upload(GIF), e);
+    await setupAction(upload(GIF), e, TENANT_1_ID);
     expect((await getLogoVersions(e)).onLight).toBe(v);
   });
   it("refuses a file over 512 KB (declared and body size)", async () => {
     const big = bytes(svg(`<!-- ${"a".repeat(LOGO_MAX_BYTES)} -->`));
-    const r = await setupAction(upload(big), e);
+    const r = await setupAction(upload(big), e, TENANT_1_ID);
     expect(r).toMatchObject({ ok: false });
     expect(await r2Keys()).toEqual([]);
   });
@@ -348,38 +358,53 @@ describe("setup action: logo upload", () => {
       // @ts-expect-error duplex is required for streaming request bodies
       duplex: "half",
     });
-    const r = await setupAction(req, e);
+    const r = await setupAction(req, e, TENANT_1_ID);
     expect(r).toMatchObject({ ok: false });
     expect(pulled).toBeLessThan(40);
   });
   it("refuses an unknown variant, a missing file and a non-file field", async () => {
     expect(
-      await setupAction(upload(PNG, { variant: "../../etc" }), e),
+      await setupAction(upload(PNG, { variant: "../../etc" }), e, TENANT_1_ID),
     ).toMatchObject({ ok: false });
     expect(
-      await setupAction(upload(PNG, { variant: "thumb" }), e),
+      await setupAction(upload(PNG, { variant: "thumb" }), e, TENANT_1_ID),
     ).toMatchObject({ ok: false });
     expect(
-      await setupAction(multipart({ intent: "logo", variant: "on-light" }), e),
+      await setupAction(
+        multipart({ intent: "logo", variant: "on-light" }),
+        e,
+        TENANT_1_ID,
+      ),
     ).toMatchObject({ ok: false });
     expect(
       await setupAction(
         multipart({ intent: "logo", variant: "on-light", file: "not a file" }),
         e,
+        TENANT_1_ID,
       ),
     ).toMatchObject({ ok: false });
     expect(await r2Keys()).toEqual([]);
   });
   it("non-admin gets 401 and cross-site gets 403, before anything is read or stored", async () => {
-    expect(await status(setupAction(upload(PNG), nonAdmin))).toBe(401);
+    expect(await status(setupAction(upload(PNG), nonAdmin, TENANT_1_ID))).toBe(
+      401,
+    );
     expect(
       await status(
-        setupAction(upload(PNG, {}, { "Sec-Fetch-Site": "cross-site" }), e),
+        setupAction(
+          upload(PNG, {}, { "Sec-Fetch-Site": "cross-site" }),
+          e,
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(403);
     expect(
       await status(
-        setupAction(upload(PNG, {}, { Origin: "https://evil.example" }), e),
+        setupAction(
+          upload(PNG, {}, { Origin: "https://evil.example" }),
+          e,
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(403);
     expect(await r2Keys()).toEqual([]);
@@ -388,6 +413,7 @@ describe("setup action: logo upload", () => {
     const r = await setupAction(
       upload(PNG, {}, { "Sec-Fetch-Site": "same-origin" }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(true);
   });
@@ -395,14 +421,14 @@ describe("setup action: logo upload", () => {
 
 describe("logo storage: versioned keys", () => {
   it("replacing a logo leaves exactly the new object", async () => {
-    await setupAction(upload(PNG), e);
-    await setupAction(upload(JPEG, { type: "image/jpeg" }), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
+    await setupAction(upload(JPEG, { type: "image/jpeg" }), e, TENANT_1_ID);
     const v = (await getLogoVersions(e)).onLight;
     expect(await r2Keys()).toEqual([`brand/logo-on-light-${v}`]);
   });
   it("re-uploading identical bytes keeps the object", async () => {
-    await setupAction(upload(PNG), e);
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     expect(await r2Keys()).toHaveLength(1);
     const v = (await getLogoVersions(e)).onLight;
     const res = await serveLogo(
@@ -416,9 +442,13 @@ describe("logo storage: versioned keys", () => {
 
 describe("setup action: logoReset", () => {
   it("removes both logos, the R2 objects and the settings", async () => {
-    await setupAction(upload(PNG), e);
-    await setupAction(upload(WEBP, { variant: "on-dark" }), e);
-    const r = await setupAction(multipart({ intent: "logoReset" }), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
+    await setupAction(upload(WEBP, { variant: "on-dark" }), e, TENANT_1_ID);
+    const r = await setupAction(
+      multipart({ intent: "logoReset" }),
+      e,
+      TENANT_1_ID,
+    );
     expect(r).toMatchObject({ intent: "logoReset", ok: true });
     expect(await r2Keys()).toEqual([]);
     expect(await getLogoVersions(e)).toEqual({ onLight: null, onDark: null });
@@ -446,22 +476,25 @@ describe("setup action: logoReset", () => {
     });
   });
   it("is admin-only and same-site only", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const req = (h: HeadersInit = {}) => multipart({ intent: "logoReset" }, h);
-    expect(await status(setupAction(req(), nonAdmin))).toBe(401);
+    expect(await status(setupAction(req(), nonAdmin, TENANT_1_ID))).toBe(401);
     expect(
-      await status(setupAction(req({ "Sec-Fetch-Site": "cross-site" }), e)),
+      await status(
+        setupAction(req({ "Sec-Fetch-Site": "cross-site" }), e, TENANT_1_ID),
+      ),
     ).toBe(403);
     expect((await getLogoVersions(e)).onLight).not.toBeNull();
   });
   it("works on a urlencoded form too", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const r = await setupAction(
       new Request("http://localhost/admin/setup", {
         method: "POST",
         body: new URLSearchParams({ intent: "logoReset" }),
       }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(true);
     expect((await getLogoVersions(e)).onLight).toBeNull();
@@ -476,7 +509,7 @@ describe("GET /brand/logo/:variant", () => {
       env_,
     );
   it("serves the bytes with type from validation and hardened headers", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const v = (await getLogoVersions(e)).onLight!;
     const res = await get("on-light", `?v=${v}`);
     expect(res.status).toBe(200);
@@ -493,7 +526,7 @@ describe("GET /brand/logo/:variant", () => {
     expect(res.headers.get("Set-Cookie")).toBeNull();
   });
   it("a missing or wrong version is never cached as immutable", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     for (const qs of ["", "?v=deadbeefdeadbeef", "?v=", "?v=%00"]) {
       const res = await get("on-light", qs);
       expect(res.status).toBe(200);
@@ -504,6 +537,7 @@ describe("GET /brand/logo/:variant", () => {
     await setupAction(
       upload(bytes(SVG_OK), { name: "l.svg", type: "image/svg+xml" }),
       e,
+      TENANT_1_ID,
     );
     const res = await applySecurityHeaders(await get("on-light"), {
       nonce: "n",
@@ -538,7 +572,7 @@ describe("GET /brand/logo/:variant", () => {
   ])("does not read any R2 key for variant %j", async (variant) => {
     await env.CACHE.put("secret/object", "TOP SECRET");
     await env.CACHE.put("photos/abc/view-lg", "PHOTO");
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const reads: string[] = [];
     const spy = {
       ...e,
@@ -562,7 +596,7 @@ describe("GET /brand/logo/:variant", () => {
     expect(await res.text()).not.toContain("SECRET");
   });
   it("never serves a stored type outside the allow-list (tampered settings row)", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     await putSetting(
       e,
       "logo_on_light",
@@ -579,7 +613,7 @@ describe("GET /brand/logo/:variant", () => {
     expect((await get("on-light")).status).toBe(404);
   });
   it("404 when the R2 object does not match the recorded version", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const v = (await getLogoVersions(e)).onLight;
     await env.CACHE.put(`brand/logo-on-light-${v}`, "<script>x</script>", {
       customMetadata: { v: "ffffffffffffffff" },
@@ -587,7 +621,7 @@ describe("GET /brand/logo/:variant", () => {
     expect((await get("on-light")).status).toBe(404);
   });
   it("route loader is registered and returns the same", async () => {
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const res = (await logoLoader({
       request: new Request("http://localhost/brand/logo/on-light"),
       params: { variant: "on-light" },
@@ -607,7 +641,7 @@ describe("root loader exposes only versions", () => {
       } as never)) as unknown as { data: { logo: unknown } };
     const before = await call();
     expect(before.data.logo).toEqual({ onLight: null, onDark: null });
-    await setupAction(upload(PNG), e);
+    await setupAction(upload(PNG), e, TENANT_1_ID);
     const after = await call();
     const json = JSON.stringify(after.data.logo);
     expect(json).toMatch(/"onLight":"[0-9a-f]{16}"/);

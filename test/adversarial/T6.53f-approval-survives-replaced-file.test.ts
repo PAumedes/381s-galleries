@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -68,7 +69,7 @@ describe("T6.53f adversary: approval of a version whose file was replaced", () =
       versioning: true,
       requireEmail: false,
     });
-    await runSync(e, {
+    await runSync(e, TENANT_1_ID, {
       drive: drive("2026-01-01T00:00:00.000Z"),
       force: true,
       now: T0,
@@ -89,7 +90,7 @@ describe("T6.53f adversary: approval of a version whose file was replaced", () =
     );
     expect(res.status).toBe(200);
     // Capture One re-exports IMG_1 over the same Drive file: new bytes, new modifiedTime.
-    await runSync(e, {
+    await runSync(e, TENANT_1_ID, {
       drive: drive("2026-02-01T00:00:00.000Z"),
       force: true,
       now: new Date(T0.getTime() + 3600_000),

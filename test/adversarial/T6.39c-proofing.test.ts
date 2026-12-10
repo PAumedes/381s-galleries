@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -48,7 +49,7 @@ describe("T6.39c Prueba never fetches clean files", () => {
       await resetTables("rate_limits");
       await warmGalleryAtPublish(base, a.drive, g);
       await resetTables("rate_limits");
-      await warmPendingGalleries(base, a.drive);
+      await warmPendingGalleries(base, TENANT_1_ID, a.drive);
       await resetTables("rate_limits");
       await runWarmCron(base, a.drive);
       expect(a.calls.filter(clean)).toEqual([]);
@@ -66,7 +67,8 @@ describe("T6.39c Prueba never fetches clean files", () => {
         },
       });
       if (path === "publish") await warmGalleryAtPublish(base, drive, g);
-      if (path === "pending") await warmPendingGalleries(base, drive);
+      if (path === "pending")
+        await warmPendingGalleries(base, TENANT_1_ID, drive);
       if (path === "open")
         await warmGalleryOnOpen(base, drive, "s-" + g.slice(-3));
       if (path === "cron") await runWarmCron(base, drive);

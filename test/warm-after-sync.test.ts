@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import {
@@ -76,7 +77,7 @@ describe("T6.39 sync marks the galleries it changed", () => {
     await db
       .insert(schema.settings)
       .values({ key: "drive_root_id", value: root });
-    await runSync(mockEnv, { drive });
+    await runSync(mockEnv, TENANT_1_ID, { drive });
   });
   const markers = () =>
     db
@@ -94,7 +95,7 @@ describe("T6.39 sync marks the galleries it changed", () => {
   it("a forced no-change sync marks nothing new", async () => {
     for (const m of await markers())
       await db.delete(schema.settings).where(eq(schema.settings.key, m.key));
-    await runSync(mockEnv, { drive, force: true });
+    await runSync(mockEnv, TENANT_1_ID, { drive, force: true });
     expect(await markers()).toHaveLength(0);
   });
 
@@ -108,7 +109,7 @@ describe("T6.39 sync marks the galleries it changed", () => {
       .where(eq(schema.photos.galleryId, g.id));
     const meta = await drive.getMeta(p.driveThumbId!);
     drive.renameFile(meta.id, meta.name.replace(/\.jpg$/i, ".jpeg"));
-    const r = await runSync(mockEnv, { drive });
+    const r = await runSync(mockEnv, TENANT_1_ID, { drive });
     expect(r.photos.updated).toBe(1);
     expect((await markers()).map((m) => m.key)).toEqual([PENDING + g.id]);
   });
@@ -120,7 +121,7 @@ describe("T6.39 warmPendingGalleries", () => {
     await photos(30);
     await mark();
     const first = fakeDrive();
-    const r = await warmPendingGalleries(e, first.drive);
+    const r = await warmPendingGalleries(e, TENANT_1_ID, first.drive);
     expect(first.calls.length).toBeGreaterThan(0);
     expect(first.drive.subrequests()).toBeLessThanOrEqual(OPEN_WARM_BUDGET);
     expect(r.stopped).toBe("budget");
@@ -129,7 +130,7 @@ describe("T6.39 warmPendingGalleries", () => {
     for (let i = 0; i < 10 && (await marker()); i++) {
       await resetTables("rate_limits");
       const n = fakeDrive();
-      await warmPendingGalleries(e, n.drive);
+      await warmPendingGalleries(e, TENANT_1_ID, n.drive);
       all.push(...n.calls);
     }
     expect(await marker()).toBeUndefined();
@@ -145,7 +146,7 @@ describe("T6.39 warmPendingGalleries", () => {
     await photos(10);
     await mark();
     const { drive } = fakeDrive();
-    await warmPendingGalleries(e, drive, { budget: 10 });
+    await warmPendingGalleries(e, TENANT_1_ID, drive, { budget: 10 });
     expect(drive.subrequests()).toBeLessThanOrEqual(10);
   });
 
@@ -154,7 +155,7 @@ describe("T6.39 warmPendingGalleries", () => {
     await photos(6);
     await mark();
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries(e, drive, { d1Budget: 1000 });
+    await warmPendingGalleries(e, TENANT_1_ID, drive, { d1Budget: 1000 });
     expect(calls.length).toBeGreaterThan(0);
     for (const c of calls) expect(c).toMatch(/^(WM|TWM)-/);
     expect(await marker()).toBeUndefined();
@@ -170,7 +171,7 @@ describe("T6.39 warmPendingGalleries", () => {
       `${new Date(Date.now() + 60_000).toISOString()}|x`,
     );
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries(e, drive);
+    await warmPendingGalleries(e, TENANT_1_ID, drive);
     expect(calls).toHaveLength(0);
     expect(await marker()).toBeDefined();
   });
@@ -184,7 +185,7 @@ describe("T6.39 warmPendingGalleries", () => {
     await photos(3);
     await mark();
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries(e, drive);
+    await warmPendingGalleries(e, TENANT_1_ID, drive);
     expect(calls).toHaveLength(0);
     expect(await marker()).toBeUndefined();
   });
@@ -192,7 +193,7 @@ describe("T6.39 warmPendingGalleries", () => {
   it("a marker of a gallery that no longer exists is dropped", async () => {
     await mark("gone-gallery");
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries(e, drive);
+    await warmPendingGalleries(e, TENANT_1_ID, drive);
     expect(calls).toHaveLength(0);
     expect(await marker("gone-gallery")).toBeUndefined();
   });
@@ -203,7 +204,7 @@ describe("T6.39 warmPendingGalleries", () => {
     await db.delete(schema.photos).where(eq(schema.photos.galleryId, G));
     await mark();
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries(e, drive);
+    await warmPendingGalleries(e, TENANT_1_ID, drive);
     expect(calls).toHaveLength(0);
     expect(await marker()).toBeUndefined();
   });
@@ -212,7 +213,9 @@ describe("T6.39 warmPendingGalleries", () => {
     await gallery();
     await photos(4);
     await mark();
-    await warmPendingGalleries(e, fakeDrive().drive, { d1Budget: 1000 });
+    await warmPendingGalleries(e, TENANT_1_ID, fakeDrive().drive, {
+      d1Budget: 1000,
+    });
     expect(await marker()).toBeUndefined();
     const id = photoId(G, 1);
     await db
@@ -221,7 +224,7 @@ describe("T6.39 warmPendingGalleries", () => {
       .where(eq(schema.photos.id, id));
     await mark();
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries(e, drive, { d1Budget: 1000 });
+    await warmPendingGalleries(e, TENANT_1_ID, drive, { d1Budget: 1000 });
     expect(calls.length).toBeGreaterThan(0);
     for (const c of calls) expect(c).toContain(id);
     expect(await marker()).toBeUndefined();
@@ -232,7 +235,7 @@ describe("T6.39 warmPendingGalleries", () => {
     await photos(3);
     await mark();
     const { drive } = fakeDrive(new Set(["TH-" + photoId(G, 0)]));
-    await warmPendingGalleries(e, drive);
+    await warmPendingGalleries(e, TENANT_1_ID, drive);
     expect(await marker()).toBeDefined();
   });
 
@@ -241,7 +244,11 @@ describe("T6.39 warmPendingGalleries", () => {
     await photos(2);
     await mark();
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries({ ...e, DRIVE_MODE: "mock" } as Env, drive);
+    await warmPendingGalleries(
+      { ...e, DRIVE_MODE: "mock" } as Env,
+      TENANT_1_ID,
+      drive,
+    );
     expect(calls).toHaveLength(0);
   });
 });
@@ -259,6 +266,7 @@ describe("T6.39 scheduleWarmAfterSync (waitUntil guard)", () => {
     const { drive, calls } = fakeDrive();
     scheduleWarmAfterSync(
       { ...e, DRIVE_MODE: mode } as Env,
+      TENANT_1_ID,
       { ctx: { waitUntil: (p) => void queued.push(p) }, drive },
       r,
     );
@@ -287,7 +295,9 @@ describe("T6.39 scheduleWarmAfterSync (waitUntil guard)", () => {
   });
   it("does not schedule without ctx/drive or in mock mode", () => {
     expect(run(result(), "mock").queued).toHaveLength(0);
-    expect(() => scheduleWarmAfterSync(e, undefined, result())).not.toThrow();
+    expect(() =>
+      scheduleWarmAfterSync(e, TENANT_1_ID, undefined, result()),
+    ).not.toThrow();
   });
 });
 
@@ -362,7 +372,7 @@ describe("T6.39 findings: Prueba switch, D1 budget, real totals", () => {
     await photos(1);
     await mark();
     const id = photoId(G, 0);
-    await warmPendingGalleries(e, fakeDrive().drive);
+    await warmPendingGalleries(e, TENANT_1_ID, fakeDrive().drive);
     expect(await cached(id, "thumb")).toBe(true);
     await db
       .update(schema.galleries)
@@ -386,7 +396,7 @@ describe("T6.39 findings: Prueba switch, D1 budget, real totals", () => {
     await mark();
     const m = countingEnv(e);
     const { drive } = fakeDrive();
-    const r = await warmPendingGalleries(m.e, drive, {
+    const r = await warmPendingGalleries(m.e, TENANT_1_ID, drive, {
       budget: 36,
       d1Budget: 14,
     });
@@ -414,9 +424,14 @@ describe("T6.39 findings: Prueba switch, D1 budget, real totals", () => {
     const m = countingEnv({ ...env, DRIVE_MODE: "google" } as Env);
     const drive = createMockDrive(smallLibrary(2, 6));
     const queued: Promise<unknown>[] = [];
-    const r = await syncThenWarm({ env: m.e, used: m.count }, drive, {
-      waitUntil: (p) => void queued.push(p),
-    });
+    const r = await syncThenWarm(
+      { env: m.e, used: m.count },
+      TENANT_1_ID,
+      drive,
+      {
+        waitUntil: (p) => void queued.push(p),
+      },
+    );
     console.log(
       "SYNC d1",
       m.count(),

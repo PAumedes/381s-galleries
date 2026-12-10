@@ -66,7 +66,7 @@ describe("T6.39 adversarial", () => {
       }
       void id;
     });
-    await warmPendingGalleries(e, drive);
+    await warmPendingGalleries(e, TENANT_1_ID, drive);
     const [first, ...after] = calls;
     expect(first).toBeDefined();
     for (const c of after) expect(c).toMatch(/^(WM|TWM)-/);
@@ -77,10 +77,10 @@ describe("T6.39 adversarial", () => {
     await gallery(g);
     await photos(g, 40);
     await mark(g);
-    await warmPendingGalleries(e, fakeDrive().drive); // fill what fits
+    await warmPendingGalleries(e, TENANT_1_ID, fakeDrive().drive); // fill what fits
     for (let i = 0; i < 12; i++) {
       await resetTables("rate_limits");
-      await warmPendingGalleries(e, fakeDrive().drive);
+      await warmPendingGalleries(e, TENANT_1_ID, fakeDrive().drive);
     }
     // everything cached now; restart the cursor as a sync would
     await db
@@ -91,7 +91,7 @@ describe("T6.39 adversarial", () => {
     await resetTables("rate_limits");
     const c = counting();
     const { drive, calls } = fakeDrive();
-    await warmPendingGalleries(c.e, drive, { budget: 16 });
+    await warmPendingGalleries(c.e, TENANT_1_ID, drive, { budget: 16 });
     // The sync that precedes this waitUntil already used D1 queries in the same invocation.
     expect(calls.length).toBeLessThanOrEqual(16);
     expect(c.count()).toBeLessThanOrEqual(30);
@@ -118,7 +118,11 @@ describe("T6.39 adversarial", () => {
     const bad = (id: string) => /^(TH|WEB|HI)-0[123]/.test(id);
     for (let i = 0; i < 12; i++) {
       await resetTables("rate_limits");
-      await warmPendingGalleries(e, fakeDrive(undefined, bad).drive);
+      await warmPendingGalleries(
+        e,
+        TENANT_1_ID,
+        fakeDrive(undefined, bad).drive,
+      );
     }
     expect(await env.CACHE.head(`${photoId(gid(4), 0)}/thumb`)).not.toBeNull();
   });

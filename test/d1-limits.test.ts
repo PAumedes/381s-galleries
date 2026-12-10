@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import { createMockDrive } from "../app/lib/server/drive-mock";
@@ -86,8 +87,8 @@ describe("T6.24 D1 limits assumed by sync (Free plan values)", () => {
     // >90 galleries so the IN (...) lists are chunked on re-sync.
     const d = createMockDrive({ rootId: ROOT(), entries: library(600, 100) });
     const { max, ec } = trackedEnv();
-    await runSync(ec, { drive: d, budget: 400 });
-    await runSync(ec, { drive: d, force: true, budget: 400 });
+    await runSync(ec, TENANT_1_ID, { drive: d, budget: 400 });
+    await runSync(ec, TENANT_1_ID, { drive: d, force: true, budget: 400 });
     expect((await db.select().from(schema.photos)).length).toBe(700);
     // Sanity: the scenario really exercised the chunking.
     expect(max.params).toBeGreaterThan(PHOTO_INSERT_ROWS * 10);
@@ -98,7 +99,7 @@ describe("T6.24 D1 limits assumed by sync (Free plan values)", () => {
 
   it("removal paths (goneIds, toMark, firstSeen, archive) are chunked too", async () => {
     const { max, ec } = trackedEnv();
-    await runSync(ec, {
+    await runSync(ec, TENANT_1_ID, {
       drive: createMockDrive({ rootId: ROOT(), entries: library(600, 130) }),
       budget: 400,
     });
@@ -114,12 +115,12 @@ describe("T6.24 D1 limits assumed by sync (Free plan values)", () => {
     max.params = 0;
     // First pass marks (toMark / folderMissingSince), second, past the grace,
     // deletes photos (goneIds) and archives the albums.
-    await runSync(ec, { drive: shrunk, force: true, budget: 400 });
+    await runSync(ec, TENANT_1_ID, { drive: shrunk, force: true, budget: 400 });
     expect(
       (await db.select().from(schema.photos)).filter((p) => p.missingSince)
         .length,
     ).toBeGreaterThan(D1_IN_CHUNK);
-    await runSync(ec, {
+    await runSync(ec, TENANT_1_ID, {
       drive: shrunk,
       force: true,
       now: later(),

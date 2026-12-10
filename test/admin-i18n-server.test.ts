@@ -120,6 +120,7 @@ describe("setup action messages", () => {
         "http://localhost/admin/setup",
       ),
       e,
+      TENANT_1_ID,
       drive,
     );
     expect(en.error).toBe(
@@ -132,6 +133,7 @@ describe("setup action messages", () => {
         "http://localhost/admin/setup",
       ),
       e,
+      TENANT_1_ID,
       drive,
     );
     expect(es.error).toBe(
@@ -144,6 +146,7 @@ describe("setup action messages", () => {
         "http://localhost/admin/setup",
       ),
       e,
+      TENANT_1_ID,
       drive,
     );
     expect(nm.error).toBe("The name must be 1 to 60 characters.");

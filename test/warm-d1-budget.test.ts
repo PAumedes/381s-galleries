@@ -140,7 +140,7 @@ describe("T6.39b D1 allowance of warm-on-open and warm-at-publish", () => {
     const key = SETTINGS_KEYS.warmPendingPrefix + g;
     await putSetting(base, key, "2026-01-01T00:00:00Z");
     const { drive } = fakeWarmDrive({ fail: () => true });
-    await warmPendingGalleries(base, drive);
+    await warmPendingGalleries(base, TENANT_1_ID, drive);
     const [m] = await db
       .select()
       .from(schema.settings)

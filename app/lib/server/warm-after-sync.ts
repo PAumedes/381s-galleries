@@ -19,7 +19,8 @@
  * expired and deleted galleries drop their marker (publishing warms them).
  */
 import { and, asc, eq, like } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
+import { TENANT_1_ID } from "../constants";
 import { isAvailable } from "./access";
 import type { DriveClient } from "./drive-types";
 import { meterD1 } from "./d1-meter";
@@ -37,6 +38,7 @@ import {
 import type { Allowance, OpenWarmResult } from "./gallery-warm";
 import { SETTINGS_KEYS } from "./settings";
 import type { SyncResult } from "./sync-types";
+import { forTenant } from "./tenant-db";
 import { runScheduledWarm } from "./warm";
 
 /** Drive subrequests the after-sync warm may spend (also bounds its D1 queries). */
@@ -56,10 +58,15 @@ const GALLERY_D1_RESERVE = 10;
 const S = schema.settings;
 
 /** Deletes a marker only if it was not renewed (by a later sync) meanwhile. */
-async function clearMarker(env: Env, key: string, value: string) {
-  await getDb(env)
-    .delete(S)
-    .where(and(eq(S.key, key), eq(S.value, value)));
+async function clearMarker(
+  env: Env,
+  tenantId: string,
+  key: string,
+  value: string,
+) {
+  await forTenant(env, tenantId)
+    .db.delete(S)
+    .where(and(eq(S.tenantId, tenantId), eq(S.key, key), eq(S.value, value)));
 }
 
 /**
@@ -67,11 +74,16 @@ async function clearMarker(env: Env, key: string, value: string) {
  * (value = last attempt time), unless a later sync renewed it meanwhile. A
  * gallery whose file keeps failing therefore cannot starve newer marks.
  */
-async function rotateMarker(env: Env, key: string, value: string) {
-  await getDb(env)
-    .update(S)
+async function rotateMarker(
+  env: Env,
+  tenantId: string,
+  key: string,
+  value: string,
+) {
+  await forTenant(env, tenantId)
+    .db.update(S)
     .set({ value: new Date().toISOString() })
-    .where(and(eq(S.key, key), eq(S.value, value)));
+    .where(and(eq(S.tenantId, tenantId), eq(S.key, key), eq(S.value, value)));
 }
 
 /**
@@ -84,6 +96,7 @@ async function rotateMarker(env: Env, key: string, value: string) {
  */
 export async function warmPendingGalleries(
   baseEnv: Env,
+  tenantId: string,
   drive: DriveClient,
   opts: { budget?: number; d1Budget?: number } = {},
 ): Promise<OpenWarmResult> {
@@ -99,11 +112,16 @@ export async function warmPendingGalleries(
       budget: opts.d1Budget ?? AFTER_SYNC_WARM_D1_BUDGET,
     },
   };
-  const db = getDb(env);
+  const db = forTenant(env, tenantId).db;
   const marks = await db
     .select()
     .from(S)
-    .where(like(S.key, SETTINGS_KEYS.warmPendingPrefix + "%"))
+    .where(
+      and(
+        eq(S.tenantId, tenantId),
+        like(S.key, SETTINGS_KEYS.warmPendingPrefix + "%"),
+      ),
+    )
     .orderBy(asc(S.value), asc(S.key))
     .limit(PENDING_PER_RUN);
   for (const m of marks) {
@@ -113,9 +131,14 @@ export async function warmPendingGalleries(
     const [g] = await db
       .select()
       .from(schema.galleries)
-      .where(eq(schema.galleries.id, id));
+      .where(
+        and(
+          eq(schema.galleries.tenantId, tenantId),
+          eq(schema.galleries.id, id),
+        ),
+      );
     if (!isAvailable(g)) {
-      await clearMarker(env, m.key, m.value);
+      await clearMarker(env, tenantId, m.key, m.value);
       continue;
     }
     const r = await warmGalleryPending(env, drive, g, span);
@@ -123,8 +146,8 @@ export async function warmPendingGalleries(
     total.failed += r.failed;
     if (r.skipped === "sync_running")
       return { ...total, skipped: "sync_running" };
-    if (r.finished) await clearMarker(env, m.key, m.value);
-    else await rotateMarker(env, m.key, m.value);
+    if (r.finished) await clearMarker(env, tenantId, m.key, m.value);
+    else await rotateMarker(env, tenantId, m.key, m.value);
     if (r.stopped === "budget") return { ...total, stopped: "budget" };
   }
   return total;
@@ -137,6 +160,7 @@ export async function warmPendingGalleries(
  */
 export function scheduleWarmAfterSync(
   env: Env,
+  tenantId: string,
   deps:
     | { ctx?: Pick<ExecutionContext, "waitUntil">; drive?: DriveClient }
     | undefined,
@@ -158,12 +182,14 @@ export function scheduleWarmAfterSync(
   if (budget < MIN_USEFUL_BUDGET || d1Budget < MIN_USEFUL_D1_BUDGET) return;
   const drive = deps.drive;
   deps.ctx.waitUntil(
-    warmPendingGalleries(env, drive, { budget, d1Budget }).catch((err) => {
-      console.error(
-        "warm-after-sync: failed",
-        err instanceof Error ? err.name : "error",
-      );
-    }),
+    warmPendingGalleries(env, tenantId, drive, { budget, d1Budget }).catch(
+      (err) => {
+        console.error(
+          "warm-after-sync: failed",
+          err instanceof Error ? err.name : "error",
+        );
+      },
+    ),
   );
 }
 
@@ -183,7 +209,8 @@ export async function runWarmCron(
   });
   const free = r.skipped === "idle" || (!r.skipped && r.stale === 0);
   if (free)
-    await warmPendingGalleries(meter.env, drive, {
+    // T7.2i/T7.6: the minute cron walks every tenant; until then tenant #1.
+    await warmPendingGalleries(meter.env, TENANT_1_ID, drive, {
       d1Budget: cronD1Budget - meter.used(),
     });
 }

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -47,7 +48,7 @@ const drive = (modified: string, o: { size?: number; width?: number } = {}) =>
     ],
   });
 const sync = (d: ReturnType<typeof drive>) =>
-  runSync(e, { drive: d, force: true, now: at(), budget: 200 });
+  runSync(e, TENANT_1_ID, { drive: d, force: true, now: at(), budget: 200 });
 const OLD = "2026-01-01T00:00:00.000Z";
 const NEW = "2026-02-01T00:00:00.000Z";
 

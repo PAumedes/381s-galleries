@@ -36,7 +36,7 @@ const folder = (id: string, name: string, parentId: string | null) =>
     parentId,
   }) as MockEntry;
 const sync = (names: string[], now: Date) =>
-  runSync(e, {
+  runSync(e, TENANT_1_ID, {
     drive: createMockDrive({
       rootId: "root",
       entries: [

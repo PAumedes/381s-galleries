@@ -128,7 +128,7 @@ describe("delete intent: guards", () => {
   ])("403 cross-site %j, deletes nothing", async (h) => {
     expect((await caught(del({ slug: "boda-ana" }, h))).status).toBe(403);
     expect(await exists(G)).toBe(true);
-    expect(await ignoredFolders(e)).toEqual([]);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toEqual([]);
   });
   it.each([["wrong"], [""], ["otra"], ["boda-an"]])(
     "wrong slug %j deletes nothing and writes no tombstone",
@@ -184,7 +184,7 @@ describe("delete intent: success", () => {
     const r = await caught(del({ slug: "boda-ana" }));
     expect(r.status).toBe(404);
     expect(await exists(H)).toBe(true);
-    expect(await ignoredFolders(e)).toHaveLength(1);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toHaveLength(1);
   });
   it("a gallery featured on the home page disappears from it", async () => {
     expect((await loadHome(e)).items.map((i) => i.slug)).toContain("boda-ana");
@@ -374,7 +374,7 @@ describe("Ajustes: ignored folders", () => {
 
   it("setupData lists the tombstones (opaque handle and date only, never the Drive id)", async () => {
     await deleteGallery(e, TENANT_1_ID, G);
-    const d = await setupData(new Request(SETUP), e);
+    const d = await setupData(new Request(SETUP), e, TENANT_1_ID);
     expect(d.ignoredFolders).toHaveLength(1);
     expect(Object.keys(d.ignoredFolders[0]).sort()).toEqual([
       "deletedAt",
@@ -389,25 +389,33 @@ describe("Ajustes: ignored folders", () => {
       handle: await folderHandle(e, FOLDER),
       confirm: "1",
     };
-    expect((await caught(setupAction(sPost(f), nonAdmin))).status).toBe(401);
+    expect(
+      (await caught(setupAction(sPost(f), nonAdmin, TENANT_1_ID))).status,
+    ).toBe(401);
     expect(
       (
         await caught(
-          setupAction(sPost(f, { "Sec-Fetch-Site": "cross-site" }), e),
+          setupAction(
+            sPost(f, { "Sec-Fetch-Site": "cross-site" }),
+            e,
+            TENANT_1_ID,
+          ),
         )
       ).status,
     ).toBe(403);
     const noConfirm = await setupAction(
       sPost({ intent: "reinclude", handle: await folderHandle(e, FOLDER) }),
       e,
+      TENANT_1_ID,
     );
     expect(noConfirm.ok).toBe(false);
     const unknown = await setupAction(
       sPost({ intent: "reinclude", handle: "nope", confirm: "1" }),
       e,
+      TENANT_1_ID,
     );
     expect(unknown.ok).toBe(false);
-    expect(await ignoredFolders(e)).toHaveLength(1);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toHaveLength(1);
   });
   it("with confirmation it removes the tombstone", async () => {
     await deleteGallery(e, TENANT_1_ID, G);
@@ -418,9 +426,10 @@ describe("Ajustes: ignored folders", () => {
         confirm: "1",
       }),
       e,
+      TENANT_1_ID,
     );
     expect(r.ok).toBe(true);
-    expect(await ignoredFolders(e)).toEqual([]);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toEqual([]);
   });
 });
 

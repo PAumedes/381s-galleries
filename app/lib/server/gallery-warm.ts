@@ -21,7 +21,7 @@ import type { DriveClient } from "./drive-types";
 import type { Variant } from "./images";
 import { latestOf } from "./photo-versions";
 import { hit, type RateRule } from "./rate-limit";
-import { SETTINGS_KEYS, getSetting } from "./settings";
+import { SETTINGS_KEYS, getTenantSetting } from "./settings";
 import {
   OPEN_WARM_BUDGET,
   d1Exhausted,
@@ -70,7 +70,11 @@ async function guarded(
     failed: 0,
     skipped,
   });
-  const syncLock = await getSetting(env, SETTINGS_KEYS.syncLock);
+  const syncLock = await getTenantSetting(
+    env,
+    g.tenantId,
+    SETTINGS_KEYS.syncLock,
+  );
   if (syncLock && syncLock.split("|")[0] > new Date().toISOString())
     return skip("sync_running");
   if (running.has(g.id)) return skip("running");

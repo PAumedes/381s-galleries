@@ -524,7 +524,7 @@ describe("deleteGallery", () => {
     ).results.map((c) => c.name);
     // tenant_id (T7.2a) is an id, not gallery data.
     expect(cols.sort()).toEqual(["deleted_at", "drive_folder_id", "tenant_id"]);
-    const list = await ignoredFolders(e);
+    const list = await ignoredFolders(e, TENANT_1_ID);
     expect(list).toHaveLength(1);
     expect(list[0].driveFolderId).toBe("folder-a");
     expect(list[0].deletedAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
@@ -538,23 +538,23 @@ describe("tombstones and sync", () => {
       ROOT(),
     ).run();
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     expect(g).toBeTruthy();
     expect(await deleteGallery(e, TENANT_1_ID, g.id)).toBe("deleted");
     expect(await galleryBy("retrato-sofia")).toBeUndefined();
 
-    await runSync(e, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
     expect(await galleryBy("retrato-sofia")).toBeUndefined();
     expect(await count("photos", "gallery_id = ?1", g.id)).toBe(0);
     // the other galleries are unaffected
     expect(await count("galleries")).toBeGreaterThan(0);
 
-    const [t] = await ignoredFolders(e);
+    const [t] = await ignoredFolders(e, TENANT_1_ID);
     expect(t.driveFolderId).toBe(g.driveFolderId);
-    expect(await reincludeFolder(e, t.driveFolderId)).toBe(true);
-    expect(await ignoredFolders(e)).toEqual([]);
-    await runSync(e, { drive: d, force: true });
+    expect(await reincludeFolder(e, TENANT_1_ID, t.driveFolderId)).toBe(true);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toEqual([]);
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
     const again = await galleryBy("retrato-sofia");
     expect(again).toBeTruthy();
     expect(again.id).not.toBe(g.id);
@@ -566,7 +566,7 @@ describe("tombstones and sync", () => {
       ROOT(),
     ).run();
     const d = createMockDrive();
-    await runSync(e, { drive: d });
+    await runSync(e, TENANT_1_ID, { drive: d });
     const g = await galleryBy("retrato-sofia");
     await env.CACHE.put(
       `${(await sql("SELECT id FROM photos WHERE gallery_id = ?1 LIMIT 1", g.id).first<{ id: string }>())!.id}/thumb`,
@@ -576,7 +576,7 @@ describe("tombstones and sync", () => {
       "continue",
     );
     const photosBefore = await count("photos", "gallery_id = ?1", g.id);
-    await runSync(e, { drive: d, force: true });
+    await runSync(e, TENANT_1_ID, { drive: d, force: true });
     expect(await count("photos", "gallery_id = ?1", g.id)).toBe(photosBefore);
     const row = await galleryBy("retrato-sofia");
     expect(row.status).toBe("archived");
@@ -589,8 +589,8 @@ describe("tombstones and sync", () => {
     expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 0 })).toBe(
       "continue",
     );
-    expect(await ignoredFolders(e)).toEqual([]); // not listed yet
-    expect(await reincludeFolder(e, "folder-a")).toBe(false);
+    expect(await ignoredFolders(e, TENANT_1_ID)).toEqual([]); // not listed yet
+    expect(await reincludeFolder(e, TENANT_1_ID, "folder-a")).toBe(false);
     expect(await count("ignored_folders")).toBe(1);
   });
 

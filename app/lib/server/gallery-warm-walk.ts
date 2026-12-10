@@ -7,7 +7,7 @@ import { getDb, photoVisible, schema } from "../../db";
 import type { DriveClient } from "./drive-types";
 import { fillCacheShared } from "./images";
 import type { Variant } from "./images";
-import { SETTINGS_KEYS, getSetting } from "./settings";
+import { SETTINGS_KEYS, getTenantSetting } from "./settings";
 import {
   START,
   parseCursor,
@@ -198,8 +198,14 @@ export async function walkGrid(
 ): Promise<OpenWarmResult> {
   const result: OpenWarmResult = { warmed: 0, failed: 0 };
   const cursorKey = SETTINGS_KEYS.warmCursorPrefix + g.id;
-  const stamp = (await getSetting(env, SETTINGS_KEYS.warmStamp)) ?? "";
-  const cursor = parseCursor(await getSetting(env, cursorKey), stamp);
+  // The gallery's own tenant: the stamp and the cursor are per tenant (T7.2d).
+  const tenantId = g.tenantId;
+  const stamp =
+    (await getTenantSetting(env, tenantId, SETTINGS_KEYS.warmStamp)) ?? "";
+  const cursor = parseCursor(
+    await getTenantSetting(env, tenantId, cursorKey),
+    stamp,
+  );
   if (cursor === "done") return { ...result, skipped: "done", finished: true };
 
   const st: WalkState = { ...cursor, scanned: 0 };
@@ -228,6 +234,6 @@ export async function walkGrid(
   }
   const next = nextCursor(st);
   if (next === "done") result.finished = true;
-  await saveCursor(env, cursorKey, g.id, next, stamp);
+  await saveCursor(env, tenantId, cursorKey, g.id, next, stamp);
   return result;
 }

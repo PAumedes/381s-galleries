@@ -25,7 +25,7 @@ export interface VersionState {
 
 /** One query for the rounds and one for the version rows of every versioned gallery (chunked by 90 galleries). */
 export async function loadVersionState(
-  { db, op }: SyncRun,
+  { db, op, tenantId }: SyncRun,
   galleryIds: string[],
 ): Promise<Map<string, VersionState>> {
   const state = new Map<string, VersionState>();
@@ -39,12 +39,22 @@ export async function loadVersionState(
     for (const r of await db
       .select()
       .from(schema.deliveryRounds)
-      .where(inArray(schema.deliveryRounds.galleryId, ids)))
+      .where(
+        and(
+          eq(schema.deliveryRounds.tenantId, tenantId),
+          inArray(schema.deliveryRounds.galleryId, ids),
+        ),
+      ))
       of(r.galleryId).rounds.push(r);
     for (const v of await db
       .select()
       .from(schema.photoVersions)
-      .where(inArray(schema.photoVersions.galleryId, ids)))
+      .where(
+        and(
+          eq(schema.photoVersions.tenantId, tenantId),
+          inArray(schema.photoVersions.galleryId, ids),
+        ),
+      ))
       of(v.galleryId).versions.push(v);
   }
   return state;
@@ -86,6 +96,7 @@ class RoundPlan {
 
   constructor(
     private readonly db: Db,
+    private readonly tenantId: string,
     private readonly galleryId: string,
     private readonly syncedAt: string,
     state: VersionState,
@@ -113,6 +124,7 @@ class RoundPlan {
     this.inserts.push(
       this.db.insert(schema.deliveryRounds).values({
         id,
+        tenantId: this.tenantId,
         galleryId: this.galleryId,
         number,
         folderRound,
@@ -145,6 +157,7 @@ class RoundPlan {
 
 const updateVersion = (
   db: Db,
+  tenantId: string,
   photoId: string,
   version: number,
   set: Partial<typeof schema.photoVersions.$inferInsert>,
@@ -154,6 +167,7 @@ const updateVersion = (
     .set(set)
     .where(
       and(
+        eq(schema.photoVersions.tenantId, tenantId),
         eq(schema.photoVersions.photoId, photoId),
         eq(schema.photoVersions.version, version),
       ),
@@ -204,7 +218,7 @@ export interface VersionTarget {
  * (album synced before versioning was switched on) is re-derived here.
  */
 export function versionStatements(
-  { db, now }: SyncRun,
+  { db, now, tenantId }: SyncRun,
   galleryId: string,
   syncedAt: string,
   targets: VersionTarget[],
@@ -212,7 +226,7 @@ export function versionStatements(
   /** Leave the rows past their grace in place (their R2 cleanup could not be queued). */
   deferExpiry = false,
 ): { before: BatchItem[]; after: BatchItem[]; goneEntries: string[] } {
-  const plan = new RoundPlan(db, galleryId, syncedAt, state);
+  const plan = new RoundPlan(db, tenantId, galleryId, syncedAt, state);
   const have = new Map<string, Map<number, VersionState["versions"][number]>>();
   for (const v of state.versions) {
     const m = have.get(v.photoId) ?? new Map();
@@ -233,6 +247,7 @@ export function versionStatements(
         fresh.push({
           photoId,
           galleryId,
+          tenantId,
           version,
           roundId:
             version < 2
@@ -246,7 +261,7 @@ export function versionStatements(
       else if (
         (Object.keys(f) as (keyof typeof f)[]).some((c) => row[c] !== f[c])
       ) {
-        changes.push(updateVersion(db, photoId, version, f));
+        changes.push(updateVersion(db, tenantId, photoId, version, f));
         // The image behind the version changed: nobody approved THIS one.
         if (replacesFile(row, f))
           changes.push(
@@ -254,6 +269,7 @@ export function versionStatements(
               .delete(schema.photoApprovals)
               .where(
                 and(
+                  eq(schema.photoApprovals.tenantId, tenantId),
                   eq(schema.photoApprovals.photoId, photoId),
                   eq(schema.photoApprovals.version, version),
                 ),
@@ -267,7 +283,7 @@ export function versionStatements(
       const since = missingSinceOf(row.driveVersions);
       if (since === null)
         changes.push(
-          updateVersion(db, photoId, row.version, {
+          updateVersion(db, tenantId, photoId, row.version, {
             driveVersions: markMissing(row.driveVersions, syncedAt),
           }),
         );
@@ -281,6 +297,7 @@ export function versionStatements(
           .delete(schema.photoVersions)
           .where(
             and(
+              eq(schema.photoVersions.tenantId, tenantId),
               eq(schema.photoVersions.photoId, photoId),
               inArray(schema.photoVersions.version, gone),
             ),

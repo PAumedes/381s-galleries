@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -162,7 +163,7 @@ describe("T-refactor-runSync: 900-subrequest cap, exact operation counting", () 
   const freshMax = CAP - FRESH_FIXED;
 
   it("fresh library: the last operation at exactly 900 succeeds", async () => {
-    const r = await runSync(e, {
+    const r = await runSync(e, TENANT_1_ID, {
       drive: albumsDrive(freshMax),
       budget: BIG,
       now: NOW,
@@ -173,7 +174,7 @@ describe("T-refactor-runSync: 900-subrequest cap, exact operation counting", () 
 
   it("fresh library: the 901st operation (the token write) throws after all galleries are written", async () => {
     await expectCapExceeded(
-      runSync(e, {
+      runSync(e, TENANT_1_ID, {
         drive: albumsDrive(freshMax + 1),
         budget: BIG,
         now: NOW,
@@ -194,10 +195,13 @@ describe("T-refactor-runSync: 900-subrequest cap, exact operation counting", () 
 
   async function changedRun(m: number) {
     const d = albumsDrive(m);
-    await runSync(e, { drive: d, budget: BIG, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, budget: BIG, now: NOW });
     const token = await setting("drive_changes_token");
     for (let i = 0; i < m; i++) d.renameFile(`al${i}`, `Album ${i} renamed`);
-    return { run: runSync(e, { drive: d, budget: BIG, now: LATER }), token };
+    return {
+      run: runSync(e, TENANT_1_ID, { drive: d, budget: BIG, now: LATER }),
+      token,
+    };
   }
 
   it("changed library (stored token, chunked photo-row reads): exactly 900 operations succeed", async () => {
@@ -221,7 +225,7 @@ describe("T-refactor-runSync: 900-subrequest cap, exact operation counting", () 
 
   it("pending R2 flush at start counts its delete call and the setting drop: 900 passes", async () => {
     await putSetting("r2_pending_deletes", JSON.stringify(["p1"]));
-    const r = await runSync(e, {
+    const r = await runSync(e, TENANT_1_ID, {
       drive: albumsDrive(pendingMax),
       budget: BIG,
       now: NOW,
@@ -233,7 +237,7 @@ describe("T-refactor-runSync: 900-subrequest cap, exact operation counting", () 
   it("pending R2 flush at start: the 901st operation throws", async () => {
     await putSetting("r2_pending_deletes", JSON.stringify(["p1"]));
     await expectCapExceeded(
-      runSync(e, {
+      runSync(e, TENANT_1_ID, {
         drive: albumsDrive(pendingMax + 1),
         budget: BIG,
         now: NOW,
@@ -246,7 +250,7 @@ describe("T-refactor-runSync: 900-subrequest cap, exact operation counting", () 
 describe("T-refactor-runSync: issue order with highres_empty", () => {
   it("highres_empty is sorted in among stray_file / not_jpeg / unknown_folder / missing_highres", async () => {
     const d = library();
-    await runSync(e, { drive: d, budget: BIG, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, budget: BIG, now: NOW });
     d.removeFile("b1");
     d.addFile("beta", {
       id: "stray",
@@ -259,7 +263,7 @@ describe("T-refactor-runSync: issue order with highres_empty", () => {
       name: "doc.pdf",
       mimeType: "application/pdf",
     });
-    const r = await runSync(e, {
+    const r = await runSync(e, TENANT_1_ID, {
       drive: d,
       force: true,
       budget: BIG,
@@ -282,13 +286,18 @@ describe("T-refactor-runSync: sync-archived restore rules", () => {
     patch: Partial<typeof schema.galleries.$inferInsert>,
   ) {
     const d = library();
-    await runSync(e, { drive: d, budget: BIG, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, budget: BIG, now: NOW });
     const g = await galleryByFolder("beta");
     await db
       .update(schema.galleries)
       .set(patch)
       .where(eq(schema.galleries.id, g.id));
-    await runSync(e, { drive: d, force: true, budget: BIG, now: LATER });
+    await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      budget: BIG,
+      now: LATER,
+    });
     return galleryByFolder("beta");
   }
 
@@ -317,7 +326,11 @@ describe("T-refactor-runSync: sync-archived restore rules", () => {
 describe("T-refactor-runSync: empty root guard", () => {
   it("an empty root with NO galleries is not 'empty_root': it syncs normally and stores the token", async () => {
     const empty = createMockDrive({ rootId: ROOT, entries: [rootEntry()] });
-    const r = await runSync(e, { drive: empty, budget: BIG, now: NOW });
+    const r = await runSync(e, TENANT_1_ID, {
+      drive: empty,
+      budget: BIG,
+      now: NOW,
+    });
     expect(r.skipped).toBeUndefined();
     expect(await setting("drive_changes_token")).toBe("1");
   });
@@ -327,11 +340,16 @@ describe("T-refactor-runSync: pending R2 delete bookkeeping", () => {
   /** Syncs the library, removes A2 and marks it, returns the drive and A2's photo id. */
   async function withGoneA2() {
     const d = library();
-    await runSync(e, { drive: d, budget: BIG, now: NOW });
+    await runSync(e, TENANT_1_ID, { drive: d, budget: BIG, now: NOW });
     const gid = (await galleryByFolder("alpha")).id;
     const a2 = (await photosOf(gid)).find((p) => p.baseName === "A2")!;
     d.removeFile("a2");
-    await runSync(e, { drive: d, force: true, budget: BIG, now: NOW });
+    await runSync(e, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      budget: BIG,
+      now: NOW,
+    });
     // beta changes too, so the next run has a 2nd batch to fail on
     d.addFile("beta", { id: "stray", name: "x.txt", mimeType: "text/plain" });
     return { d, id: a2.id };
@@ -344,7 +362,7 @@ describe("T-refactor-runSync: pending R2 delete bookkeeping", () => {
     // so the value the batch wrote is what stays in D1.
     const { ec } = cacheEnv(() => true);
     await expect(
-      runSync(failingBatchEnv(2, ec.CACHE), {
+      runSync(failingBatchEnv(2, ec.CACHE), TENANT_1_ID, {
         drive: d,
         force: true,
         budget: BIG,
@@ -359,7 +377,7 @@ describe("T-refactor-runSync: pending R2 delete bookkeeping", () => {
     const seeds = Array.from({ length: 2000 }, (_, i) => `s${i}`);
     await putSetting("r2_pending_deletes", JSON.stringify(seeds));
     const { ec } = cacheEnv(() => true);
-    const r = await runSync(ec, {
+    const r = await runSync(ec, TENANT_1_ID, {
       drive: d,
       force: true,
       budget: BIG,
@@ -372,7 +390,12 @@ describe("T-refactor-runSync: pending R2 delete bookkeeping", () => {
     expect(JSON.parse((await setting("r2_pending_deletes"))!)).toEqual(seeds);
     // once R2 is back the same run finishes everything
     const back = cacheEnv(() => false);
-    await runSync(back.ec, { drive: d, force: true, budget: BIG, now: LATER });
+    await runSync(back.ec, TENANT_1_ID, {
+      drive: d,
+      force: true,
+      budget: BIG,
+      now: LATER,
+    });
     expect((await photosOf(gid)).map((p) => p.id)).not.toContain(id);
     expect(await setting("r2_pending_deletes")).toBeUndefined();
   });
@@ -380,7 +403,7 @@ describe("T-refactor-runSync: pending R2 delete bookkeeping", () => {
   it("duplicate pending ids are deleted once (3 keys, not 6)", async () => {
     await putSetting("r2_pending_deletes", JSON.stringify(["p1", "p1"]));
     const { ec, calls } = cacheEnv(() => false);
-    await runSync(ec, { drive: library(), budget: BIG, now: NOW });
+    await runSync(ec, TENANT_1_ID, { drive: library(), budget: BIG, now: NOW });
     expect(calls[0]).toEqual(["p1/thumb", "p1/view-sm", "p1/view-lg"]);
   });
 
@@ -389,7 +412,7 @@ describe("T-refactor-runSync: pending R2 delete bookkeeping", () => {
     await putSetting("r2_pending_deletes", JSON.stringify(ids));
     // 333 ids per call: call 1 succeeds, every later call fails
     const { ec, calls } = cacheEnv((n) => n >= 2);
-    await runSync(ec, { drive: library(), budget: BIG, now: NOW });
+    await runSync(ec, TENANT_1_ID, { drive: library(), budget: BIG, now: NOW });
     expect(calls[0]).toHaveLength(333 * 3);
     expect(JSON.parse((await setting("r2_pending_deletes"))!)).toEqual(
       ids.slice(333),

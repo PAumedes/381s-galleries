@@ -141,7 +141,7 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
         },
       }),
     } as Env;
-    const r = await runSync(e, {
+    const r = await runSync(e, TENANT_1_ID, {
       drive,
       budget: 100000,
       now: new Date("2026-03-01T12:00:00Z"),
