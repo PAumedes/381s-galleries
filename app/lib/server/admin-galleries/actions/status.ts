@@ -1,7 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { scheduleWarmAtPublish } from "../../gallery-warm";
+import { forTenant } from "../../tenant-db";
+import { galleryOf } from "../scope";
 import { done, fail } from "./shared";
 import type { GalleryActionDeps, GalleryRow } from "./shared";
 
@@ -60,6 +62,7 @@ function transitionFor(
 
 export async function changeStatus(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   to: string,
   t: TFunction,
@@ -73,12 +76,10 @@ export async function changeStatus(
   const { from, set, message } = tr;
   if (g.status !== from) return stale();
   // Compare-and-set: a concurrent change makes this a no-op instead of a clobber.
-  const res = await getDb(env)
-    .update(schema.galleries)
+  const res = await forTenant(env, tenantId)
+    .db.update(schema.galleries)
     .set(set)
-    .where(
-      and(eq(schema.galleries.id, g.id), eq(schema.galleries.status, from)),
-    )
+    .where(and(galleryOf(tenantId, g.id), eq(schema.galleries.status, from)))
     .returning({ id: schema.galleries.id });
   if (!res.length) return stale();
   // Now visible to clients: fill R2 (cover first) before the first visitor.

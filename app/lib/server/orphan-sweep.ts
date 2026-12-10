@@ -32,6 +32,7 @@ import {
   D1_IN_CHUNK,
   INVOCATION_SAFETY,
 } from "./d1-limits";
+import { TENANT_1_ID } from "../constants";
 import { readPending } from "./gallery-delete";
 import { cacheEntry } from "./image-source";
 import { R2_DELETE_MAX } from "./sync-state";
@@ -246,7 +247,9 @@ export async function sweepPage(
     limit: Math.min(listLimit, SWEEP_LIST_LIMIT),
     ...(cursor ? { cursor } : {}),
   });
-  const pending = new Set(listed.objects.length ? await readPending(env) : []);
+  const pending = new Set(
+    listed.objects.length ? await readPending(env, TENANT_1_ID) : [],
+  );
   const { candidates, ignored, held } = sort(
     listed.objects,
     pending,

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -73,7 +74,7 @@ const post = (fields: Record<string, string>) =>
     body: new URLSearchParams(fields),
   });
 const act = (fields: Record<string, string>) =>
-  galleryAction(post(fields), e, G);
+  galleryAction(post(fields), e, TENANT_1_ID, G);
 const row = async () =>
   (
     await db.select().from(schema.galleries).where(eq(schema.galleries.id, G))
@@ -92,7 +93,7 @@ describe("cover focus (migration 0014 + intent focus)", () => {
     expect(r.ok).toBe(true);
     const g = await row();
     expect([g.coverFocusX, g.coverFocusY]).toEqual([20, 75.5]);
-    const edit = await loadGalleryEdit(e, G);
+    const edit = await loadGalleryEdit(e, TENANT_1_ID, G);
     expect(edit!.gallery.coverFocus).toEqual({ x: 20, y: 75.5 });
   });
   it("accepts any finite number in range and rounds to one decimal", async () => {
@@ -164,6 +165,7 @@ describe("cover focus (migration 0014 + intent focus)", () => {
     const r = await galleryAction(
       post({ intent: "focus", focusX: "1", focusY: "1" }),
       { ...e, ALLOW_DEV_ADMIN: "0" } as Env,
+      TENANT_1_ID,
       G,
     ).catch((x) => x as Response);
     expect((r as Response).status).toBe(401);
@@ -178,6 +180,7 @@ describe("cover focus (migration 0014 + intent focus)", () => {
         }),
       }),
       e,
+      TENANT_1_ID,
       G,
     ).catch((z) => z as Response);
     expect((x as Response).status).toBe(403);
@@ -185,8 +188,12 @@ describe("cover focus (migration 0014 + intent focus)", () => {
   });
   it("an automatic cover stays null in the editor payload (the view picks the first photo)", async () => {
     await seed();
-    expect((await loadGalleryEdit(e, G))!.gallery.coverFocus).toBeNull();
-    expect((await loadGalleryEdit(e, G))!.gallery.coverPhotoId).toBeNull();
+    expect(
+      (await loadGalleryEdit(e, TENANT_1_ID, G))!.gallery.coverFocus,
+    ).toBeNull();
+    expect(
+      (await loadGalleryEdit(e, TENANT_1_ID, G))!.gallery.coverPhotoId,
+    ).toBeNull();
   });
   it("public payload carries the focus; null when unset", async () => {
     await seed({ coverFocusX: 12.5, coverFocusY: 80 });
@@ -313,11 +320,13 @@ describe("gallery list: client name and ?q search", () => {
     await mk(3, "Corporativo", "acme-2026", null);
   }
   const titles = async (q?: string) =>
-    (await listGalleries(env, "todas", q)).map((g) => g.title).sort();
+    (await listGalleries(env, TENANT_1_ID, "todas", q))
+      .map((g) => g.title)
+      .sort();
 
   it("rows carry clientName (null when unset)", async () => {
     await three();
-    const all = await listGalleries(env, "todas");
+    const all = await listGalleries(env, TENANT_1_ID, "todas");
     expect(all.find((g) => g.slug === "xv-sofi")!.clientName).toBe(
       "Sofía Gómez",
     );
@@ -329,7 +338,7 @@ describe("gallery list: client name and ?q search", () => {
       .update(schema.galleries)
       .set({ mode: "proofing" })
       .where(eq(schema.galleries.slug, "xv-sofi"));
-    const all = await listGalleries(env, "todas");
+    const all = await listGalleries(env, TENANT_1_ID, "todas");
     expect(all.find((g) => g.slug === "xv-sofi")!.mode).toBe("proofing");
     expect(all.find((g) => g.slug === "acme-2026")!.mode).toBe("delivery");
   });
@@ -353,19 +362,23 @@ describe("gallery list: client name and ?q search", () => {
     expect(await titles("%")).toEqual([]);
     expect(await titles("_")).toEqual([]);
     expect(await titles("15")).toEqual(["Cumpleaños 15"]);
-    expect((await listGalleries(env, "publicadas", "boda")).length).toBe(0);
+    expect(
+      (await listGalleries(env, TENANT_1_ID, "publicadas", "boda")).length,
+    ).toBe(0);
   });
   it("the index loader reads ?q and echoes it", async () => {
     await three();
     const d = await adminIndexData(
       new Request("http://localhost/admin?q=sofia"),
       e,
+      TENANT_1_ID,
     );
     expect(d.q).toBe("sofia");
     expect(d.galleries.map((g) => g.slug)).toEqual(["xv-sofi"]);
     const long = await adminIndexData(
       new Request(`http://localhost/admin?q=${"a".repeat(500)}`),
       e,
+      TENANT_1_ID,
     );
     expect(long.q.length).toBeLessThanOrEqual(100);
   });

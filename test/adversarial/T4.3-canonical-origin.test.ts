@@ -33,7 +33,7 @@ describe("T4.3 public URL must not depend on the request host", () => {
     expect(d.url).toBe("https://galleries.example.com/boda-d3");
   });
   it("share panel origin uses a configured canonical origin", async () => {
-    const d = await editData(r(), e, ID);
+    const d = await editData(r(), e, ID, TENANT_1_ID);
     expect(d.origin).toBe("https://galleries.example.com");
   });
 });

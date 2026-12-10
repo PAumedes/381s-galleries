@@ -67,7 +67,7 @@ describe("card route loader", () => {
     expect(h["Cache-Control"]).toMatch(/no-store/);
   });
   it("edit loader exposes the canonical origin for the share URL", async () => {
-    const d = await editData(req(), e, ID);
+    const d = await editData(req(), e, ID, TENANT_1_ID);
     expect(d.origin).toBe("https://gallery.381studios.ar");
   });
 });

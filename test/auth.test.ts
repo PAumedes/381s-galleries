@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -427,9 +428,17 @@ describe("requireAdmin via CF_Authorization cookie", () => {
     await migrateDb();
     const jwt = await makeJwt(pair.privateKey, {});
     const e = { ...env, ...google } as unknown as Env;
-    const r = await adminIndexData(withCookie(`CF_Authorization=${jwt}`), e);
+    const r = await adminIndexData(
+      withCookie(`CF_Authorization=${jwt}`),
+      e,
+      TENANT_1_ID,
+    );
     expect(r.connected).toBe(false);
-    await adminIndexData(withCookie("CF_Authorization=forged"), e).then(
+    await adminIndexData(
+      withCookie("CF_Authorization=forged"),
+      e,
+      TENANT_1_ID,
+    ).then(
       () => expect.unreachable(),
       (x: unknown) => expect((x as Response).status).toBe(401),
     );

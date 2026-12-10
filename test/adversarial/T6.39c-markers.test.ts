@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { like } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -70,7 +71,8 @@ describe("T6.39c markers", () => {
     let n = 0;
     const { drive } = fakeWarmDrive({
       hook: async () => {
-        if (++n === 1) expect(await deleteGallery(base, g)).toBe("deleted");
+        if (++n === 1)
+          expect(await deleteGallery(base, TENANT_1_ID, g)).toBe("deleted");
       },
     });
     await warmPendingGalleries(base, drive, { d1Budget: 45 });
@@ -82,7 +84,7 @@ describe("T6.39c markers", () => {
     const g = warmGalleryId(1);
     await seedGallery(g);
     await putSetting(base, P + g, "2026-01-01T00:00:00Z");
-    expect(await deleteGallery(base, g)).toBe("deleted");
+    expect(await deleteGallery(base, TENANT_1_ID, g)).toBe("deleted");
     expect(await markers()).toEqual([]);
   });
 

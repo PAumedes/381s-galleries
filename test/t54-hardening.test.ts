@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -140,6 +141,7 @@ describe("admin PIN length", () => {
         body: new URLSearchParams(fields),
       }),
       e,
+      TENANT_1_ID,
       G,
     );
   };

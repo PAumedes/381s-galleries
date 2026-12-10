@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -66,7 +67,7 @@ describe("T6.27 published gallery payload carries both covers", () => {
         expect(r.data.photos.map((p) => p.id)).toContain(P2);
       });
       it("admin editor agrees with the public payload", async () => {
-        const edit = await loadGalleryEdit(env, G);
+        const edit = await loadGalleryEdit(env, TENANT_1_ID, G);
         expect(edit!.gallery.coverPhotoIdMobile).toBe(P2);
         expect(edit!.gallery.coverFocusMobile).toEqual({ x: 60, y: 70 });
       });

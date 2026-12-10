@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
@@ -90,7 +91,7 @@ const post = (
     body: new URLSearchParams(fields),
   });
 const act = (id: string, fields: Record<string, string>, envx: Env = e) =>
-  galleryAction(post(fields, {}, id), envx, id);
+  galleryAction(post(fields, {}, id), envx, TENANT_1_ID, id);
 const status = async (p: Promise<unknown>) =>
   ((await p.catch((x) => x)) as Response).status;
 
@@ -119,7 +120,7 @@ describe("listGalleries", () => {
         { galleryId: g },
         { galleryId: other },
       ]);
-    const rows = await listGalleries(env, "todas");
+    const rows = await listGalleries(env, TENANT_1_ID, "todas");
     const r = rows.find((x) => x.id === g)!;
     expect(r.photoCount).toBe(2);
     expect(r.downloads).toBe(2);
@@ -138,12 +139,15 @@ describe("listGalleries", () => {
         { truncated: 5 },
       ]),
     });
-    const r = (await listGalleries(env, "todas")).find((x) => x.id === g)!;
+    const r = (await listGalleries(env, TENANT_1_ID, "todas")).find(
+      (x) => x.id === g,
+    )!;
     expect(r.issueCount).toBe(7);
     const none = await gallery({ syncIssuesJson: "{corrupt" });
     expect(
-      (await listGalleries(env, "todas")).find((x) => x.id === none)!
-        .issueCount,
+      (await listGalleries(env, TENANT_1_ID, "todas")).find(
+        (x) => x.id === none,
+      )!.issueCount,
     ).toBe(0);
   });
 
@@ -155,7 +159,8 @@ describe("listGalleries", () => {
       .set({ missingSince: "2026-01-01T00:00:00Z" })
       .where(eq(schema.photos.id, ps[0]));
     const find = async () =>
-      (await listGalleries(env, "todas")).find((x) => x.id === g)!.coverPhotoId;
+      (await listGalleries(env, TENANT_1_ID, "todas")).find((x) => x.id === g)!
+        .coverPhotoId;
     expect(await find()).toBe(ps[1]);
     await db
       .update(schema.galleries)
@@ -164,8 +169,9 @@ describe("listGalleries", () => {
     expect(await find()).toBe(ps[2]);
     const empty = await gallery();
     expect(
-      (await listGalleries(env, "todas")).find((x) => x.id === empty)!
-        .coverPhotoId,
+      (await listGalleries(env, TENANT_1_ID, "todas")).find(
+        (x) => x.id === empty,
+      )!.coverPhotoId,
     ).toBeNull();
   });
 
@@ -177,18 +183,20 @@ describe("listGalleries", () => {
       status: "published",
       expiresAt: "2020-01-01T00:00:00Z",
     });
-    const todas = await listGalleries(env, "todas");
+    const todas = await listGalleries(env, TENANT_1_ID, "todas");
     expect(todas.at(-1)!.id).toBe(arch);
     expect(todas).toHaveLength(4);
     expect(
-      (await listGalleries(env, "publicadas")).map((r) => r.id).sort(),
+      (await listGalleries(env, TENANT_1_ID, "publicadas"))
+        .map((r) => r.id)
+        .sort(),
     ).toEqual([pub, exp].sort());
-    expect((await listGalleries(env, "borradores")).map((r) => r.id)).toEqual([
-      dra,
-    ]);
-    expect((await listGalleries(env, "archivadas")).map((r) => r.id)).toEqual([
-      arch,
-    ]);
+    expect(
+      (await listGalleries(env, TENANT_1_ID, "borradores")).map((r) => r.id),
+    ).toEqual([dra]);
+    expect(
+      (await listGalleries(env, TENANT_1_ID, "archivadas")).map((r) => r.id),
+    ).toEqual([arch]);
     expect(todas.find((r) => r.id === exp)!.expired).toBe(true);
     expect(todas.find((r) => r.id === pub)!.expired).toBe(false);
     expect(JSON.stringify(todas)).not.toContain("drive-folder");
@@ -199,12 +207,17 @@ describe("listGalleries", () => {
     await gallery({ status: "published" });
     expect(
       await status(
-        adminIndexData(new Request("http://x.test/admin"), nonAdmin),
+        adminIndexData(
+          new Request("http://x.test/admin"),
+          nonAdmin,
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(401);
     const d = await adminIndexData(
       new Request("http://localhost/admin?estado=borradores"),
       e,
+      TENANT_1_ID,
     );
     expect(d.filter).toBe("borradores");
     expect(d.galleries).toHaveLength(1);
@@ -217,12 +230,22 @@ describe("loadGalleryEdit / editData", () => {
     const g = await gallery();
     expect(
       await status(
-        editData(new Request("http://x.test/admin/g/" + g), nonAdmin, g),
+        editData(
+          new Request("http://x.test/admin/g/" + g),
+          nonAdmin,
+          g,
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(401);
     expect(
       await status(
-        editData(new Request("http://localhost/admin/g/none"), e, "none"),
+        editData(
+          new Request("http://localhost/admin/g/none"),
+          e,
+          "none",
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(404);
   });
@@ -243,6 +266,7 @@ describe("loadGalleryEdit / editData", () => {
       new Request("http://localhost/admin/g/" + g),
       e,
       g,
+      TENANT_1_ID,
     );
     expect(d.gallery.hasPin).toBe(true);
     expect(d.gallery.expires).toEqual({ date: "2026-12-31", time: "23:30" });
@@ -259,20 +283,22 @@ describe("loadGalleryEdit / editData", () => {
     const g = await gallery();
     const a = await photos(g, 3, {}, "B");
     await photos(g, 1, { baseName: "Z" }, "A");
-    const d1 = await loadGalleryEdit(env, g);
+    const d1 = await loadGalleryEdit(env, TENANT_1_ID, g);
     expect(d1!.photos[0].set).toBe("A");
     expect(d1!.photos.slice(1).map((p) => p.id)).toEqual(a);
     await db
       .update(schema.photos)
       .set({ sort: 99 })
       .where(eq(schema.photos.id, a[0]));
-    const d2 = await loadGalleryEdit(env, g);
+    const d2 = await loadGalleryEdit(env, TENANT_1_ID, g);
     expect(d2!.version).toBe(d1!.version);
     await db
       .update(schema.photos)
       .set({ missingSince: "2026-01-01T00:00:00Z" })
       .where(eq(schema.photos.id, a[1]));
-    expect((await loadGalleryEdit(env, g))!.version).not.toBe(d1!.version);
+    expect((await loadGalleryEdit(env, TENANT_1_ID, g))!.version).not.toBe(
+      d1!.version,
+    );
     expect(await photoSetVersion(["a", "b"])).toBe(
       await photoSetVersion(["b", "a"]),
     );
@@ -285,7 +311,7 @@ describe("loadGalleryEdit / editData", () => {
         { type: "duplicate", set: "S", name: "IMG_2" },
       ]),
     });
-    const d = await loadGalleryEdit(env, g);
+    const d = await loadGalleryEdit(env, TENANT_1_ID, g);
     expect(d!.issues.groups.map((x) => x.type).sort()).toEqual([
       "duplicate",
       "missing_web",
@@ -308,12 +334,22 @@ describe("guards on every action", () => {
       expect(await status(act(g, f, nonAdmin))).toBe(401);
       expect(
         await status(
-          galleryAction(post(f, { "Sec-Fetch-Site": "cross-site" }, g), e, g),
+          galleryAction(
+            post(f, { "Sec-Fetch-Site": "cross-site" }, g),
+            e,
+            TENANT_1_ID,
+            g,
+          ),
         ),
       ).toBe(403);
       expect(
         await status(
-          galleryAction(post(f, { Origin: "https://evil.test" }, g), e, g),
+          galleryAction(
+            post(f, { Origin: "https://evil.test" }, g),
+            e,
+            TENANT_1_ID,
+            g,
+          ),
         ),
       ).toBe(403);
       expect((await row(g))!.title).toBe("Intacta");
@@ -667,12 +703,12 @@ describe("flags action", () => {
     const g = await gallery();
     await photos(g, 2, { driveWmId: "wm-secret-id" });
     await photos(g, 3, {});
-    const d = (await loadGalleryEdit(env, g))!;
+    const d = (await loadGalleryEdit(env, TENANT_1_ID, g))!;
     expect(d.photoCount).toBe(5);
     expect(d.wmCount).toBe(2);
     // after a sync drops previews, the counts follow
     await db.update(schema.photos).set({ driveWmId: null });
-    const d2 = (await loadGalleryEdit(env, g))!;
+    const d2 = (await loadGalleryEdit(env, TENANT_1_ID, g))!;
     expect([d2.photoCount, d2.wmCount]).toEqual([5, 0]);
     expect(JSON.stringify(d2)).not.toContain("wm-secret-id");
   });
@@ -680,7 +716,7 @@ describe("flags action", () => {
     const g = await gallery();
     await photos(g, 2, {});
     await act(g, { ...flags, mode: "proofing" });
-    const d = (await loadGalleryEdit(env, g))!;
+    const d = (await loadGalleryEdit(env, TENANT_1_ID, g))!;
     expect(d.gallery.mode).toBe("proofing");
     expect(d.hasWmFiles).toBe(false);
     expect(d.hasThumbWmFiles).toBe(false);
@@ -689,7 +725,7 @@ describe("flags action", () => {
     expect(grp?.items).toHaveLength(2);
     await act(g, { ...flags, mode: "delivery" });
     expect(
-      (await loadGalleryEdit(env, g))!.issues.groups.some(
+      (await loadGalleryEdit(env, TENANT_1_ID, g))!.issues.groups.some(
         (x) => x.type === "missing_wm",
       ),
     ).toBe(false);
@@ -810,7 +846,7 @@ describe("reorder action", () => {
     version?: string,
     envx: Env = e,
   ) => {
-    const v = version ?? (await loadGalleryEdit(env, g))!.version;
+    const v = version ?? (await loadGalleryEdit(env, TENANT_1_ID, g))!.version;
     return act(
       g,
       { intent: "reorder", version: v, order: JSON.stringify(order) },
@@ -827,7 +863,7 @@ describe("reorder action", () => {
     const s = await sortOf(g);
     expect([s[a[2]], s[a[0]], s[a[1]]]).toEqual([0, 1, 2]);
     expect([s[b[1]], s[b[0]]]).toEqual([0, 1]);
-    const d = await loadGalleryEdit(env, g);
+    const d = await loadGalleryEdit(env, TENANT_1_ID, g);
     expect(d!.photos.filter((p) => p.set === "A").map((p) => p.id)).toEqual([
       a[2],
       a[0],
@@ -838,7 +874,7 @@ describe("reorder action", () => {
   it("stale version rejected with a friendly message, nothing written", async () => {
     const g = await gallery();
     const a = await photos(g, 3);
-    const v = (await loadGalleryEdit(env, g))!.version;
+    const v = (await loadGalleryEdit(env, TENANT_1_ID, g))!.version;
     await photos(g, 1, { baseName: "NEW" }); // a sync added a photo
     const r = await send(g, { Highlights: [a[2], a[1], a[0]] }, v);
     expect(r.ok).toBe(false);
@@ -875,7 +911,7 @@ describe("reorder action", () => {
       { A: [a[1], a[0]] },
     ];
     for (const o of bad) expect((await send(g, o)).ok).toBe(false);
-    const v = (await loadGalleryEdit(env, g))!.version;
+    const v = (await loadGalleryEdit(env, TENANT_1_ID, g))!.version;
     for (const raw of ["", "{", "[]", "null", '{"A":"x"}', '{"A":[1]}']) {
       const r = await act(g, { intent: "reorder", version: v, order: raw });
       expect(r.ok, raw).toBe(false);
@@ -900,7 +936,7 @@ describe("reorder action", () => {
         return DB.batch(s);
       },
     } as unknown as D1Database;
-    const version = (await loadGalleryEdit(env, g))!.version;
+    const version = (await loadGalleryEdit(env, TENANT_1_ID, g))!.version;
     const r = await act(
       g,
       {
@@ -986,7 +1022,9 @@ describe("T6.21 expiry uses the configured TIMEZONE", () => {
   });
   it("loadGalleryEdit shows the stored instant in the zone", async () => {
     const g = await gallery({ expiresAt: "2026-07-15T22:30:00Z" });
-    expect((await loadGalleryEdit(ny, g))!.gallery.expires).toEqual({
+    expect(
+      (await loadGalleryEdit(ny, TENANT_1_ID, g))!.gallery.expires,
+    ).toEqual({
       date: "2026-07-15",
       time: "18:30",
     });

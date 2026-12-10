@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "../app/db";
@@ -29,7 +30,7 @@ beforeEach(async () => {
 });
 
 const warning = async (e: Env = env) =>
-  (await loadGalleryEdit(e, G))!.issues.groups.find(
+  (await loadGalleryEdit(e, TENANT_1_ID, G))!.issues.groups.find(
     (g) => g.type === "version_wm_fallback",
   );
 
@@ -48,7 +49,7 @@ describe("T6.53c admin: Prueba falls back to an earlier version (count warning, 
         sort: 2,
       },
     );
-    const data = (await loadGalleryEdit(env, G))!;
+    const data = (await loadGalleryEdit(env, TENANT_1_ID, G))!;
     const w = data.issues.groups.find((g) => g.type === "version_wm_fallback");
     expect(w?.items.map((i) => i.name)).toEqual(["A"]);
     expect(w?.label).toBe(

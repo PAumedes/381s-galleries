@@ -1,14 +1,17 @@
 import { and, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../../../db";
+import { photoVisible, schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { DEVICE_FIELDS } from "../../cover";
 import { hasPreview } from "../../tiff";
+import { forTenant } from "../../tenant-db";
 import { warmCoverPhoto } from "../../warm";
+import { galleryOf, inTenant } from "../scope";
 import { deviceOf, done, fail } from "./shared";
 import type { GalleryActionDeps, GalleryRow } from "./shared";
 
 export async function saveCover(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -20,14 +23,14 @@ export async function saveCover(
   if (!device || (raw !== null && typeof raw !== "string"))
     return fail(intent, t("admin.msg.invalidRequest"));
   const photoId = raw ?? "";
-  const db = getDb(env);
+  const db = forTenant(env, tenantId).db;
   const cols = DEVICE_FIELDS[device];
   const clear = { [cols.photo]: null, [cols.fx]: null, [cols.fy]: null };
   if (photoId === "") {
     await db
       .update(schema.galleries)
       .set(clear)
-      .where(eq(schema.galleries.id, g.id));
+      .where(galleryOf(tenantId, g.id));
     return done(
       intent,
       device === "mobile"
@@ -46,6 +49,7 @@ export async function saveCover(
     .from(schema.photos)
     .where(
       and(
+        inTenant(schema.photos, tenantId),
         eq(schema.photos.id, photoId),
         eq(schema.photos.galleryId, g.id),
         photoVisible,
@@ -59,7 +63,7 @@ export async function saveCover(
   await db
     .update(schema.galleries)
     .set({ ...clear, [cols.photo]: p.id })
-    .where(eq(schema.galleries.id, g.id));
+    .where(galleryOf(tenantId, g.id));
   // The new cover is about to be looked at (here and by clients): fill R2 for
   // that photo in the background so nobody waits for a cold Drive fetch.
   if (deps?.ctx && deps.drive)

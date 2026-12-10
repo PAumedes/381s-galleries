@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -37,7 +38,7 @@ describe("T6.53c R2 objects of versions >= 2 survive gallery deletion", () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     for (const k of ["A/thumb", "A/v2/thumb", "A/v2/view-lg"])
       await env.CACHE.put(k, "x");
-    expect(await deleteGallery(e, G)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, G)).toBe("deleted");
     const left = (await env.CACHE.list()).objects.map((o) => o.key);
     expect(left).toEqual([]);
   });

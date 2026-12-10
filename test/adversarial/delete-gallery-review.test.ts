@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
@@ -62,7 +63,7 @@ const failingCache = {
 
 describe("delete-gallery review", () => {
   it("the Ajustes loader payload must not carry Drive folder ids to the browser (CLAUDE.md)", async () => {
-    await deleteGallery(e, G);
+    await deleteGallery(e, TENANT_1_ID, G);
     const d = await setupData(new Request("http://localhost/admin/setup"), e);
     expect(JSON.stringify(d)).not.toContain(FOLDER);
   });
@@ -74,6 +75,7 @@ describe("delete-gallery review", () => {
         body: new URLSearchParams({ intent: "delete", slug: "boda-ana" }),
       }),
       { ...e, CACHE: failingCache } as Env,
+      TENANT_1_ID,
       G,
     ).then(
       (v) => v,
@@ -83,10 +85,14 @@ describe("delete-gallery review", () => {
   });
 
   it("a half-deleted gallery stays reachable from the admin UI (list or Ajustes)", async () => {
-    await deleteGallery({ ...e, CACHE: failingCache } as Env, G).catch(
-      () => undefined,
+    await deleteGallery(
+      { ...e, CACHE: failingCache } as Env,
+      TENANT_1_ID,
+      G,
+    ).catch(() => undefined);
+    const inList = (await listGalleries(e, TENANT_1_ID, "todas")).some(
+      (g) => g.id === G,
     );
-    const inList = (await listGalleries(e, "todas")).some((g) => g.id === G);
     const inIgnored = (await ignoredFolders(e)).length > 0;
     expect(inList || inIgnored).toBe(true);
   });
@@ -98,7 +104,7 @@ describe("delete-gallery review", () => {
       .bind(JSON.stringify(["old-photo"]))
       .run();
     await env.CACHE.put("old-photo/thumb", "x");
-    expect(await deleteGallery(e, G)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, G)).toBe("deleted");
     expect(await env.CACHE.head("old-photo/thumb")).toBeNull();
   });
 
@@ -108,7 +114,7 @@ describe("delete-gallery review", () => {
     const d = createMockDrive();
     await runSync(e, { drive: d });
     const g = (await db.select().from(schema.galleries))[0]!;
-    expect(await deleteGallery(e, g.id)).toBe("deleted");
+    expect(await deleteGallery(e, TENANT_1_ID, g.id)).toBe("deleted");
     await runSync(e, { drive: d }); // tombstoned: skipped
     expect(await reincludeFolder(e, g.driveFolderId)).toBe(true);
     await runSync(e, { drive: d }); // next scheduled sync, nothing changed in Drive

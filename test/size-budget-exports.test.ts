@@ -53,6 +53,7 @@ describe("T6.38 google-auth.ts public runtime exports", () => {
         "handleCallback",
         "handleConnect",
         "isGoogleConnected",
+        "isGoogleConnectedFor",
       ].sort(),
     );
   });

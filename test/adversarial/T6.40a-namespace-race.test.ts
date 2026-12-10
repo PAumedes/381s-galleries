@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migrateDb, resetTables } from "../support/d1";
@@ -44,7 +45,7 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
     const f = new FormData();
     f.set("title", "T");
     f.set("slug", "taken");
-    const r = (await saveDetails(blindEnv(), g!, f, t)) as {
+    const r = (await saveDetails(blindEnv(), TENANT_1_ID, g!, f, t)) as {
       fieldErrors?: Record<string, string>;
     };
     expect(r.fieldErrors?.slug).toBeTruthy();

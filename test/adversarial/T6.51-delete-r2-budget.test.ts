@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 // T6.51 guard: deleteLocked's R2 call budget and pending-delete bookkeeping.
 // These pass on the current code; they exist because mutating the new helpers
 // (drainPendingR2 returning `calls` instead of `calls - take.length`, or
@@ -60,7 +61,9 @@ describe("T6.51 deleteLocked R2 budget", () => {
       .bind(JSON.stringify(pend))
       .run();
     const c = counting();
-    expect(await deleteGallery(c.env, G, { r2CallsMax: 4 })).toBe("continue");
+    expect(await deleteGallery(c.env, TENANT_1_ID, G, { r2CallsMax: 4 })).toBe(
+      "continue",
+    );
     expect(c.calls.length).toBeLessThanOrEqual(4);
   });
 
@@ -73,7 +76,9 @@ describe("T6.51 deleteLocked R2 budget", () => {
       .bind(JSON.stringify(pend))
       .run();
     const c = counting();
-    expect(await deleteGallery(c.env, G, { r2CallsMax: 1 })).toBe("continue");
+    expect(await deleteGallery(c.env, TENANT_1_ID, G, { r2CallsMax: 1 })).toBe(
+      "continue",
+    );
     const left = JSON.parse(
       (await env.DB.prepare(
         "SELECT value FROM settings WHERE key='r2_pending_deletes'",

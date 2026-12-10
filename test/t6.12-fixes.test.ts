@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -52,24 +53,32 @@ describe("Prueba desktop cover without preview-wm", () => {
   it("public and editor both fall to the first photo with a preview-wm (auto and chosen)", async () => {
     await seed("proofing");
     expect((await open()).coverPhotoId).toBe(P2);
-    expect((await loadGalleryEdit(env, G))!.gallery.coverPhotoId).toBe(P2);
+    expect(
+      (await loadGalleryEdit(env, TENANT_1_ID, G))!.gallery.coverPhotoId,
+    ).toBe(P2);
     await db
       .update(schema.galleries)
       .set({ coverPhotoId: P1 })
       .where(eq(schema.galleries.id, G));
     expect((await open()).coverPhotoId).toBe(P2);
-    expect((await loadGalleryEdit(env, G))!.gallery.coverPhotoId).toBe(P2);
+    expect(
+      (await loadGalleryEdit(env, TENANT_1_ID, G))!.gallery.coverPhotoId,
+    ).toBe(P2);
   });
   it("Entrega is unchanged: the chosen / first photo stays the cover", async () => {
     await seed("delivery");
     expect((await open()).coverPhotoId).toBe(P1);
-    expect((await loadGalleryEdit(env, G))!.gallery.coverPhotoId).toBeNull();
+    expect(
+      (await loadGalleryEdit(env, TENANT_1_ID, G))!.gallery.coverPhotoId,
+    ).toBeNull();
     await db
       .update(schema.galleries)
       .set({ coverPhotoId: P1 })
       .where(eq(schema.galleries.id, G));
     expect((await open()).coverPhotoId).toBe(P1);
-    expect((await loadGalleryEdit(env, G))!.gallery.coverPhotoId).toBe(P1);
+    expect(
+      (await loadGalleryEdit(env, TENANT_1_ID, G))!.gallery.coverPhotoId,
+    ).toBe(P1);
   });
 });
 
@@ -80,14 +89,14 @@ describe("mobile cover without preview-wm", () => {
       .update(schema.galleries)
       .set({ coverPhotoIdMobile: P1 })
       .where(eq(schema.galleries.id, G));
-    const e = (await loadGalleryEdit(env, G))!.gallery;
+    const e = (await loadGalleryEdit(env, TENANT_1_ID, G))!.gallery;
     expect(e.coverPhotoIdMobile).toBeNull();
     expect((e as { mobileCoverNoWm?: boolean }).mobileCoverNoWm).toBe(true);
     await db
       .update(schema.galleries)
       .set({ mode: "delivery" })
       .where(eq(schema.galleries.id, G));
-    const d = (await loadGalleryEdit(env, G))!.gallery;
+    const d = (await loadGalleryEdit(env, TENANT_1_ID, G))!.gallery;
     expect(d.coverPhotoIdMobile).toBe(P1);
     expect(
       (d as { mobileCoverNoWm?: boolean }).mobileCoverNoWm,

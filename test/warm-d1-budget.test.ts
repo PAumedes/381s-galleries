@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -76,6 +77,7 @@ describe("T6.39b D1 allowance of warm-on-open and warm-at-publish", () => {
         body: form,
       }),
       action.e,
+      TENANT_1_ID,
       g,
     );
     expect(r.ok).toBe(true);

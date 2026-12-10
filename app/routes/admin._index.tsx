@@ -11,9 +11,10 @@ import { listGalleries } from "../lib/server/admin-galleries";
 import { countGalleryTotals } from "../lib/server/admin-galleries/list";
 import { listClientChoices } from "../lib/server/admin-galleries/client-choices";
 import { requireAdmin } from "../lib/server/auth";
-import { isGoogleConnected } from "../lib/server/google-auth";
+import { tenantContext } from "../lib/server/context";
+import { isGoogleConnectedFor } from "../lib/server/google-auth";
 import { wizardBannerVisible } from "../lib/server/admin-wizard";
-import { getSetting, SETTINGS_KEYS } from "../lib/server/settings";
+import { getTenantSetting, SETTINGS_KEYS } from "../lib/server/settings";
 import type { Route } from "./+types/admin._index";
 
 /** `?reason=` codes from the Google callback -> message keys. */
@@ -25,11 +26,15 @@ const REASON_KEYS: Record<string, MessageKey> = {
   scope: "admin.google.scope",
 };
 
-export async function loader({ request }: Route.LoaderArgs) {
-  return adminIndexData(request, env);
+export async function loader({ request, context }: Route.LoaderArgs) {
+  return adminIndexData(request, env, context.get(tenantContext).id);
 }
 
-export async function adminIndexData(request: Request, env: Env) {
+export async function adminIndexData(
+  request: Request,
+  env: Env,
+  tenantId: string,
+) {
   await requireAdmin(request, env);
   const q = new URL(request.url).searchParams;
   const t = requestT(request);
@@ -50,23 +55,25 @@ export async function adminIndexData(request: Request, env: Env) {
   const filter = parseFilter(q.get("estado"));
   const search = (q.get("q") ?? "").trim().slice(0, 100);
   const clientFilter = parseClientFilter(q.get("cliente"));
-  const connected = await isGoogleConnected(env);
-  const totals = await countGalleryTotals(env);
+  const connected = await isGoogleConnectedFor(env, tenantId);
+  const totals = await countGalleryTotals(env, tenantId);
   return {
     connected,
     message,
     filter,
     q: search,
     clientFilter,
-    clients: await listClientChoices(env, clientFilter || null),
-    galleries: await listGalleries(env, filter, search, clientFilter),
+    clients: await listClientChoices(env, tenantId, clientFilter || null),
+    galleries: await listGalleries(env, tenantId, filter, search, clientFilter),
     total: totals.all,
     // The wizard counts galleries that are not archived, like its step 4.
-    wizard: await wizardBannerVisible(env, {
+    wizard: await wizardBannerVisible(env, tenantId, {
       connected,
       galleries: totals.active,
     }),
-    rootName: (await getSetting(env, SETTINGS_KEYS.driveRootName)) ?? null,
+    rootName:
+      (await getTenantSetting(env, tenantId, SETTINGS_KEYS.driveRootName)) ??
+      null,
   };
 }
 

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -132,9 +133,11 @@ async function views(): Promise<Seen> {
     .from(schema.galleries)
     .where(eq(schema.galleries.id, GID));
   const open = (await buildOpenData(e, g!)).gallery;
-  const edit = (await loadGalleryEdit(e, GID))!.gallery;
+  const edit = (await loadGalleryEdit(e, TENANT_1_ID, GID))!.gallery;
   const home = (await loadHome(e)).items.find((i) => i.slug === "g1");
-  const list = (await listGalleries(e, "all")).find((r) => r.id === GID)!;
+  const list = (await listGalleries(e, TENANT_1_ID, "all")).find(
+    (r) => r.id === GID,
+  )!;
   return {
     public: {
       cover: nameOf(open.coverPhotoId),

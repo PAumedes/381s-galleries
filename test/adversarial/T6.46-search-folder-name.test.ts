@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -21,7 +22,12 @@ describe("T6.46 admin list search follows what the row shows", () => {
       status: "draft",
       clientId: "c",
     });
-    const r = await listGalleries(env as Env, "all" as never, "acme corp");
+    const r = await listGalleries(
+      env as Env,
+      TENANT_1_ID,
+      "all" as never,
+      "acme corp",
+    );
     expect(r.map((x) => x.slug)).toEqual(["boda"]);
   });
 
@@ -38,7 +44,12 @@ describe("T6.46 admin list search follows what the row shows", () => {
       clientId: "c",
       clientName: "OldSecretName",
     });
-    const r = await listGalleries(env as Env, "all" as never, "oldsecretname");
+    const r = await listGalleries(
+      env as Env,
+      TENANT_1_ID,
+      "all" as never,
+      "oldsecretname",
+    );
     expect(r).toEqual([]);
   });
 });

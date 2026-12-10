@@ -1,8 +1,10 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { hasWmSql } from "../../cover";
+import { forTenant } from "../../tenant-db";
 import { isExpired } from "../../time";
+import { galleryOf, inTenant } from "../scope";
 import { str } from "./shared";
 import type { GalleryRow } from "./shared";
 
@@ -32,6 +34,7 @@ const UNCHANGED: ClientChange = { set: {}, note: "" };
  */
 export async function planClientChange(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -45,19 +48,21 @@ export async function planClientChange(
       set: { clientId: null },
       note: t("admin.msg.clientUnassigned"),
     };
-  const [client] = await getDb(env)
-    .select()
+  // A client of another tenant is an unknown client (same refusal).
+  const [client] = await forTenant(env, tenantId)
+    .db.select()
     .from(schema.clients)
-    .where(eq(schema.clients.id, id));
+    .where(and(inTenant(schema.clients, tenantId), eq(schema.clients.id, id)));
   if (!client)
     return { set: {}, note: "", error: t("admin.msg.clientUnknown") };
   // Every client-derived column is guarded by the client still existing, so a
   // client deleted since the select above changes nothing (not even the copies).
-  const exists = sql`EXISTS (SELECT 1 FROM clients WHERE id = ${id})`;
+  const exists = sql`EXISTS (SELECT 1 FROM clients WHERE id = ${id} AND tenant_id = ${tenantId})`;
   const guard = (column: string, value: string | number) =>
     sql`CASE WHEN ${exists} THEN ${value} ELSE ${sql.raw(column)} END` as never;
   const set: GallerySet = {
-    clientId: sql`(SELECT id FROM clients WHERE id = ${id})` as never,
+    clientId:
+      sql`(SELECT id FROM clients WHERE id = ${id} AND tenant_id = ${tenantId})` as never,
   };
   let note = t("admin.msg.clientAssigned", { client: client.name });
   if (g.clientId) return { set, note, assignId: id };
@@ -90,26 +95,37 @@ export async function planClientChange(
   if (copied.length)
     note += ` ${t("admin.msg.clientCopied", { fields: copied.join(", ") })}`;
   if (client.defaultMode === "proofing" && set.mode)
-    note += await noWmWarning(env, g.id, t);
+    note += await noWmWarning(env, tenantId, g.id, t);
   return { set, note, assignId: id };
 }
 
 /** True when the album ended up in client `id` (false: the client vanished). */
-export async function isAssignedTo(env: Env, galleryId: string, id: string) {
-  const [r] = await getDb(env)
-    .select({ clientId: schema.galleries.clientId })
+export async function isAssignedTo(
+  env: Env,
+  tenantId: string,
+  galleryId: string,
+  id: string,
+) {
+  const [r] = await forTenant(env, tenantId)
+    .db.select({ clientId: schema.galleries.clientId })
     .from(schema.galleries)
-    .where(eq(schema.galleries.id, galleryId));
+    .where(galleryOf(tenantId, galleryId));
   return r?.clientId === id;
 }
 
 /** Prueba only warns (T6.19): visible photos without preview-wm show as unavailable. */
-async function noWmWarning(env: Env, galleryId: string, t: TFunction) {
-  const [r] = await getDb(env)
-    .select({ n: sql<number>`count(*)` })
+async function noWmWarning(
+  env: Env,
+  tenantId: string,
+  galleryId: string,
+  t: TFunction,
+) {
+  const [r] = await forTenant(env, tenantId)
+    .db.select({ n: sql<number>`count(*)` })
     .from(schema.photos)
     .where(
       and(
+        inTenant(schema.photos, tenantId),
         eq(schema.photos.galleryId, galleryId),
         isNull(schema.photos.missingSince),
         sql`NOT ${hasWmSql("photos.drive_wm_id")}`,

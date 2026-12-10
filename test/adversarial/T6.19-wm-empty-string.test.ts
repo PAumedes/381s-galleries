@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -58,7 +59,7 @@ describe("T6.19 adversarial: preview-wm presence is decided one way everywhere",
       driveWmId: "",
       sort: 0,
     });
-    const d = (await loadGalleryEdit(e, GID))!;
+    const d = (await loadGalleryEdit(e, TENANT_1_ID, GID))!;
     expect(d.wmCount).toBe(0);
   });
   it("admin list in Prueba without any preview-wm must not name a (clean) photo as cover, like every other view", async () => {
@@ -70,7 +71,9 @@ describe("T6.19 adversarial: preview-wm presence is decided one way everywhere",
       driveWmId: null,
       sort: 0,
     });
-    const row = (await listGalleries(e, "all")).find((r) => r.id === GID)!;
+    const row = (await listGalleries(e, TENANT_1_ID, "all")).find(
+      (r) => r.id === GID,
+    )!;
     expect(row.coverPhotoId).toBeNull();
   });
 });

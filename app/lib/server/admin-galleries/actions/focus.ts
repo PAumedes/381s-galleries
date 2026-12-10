@@ -1,8 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../../../db";
+import { photoVisible, schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { DEVICE_FIELDS } from "../../cover";
 import { hasPreview } from "../../tiff";
+import { forTenant } from "../../tenant-db";
+import { galleryOf, inTenant } from "../scope";
 import { deviceOf, done, fail, str } from "./shared";
 import type { GalleryRow } from "./shared";
 
@@ -17,6 +19,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
  */
 export async function saveFocus(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   form: FormData,
   t: TFunction,
@@ -27,8 +30,8 @@ export async function saveFocus(
   if (device === "mobile") {
     // A mobile focal point only means something for a (visible) mobile cover.
     const [p] = g.coverPhotoIdMobile
-      ? await getDb(env)
-          .select({
+      ? await forTenant(env, tenantId)
+          .db.select({
             id: schema.photos.id,
             driveHighresId: schema.photos.driveHighresId,
             driveTiffId: schema.photos.driveTiffId,
@@ -38,6 +41,7 @@ export async function saveFocus(
           .from(schema.photos)
           .where(
             and(
+              inTenant(schema.photos, tenantId),
               eq(schema.photos.id, g.coverPhotoIdMobile),
               eq(schema.photos.galleryId, g.id),
               photoVisible,
@@ -62,10 +66,10 @@ export async function saveFocus(
     x = round1(x);
     y = round1(y);
   }
-  await getDb(env)
-    .update(schema.galleries)
+  await forTenant(env, tenantId)
+    .db.update(schema.galleries)
     .set({ [DEVICE_FIELDS[device].fx]: x, [DEVICE_FIELDS[device].fy]: y })
-    .where(eq(schema.galleries.id, g.id));
+    .where(galleryOf(tenantId, g.id));
   return done(
     intent,
     x === null ? t("admin.msg.focusCentered") : t("admin.msg.focusSaved"),

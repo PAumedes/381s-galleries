@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { clearCache } from "../support/cache";
 import {
   countingEnv,
@@ -128,7 +129,7 @@ describe("T6.39 adversarial", () => {
     await mark(g);
     const { deleteGallery } =
       await import("../../app/lib/server/gallery-delete");
-    await (deleteGallery as (e: Env, id: string) => Promise<unknown>)(e, g);
+    await deleteGallery(e, TENANT_1_ID, g);
     expect(await marker(g)).toBeUndefined();
   });
 });

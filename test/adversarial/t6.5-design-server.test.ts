@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -28,6 +29,7 @@ const act = (b: Record<string, string>, headers: Record<string, string> = {}) =>
       headers,
     }),
     e,
+    TENANT_1_ID,
     G,
   );
 

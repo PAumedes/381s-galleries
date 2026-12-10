@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -56,7 +57,7 @@ async function seed(mode: "delivery" | "proofing") {
   ]);
 }
 const group = async () =>
-  (await loadGalleryEdit(e, GID))!.issues.groups.find(
+  (await loadGalleryEdit(e, TENANT_1_ID, GID))!.issues.groups.find(
     (x) => x.type === "tiff_no_preview",
   );
 
@@ -123,7 +124,7 @@ describe("T6.53d album made only of TIFF-only photos", () => {
         driveTiffId: "T2",
       },
     ]);
-    const issues = (await loadGalleryEdit(e, GID))!.issues;
+    const issues = (await loadGalleryEdit(e, TENANT_1_ID, GID))!.issues;
     const g = issues.groups.find((x) => x.type === "tiff_album_unlisted");
     expect(g?.items).toEqual([{ set: null, name: "Entrega final" }]);
     // T6.53d2: the client page DOES list it now, so the copy must not say it is left off there
@@ -142,7 +143,7 @@ describe("T6.53d album made only of TIFF-only photos", () => {
 
   it("not when at least one photo can be shown", async () => {
     await seed("delivery");
-    const issues = (await loadGalleryEdit(e, GID))!.issues;
+    const issues = (await loadGalleryEdit(e, TENANT_1_ID, GID))!.issues;
     expect(
       issues.groups.find((x) => x.type === "tiff_album_unlisted"),
     ).toBeUndefined();

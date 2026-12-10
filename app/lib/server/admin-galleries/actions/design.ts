@@ -1,5 +1,4 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import {
   isCoverLayout,
@@ -7,12 +6,15 @@ import {
   isGridStyle,
   isPalette,
 } from "../../../design";
+import { forTenant } from "../../tenant-db";
+import { galleryOf } from "../scope";
 import { done, fail } from "./shared";
 import type { GalleryRow } from "./shared";
 
 /** Design (T6.5): enums only; an absent key keeps the stored value. */
 export async function saveDesign(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -62,9 +64,9 @@ export async function saveDesign(
   );
   if (Object.keys(errors).length)
     return fail(intent, t("admin.msg.checkFields"), errors);
-  await getDb(env)
-    .update(schema.galleries)
+  await forTenant(env, tenantId)
+    .db.update(schema.galleries)
     .set({ palette, coverLayout, gridStyle, gridGap })
-    .where(eq(schema.galleries.id, g.id));
+    .where(galleryOf(tenantId, g.id));
   return done(intent, t("admin.msg.designSaved"));
 }

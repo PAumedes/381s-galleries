@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
 import { requestT } from "../../i18n/dictionaries";
 import { adminAction } from "./admin";
 import { isDeleting } from "./gallery-delete";
+import { forTenant } from "./tenant-db";
+import { galleryOf } from "./admin-galleries/scope";
 import { deleteIntent } from "./admin-galleries/actions/delete";
 import { saveDetails } from "./admin-galleries/actions/details";
 import { saveDesign } from "./admin-galleries/actions/design";
@@ -41,16 +42,17 @@ export { REORDER_CHUNK } from "./admin-galleries/actions/reorder";
 export async function galleryAction(
   request: Request,
   env: Env,
+  tenantId: string,
   id: string,
   deps?: GalleryActionDeps,
 ): Promise<GalleryActionResult> {
   await adminAction(request, env);
   const t = requestT(request);
-  const db = getDb(env);
-  const [g] = await db
-    .select()
+  // An id of another tenant is a missing id: the same 404.
+  const [g] = await forTenant(env, tenantId)
+    .db.select()
     .from(schema.galleries)
-    .where(eq(schema.galleries.id, id));
+    .where(galleryOf(tenantId, id));
   if (!g) throw new Response("Not found", { status: 404 });
   let form: FormData;
   try {
@@ -59,33 +61,33 @@ export async function galleryAction(
     return fail("", t("admin.msg.invalidRequest"));
   }
   const intent = str(form, "intent");
-  if (intent === "delete") return deleteIntent(env, g, form, t);
+  if (intent === "delete") return deleteIntent(env, tenantId, g, form, t);
   // A gallery being deleted accepts nothing else.
-  if (await isDeleting(env, g.driveFolderId))
+  if (await isDeleting(env, tenantId, g.driveFolderId))
     return fail(intent, t("admin.msg.stale"));
   switch (intent) {
     case "details":
-      return saveDetails(env, g, form, t);
+      return saveDetails(env, tenantId, g, form, t);
     case "design":
-      return saveDesign(env, g, form, t);
+      return saveDesign(env, tenantId, g, form, t);
     case "flags":
-      return saveFlags(env, g, form, t);
+      return saveFlags(env, tenantId, g, form, t);
     case "home":
-      return saveHome(env, g, form, t);
+      return saveHome(env, tenantId, g, form, t);
     case "slideshow":
-      return saveSlideshow(env, g, form, t);
+      return saveSlideshow(env, tenantId, g, form, t);
     case "versioning":
-      return saveVersioning(env, g, form, t);
+      return saveVersioning(env, tenantId, g, form, t);
     case "status":
-      return changeStatus(env, g, str(form, "to"), t, deps);
+      return changeStatus(env, tenantId, g, str(form, "to"), t, deps);
     case "pin":
-      return savePin(env, g, form, t);
+      return savePin(env, tenantId, g, form, t);
     case "cover":
-      return saveCover(env, g, form, t, deps);
+      return saveCover(env, tenantId, g, form, t, deps);
     case "focus":
-      return saveFocus(env, g, form, t);
+      return saveFocus(env, tenantId, g, form, t);
     case "reorder":
-      return reorder(env, g, form, t);
+      return reorder(env, tenantId, g, form, t);
     default:
       return fail(intent, t("admin.msg.unknownAction"));
   }

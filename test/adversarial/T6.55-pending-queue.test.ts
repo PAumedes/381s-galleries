@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import {
@@ -79,6 +80,7 @@ const off = (e: Env) =>
       body: new URLSearchParams({ intent: "versioning", versioning: "0" }),
     }),
     e,
+    TENANT_1_ID,
     GID,
   );
 

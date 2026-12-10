@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migrateDb, resetTables } from "./support/d1";
@@ -111,10 +112,10 @@ describe("T6.40a clients lib", () => {
   it("slugTaken (galleries side) sees client slugs, case-insensitively; own gallery excluded", async () => {
     await createClient(e, { name: "A", slug: "acme" });
     await addGallery("g1", "mine");
-    expect(await slugTaken(e, "ACME", "g1")).toBe(true);
-    expect(await slugTaken(e, "mine", "g1")).toBe(false);
-    expect(await slugTaken(e, "mine", "other")).toBe(true);
-    expect(await slugTaken(e, "free", "g1")).toBe(false);
+    expect(await slugTaken(e, TENANT_1_ID, "ACME", "g1")).toBe(true);
+    expect(await slugTaken(e, TENANT_1_ID, "mine", "g1")).toBe(false);
+    expect(await slugTaken(e, TENANT_1_ID, "mine", "other")).toBe(true);
+    expect(await slugTaken(e, TENANT_1_ID, "free", "g1")).toBe(false);
   });
 
   it("uniqueClientSlug avoids reserved, clients and galleries", async () => {

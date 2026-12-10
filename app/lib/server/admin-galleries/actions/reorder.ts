@@ -1,14 +1,16 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../../../db";
+import { photoVisible, schema } from "../../../../db";
 import type { Db } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
+import { forTenant } from "../../tenant-db";
 import { photoSetVersion } from "../edit";
+import { inTenant } from "../scope";
 import { done, fail, str } from "./shared";
 import type { GalleryRow } from "./shared";
 
 type BatchItem = Parameters<Db["batch"]>[0][number];
 
-/** Per id: 1 (WHEN) + 1 (IN) bound params, sort is an inlined integer; +1 gallery id = 91 < D1 limit 100. */
+/** Per id: 1 (WHEN) + 1 (IN) bound params, sort is an inlined integer; +1 gallery id, +1 tenant id = 92 < D1 limit 100. */
 export const REORDER_CHUNK = 45;
 const ORDER_MAX_CHARS = 2_000_000;
 
@@ -55,6 +57,7 @@ function planWrites(current: CurrentPhoto[], order: Record<string, string[]>) {
 /** One CASE update per chunk of writes (D1 bound-parameter limit). */
 function sortStatements(
   db: Db,
+  tenantId: string,
   galleryId: string,
   writes: { id: string; sort: number }[],
 ): BatchItem[] {
@@ -73,6 +76,7 @@ function sortStatements(
         .set({ sort: sql`CASE ${schema.photos.id} ${cases} END` })
         .where(
           and(
+            inTenant(schema.photos, tenantId),
             eq(schema.photos.galleryId, galleryId),
             inArray(
               schema.photos.id,
@@ -87,12 +91,13 @@ function sortStatements(
 
 export async function reorder(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
 ) {
   const intent = "reorder";
-  const db = getDb(env);
+  const db = forTenant(env, tenantId).db;
   const order = parseOrder(str(f, "order"));
   if (!order) return fail(intent, t("admin.msg.orderInvalid"));
   const current = await db
@@ -102,7 +107,13 @@ export async function reorder(
       sort: schema.photos.sort,
     })
     .from(schema.photos)
-    .where(and(eq(schema.photos.galleryId, g.id), photoVisible));
+    .where(
+      and(
+        inTenant(schema.photos, tenantId),
+        eq(schema.photos.galleryId, g.id),
+        photoVisible,
+      ),
+    );
   if ((await photoSetVersion(current.map((p) => p.id))) !== str(f, "version"))
     return fail(intent, t("admin.msg.orderStale"), undefined, { stale: true });
   const writes = planWrites(current, order);
@@ -110,7 +121,7 @@ export async function reorder(
 
   // All chunks in a single batch (a D1 batch is a transaction), so a failure
   // never leaves a half-applied order.
-  const stmts = sortStatements(db, g.id, writes);
+  const stmts = sortStatements(db, tenantId, g.id, writes);
   if (stmts.length) await db.batch(stmts as [BatchItem, ...BatchItem[]]);
   return done(intent, t("admin.msg.orderSaved"));
 }

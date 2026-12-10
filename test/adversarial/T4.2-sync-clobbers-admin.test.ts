@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { schema } from "../../app/db";
@@ -15,6 +16,7 @@ const post = (id: string, f: Record<string, string>) =>
       body: new URLSearchParams(f),
     }),
     e,
+    TENANT_1_ID,
     id,
   );
 

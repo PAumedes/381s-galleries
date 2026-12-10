@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -44,7 +45,7 @@ describe("T6.53d adversary: admin cover save", () => {
       .where(eq(schema.galleries.id, G));
     const f = new FormData();
     f.set("photoId", "T");
-    const r = await saveCover(env, g, f, createT("es") as never);
+    const r = await saveCover(env, TENANT_1_ID, g, f, createT("es") as never);
     expect(r.ok).toBe(false);
   });
 });

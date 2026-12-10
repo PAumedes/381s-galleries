@@ -193,11 +193,12 @@ export async function loadWizard(
  */
 export async function wizardBannerVisible(
   env: Env,
+  tenantId: string,
   state: { connected: boolean; galleries: number },
 ): Promise<boolean> {
   const ready = env.DRIVE_MODE === "mock" || state.connected;
   if (ready && state.galleries > 0) return false;
-  return !(await wizardDismissed(env));
+  return !(await wizardDismissed(env, tenantId));
 }
 
 export type WizardActionResult = ClientActionResult;

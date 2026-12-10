@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, expect, it } from "vitest";
@@ -30,6 +31,7 @@ it("a checked box (hidden 0 then checkbox 1, as the browser posts it) turns vers
   const r = await galleryAction(
     new Request(`http://localhost/admin/g/${GID}`, { method: "POST", body }),
     e,
+    TENANT_1_ID,
     GID,
   );
   expect(r).toMatchObject({ ok: true });

@@ -1,5 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "../../db";
+import { forTenant } from "./tenant-db";
 
 /** Every `settings` key the app uses (PLAN section 4). */
 export const SETTINGS_KEYS = {
@@ -73,4 +74,51 @@ export async function deleteSetting(
   await getDb(env as Env)
     .delete(schema.settings)
     .where(eq(schema.settings.key, key));
+}
+
+/**
+ * Tenant-explicit twins (T7.2b) for the code already converted: same rows,
+ * but the statement names `tenant_id` and the tenant is a required argument.
+ * T7.2h converts every other caller and folds `getSetting`/`putSetting`/
+ * `deleteSetting` into these.
+ */
+export async function getTenantSetting(
+  env: SettingsEnv,
+  tenantId: string,
+  key: string,
+): Promise<string | undefined> {
+  const [r] = await forTenant(env, tenantId)
+    .db.select()
+    .from(schema.settings)
+    .where(
+      and(eq(schema.settings.tenantId, tenantId), eq(schema.settings.key, key)),
+    );
+  return r?.value;
+}
+
+export async function putTenantSetting(
+  env: SettingsEnv,
+  tenantId: string,
+  key: string,
+  value: string,
+): Promise<void> {
+  await forTenant(env, tenantId)
+    .db.insert(schema.settings)
+    .values({ tenantId, key, value })
+    .onConflictDoUpdate({
+      target: [schema.settings.tenantId, schema.settings.key],
+      set: { value },
+    });
+}
+
+export async function deleteTenantSetting(
+  env: SettingsEnv,
+  tenantId: string,
+  key: string,
+): Promise<void> {
+  await forTenant(env, tenantId)
+    .db.delete(schema.settings)
+    .where(
+      and(eq(schema.settings.tenantId, tenantId), eq(schema.settings.key, key)),
+    );
 }

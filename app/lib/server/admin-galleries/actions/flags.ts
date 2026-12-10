@@ -1,12 +1,14 @@
-import { eq } from "drizzle-orm";
 import type { GalleryMode } from "../../../constants";
-import { getDb, schema } from "../../../../db";
+import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
+import { forTenant } from "../../tenant-db";
+import { galleryOf } from "../scope";
 import { done, fail } from "./shared";
 import type { GalleryRow } from "./shared";
 
 export async function saveFlags(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -19,8 +21,8 @@ export async function saveFlags(
       mode: t("admin.msg.modeInvalid"),
     });
   const mode: GalleryMode = modeRaw ?? g.mode;
-  await getDb(env)
-    .update(schema.galleries)
+  await forTenant(env, tenantId)
+    .db.update(schema.galleries)
     .set({
       // Prueba: the form disables the download boxes (not submitted), so keep
       // the stored values for when the gallery goes back to Entrega.
@@ -35,6 +37,6 @@ export async function saveFlags(
       requireEmail: on("requireEmail"),
       mode,
     })
-    .where(eq(schema.galleries.id, g.id));
+    .where(galleryOf(tenantId, g.id));
   return done(intent, t("admin.msg.optionsSaved"));
 }

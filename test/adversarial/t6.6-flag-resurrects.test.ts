@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -40,6 +41,7 @@ const act = (b: Record<string, string>) =>
       body: new URLSearchParams(b),
     }),
     e,
+    TENANT_1_ID,
     GID,
   );
 const slugs = async () => (await loadHome(e)).items.map((i) => i.slug);

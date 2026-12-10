@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -130,7 +131,7 @@ describe("privacy page retention claim", () => {
   it("stats rows are deleted with the gallery, as /privacy says", async () => {
     await loadGallery(nav("203.0.113.9"), "boda", env);
     expect((await hashes()).length).toBe(1);
-    expect(await deleteGallery(env, G)).toBe("deleted");
+    expect(await deleteGallery(env, TENANT_1_ID, G)).toBe("deleted");
     const n = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM gallery_views WHERE gallery_id = ?1",
     )
