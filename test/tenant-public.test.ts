@@ -16,7 +16,8 @@ import {
   clientUnlockCookie,
   clientUnlocked,
 } from "../app/lib/server/client-unlock";
-import { signToken, verifyToken } from "../app/lib/server/crypto";
+import { boundToTenant } from "../app/lib/server/tenant";
+import { hashPin, signToken, verifyToken } from "../app/lib/server/crypto";
 import {
   clientGateClosed,
   findGallery,
@@ -33,7 +34,11 @@ import {
 } from "../app/lib/server/gallery-resolve";
 import { insertViewOnce } from "../app/lib/server/gallery-views";
 import { loadGallery, unlockGallery } from "../app/lib/server/gallery";
-import { visibleFavoritesQuery } from "../app/lib/server/favorites";
+import { handleBulk, handleDownloadTokens } from "../app/lib/server/downloads";
+import {
+  FAVORITES_MAX,
+  visibleFavoritesQuery,
+} from "../app/lib/server/favorites";
 import { loadClientTiles, loadHome } from "../app/lib/server/home";
 import { loadClientPage } from "../app/lib/server/client-page";
 import { handleManifest } from "../app/lib/server/manifest";
@@ -346,6 +351,9 @@ describe("T7.2e home and client pages", () => {
       await env.DB.prepare("UPDATE galleries SET client_id = ?1 WHERE id = ?2")
         .bind(A.clientVault, B.solo)
         .run();
+      const found = await findGallery(e, T2, B.soloSlug);
+      expect(found?.clientPinHash).toBeNull();
+      expect(found?.clientPinEpoch).toBeNull();
       const hit = await findGalleryWithClient(e, T2, B.soloSlug);
       expect(hit?.clientSlug).toBeNull();
       expect(hit?.gallery.clientPinHash).toBeNull();
@@ -353,6 +361,16 @@ describe("T7.2e home and client pages", () => {
         (await loadHome(e, T2)).items.find((x) => x.slug === B.soloSlug)
           ?.clientSlug,
       ).toBeUndefined();
+      // The PIN of A's client does not gate B's album image either.
+      const mock = { ...env, DRIVE_MODE: "mock" } as Env;
+      const img = await serveImage(
+        new Request(`https://x.test/img/${B.soloP1}/thumb`),
+        { photoId: B.soloP1, variant: "thumb" },
+        mock,
+        { waitUntil() {} } as never,
+        { drive: {} as DriveClient, tenantId: T2 },
+      );
+      expect(img.status).toBe(302);
     } finally {
       await env.DB.prepare(
         "UPDATE galleries SET client_id = NULL WHERE id = ?1",
@@ -393,6 +411,42 @@ describe("T7.2e PIN gates, cookies and tokens", () => {
     expect(await readGallerySession(req, gA, e, T2)).toBeNull();
     expect(await openGallery(req, gA, e, T1)).not.toBeNull();
     expect(await openGallery(req, gA, e, T2)).toBeNull();
+  });
+
+  it("updating a session on B's host keeps what B's earlier cookie held (unlocked, visitor, viewed)", async () => {
+    const gB = await row(B.privada);
+    const first = await updateSession(
+      browser("/"),
+      gB,
+      { unlocked: true, visitorId: "v-keep" },
+      e,
+      T2,
+    );
+    const req = browser("/", { headers: { Cookie: cookieHeader([first]) } });
+    const next = await updateSession(req, gB, { viewed: true }, e, T2);
+    const payload = await verifyToken<Record<string, unknown>>(
+      next.split(";")[0].split("=")[1],
+      e.SESSION_SECRET,
+    );
+    expect(payload).toMatchObject({
+      unlocked: true,
+      visitorId: "v-keep",
+      viewed: true,
+      t: T2,
+    });
+  });
+
+  it("boundToTenant: a claim must equal the request's tenant; no claim only fits tenant #1; nothing fits a missing tenant", () => {
+    expect(boundToTenant(T1, T1)).toBe(true);
+    expect(boundToTenant(T2, T2)).toBe(true);
+    expect(boundToTenant(T2, T1)).toBe(false);
+    expect(boundToTenant(T1, T2)).toBe(false);
+    expect(boundToTenant(undefined, T1)).toBe(true);
+    expect(boundToTenant(undefined, T2)).toBe(false);
+    expect(boundToTenant(null, T1)).toBe(false);
+    expect(boundToTenant(7, T1)).toBe(false);
+    expect(boundToTenant("", "")).toBe(false);
+    expect(boundToTenant(undefined, "")).toBe(false);
   });
 
   it("the signed payload carries the tenant", async () => {
@@ -580,6 +634,18 @@ describe("T7.2e PIN gates, cookies and tokens", () => {
     });
     expect(await readBackPage(lreq, A.clientAcme, e, T1)).toBe(3);
     expect(await readBackPage(lreq, A.clientAcme, e, T2)).toBeNull();
+  });
+
+  it("cookies minted on B work on B and not on A (client unlock and back link)", async () => {
+    const client = { id: B.clientVault, pinHash: "hash" };
+    const unlock = await clientUnlockCookie(client, e, T2, { secure: true });
+    const reqU = browser("/", { headers: { Cookie: cookieHeader([unlock]) } });
+    expect(await clientUnlocked(reqU, client, e, T2)).toBe(true);
+    expect(await clientUnlocked(reqU, client, e, T1)).toBe(false);
+    const back = await backCookie(B.clientAcme, 4, e, T2, { secure: true });
+    const reqB = browser("/", { headers: { Cookie: cookieHeader([back]) } });
+    expect(await readBackPage(reqB, B.clientAcme, e, T2)).toBe(4);
+    expect(await readBackPage(reqB, B.clientAcme, e, T1)).toBeNull();
   });
 
   it("the visitor of another tenant's gallery is not found through B", async () => {
@@ -890,6 +956,20 @@ describe("T7.2e visitor data: favorites, approvals, visitors, views", () => {
     ]);
   });
 
+  it("the `viewed` cookie a view sets names the host's tenant and is read back there", async () => {
+    const r = await load("b", "/boda", "boda");
+    const set = cookiesOf(r).find((c) => c.startsWith("g_"))!;
+    const payload = await verifyToken<Record<string, unknown>>(
+      set.split(";")[0].split("=")[1],
+      e.SESSION_SECRET,
+    );
+    expect(payload).toMatchObject({ viewed: true, t: T2 });
+    const gB = (await findGallery(e, T2, "boda"))!;
+    const req = browser("/", { headers: { Cookie: cookieHeader([set]) } });
+    expect((await readGallerySession(req, gB, e, T2))?.viewed).toBe(true);
+    expect(await readGallerySession(req, gB, e, T1)).toBeNull();
+  });
+
   it("insertViewOnce for another tenant's gallery writes nothing", async () => {
     await env.DB.prepare("DELETE FROM gallery_views").run();
     const row = { galleryId: A.boda, visitorId: null, ipHash: "h" } as never;
@@ -925,6 +1005,427 @@ describe("T7.2e visitor data: favorites, approvals, visitors, views", () => {
         ).all()
       ).results,
     ).toEqual([{ tenant_id: T2, gallery_id: B.boda, visitor_id: B.visitor }]);
+  });
+});
+
+describe("T7.2e download gates take the host's tenant (the rest is T7.2f)", () => {
+  const post = (path: string, body: unknown) =>
+    browser(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  beforeEach(async () => {
+    await env.DB.prepare("UPDATE galleries SET require_email = 0").run();
+  });
+
+  it("a token request through B's host finds only B's photos, never A's", async () => {
+    const asB = await handleDownloadTokens(
+      post("/api/g/boda/download-tokens", {
+        variant: "web",
+        photoIds: [A.bodaP1, B.bodaP1],
+      }),
+      "boda",
+      e,
+      T2,
+    );
+    const out = await json(asB);
+    expect(out.missing).toEqual([A.bodaP1]);
+    expect(out.tokens.map((t: { photoId: string }) => t.photoId)).toEqual([
+      B.bodaP1,
+    ]);
+    const gone = await handleDownloadTokens(
+      post("/api/g/solo-a/download-tokens", {
+        variant: "web",
+        photoIds: [A.soloP1],
+      }),
+      "solo-a",
+      e,
+      T2,
+    );
+    expect(gone.status).toBe(404);
+  });
+
+  it("the anonymous visitor and the bulk row of B's host are B's rows", async () => {
+    const r = await handleBulk(
+      post("/api/g/boda/bulk", { variant: "web", scope: "all" }),
+      "boda",
+      e,
+      T2,
+    );
+    expect(r.status).toBe(200);
+    expect(
+      (
+        await env.DB.prepare(
+          "SELECT tenant_id, gallery_id FROM downloads",
+        ).all()
+      ).results,
+    ).toEqual([{ tenant_id: T2, gallery_id: B.boda }]);
+    expect(
+      (
+        await env.DB.prepare(
+          "SELECT DISTINCT tenant_id FROM visitors WHERE email LIKE 'anon-%'",
+        ).all()
+      ).results,
+    ).toEqual([{ tenant_id: T2 }]);
+  });
+});
+
+/** Every cookie of this response, as {name, payload}. */
+async function sessionCookies(res: unknown) {
+  const out: { name: string; payload: Record<string, unknown> | null }[] = [];
+  for (const c of cookiesOf(res)) {
+    const [name, token] = c.split(";")[0].split("=");
+    out.push({
+      name,
+      payload: await verifyToken<Record<string, unknown>>(
+        token,
+        e.SESSION_SECRET,
+      ),
+    });
+  }
+  return out;
+}
+
+describe("T7.2e every cookie B's host mints names tenant B and works on B", () => {
+  const req = (
+    path: string,
+    body: unknown,
+    headers: Record<string, string> = {},
+  ) =>
+    browser(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
+  const openB = async () => {
+    await env.DB.prepare("UPDATE galleries SET require_email = 0").run();
+  };
+  const expectB = async (res: unknown, gallery: string) => {
+    const cookies = await sessionCookies(res);
+    expect(cookies).toHaveLength(1);
+    expect(cookies[0].payload).toMatchObject({ galleryId: gallery, t: T2 });
+    // ... and the same request cookie is accepted on B, refused on A.
+    const gB = (await db.query.galleries.findFirst({
+      where: (g, { eq }) => eq(g.id, gallery),
+    }))!;
+    const set = cookiesOf(res)[0];
+    const r = browser("/", { headers: { Cookie: cookieHeader([set]) } });
+    expect(await readGallerySession(r, gB, e, T2)).not.toBeNull();
+    expect(await readGallerySession(r, gB, e, T1)).toBeNull();
+  };
+
+  it("anonymous favorite, email visitor, anonymous approval, download gate", async () => {
+    await openB();
+    const fav = await favAction({
+      request: req("/api/g/solo-b/favorites", { photoId: B.soloP1, on: true }),
+      params: { slug: "solo-b" },
+      context: ctxOf(T2),
+    } as never);
+    await expectB(fav, B.solo);
+    const vis = await visitorAction({
+      request: req("/api/g/solo-b/visitor", { email: "n@x.test" }),
+      params: { slug: "solo-b" },
+      context: ctxOf(T2),
+    } as never);
+    await expectB(vis, B.solo);
+    const appr = await approvalAction({
+      request: req("/api/g/versionada/approvals", {
+        photoId: B.versP,
+        version: 2,
+        on: true,
+      }),
+      params: { slug: "versionada" },
+      context: ctxOf(T2),
+    } as never);
+    expect((appr as Response).status).toBe(200);
+    await expectB(appr, B.vers);
+    const rows = (
+      await env.DB.prepare(
+        "SELECT tenant_id, gallery_id FROM photo_approvals WHERE visitor_id NOT IN (?1, ?2)",
+      )
+        .bind(B.visitorV, A.visitorV)
+        .all()
+    ).results;
+    expect(rows).toEqual([{ tenant_id: T2, gallery_id: B.vers }]);
+    const dl = await handleDownloadTokens(
+      req("/api/g/solo-b/download-tokens", {
+        variant: "web",
+        photoIds: [B.soloP1],
+      }),
+      "solo-b",
+      e,
+      T2,
+    );
+    expect(dl.status).toBe(200);
+    await expectB(dl, B.solo);
+  });
+
+  it("a correct PIN on B sets B's cookie, and an unlocked B session is not asked again", async () => {
+    const form = (pin: string, headers: Record<string, string> = {}) =>
+      new Request("https://gallery.381studios.ar/privada", {
+        method: "POST",
+        headers: { "CF-Connecting-IP": "203.0.113.80", ...headers },
+        body: new URLSearchParams({ pin }),
+      });
+    const ok = await unlockGallery(form(B.pin), "privada", e, T2);
+    expect(ok.status).toBe(303);
+    const set = (ok as { setCookie: string }).setCookie;
+    const cookie = cookieHeader([set]);
+    const again = await unlockGallery(
+      form("wrong", { Cookie: cookie }),
+      "privada",
+      e,
+      T2,
+    );
+    expect(again.status).toBe(303);
+    const payload = await verifyToken<Record<string, unknown>>(
+      set.split(";")[0].split("=")[1],
+      e.SESSION_SECRET,
+    );
+    expect(payload).toMatchObject({ t: T2, galleryId: B.privada });
+  });
+
+  it("client unlock then album PIN on B: the page asks for the album's PIN, and it unlocks", async () => {
+    const albumPin = await hashPin("3333");
+    await env.DB.prepare("UPDATE galleries SET pin_hash = ?1 WHERE id = ?2")
+      .bind(albumPin, B.boveda)
+      .run();
+    const client = (await env.DB.prepare(
+      "SELECT pin_hash FROM clients WHERE id = ?1",
+    )
+      .bind(B.clientVault)
+      .first<{ pin_hash: string }>())!;
+    const unlock = await clientUnlockCookie(
+      { id: B.clientVault, pinHash: client.pin_hash },
+      e,
+      T2,
+      { secure: true },
+    );
+    const cookie = cookieHeader([unlock]);
+    const page = await galleryLoader(
+      {
+        request: browser("/vault/boveda", { headers: { Cookie: cookie } }),
+        context: ctxOf(T2),
+      } as never,
+      { client: "vault", album: "boveda" },
+      e,
+    );
+    expect((page as unknown as Loaded).data).toMatchObject({
+      state: "locked",
+      step: "album",
+      clientAccepted: true,
+    });
+    const post = (pin: string) =>
+      galleryAction(
+        {
+          request: new Request("https://gallery.381studios.ar/vault/boveda", {
+            method: "POST",
+            headers: { "CF-Connecting-IP": "203.0.113.81", Cookie: cookie },
+            body: new URLSearchParams({ pin }),
+          }),
+          context: ctxOf(T2),
+        } as never,
+        { client: "vault", album: "boveda" },
+        e,
+      ) as Promise<Response & { data: any; init: ResponseInit }>;
+    expect((await post("0000")).init.status).toBe(400);
+    const ok = await post("3333");
+    expect(ok.status).toBe(303);
+    await expectB(ok, B.boveda);
+  });
+
+  it("the back-to-client cookie set on B brings the link back on B", async () => {
+    const first = await galleryLoader(
+      {
+        request: browser("/acme/versionada", {
+          headers: { Referer: "https://gallery.381studios.ar/acme?pagina=2" },
+        }),
+        context: ctxOf(T2),
+      } as never,
+      { client: "acme", album: "versionada" },
+      e,
+    );
+    const back = cookiesOf(first).find((c) => c.startsWith("b_"))!;
+    const payload = await verifyToken<Record<string, unknown>>(
+      back.split(";")[0].split("=")[1],
+      e.SESSION_SECRET,
+    );
+    expect(payload).toMatchObject({ t: T2, page: 2 });
+    const second = await galleryLoader(
+      {
+        request: browser("/acme/versionada", {
+          headers: { Cookie: cookieHeader([back]) },
+        }),
+        context: ctxOf(T2),
+      } as never,
+      { client: "acme", album: "versionada" },
+      e,
+    );
+    expect((second as unknown as Loaded).data.backToClient).toEqual({
+      name: "Acme B",
+      href: "/acme?pagina=2",
+    });
+  });
+});
+
+describe("T7.2e B's own favorites and approvals work end to end (a leaked tenant would silently do nothing)", () => {
+  const call = (
+    fn: typeof favAction | typeof approvalAction,
+    slug: string,
+    body: unknown,
+    cookie: string,
+  ) =>
+    fn({
+      request: browser(`/api/g/${slug}/x`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookie },
+        body: JSON.stringify(body),
+      }),
+      params: { slug },
+      context: ctxOf(T2),
+    } as never) as Promise<Response>;
+  const favs = async () =>
+    (
+      await env.DB.prepare(
+        "SELECT photo_id FROM favorites WHERE tenant_id = ?1 ORDER BY photo_id",
+      )
+        .bind(T2)
+        .all()
+    ).results.map((r) => r.photo_id);
+
+  it("favoriting the same photo twice is fine, and un-favoriting removes B's row", async () => {
+    const cookie = await sessionFor(B.boda, B.visitor, T2);
+    const set = (on: boolean, photoId = B.bodaP1) =>
+      call(favAction, "boda", { photoId, on }, cookie);
+    expect((await set(true)).status).toBe(200); // already there (seeded)
+    expect(await json(await set(true))).toEqual({ ok: true });
+    expect((await set(true, B.bodaP2)).status).toBe(200);
+    expect(await favs()).toEqual([B.bodaP1, B.bodaP2]);
+    expect((await set(false)).status).toBe(200);
+    expect(await favs()).toEqual([B.bodaP2]);
+  });
+
+  it("the cap counts B's own favorites", async () => {
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?3)
+       INSERT INTO photos (id, tenant_id, gallery_id, base_name, drive_highres_id, drive_web_id, width, height)
+       SELECT 'bulk-' || i, ?1, ?2, 'bulk' || i, 'HI' || i, 'WEB' || i, 3000, 2000 FROM n`,
+    )
+      .bind(T2, B.boda, FAVORITES_MAX)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO favorites (tenant_id, gallery_id, visitor_id, photo_id, list_name)
+       SELECT ?1, ?2, ?3, id, 'Favoritos' FROM photos WHERE gallery_id = ?2 AND id LIKE 'bulk-%' LIMIT ?4`,
+    )
+      .bind(T2, B.boda, B.visitor, FAVORITES_MAX - 1)
+      .run();
+    const cookie = await sessionFor(B.boda, B.visitor, T2);
+    const r = await call(
+      favAction,
+      "boda",
+      { photoId: B.bodaP2, on: true },
+      cookie,
+    );
+    expect(r.status).toBe(409);
+    expect(await json(r)).toEqual({ error: "limit" });
+  });
+
+  it("approving twice is fine and un-approving removes B's row", async () => {
+    const cookie = await sessionFor(B.vers, B.visitorV, T2);
+    const body = (on: boolean) => ({ photoId: B.versP, version: 2, on });
+    expect(
+      (await call(approvalAction, "versionada", body(true), cookie)).status,
+    ).toBe(200);
+    const rows = async () =>
+      (await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM photo_approvals WHERE tenant_id = ?1",
+      )
+        .bind(T2)
+        .first<{ n: number }>())!.n;
+    expect(await rows()).toBe(1);
+    expect(
+      (await call(approvalAction, "versionada", body(false), cookie)).status,
+    ).toBe(200);
+    expect(await rows()).toBe(0);
+  });
+
+  it("B's versioned album opens with its versions and round", async () => {
+    const r = await load("b", "/acme/versionada", "versionada", "acme");
+    expect(r.data.gallery.approvals).toBe(true);
+    expect(r.data.photos[0].ver).toBe(2);
+    expect(r.data.photos[0].versions).toHaveLength(2);
+  });
+});
+
+describe("T7.2e a visitor that already exists on B is found on B", () => {
+  const cookieB = () => sessionFor(B.boda, B.visitor, T2);
+  const post = (path: string, body: unknown, cookie: string) =>
+    browser(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify(body),
+    });
+  const visitors = async () =>
+    (await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM visitors WHERE tenant_id = ?1",
+    )
+      .bind(T2)
+      .first<{ n: number }>())!.n;
+  beforeEach(async () => {
+    await env.DB.prepare("UPDATE galleries SET require_email = 0").run();
+  });
+
+  it("the email form updates the session's visitor instead of creating another", async () => {
+    const before = await visitors();
+    const r = await visitorAction({
+      request: post(
+        "/api/g/boda/visitor",
+        { email: "new@x.test" },
+        await cookieB(),
+      ),
+      params: { slug: "boda" },
+      context: ctxOf(T2),
+    } as never);
+    expect(await json(r as Response)).toEqual({ ok: true });
+    expect(await visitors()).toBe(before);
+    expect(
+      (await env.DB.prepare("SELECT email FROM visitors WHERE id = ?1")
+        .bind(B.visitor)
+        .first<{ email: string }>())!.email,
+    ).toBe("new@x.test");
+  });
+
+  it("download tokens and the favorites bulk run belong to that visitor", async () => {
+    const before = await visitors();
+    const tokens = await handleDownloadTokens(
+      post(
+        "/api/g/boda/download-tokens",
+        { variant: "web", photoIds: [B.bodaP1] },
+        await cookieB(),
+      ),
+      "boda",
+      e,
+      T2,
+    );
+    const out = await json(tokens);
+    const claims = await verifyToken<{ vid?: string }>(
+      out.tokens[0].url.replace("/dl/", ""),
+      env.DOWNLOAD_SECRET,
+    );
+    expect(claims?.vid).toBe(B.visitor);
+    const bulk = await handleBulk(
+      post(
+        "/api/g/boda/bulk",
+        { variant: "web", scope: "favorites" },
+        await cookieB(),
+      ),
+      "boda",
+      e,
+      T2,
+    );
+    expect((await json(bulk)).photoIds).toEqual([B.bodaP1]);
+    expect(await visitors()).toBe(before);
   });
 });
 
@@ -1078,6 +1579,33 @@ describe("T7.2e /img and the preview", () => {
     expect(await m("b", "solo-a")).toBe(await m("b", "nope"));
     expect(await m("b", "solo-b")).not.toBe(await m("b", "nope"));
     expect(await m("a", "solo-b")).toBe(await m("a", "nope"));
+  });
+});
+
+describe("T7.2e nothing public is shared across hosts", () => {
+  it("only the legacy-host redirect and the studio logo may say `public`; every page, JSON and image is private or no-store", () => {
+    const files = import.meta.glob("../app/**/*.{ts,tsx}", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }) as Record<string, string>;
+    const sharing = Object.entries(files)
+      .filter(([, src]) => /["'`]public, /.test(src))
+      .map(([f]) => f.replace("../app/", "app/"))
+      .sort();
+    // The redirect target is the fixed PUBLIC_ORIGIN (no tenant data); the
+    // logo URL is per host and its object differs per tenant (T7.2d).
+    expect(sharing).toEqual([
+      "app/lib/server/legacy-redirect.ts",
+      "app/lib/server/logo.ts",
+    ]);
+    for (const f of [
+      "../app/lib/server/gallery-route.ts",
+      "../app/lib/server/images.ts",
+      "../app/lib/server/http.ts",
+      "../app/routes/home.tsx",
+    ])
+      expect(files[f], f).not.toMatch(/s-maxage|["'`]public/);
   });
 });
 
