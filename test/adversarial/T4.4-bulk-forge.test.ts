@@ -53,6 +53,7 @@ it("visitor B cannot attach their per-photo downloads to visitor A's bulk header
       post("/api/g/forge/bulk", { scope: "all", variant: "web" }, "1.1.1.1"),
       "forge",
       env,
+      TENANT_1_ID,
     )
   ).json()) as { bulkId: string };
   // visitor B (no cookie, different ip) reuses A's header id
@@ -64,6 +65,7 @@ it("visitor B cannot attach their per-photo downloads to visitor A's bulk header
     ),
     "forge",
     env,
+    TENANT_1_ID,
   );
   const body = (await res.json()) as { tokens?: { url: string }[] };
   if (!body.tokens) return; // rejected: fine

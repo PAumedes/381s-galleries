@@ -132,9 +132,11 @@ async function views(): Promise<Seen> {
     .select()
     .from(schema.galleries)
     .where(eq(schema.galleries.id, GID));
-  const open = (await buildOpenData(e, g!)).gallery;
+  const open = (await buildOpenData(e, TENANT_1_ID, g!)).gallery;
   const edit = (await loadGalleryEdit(e, TENANT_1_ID, GID))!.gallery;
-  const home = (await loadHome(e)).items.find((i) => i.slug === "g1");
+  const home = (await loadHome(e, TENANT_1_ID)).items.find(
+    (i) => i.slug === "g1",
+  );
   const list = (await listGalleries(e, TENANT_1_ID, "all")).find(
     (r) => r.id === GID,
   )!;

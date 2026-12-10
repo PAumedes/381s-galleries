@@ -149,9 +149,9 @@ describe("T6.61 client logo on the client page /:client", () => {
 
   it("the studio home is untouched: no logo key anywhere, same payload with and without client logos", async () => {
     await album("a1", "c-acme", { showOnHome: true });
-    const before = JSON.stringify(await loadHome(e));
+    const before = JSON.stringify(await loadHome(e, TENANT_1_ID));
     await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
-    const after = JSON.stringify(await loadHome(e));
+    const after = JSON.stringify(await loadHome(e, TENANT_1_ID));
     expect(after).toBe(before);
     expect(after).not.toContain("logo");
   });

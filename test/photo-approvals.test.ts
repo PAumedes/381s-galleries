@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -64,7 +65,7 @@ const approve = (
   body: unknown,
   headers: Record<string, string> = {},
   e: Env = env,
-) => handleSetApproval(post(body, headers), "retoque", e);
+) => handleSetApproval(post(body, headers), "retoque", e, TENANT_1_ID);
 const rows = () => db.select().from(schema.photoApprovals);
 const list = async (cookie?: string, e: Env = env) => {
   const res = await handleListFavorites(
@@ -73,6 +74,7 @@ const list = async (cookie?: string, e: Env = env) => {
     }),
     "retoque",
     e,
+    TENANT_1_ID,
   );
   return (await res.json()) as Record<string, unknown>;
 };
@@ -353,6 +355,7 @@ describe("T6.53f approvals: POST /api/g/:slug/approvals", () => {
       }),
       "retoque",
       env,
+      TENANT_1_ID,
     );
     const ok = await approve(
       { photoId: "A", version: 1, on: true },
@@ -447,6 +450,7 @@ describe("T6.53f approvals in the favorites list (the visitor's own, folded in)"
       }),
       "retoque",
       env,
+      TENANT_1_ID,
     );
     expect(await list(cookieOf(reg))).toEqual({
       visitor: { email: "a@b.co", name: null },
@@ -502,7 +506,7 @@ describe("T6.53f approvals in the favorites list (the visitor's own, folded in)"
 describe("T6.53f approvals flag in the open payload", () => {
   const open = async () => {
     const [g] = await db.select().from(schema.galleries);
-    return buildOpenData(env, g);
+    return buildOpenData(env, TENANT_1_ID, g);
   };
 
   it("only a versioned album says approvals are on, and no photo carries approval data", async () => {

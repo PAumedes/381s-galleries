@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -23,6 +24,7 @@ it("T6.4: client name is admin-only (PLAN 5.7) and must not be in the public loa
     new Request("https://x.test/boda-secreta"),
     "boda-secreta",
     env,
+    TENANT_1_ID,
   );
   expect(r.status).toBe(200);
   expect(JSON.stringify(r.data)).not.toContain("Cliente Privado SA");

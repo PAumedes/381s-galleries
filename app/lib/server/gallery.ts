@@ -59,15 +59,18 @@ export async function loadGallery(
   request: Request,
   slug: string,
   env: GalleryEnv,
+  tenantId: string,
   /** The row the caller already fetched (T6.40d: one joined lookup). */
   preloaded?: { gallery: AccessRow | undefined },
 ): Promise<LoadResult> {
   // Slugs with a dot are files (favicon.ico, robots.txt, ...), never galleries.
   if (slug.includes(".")) return unavailable();
-  const g = preloaded ? preloaded.gallery : await findGallery(env, slug);
+  const g = preloaded
+    ? preloaded.gallery
+    : await findGallery(env, tenantId, slug);
   if (!isAvailable(g)) return unavailable();
 
-  const open = await openGallery(request, g, env);
+  const open = await openGallery(request, g, env, tenantId);
   if (!open) {
     return {
       status: 200,
@@ -76,12 +79,12 @@ export async function loadGallery(
         slug: g.slug,
         title: g.title,
         palette: g.palette,
-        ...(await pinStep(request, g, env)),
+        ...(await pinStep(request, g, env, tenantId)),
       },
     };
   }
-  const built = await buildOpenData(env as Env, g);
-  const setCookie = await recordView(request, env, g, open.session);
+  const built = await buildOpenData(env as Env, tenantId, g);
+  const setCookie = await recordView(request, env, tenantId, g, open.session);
 
   return {
     status: 200,

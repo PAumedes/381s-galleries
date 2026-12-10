@@ -120,7 +120,7 @@ describe("T6.53c open data", () => {
   it("never carries a Drive id, round id or key", async () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }, { n: 3 }]);
     const [g] = await db.select().from(schema.galleries);
-    const data = JSON.stringify(await buildOpenData(env, g));
+    const data = JSON.stringify(await buildOpenData(env, TENANT_1_ID, g));
     expect(data).not.toMatch(/HI-|WEB-|TH-|WM-|TWM-|round-|roundId|drive/i);
   });
 });

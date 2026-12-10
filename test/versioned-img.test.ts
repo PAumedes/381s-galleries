@@ -161,7 +161,12 @@ describe("/img caching headers", () => {
 
 describe("gallery payload", () => {
   it("each photo carries v (matching the token) and no Drive ids", async () => {
-    const r = await loadGallery(new Request("https://x.test/pub"), "pub", e);
+    const r = await loadGallery(
+      new Request("https://x.test/pub"),
+      "pub",
+      e,
+      TENANT_1_ID,
+    );
     if (r.data.state !== "open") throw new Error("not open");
     expect(r.data.photos[0].v).toBe(await token());
     const json = JSON.stringify(r.data);
@@ -171,7 +176,12 @@ describe("gallery payload", () => {
   });
   it("v follows the watermark flag", async () => {
     await db.update(schema.galleries).set({ mode: "proofing" });
-    const r = await loadGallery(new Request("https://x.test/pub"), "pub", e);
+    const r = await loadGallery(
+      new Request("https://x.test/pub"),
+      "pub",
+      e,
+      TENANT_1_ID,
+    );
     if (r.data.state !== "open") throw new Error("not open");
     const [p] = await db.select().from(schema.photos);
     expect(r.data.photos[0].v).toBe(await imageVersionToken(e, p, true));

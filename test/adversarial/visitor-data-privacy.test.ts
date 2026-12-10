@@ -68,8 +68,18 @@ const hashes = async () =>
 
 describe("visitor ip_hash", () => {
   it("IPv6 addresses of one /64 get the same ip_hash (prefix-based, per requirement)", async () => {
-    await loadGallery(nav("2001:db8:abcd:12:aaaa:bbbb:cccc:dddd"), "boda", env);
-    await loadGallery(nav("2001:db8:abcd:12:1111:2222:3333:4444"), "boda", env);
+    await loadGallery(
+      nav("2001:db8:abcd:12:aaaa:bbbb:cccc:dddd"),
+      "boda",
+      env,
+      TENANT_1_ID,
+    );
+    await loadGallery(
+      nav("2001:db8:abcd:12:1111:2222:3333:4444"),
+      "boda",
+      env,
+      TENANT_1_ID,
+    );
     const h = await hashes();
     // privacy-extension rotation inside a /64 must not create unique "visitors",
     // and a full /128 hash of an IPv6 is a stable per-device identifier.
@@ -77,8 +87,8 @@ describe("visitor ip_hash", () => {
   });
 
   it("the same IP is not linkable across galleries via ip_hash", async () => {
-    await loadGallery(nav("203.0.113.9", "boda"), "boda", env);
-    await loadGallery(nav("203.0.113.9", "otra"), "otra", env);
+    await loadGallery(nav("203.0.113.9", "boda"), "boda", env, TENANT_1_ID);
+    await loadGallery(nav("203.0.113.9", "otra"), "otra", env, TENANT_1_ID);
     const h = await hashes();
     expect(h).toHaveLength(2);
     expect(new Set(h).size).toBe(2);
@@ -107,6 +117,7 @@ describe("raw IP in the stored User-Agent", () => {
       }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const token = (
       (await res.json()) as { tokens: { url: string }[] }
@@ -129,7 +140,7 @@ describe("raw IP in the stored User-Agent", () => {
 describe("privacy page retention claim", () => {
   // Stats tables have no FK, so the app's delete path (deleteGallery) removes their rows explicitly.
   it("stats rows are deleted with the gallery, as /privacy says", async () => {
-    await loadGallery(nav("203.0.113.9"), "boda", env);
+    await loadGallery(nav("203.0.113.9"), "boda", env, TENANT_1_ID);
     expect((await hashes()).length).toBe(1);
     expect(await deleteGallery(env, TENANT_1_ID, G)).toBe("deleted");
     const n = await env.DB.prepare(

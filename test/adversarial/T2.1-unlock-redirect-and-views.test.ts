@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -42,6 +43,7 @@ describe("T2.1 adversarial", () => {
       }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(303);
     if (r.status === 303) expect(r.location.startsWith("//")).toBe(false);
@@ -53,6 +55,7 @@ describe("T2.1 adversarial", () => {
       post("https://x.test//evil.example/boda", ""),
       "boda",
       env,
+      TENANT_1_ID,
     );
     if (r.status === 303) expect(r.location.startsWith("//")).toBe(false);
   });
@@ -60,7 +63,12 @@ describe("T2.1 adversarial", () => {
   it("cookieless loads do not inflate gallery_views without bound", async () => {
     await add();
     for (let i = 0; i < 30; i++) {
-      await loadGallery(new Request("https://x.test/boda"), "boda", env);
+      await loadGallery(
+        new Request("https://x.test/boda"),
+        "boda",
+        env,
+        TENANT_1_ID,
+      );
     }
     const rows = await env.DB.prepare(
       "SELECT COUNT(*) c FROM gallery_views",
@@ -77,6 +85,7 @@ describe("T2.1 adversarial", () => {
       new Request("https://x.test/boda"),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.data.state).toBe("open");
   });

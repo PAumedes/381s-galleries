@@ -201,6 +201,7 @@ describe("cover focus (migration 0014 + intent focus)", () => {
       new Request("https://x.test/boda"),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(200);
     if (r.data.state !== "open") throw new Error("not open");
@@ -213,6 +214,7 @@ describe("cover focus (migration 0014 + intent focus)", () => {
       new Request("https://x.test/boda"),
       "boda",
       env,
+      TENANT_1_ID,
     );
     if (r2.data.state !== "open") throw new Error("not open");
     expect(r2.data.gallery.coverFocus).toBeNull();

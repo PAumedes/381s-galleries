@@ -68,6 +68,7 @@ describe("T6.12 Prueba + mobile cover", () => {
       new Request("https://x.test/prueba-t612"),
       "prueba-t612",
       env,
+      TENANT_1_ID,
     );
     if (pub.data.state !== "open") throw new Error("not open");
     // Public: dropped (no preview-wm). Editor: still shows it, and
@@ -118,6 +119,7 @@ describe("T6.12 Prueba desktop cover", () => {
       new Request("https://x.test/prueba-t612"),
       "prueba-t612",
       env,
+      TENANT_1_ID,
     );
     if (pub.data.state !== "open") throw new Error("not open");
     const id = pub.data.gallery.coverPhotoId!;

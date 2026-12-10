@@ -60,6 +60,7 @@ describe("T6.39b D1 allowance of warm-on-open and warm-at-publish", () => {
       }),
       "s-" + g.slice(-3),
       loader.e,
+      TENANT_1_ID,
     );
     expect(res.data.state).toBe("open");
     expect(loader.count()).toBeLessThanOrEqual(SLUG_LOADER_D1_QUERIES);

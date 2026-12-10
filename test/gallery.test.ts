@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -89,7 +90,9 @@ describe("loadGallery: states", () => {
       expiresAt: nowIso(new Date(Date.now() - 1000)),
     });
     const results = await Promise.all(
-      ["nope", "draft", "arch", "old"].map((s) => loadGallery(get(), s, env)),
+      ["nope", "draft", "arch", "old"].map((s) =>
+        loadGallery(get(), s, env, TENANT_1_ID),
+      ),
     );
     for (const r of results) {
       expect(r.status).toBe(404);
@@ -101,14 +104,18 @@ describe("loadGallery: states", () => {
 
   it("expires_at equal to now is expired; in the future is open", async () => {
     await addGallery({ expiresAt: nowIso(new Date(Date.now() + 3_600_000)) });
-    expect((await loadGallery(get(), "boda-ana", env)).data.state).toBe("open");
+    expect(
+      (await loadGallery(get(), "boda-ana", env, TENANT_1_ID)).data.state,
+    ).toBe("open");
     await db.update(schema.galleries).set({ expiresAt: nowIso() });
-    expect((await loadGallery(get(), "boda-ana", env)).status).toBe(404);
+    expect(
+      (await loadGallery(get(), "boda-ana", env, TENANT_1_ID)).status,
+    ).toBe(404);
   });
 
   it("matches the slug case-insensitively", async () => {
     await addGallery({ slug: "Boda-Ana" });
-    const r = await loadGallery(get(), "bODA-aNA", env);
+    const r = await loadGallery(get(), "bODA-aNA", env, TENANT_1_ID);
     expect(r.data.state).toBe("open");
   });
 
@@ -116,7 +123,7 @@ describe("loadGallery: states", () => {
     await addGallery({ pinHash: await hashPin("1234") });
     await addPhoto(1);
     await db.update(schema.galleries).set({ coverPhotoId: "p1" });
-    const r = await loadGallery(get(), "boda-ana", env);
+    const r = await loadGallery(get(), "boda-ana", env, TENANT_1_ID);
     expect(r.status).toBe(200);
     expect(r.data).toEqual({
       state: "locked",
@@ -134,7 +141,12 @@ describe("loadGallery: states", () => {
     await addGallery({ pinHash });
     await addPhoto(1);
     const cookie = await cookieFor({ unlocked: true }, pinHash);
-    const r = await loadGallery(get(URL_, { Cookie: cookie }), "boda-ana", env);
+    const r = await loadGallery(
+      get(URL_, { Cookie: cookie }),
+      "boda-ana",
+      env,
+      TENANT_1_ID,
+    );
     expect(r.data.state).toBe("open");
   });
 
@@ -142,7 +154,12 @@ describe("loadGallery: states", () => {
     const pinHash = await hashPin("1234");
     await addGallery({ pinHash });
     const cookie = await cookieFor({ unlocked: false }, pinHash);
-    const r = await loadGallery(get(URL_, { Cookie: cookie }), "boda-ana", env);
+    const r = await loadGallery(
+      get(URL_, { Cookie: cookie }),
+      "boda-ana",
+      env,
+      TENANT_1_ID,
+    );
     expect(r.data.state).toBe("locked");
   });
 
@@ -155,6 +172,7 @@ describe("loadGallery: states", () => {
       get(URL_, { Cookie: cookie }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(r1.data.state).toBe("locked");
     await db.update(schema.galleries).set({ pinHash: null });
@@ -162,6 +180,7 @@ describe("loadGallery: states", () => {
       get(URL_, { Cookie: cookie }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(r2.data.state).toBe("open");
   });
@@ -178,7 +197,7 @@ describe("loadGallery: open data", () => {
     await addPhoto(1, { setName: "Ceremonia", sort: 2 });
     await addPhoto(2, { setName: "Ceremonia", sort: 1 });
     await addPhoto(4, { setName: "Fiesta", sort: 0, missingSince: nowIso() });
-    const r = await loadGallery(get(), "boda-ana", env);
+    const r = await loadGallery(get(), "boda-ana", env, TENANT_1_ID);
     if (r.data.state !== "open") throw new Error("expected open");
     expect(r.status).toBe(200);
     expect(r.data.photos.map((p) => p.id)).toEqual(["p2", "p1", "p3"]);
@@ -207,7 +226,7 @@ describe("loadGallery: open data", () => {
     await addPhoto(2);
     await db.update(schema.galleries).set({ coverPhotoId: "p2" });
     const cover = async () => {
-      const r = await loadGallery(get(), "boda-ana", env);
+      const r = await loadGallery(get(), "boda-ana", env, TENANT_1_ID);
       if (r.data.state !== "open") throw new Error("expected open");
       return r.data.gallery.coverPhotoId;
     };
@@ -237,8 +256,9 @@ describe("loadGallery: open data", () => {
       get(URL_, { Cookie: cookie }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
-    const locked = await loadGallery(get(), "boda-ana", env);
+    const locked = await loadGallery(get(), "boda-ana", env, TENANT_1_ID);
     for (const r of [open, locked]) {
       const s = JSON.stringify(r.data);
       expect(s).not.toMatch(
@@ -256,6 +276,7 @@ describe("view logging", () => {
       get(URL_, {}, { country: "AR" }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(first.setCookie).toBeTruthy();
     let views = await db.select().from(schema.galleryViews);
@@ -267,6 +288,7 @@ describe("view logging", () => {
       get(URL_, { Cookie: cookie }),
       { id: G, pinHash: null },
       env,
+      TENANT_1_ID,
     );
     expect(session?.viewed).toBe(true);
 
@@ -274,6 +296,7 @@ describe("view logging", () => {
       get(URL_, { Cookie: cookie }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(second.setCookie).toBeUndefined();
     views = await db.select().from(schema.galleryViews);
@@ -287,19 +310,21 @@ describe("view logging", () => {
       get(URL_, { Cookie: await cookieFor({ unlocked: true }, pinHash) }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     const s = await readGallerySession(
       get(URL_, { Cookie: r.setCookie!.split(";")[0] }),
       { id: G, pinHash },
       env,
+      TENANT_1_ID,
     );
     expect(s).toMatchObject({ unlocked: true, viewed: true });
   });
 
   it("no view and no cookie for unavailable or locked", async () => {
     await addGallery({ pinHash: await hashPin("1") });
-    await loadGallery(get(), "boda-ana", env);
-    await loadGallery(get(), "nope", env);
+    await loadGallery(get(), "boda-ana", env, TENANT_1_ID);
+    await loadGallery(get(), "nope", env, TENANT_1_ID);
     expect(await db.select().from(schema.galleryViews)).toHaveLength(0);
   });
 
@@ -309,6 +334,7 @@ describe("view logging", () => {
       get("https://x.test/boda-ana"),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(a.setCookie).toMatch(/; Secure/);
     await env.DB.prepare("DELETE FROM gallery_views").run();
@@ -316,6 +342,7 @@ describe("view logging", () => {
       get("http://localhost/boda-ana"),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(b.setCookie).not.toMatch(/Secure/);
   });
@@ -341,7 +368,7 @@ describe("unlockGallery", () => {
   it("correct PIN: 303 to the same URL with an unlocked session cookie", async () => {
     const pinHash = await hashPin("1234");
     await addGallery({ pinHash });
-    const r = await unlockGallery(post("1234"), "boda-ana", env);
+    const r = await unlockGallery(post("1234"), "boda-ana", env, TENANT_1_ID);
     expect(r.status).toBe(303);
     if (r.status !== 303) return;
     expect(r.location).toBe("/boda-ana?lang=en");
@@ -349,6 +376,7 @@ describe("unlockGallery", () => {
       get(URL_, { Cookie: r.setCookie.split(";")[0] }),
       { id: G, pinHash },
       env,
+      TENANT_1_ID,
     );
     expect(s?.unlocked).toBe(true);
   });
@@ -356,7 +384,7 @@ describe("unlockGallery", () => {
   it("wrong or missing PIN: 400 and no cookie", async () => {
     await addGallery({ pinHash: await hashPin("1234") });
     for (const body of ["0000", "", null]) {
-      const r = await unlockGallery(post(body), "boda-ana", env);
+      const r = await unlockGallery(post(body), "boda-ana", env, TENANT_1_ID);
       expect(r.status).toBe(400);
       expect(r).not.toHaveProperty("setCookie");
     }
@@ -365,16 +393,18 @@ describe("unlockGallery", () => {
   it("rate limits at 5 attempts per 10 min per ip+gallery, even for the right PIN", async () => {
     await addGallery({ pinHash: await hashPin("1234") });
     for (let i = 0; i < 5; i++) {
-      expect((await unlockGallery(post("bad"), "boda-ana", env)).status).toBe(
-        400,
-      );
+      expect(
+        (await unlockGallery(post("bad"), "boda-ana", env, TENANT_1_ID)).status,
+      ).toBe(400);
     }
-    expect((await unlockGallery(post("1234"), "boda-ana", env)).status).toBe(
-      429,
-    );
+    expect(
+      (await unlockGallery(post("1234"), "boda-ana", env, TENANT_1_ID)).status,
+    ).toBe(429);
     // another IP is unaffected
     const other = post("1234", { "CF-Connecting-IP": "198.51.100.9" });
-    expect((await unlockGallery(other, "boda-ana", env)).status).toBe(303);
+    expect(
+      (await unlockGallery(other, "boda-ana", env, TENANT_1_ID)).status,
+    ).toBe(303);
     // raw IP never stored
     const rows = await db.select().from(schema.rateLimits);
     expect(JSON.stringify(rows)).not.toContain("203.0.113.7");
@@ -383,21 +413,21 @@ describe("unlockGallery", () => {
   it("the counter resets after the 10 minute window", async () => {
     await addGallery({ pinHash: await hashPin("1234") });
     for (let i = 0; i < 6; i++)
-      await unlockGallery(post("bad"), "boda-ana", env);
+      await unlockGallery(post("bad"), "boda-ana", env, TENANT_1_ID);
     await db
       .update(schema.rateLimits)
       .set({ windowStart: nowIso(new Date(Date.now() - 11 * 60_000)) });
-    expect((await unlockGallery(post("bad"), "boda-ana", env)).status).toBe(
-      400,
-    );
+    expect(
+      (await unlockGallery(post("bad"), "boda-ana", env, TENANT_1_ID)).status,
+    ).toBe(400);
     const [row] = await db.select().from(schema.rateLimits);
     expect(row.count).toBe(1);
   });
 
   it("a successful unlock clears the per-visitor counter and keeps the gallery one at the wrong-guess count", async () => {
     await addGallery({ pinHash: await hashPin("1234") });
-    await unlockGallery(post("bad"), "boda-ana", env);
-    await unlockGallery(post("1234"), "boda-ana", env);
+    await unlockGallery(post("bad"), "boda-ana", env, TENANT_1_ID);
+    await unlockGallery(post("1234"), "boda-ana", env, TENANT_1_ID);
     const rows = await db.select().from(schema.rateLimits);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.key.startsWith("pinG:")).toBe(true);
@@ -410,11 +440,13 @@ describe("unlockGallery", () => {
       post("1234", { "Sec-Fetch-Site": "cross-site" }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     const b = await unlockGallery(
       post("1234", { Origin: "https://evil.test" }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(a.status).toBe(403);
     expect(b.status).toBe(403);
@@ -423,6 +455,7 @@ describe("unlockGallery", () => {
       post("1234", { Origin: "https://session.test" }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(ok.status).toBe(303);
   });
@@ -431,7 +464,7 @@ describe("unlockGallery", () => {
     await addGallery({ pinHash: await hashPin("1234") });
     const time = async (slug: string) => {
       const t0 = performance.now();
-      await unlockGallery(post("bad"), slug, env);
+      await unlockGallery(post("bad"), slug, env, TENANT_1_ID);
       return performance.now() - t0;
     };
     const known: number[] = [];
@@ -441,7 +474,8 @@ describe("unlockGallery", () => {
       unknown.push(await time("does-not-exist"));
     }
     expect(
-      (await unlockGallery(post("bad"), "does-not-exist", env)).status,
+      (await unlockGallery(post("bad"), "does-not-exist", env, TENANT_1_ID))
+        .status,
     ).toBe(404);
     const med = (a: number[]) => a.sort((x, y) => x - y)[1];
     expect(med(unknown)).toBeGreaterThan(med(known) * 0.4);
@@ -471,6 +505,7 @@ describe("review: session merge, payload flags, dotted slugs", () => {
       }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(303);
     if (r.status !== 303 || !r.setCookie) throw new Error("no cookie");
@@ -478,6 +513,7 @@ describe("review: session merge, payload flags, dotted slugs", () => {
       get(URL_, { Cookie: r.setCookie.split(";")[0] }),
       { id: G, pinHash },
       env,
+      TENANT_1_ID,
     );
     expect(s).toMatchObject({
       unlocked: true,
@@ -489,7 +525,7 @@ describe("review: session merge, payload flags, dotted slugs", () => {
   it("the open payload carries the download permission flags", async () => {
     await addGallery({ allowHighres: false, allowWeb: true, allowIg: false });
     await addPhoto(1);
-    const r = await loadGallery(get(), "boda-ana", env);
+    const r = await loadGallery(get(), "boda-ana", env, TENANT_1_ID);
     if (r.data.state !== "open") throw new Error("not open");
     expect(r.data.gallery).toMatchObject({
       allowHighres: false,
@@ -512,7 +548,7 @@ describe("review: session merge, payload flags, dotted slugs", () => {
       SESSION_SECRET: env.SESSION_SECRET,
     } as unknown as typeof env;
     for (const slug of ["favicon.ico", "robots.txt", "a.b"]) {
-      const r = await loadGallery(get(), slug, guarded);
+      const r = await loadGallery(get(), slug, guarded, TENANT_1_ID);
       expect(r.status).toBe(404);
       expect(r.data).toEqual({ state: "unavailable" });
     }

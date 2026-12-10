@@ -220,6 +220,7 @@ export async function walkGrid(
     }
     const rows: WarmRow[] = await latestOf(
       env,
+      g.tenantId,
       g,
       await gridPage(env, g.id, st.after),
     );

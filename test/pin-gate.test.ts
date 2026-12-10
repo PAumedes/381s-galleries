@@ -1,3 +1,5 @@
+import { ctxOf } from "./support/tenant-public";
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -73,7 +75,7 @@ const get = (cookie = "") =>
   });
 const pair = (setCookie: string | undefined) => setCookie!.split(";")[0];
 const gate = async (cookie = "") =>
-  (await loadGallery(get(cookie), "boda", e)).data;
+  (await loadGallery(get(cookie), "boda", e, TENANT_1_ID)).data;
 
 describe("T6.54 (4) which PIN the gate asks for", () => {
   it("client PIN + album PIN: first the client's, then (once accepted) the album's, and the page says so", async () => {
@@ -81,7 +83,13 @@ describe("T6.54 (4) which PIN the gate asks for", () => {
     expect(await gate()).toMatchObject({ state: "locked", step: "client" });
     expect(await gate()).not.toHaveProperty("clientAccepted");
 
-    const r = await unlockGallery(post(CLIENT_PIN), "boda", e, "acme");
+    const r = await unlockGallery(
+      post(CLIENT_PIN),
+      "boda",
+      e,
+      TENANT_1_ID,
+      "acme",
+    );
     expect(r.status).toBe(303);
     // The client PIN alone does not open an album with its own PIN: the
     // visitor sees the gate again, and now it says the first step was accepted.
@@ -96,7 +104,13 @@ describe("T6.54 (4) which PIN the gate asks for", () => {
 
   it("the album PIN entered at the client step is refused (no oracle on the album PIN without the client PIN)", async () => {
     await seed({ clientPin: true, ownPin: true });
-    const r = await unlockGallery(post(OWN_PIN), "boda", e, "acme");
+    const r = await unlockGallery(
+      post(OWN_PIN),
+      "boda",
+      e,
+      TENANT_1_ID,
+      "acme",
+    );
     expect(r).toEqual({ status: 400, step: "client", attempt: 0 });
     expect(r).not.toHaveProperty("setCookie");
     expect(await gate()).toMatchObject({ step: "client" });
@@ -106,14 +120,19 @@ describe("T6.54 (4) which PIN the gate asks for", () => {
     await seed({ clientPin: true, ownPin: true });
     const c = pair(
       (
-        (await unlockGallery(post(CLIENT_PIN), "boda", e)) as {
+        (await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID)) as {
           setCookie: string;
         }
       ).setCookie,
     );
-    const wrong = await unlockGallery(post(CLIENT_PIN, c), "boda", e);
+    const wrong = await unlockGallery(
+      post(CLIENT_PIN, c),
+      "boda",
+      e,
+      TENANT_1_ID,
+    );
     expect(wrong).toEqual({ status: 400, step: "album", attempt: 0 });
-    const ok = await unlockGallery(post(OWN_PIN, c), "boda", e);
+    const ok = await unlockGallery(post(OWN_PIN, c), "boda", e, TENANT_1_ID);
     expect(ok.status).toBe(303);
     const both = `${c}; ${pair((ok as { setCookie: string }).setCookie)}`;
     expect((await gate(both)).state).toBe("open");
@@ -133,13 +152,17 @@ describe("T6.54 (4) which PIN the gate asks for", () => {
   it("wrong PIN says which PIN it was; rate limits still count per client at the client step", async () => {
     await seed({ clientPin: true, ownPin: true });
     for (let i = 0; i < 5; i++)
-      expect(await unlockGallery(post("nope-" + i), "boda", e)).toEqual({
+      expect(
+        await unlockGallery(post("nope-" + i), "boda", e, TENANT_1_ID),
+      ).toEqual({
         status: 400,
         step: "client",
         attempt: 0,
       });
     // 6th wrong: throttled, even with the right PIN
-    expect((await unlockGallery(post(CLIENT_PIN), "boda", e)).status).toBe(429);
+    expect(
+      (await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID)).status,
+    ).toBe(429);
   });
 
   it("the locked payload leaks nothing new: no hash, no Drive id, no client name", async () => {
@@ -158,7 +181,7 @@ describe("T6.54 (6) the gate's answer to a wrong PIN", () => {
   ) => {
     const req = post(pin, lang ? `lang=${lang}` : "", extra);
     const res = (await galleryAction(
-      { request: req },
+      { request: req, context: ctxOf(TENANT_1_ID) },
       { album: "boda", client: "acme" },
       e,
     )) as {
@@ -200,8 +223,14 @@ describe("T6.54 (6) the gate's answer to a wrong PIN", () => {
     expect(r.data.error).toMatch(/Demasiados intentos/);
   });
 
-  it("the action never needs a router context", () => {
-    expect(new RouterContextProvider()).toBeTruthy();
+  it("the action takes its tenant from the router context and fails closed without one", async () => {
+    await expect(
+      galleryAction(
+        { request: post("1", ""), context: new RouterContextProvider() },
+        { album: "boda" },
+        e,
+      ),
+    ).rejects.toThrow();
   });
 });
 
@@ -222,7 +251,7 @@ describe("T6.54 the gate form body is parsed once", () => {
       return clone();
     };
     const res = (await galleryAction(
-      { request: req },
+      { request: req, context: ctxOf(TENANT_1_ID) },
       { album: "boda" },
       e,
     )) as {

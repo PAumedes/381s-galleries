@@ -388,7 +388,7 @@ describe("public payload: mobile cover", () => {
       focusX: "25",
       focusY: "75",
     });
-    const res = await loadGallery(visitReq(), "boda-r", e);
+    const res = await loadGallery(visitReq(), "boda-r", e, TENANT_1_ID);
     expect(res.data.state).toBe("open");
     if (res.data.state !== "open") return;
     expect(res.data.gallery.coverPhotoIdMobile).toBe(P2);
@@ -414,7 +414,7 @@ describe("public payload: mobile cover", () => {
       .update(schema.photos)
       .set({ missingSince: "2026-01-01T00:00:00Z" })
       .where(eq(schema.photos.id, P2));
-    const res = await loadGallery(visitReq(), "boda-r", e);
+    const res = await loadGallery(visitReq(), "boda-r", e, TENANT_1_ID);
     if (res.data.state !== "open") throw new Error("not open");
     expect(res.data.gallery.coverPhotoIdMobile).toBeNull();
     expect(res.data.gallery.coverFocusMobile).toBeNull();
@@ -423,12 +423,12 @@ describe("public payload: mobile cover", () => {
   it("Prueba: a mobile cover without preview-wm is dropped (never a clean or broken image)", async () => {
     await seed({ coverPhotoId: P1, mode: "proofing" });
     await act({ intent: "cover", device: "mobile", photoId: P2 });
-    const res = await loadGallery(visitReq(), "boda-r", e);
+    const res = await loadGallery(visitReq(), "boda-r", e, TENANT_1_ID);
     if (res.data.state !== "open") throw new Error("not open");
     expect(res.data.gallery.coverPhotoIdMobile).toBeNull();
     // With preview-wm it is kept, and /img serves the watermarked file.
     await act({ intent: "cover", device: "mobile", photoId: P1 });
-    const res2 = await loadGallery(visitReq(), "boda-r", e);
+    const res2 = await loadGallery(visitReq(), "boda-r", e, TENANT_1_ID);
     if (res2.data.state !== "open") throw new Error("not open");
     expect(res2.data.gallery.coverPhotoIdMobile).toBe(P1);
     const img = await serveImage(
@@ -445,7 +445,7 @@ describe("public payload: mobile cover", () => {
   it("a PIN-locked gallery exposes no cover ids and the mobile cover is not fetchable", async () => {
     await seed({ coverPhotoId: P1, pinHash: "pbkdf2$100000$aaa$bbb" });
     await act({ intent: "cover", device: "mobile", photoId: P2 });
-    const res = await loadGallery(visitReq(), "boda-r", e);
+    const res = await loadGallery(visitReq(), "boda-r", e, TENANT_1_ID);
     expect(res.data.state).toBe("locked");
     const s = JSON.stringify(res.data);
     expect(s).not.toContain(P2);
@@ -552,7 +552,12 @@ describe("admin preview route /admin/g/:id/preview", () => {
     for (const p of paths) {
       expect(
         await status(
-          previewData(new Request(`http://localhost${p}`), nonAdmin, G),
+          previewData(
+            new Request(`http://localhost${p}`),
+            nonAdmin,
+            G,
+            TENANT_1_ID,
+          ),
         ),
         p,
       ).toBe(401);
@@ -569,6 +574,7 @@ describe("admin preview route /admin/g/:id/preview", () => {
             }),
             nonAdmin,
             G,
+            TENANT_1_ID,
           ),
         ),
         p,
@@ -584,6 +590,7 @@ describe("admin preview route /admin/g/:id/preview", () => {
           new Request(`https://gallery.381studios.ar/admin/g/${G}/preview`),
           e,
           G,
+          TENANT_1_ID,
         ),
       ),
     ).toBe(401);
@@ -593,7 +600,12 @@ describe("admin preview route /admin/g/:id/preview", () => {
     await seed();
     expect(
       await status(
-        previewData(new Request("http://localhost/admin/g/x/preview"), e, "x"),
+        previewData(
+          new Request("http://localhost/admin/g/x/preview"),
+          e,
+          "x",
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(404);
     expect(
@@ -602,6 +614,7 @@ describe("admin preview route /admin/g/:id/preview", () => {
           new Request("http://localhost/admin/g/x/preview"),
           nonAdmin,
           "x",
+          TENANT_1_ID,
         ),
       ),
     ).toBe(401);
@@ -619,6 +632,7 @@ describe("admin preview route /admin/g/:id/preview", () => {
         new Request(`http://localhost/admin/g/${G}/preview`),
         e,
         G,
+        TENANT_1_ID,
       );
       expect(d.gallery.title).toBe("Boda R");
       expect(d.photos.map((p) => p.id)).toEqual([P1, P2, P3]);
@@ -645,11 +659,16 @@ describe("admin preview route /admin/g/:id/preview", () => {
         "CF-Connecting-IP": "203.0.113.10",
       },
     });
-    const d = await previewData(req, e, G);
+    const d = await previewData(req, e, G, TENANT_1_ID);
     expect(JSON.stringify(d)).not.toMatch(/set-?cookie/i);
     expect(await counts()).toEqual(before);
     // Sanity: a real public visit does log a view (fresh IP: no dedupe).
-    await loadGallery(visitReq(undefined, "198.51.100.77"), "boda-r", e);
+    await loadGallery(
+      visitReq(undefined, "198.51.100.77"),
+      "boda-r",
+      e,
+      TENANT_1_ID,
+    );
     expect((await counts()).views).toBe(before.views + 1);
   });
 
@@ -667,7 +686,7 @@ describe("public home and OG keep using the desktop cover", () => {
   it("og cover is the desktop cover even with a mobile cover set", async () => {
     await seed({ coverPhotoId: P1 });
     await act({ intent: "cover", device: "mobile", photoId: P2 });
-    const res = await loadGallery(visitReq(), "boda-r", e);
+    const res = await loadGallery(visitReq(), "boda-r", e, TENANT_1_ID);
     if (res.data.state !== "open") throw new Error("not open");
     expect(res.data.og?.coverId).toBe(P1);
     const n = await db

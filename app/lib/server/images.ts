@@ -1,9 +1,10 @@
 import { IMAGE_VARIANTS, type ImageVariant } from "../constants";
 import { and, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import {
   accessSelect,
   clientIpHash,
+  clientOfGallery,
   openGallery,
   withClientPin,
 } from "./access";
@@ -23,6 +24,8 @@ import {
 } from "./image-source";
 import type { Source } from "./image-source";
 import { servedPhoto } from "./photo-versions";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { hit as rateHit, retryAfterFor, type RateRule } from "./rate-limit";
 import { mockImageUrl } from "./drive-mock";
 import type { MockVariant } from "./drive-mock";
@@ -129,17 +132,18 @@ function resolveVariant(
 }
 
 async function loadVisiblePhoto(env: Env, tenantId: string, photoId: string) {
-  const rows = await getDb(env)
-    .select({ photo: schema.photos, ...accessSelect })
+  const rows = await forTenant(env, tenantId)
+    .db.select({ photo: schema.photos, ...accessSelect })
     .from(schema.photos)
     .innerJoin(
       schema.galleries,
       eq(schema.galleries.id, schema.photos.galleryId),
     )
-    .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
+    .leftJoin(schema.clients, clientOfGallery(tenantId))
     .where(
       and(
-        eq(schema.galleries.tenantId, tenantId),
+        inTenant(schema.photos, tenantId),
+        inTenant(schema.galleries, tenantId),
         eq(schema.photos.id, photoId),
         photoVisible,
       ),
@@ -356,8 +360,15 @@ export async function serveImage(
   const row = await loadVisiblePhoto(env, deps.tenantId, photoId);
   if (!row) return notFound();
   const { gallery } = row;
-  if (!admin && !(await openGallery(request, gallery, env))) return notFound();
-  const photo = await servedPhoto(request, env, row.photo, gallery);
+  if (!admin && !(await openGallery(request, gallery, env, deps.tenantId)))
+    return notFound();
+  const photo = await servedPhoto(
+    request,
+    env,
+    deps.tenantId,
+    row.photo,
+    gallery,
+  );
   if (!photo) return notFound();
 
   const proofing = gallery.mode === "proofing";

@@ -189,6 +189,7 @@ describe("pwaMeta (head tags)", () => {
         }),
         slug,
         env,
+        TENANT_1_ID,
       )
     ).data;
   }

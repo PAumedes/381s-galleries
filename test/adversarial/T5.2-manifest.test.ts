@@ -52,6 +52,7 @@ describe("T5.2 PIN gallery manifest (orchestrator decision)", () => {
       new Request("https://s.test/boda"),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(data.state).toBe("locked");
     const tags = pwaMeta(data, { studio: "381 Studios" });

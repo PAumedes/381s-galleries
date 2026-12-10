@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
 import {
   isSecure,
   pinFingerprint,
@@ -8,6 +8,8 @@ import {
 } from "./auth";
 import { clientUnlocked } from "./client-unlock";
 import { hashIp } from "./crypto";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { isExpired } from "./time";
 
 export { isSecure };
@@ -51,15 +53,29 @@ export const withClientPin = <
   clientPinEpoch: r.clientPinEpoch,
 });
 
+/** The join of an album with its client, inside one tenant (the client must be of the album's tenant too). */
+export const clientOfGallery = (tenantId: string) =>
+  and(
+    eq(schema.galleries.clientId, schema.clients.id),
+    inTenant(schema.clients, tenantId),
+  );
+
+/** The tenant's album with this slug (NOCASE), joined with its client's PIN; undefined for a slug of another tenant. */
 export async function findGallery(
   env: AccessEnv,
+  tenantId: string,
   slug: string,
 ): Promise<AccessRow | undefined> {
-  const [row] = await getDb(env as Env)
-    .select(accessSelect)
+  const [row] = await forTenant(env, tenantId)
+    .db.select(accessSelect)
     .from(schema.galleries)
-    .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
-    .where(sql`${schema.galleries.slug} = ${slug} COLLATE NOCASE`);
+    .leftJoin(schema.clients, clientOfGallery(tenantId))
+    .where(
+      and(
+        inTenant(schema.galleries, tenantId),
+        sql`${schema.galleries.slug} = ${slug} COLLATE NOCASE`,
+      ),
+    );
   return row && withClientPin(row);
 }
 
@@ -181,12 +197,14 @@ export async function clientGateClosed(
   request: Request,
   gallery: AccessRow,
   env: AccessEnv,
+  tenantId: string,
 ): Promise<boolean> {
   if (!gallery.clientId || !gallery.clientPinHash) return false;
   return !(await clientUnlocked(
     request,
     { id: gallery.clientId, pinHash: gallery.clientPinHash },
     env,
+    tenantId,
   ));
 }
 
@@ -202,8 +220,10 @@ export async function pinStep(
   request: Request,
   gallery: AccessRow,
   env: AccessEnv,
+  tenantId: string,
 ): Promise<{ step: PinStep; clientAccepted?: true }> {
-  if (await clientGateClosed(request, gallery, env)) return { step: "client" };
+  if (await clientGateClosed(request, gallery, env, tenantId))
+    return { step: "client" };
   return gallery.clientPinHash
     ? { step: "album", clientAccepted: true }
     : { step: "album" };
@@ -212,19 +232,22 @@ export async function pinStep(
 /**
  * The gate every client route shares: the gallery is available, the client PIN
  * (when its client has one) was entered, and, when the album has its own PIN,
- * this request holds a matching unlocked session. Otherwise null.
+ * this request holds a matching unlocked session. Otherwise null. A row of
+ * another tenant than the request's is never open, whatever the cookies say.
  */
 export async function openGallery(
   request: Request,
   gallery: AccessRow | undefined,
   env: AccessEnv,
+  tenantId: string,
 ): Promise<{ g: AccessRow; session: GallerySession | null } | null> {
-  if (!isAvailable(gallery)) return null;
-  if (await clientGateClosed(request, gallery, env)) return null;
+  if (!isAvailable(gallery) || gallery.tenantId !== tenantId) return null;
+  if (await clientGateClosed(request, gallery, env, tenantId)) return null;
   const session = await readGallerySession(
     request,
     { id: gallery.id, pinHash: gallery.pinHash },
     env,
+    tenantId,
   );
   if (gallery.pinHash && !session?.unlocked) return null;
   return { g: gallery, session };
@@ -236,16 +259,18 @@ export async function openGallery(
  */
 export async function requireVisitor(
   env: AccessEnv,
+  tenantId: string,
   g: GalleryRow,
   session: GallerySession | null,
 ): Promise<{ visitor: VisitorRow | null; error?: "email_required" }> {
   let visitor: VisitorRow | null = null;
   if (session?.visitorId) {
-    const [v] = await getDb(env as Env)
-      .select()
+    const [v] = await forTenant(env, tenantId)
+      .db.select()
       .from(schema.visitors)
       .where(
         and(
+          inTenant(schema.visitors, tenantId),
           eq(schema.visitors.id, session.visitorId),
           eq(schema.visitors.galleryId, g.id),
         ),

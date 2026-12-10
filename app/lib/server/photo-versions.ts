@@ -5,9 +5,11 @@
  * until the sync's grace period deletes the row. Readers must ignore such rows.
  */
 import { and, eq, inArray } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
 import { D1_IN_CHUNK } from "./d1-limits";
 import type { SourcePhoto } from "./image-source";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 export const parseVersions = (json: string | null): Record<string, unknown> => {
   try {
@@ -94,36 +96,51 @@ function livePerPhoto(rows: VersionRow[]): Map<string, VersionRow[]> {
  */
 export async function loadGalleryVersions(
   env: Env,
+  tenantId: string,
   galleryId: string,
 ): Promise<Map<string, VersionRow[]>> {
-  const rows = await getDb(env)
-    .select(versionColumns)
+  const rows = await forTenant(env, tenantId)
+    .db.select(versionColumns)
     .from(schema.photos)
     .innerJoin(
       PV,
       and(
         eq(PV.photoId, schema.photos.id),
         eq(PV.galleryId, schema.photos.galleryId),
+        inTenant(PV, tenantId),
       ),
     )
-    .leftJoin(R, eq(R.id, PV.roundId))
-    .where(eq(schema.photos.galleryId, galleryId));
+    .leftJoin(R, and(eq(R.id, PV.roundId), inTenant(R, tenantId)))
+    .where(
+      and(
+        inTenant(schema.photos, tenantId),
+        eq(schema.photos.galleryId, galleryId),
+      ),
+    );
   return livePerPhoto(rows);
 }
 
 /** The live versions of these photos (one query per `D1_IN_CHUNK` ids; none for an empty list). */
 export async function loadVersionsOf(
   env: Env,
+  tenantId: string,
   photoIds: readonly string[],
 ): Promise<Map<string, VersionRow[]>> {
+  const db = forTenant(env, tenantId).db;
   const rows: VersionRow[] = [];
+  // One bound parameter is the tenant (twice in the join), the rest are ids.
   for (let i = 0; i < photoIds.length; i += D1_IN_CHUNK)
     rows.push(
-      ...(await getDb(env)
+      ...(await db
         .select(versionColumns)
         .from(PV)
-        .leftJoin(R, eq(R.id, PV.roundId))
-        .where(inArray(PV.photoId, photoIds.slice(i, i + D1_IN_CHUNK)))),
+        .leftJoin(R, and(eq(R.id, PV.roundId), inTenant(R, tenantId)))
+        .where(
+          and(
+            inTenant(PV, tenantId),
+            inArray(PV.photoId, photoIds.slice(i, i + D1_IN_CHUNK)),
+          ),
+        )),
     );
   return livePerPhoto(rows);
 }
@@ -213,12 +230,14 @@ export function atLatestVersion<P extends SourcePhoto>(
  */
 export async function latestOf<P extends SourcePhoto>(
   env: Env,
+  tenantId: string,
   gallery: { versioning: boolean; mode: string },
   rows: readonly P[],
 ): Promise<P[]> {
   if (!gallery.versioning || rows.length === 0) return [...rows];
   const live = await loadVersionsOf(
     env,
+    tenantId,
     rows.map((r) => r.id),
   );
   const proofing = gallery.mode === "proofing";
@@ -234,6 +253,7 @@ export async function latestOf<P extends SourcePhoto>(
 export async function servedPhoto<P extends SourcePhoto>(
   request: Request,
   env: Env,
+  tenantId: string,
   photo: P,
   gallery: { versioning: boolean; mode: string },
 ): Promise<P | null> {
@@ -242,7 +262,7 @@ export async function servedPhoto<P extends SourcePhoto>(
   if (!gallery.versioning) return asked === null ? photo : null;
   const live = trusted(
     photo,
-    (await loadVersionsOf(env, [photo.id])).get(photo.id),
+    (await loadVersionsOf(env, tenantId, [photo.id])).get(photo.id),
   );
   if (asked === null)
     return atLatestVersion(photo, live, gallery.mode === "proofing");

@@ -142,6 +142,7 @@ async function token(photoId: string, variant = "highres") {
     post("/api/g/golden/download-tokens", { photoIds: [photoId], variant }),
     "golden",
     env,
+    TENANT_1_ID,
   );
   const b = (await res.json()) as { tokens: { url: string }[] };
   return b.tokens[0].url.replace("/dl/", "");
@@ -335,6 +336,7 @@ describe("T6.38 handleBulk golden", () => {
       post("/api/g/golden/bulk", body),
       "golden",
       env,
+      TENANT_1_ID,
     );
     const s = await shape(res);
     return `${s.status} ${s.body.replace(/"bulkId":"[^"]+"/, '"bulkId":"<id>"')}`;

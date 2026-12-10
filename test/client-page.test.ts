@@ -125,7 +125,7 @@ describe("T6.40e client homepage /:client", () => {
     expect(r.data.items!.map((i) => i.slug)).toEqual(["new", "mid", "old"]);
     expect(r.data.items!.every((i) => i.clientSlug === "acme")).toBe(true);
     // same order as the public home for the same albums
-    const home = (await loadHome(e)).items
+    const home = (await loadHome(e, TENANT_1_ID)).items
       .filter((i) => i.clientSlug === "acme")
       .map((i) => i.slug);
     expect(home).toEqual(r.data.items!.map((i) => i.slug));
@@ -156,9 +156,9 @@ describe("T6.40e client homepage /:client", () => {
     const r = await load("/acme", "acme");
     expect(r.data.items!.map((i) => i.slug).sort()).toEqual(["hidden", "ok"]);
     // the studio home is unchanged: the hidden album is not there
-    expect((await loadHome(e)).items.map((i) => i.slug)).not.toContain(
-      "hidden",
-    );
+    expect(
+      (await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug),
+    ).not.toContain("hidden");
   });
 
   it("a client whose albums are all off the studio home still has a page (not-models regression)", async () => {
@@ -220,9 +220,9 @@ describe("T6.40e client homepage /:client", () => {
       cover: null,
     });
     // the studio home still never lists it
-    expect((await loadHome(e)).items.map((i) => i.slug)).not.toContain(
-      "secret",
-    );
+    expect(
+      (await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug),
+    ).not.toContain("secret");
   });
 
   it("a client with only PIN albums still has a page", async () => {

@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
 import { hashPin } from "../../app/lib/server/crypto";
+import { TENANT_1_ID } from "../../app/lib/constants";
+import { ctxOf } from "../support/tenant-public";
 import { galleryAction } from "../../app/lib/server/gallery-route";
 import { migrateDb, resetTables } from "../support/d1";
 
@@ -26,6 +28,7 @@ const act = async (attempt: string, n: number) =>
         },
         body: new URLSearchParams({ pin: "wrong-pin", attempt }).toString(),
       }),
+      context: ctxOf(TENANT_1_ID),
     },
     { album: "boda" },
     e,

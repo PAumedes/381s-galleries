@@ -53,7 +53,7 @@ describe("T5.1 og:image must be fetchable by a cookieless crawler", () => {
         sort: 2,
       },
     ]);
-    const d = (await loadGallery(req(), "wm", env)).data;
+    const d = (await loadGallery(req(), "wm", env, TENANT_1_ID)).data;
     const tags = galleryMeta(d, {
       studio: "S",
       lang: "es",
@@ -95,6 +95,7 @@ describe("T5.1 preview bots must not count as views", () => {
       req({ "User-Agent": ua, "CF-Connecting-IP": "1.2.3.4" }),
       "wm",
       env,
+      TENANT_1_ID,
     );
     const n = await env.DB.prepare(
       "SELECT count(*) AS n FROM gallery_views",

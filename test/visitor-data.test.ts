@@ -102,6 +102,7 @@ async function downloadOnce(headers: Record<string, string>, cf?: object) {
     }),
     "boda",
     env,
+    TENANT_1_ID,
   );
   const body = (await res.json()) as { tokens: { url: string }[] };
   const token = body.tokens[0].url.replace("/dl/", "");
@@ -134,7 +135,7 @@ async function dumpEverything() {
 
 describe("view logging stores the visitor info, never the raw IP", () => {
   it("cookieless view: every new column filled, IP hashed", async () => {
-    await loadGallery(nav(HDRS(), CF), "boda", env);
+    await loadGallery(nav(HDRS(), CF), "boda", env, TENANT_1_ID);
     const [v] = await rows("gallery_views");
     expect(v).toMatchObject({
       country: "AR",
@@ -166,7 +167,12 @@ describe("view logging stores the visitor info, never the raw IP", () => {
     await db
       .insert(schema.visitors)
       .values({ id: "vv1", galleryId: G, email: "a@b.co" });
-    await loadGallery(nav({ ...HDRS(), Cookie: cookie }, CF), "boda", env);
+    await loadGallery(
+      nav({ ...HDRS(), Cookie: cookie }, CF),
+      "boda",
+      env,
+      TENANT_1_ID,
+    );
     const [v] = await rows("gallery_views");
     expect(v).toMatchObject({
       visitor_id: "vv1",
@@ -176,7 +182,12 @@ describe("view logging stores the visitor info, never the raw IP", () => {
   });
 
   it("missing request.cf stores nulls and does not crash", async () => {
-    const r = await loadGallery(nav({ "CF-Connecting-IP": IP4 }), "boda", env);
+    const r = await loadGallery(
+      nav({ "CF-Connecting-IP": IP4 }),
+      "boda",
+      env,
+      TENANT_1_ID,
+    );
     expect(r.data.state).toBe("open");
     const [v] = await rows("gallery_views");
     expect(v).toMatchObject({
@@ -205,6 +216,7 @@ describe("view logging stores the visitor info, never the raw IP", () => {
       ),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const [v] = await rows("gallery_views");
     expect(v).toBeTruthy();
@@ -218,6 +230,7 @@ describe("view logging stores the visitor info, never the raw IP", () => {
       nav({ ...HDRS(), Referer: `${BASE}/other` }, CF),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect((await rows("gallery_views"))[0].referrer_host).toBeNull();
   });
@@ -243,7 +256,7 @@ describe("download logging", () => {
   });
 
   it("the view and the download of one IP share the same ip_hash", async () => {
-    await loadGallery(nav(HDRS(), CF), "boda", env);
+    await loadGallery(nav(HDRS(), CF), "boda", env, TENANT_1_ID);
     await downloadOnce(HDRS(), CF);
     expect((await rows("downloads"))[0].ip_hash).toBe(
       (await rows("gallery_views"))[0].ip_hash,
@@ -260,6 +273,7 @@ describe("download logging", () => {
       } as RequestInit),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(200);
     const hdr = (await rows("downloads")).find((r) => r.photo_id === null);
@@ -280,7 +294,7 @@ describe("download logging", () => {
 describe("no raw IP ever reaches the database", () => {
   it("scans every column of every table after views, visitors, tokens, bulk and downloads", async () => {
     for (const ip of [IP4, IP6]) {
-      await loadGallery(nav(HDRS(ip), CF), "boda", env);
+      await loadGallery(nav(HDRS(ip), CF), "boda", env, TENANT_1_ID);
       await handleVisitor(
         new Request(`${BASE}/api/g/boda/visitor`, {
           method: "POST",
@@ -290,6 +304,7 @@ describe("no raw IP ever reaches the database", () => {
         } as RequestInit),
         "boda",
         env,
+        TENANT_1_ID,
       );
       await handleBulk(
         new Request(`${BASE}/api/g/boda/bulk`, {
@@ -300,6 +315,7 @@ describe("no raw IP ever reaches the database", () => {
         } as RequestInit),
         "boda",
         env,
+        TENANT_1_ID,
       );
       await downloadOnce(HDRS(ip), CF);
       // Hostile: the IP smuggled in every header we read.
@@ -314,6 +330,7 @@ describe("no raw IP ever reaches the database", () => {
         ),
         "boda",
         env,
+        TENANT_1_ID,
       );
     }
     const dump = await dumpEverything();
@@ -325,7 +342,7 @@ describe("no raw IP ever reaches the database", () => {
 
 describe("public payload", () => {
   it("nothing new reaches the loader data of the public gallery", async () => {
-    const r = await loadGallery(nav(HDRS(), CF), "boda", env);
+    const r = await loadGallery(nav(HDRS(), CF), "boda", env, TENANT_1_ID);
     const json = JSON.stringify(r);
     for (const needle of [
       "Villa Luro",
@@ -357,7 +374,7 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
     return 200;
   };
   async function seed() {
-    await loadGallery(nav(HDRS(), CF), "boda", env);
+    await loadGallery(nav(HDRS(), CF), "boda", env, TENANT_1_ID);
     await loadGallery(
       nav(
         {
@@ -369,6 +386,7 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
       ),
       "boda",
       env,
+      TENANT_1_ID,
     );
     await downloadOnce(HDRS(), CF);
   }

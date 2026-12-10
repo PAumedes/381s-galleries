@@ -34,11 +34,12 @@ export function parsePageParam(values: string[]): number {
  */
 export async function loadClientPage(
   env: Env,
+  tenantId: string,
   slug: string,
   page = 1,
 ): Promise<ClientPageData | null> {
   if (!isAllowedSlug(slug.toLowerCase())) return null;
-  const found = await loadClientTiles(env, slug, page);
+  const found = await loadClientTiles(env, tenantId, slug, page);
   if (!found || !found.tiles.length) return null;
   return {
     state: "client",

@@ -20,7 +20,7 @@ describe("T7.2e public surface of tenant #1 (golden)", () => {
   it("every public entry point answers byte for byte as before", async () => {
     const out = await publicPayloads("a", T1);
     await expect(JSON.stringify(out, null, 2)).toMatchFileSnapshot(
-      "./golden/public-tenant1.json",
+      "./golden/public-tenant1.txt",
     );
   });
 });

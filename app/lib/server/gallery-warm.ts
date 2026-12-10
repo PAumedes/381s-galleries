@@ -163,7 +163,7 @@ async function warmCovers(
       .from(P)
       .where(and(eq(P.id, id), eq(P.galleryId, g.id), photoVisible));
     if (!stored) continue;
-    const [row] = await latestOf(env, g, [stored]);
+    const [row] = await latestOf(env, g.tenantId, g, [stored]);
     const step = await fillRow(
       env,
       drive,

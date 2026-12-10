@@ -80,7 +80,7 @@ type Tile = {
   eventDate: string | null;
 };
 async function items(): Promise<Tile[]> {
-  return (await loadClientTiles(e, "acme"))!.tiles as Tile[];
+  return (await loadClientTiles(e, TENANT_1_ID, "acme"))!.tiles as Tile[];
 }
 
 beforeAll(migrateDb);
@@ -108,13 +108,15 @@ describe("T6.53d2 TIFF-only albums on the client page", () => {
       tiffOnly: true,
     });
     expect(t.locked).toBeUndefined();
-    const json = JSON.stringify(await loadClientTiles(e, "acme"));
+    const json = JSON.stringify(await loadClientTiles(e, TENANT_1_ID, "acme"));
     expect(json).not.toContain("SECRET");
   });
 
   it("the studio home keeps its rules: no cover, not listed", async () => {
     await album("final", [tiff("t1")]);
-    expect((await loadHome(e)).items.map((i) => i.slug)).toEqual([]);
+    expect((await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug)).toEqual(
+      [],
+    );
   });
 
   it("a photo with a web JPEG (even beside TIFFs) gives a normal tile with a cover and no flag", async () => {
@@ -136,7 +138,9 @@ describe("T6.53d2 TIFF-only albums on the client page", () => {
     await album("gone", [{ ...tiff("t1"), missingSince: nowIso() }]);
     await album("pr", [jpeg("j1")], { mode: "proofing" });
     await album("mixedpr", [tiff("t2"), jpeg("j2")], { mode: "proofing" });
-    expect((await loadClientTiles(e, "acme"))?.tiles ?? []).toEqual([]);
+    expect(
+      (await loadClientTiles(e, TENANT_1_ID, "acme"))?.tiles ?? [],
+    ).toEqual([]);
   });
 
   it("a missing photo does not stop the rest from being all TIFF", async () => {
@@ -159,7 +163,7 @@ describe("T6.53d2 TIFF-only albums on the client page", () => {
       .update(schema.clients)
       .set({ pageEnabled: false })
       .where(eqId("c-acme"));
-    expect(await loadClientTiles(e, "acme")).toBeNull();
+    expect(await loadClientTiles(e, TENANT_1_ID, "acme")).toBeNull();
   });
 
   it("an album PIN or a client PIN locks the tile exactly as today: no date, no flag", async () => {
@@ -173,7 +177,8 @@ describe("T6.53d2 TIFF-only albums on the client page", () => {
       locked: true,
     });
     expect(own.tiffOnly).toBeUndefined();
-    const via = (await loadClientTiles(e, "pinned"))!.tiles[0] as Tile;
+    const via = (await loadClientTiles(e, TENANT_1_ID, "pinned"))!
+      .tiles[0] as Tile;
     expect(via).toMatchObject({ locked: true, eventDate: null, cover: null });
     expect(via.tiffOnly).toBeUndefined();
   });
@@ -184,10 +189,12 @@ describe("T6.53d2 TIFF-only albums on the client page", () => {
         eventDate: `2026-01-${String((i % 28) + 1).padStart(2, "0")}`,
       });
     await album("exp", [tiff("tx")], { expiresAt: past });
-    const p1 = (await loadClientTiles(e, "acme"))!;
+    const p1 = (await loadClientTiles(e, TENANT_1_ID, "acme"))!;
     expect(p1.pageCount).toBe(2);
     expect(p1.tiles).toHaveLength(60);
-    expect((await loadClientTiles(e, "acme", 2))!.tiles).toHaveLength(1);
+    expect(
+      (await loadClientTiles(e, TENANT_1_ID, "acme", 2))!.tiles,
+    ).toHaveLength(1);
   });
 
   it("costs the same D1 queries as any client page", async () => {

@@ -24,14 +24,7 @@ import {
 } from "../../app/routes/api.g.$slug.favorites";
 import { action as visitorAction } from "../../app/routes/api.g.$slug.visitor";
 import { previewData } from "../../app/routes/admin.g.$id.preview";
-import {
-  browser,
-  cookieHeader,
-  cookiesOf,
-  ctxOf,
-  S,
-  type Side,
-} from "./tenant-public";
+import { browser, cookieHeader, ctxOf, S, type Side } from "./tenant-public";
 
 const e = env as Env;
 

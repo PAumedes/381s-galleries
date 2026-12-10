@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 // T6.51 guard: the `vid` claim of a download token must be the visitor row's id
 // (the /dl log attributes the download to it). Mutating issueToken to
 // `vid: "x"` left test/download-token-payload.test.ts and downloads.test.ts green.
@@ -55,6 +56,7 @@ describe("T6.51 download token vid claim", () => {
       }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const body = (await res.json()) as { tokens: { url: string }[] };
     const claims = await verifyToken<{ vid: string }>(

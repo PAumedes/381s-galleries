@@ -66,7 +66,7 @@ export async function galleryLoader(
 ) {
   const headers = baseHeaders(request);
   const tenantId = context.get(tenantContext).id;
-  const res = await resolveGallery(env, target);
+  const res = await resolveGallery(env, tenantId, target);
   if (res.kind === "redirect")
     return redirect(res.path + new URL(request.url).search, {
       status: 302,
@@ -75,13 +75,14 @@ export async function galleryLoader(
   if (!res.hit && target.client === undefined) {
     const page = await loadClientPage(
       env,
+      tenantId,
       target.album,
       parsePageParam(new URL(request.url).searchParams.getAll(PAGE_PARAM)),
     );
     if (page)
       return data({ ...page, origin: publicOrigin(env, request) }, { headers });
   }
-  const result = await loadGallery(request, target.album, env, {
+  const result = await loadGallery(request, target.album, env, tenantId, {
     gallery: res.hit?.gallery,
   });
   // Fill R2 for the next photos in the background (bounded, best effort).
@@ -122,6 +123,7 @@ export async function galleryLoader(
               result.data.photos.every((p) => p.noPreview),
           },
           env,
+          tenantId,
         );
   if (back.setCookie) headers.append("Set-Cookie", back.setCookie);
   return data(
@@ -138,12 +140,19 @@ export async function galleryLoader(
 
 /** PIN POST: stays on the URL that rendered the form, 303s to the canonical one. */
 export async function galleryAction(
-  { request }: Pick<Args, "request">,
+  { request, context }: Args,
   target: GalleryTarget,
   env: RouteEnv,
 ) {
   const headers = baseHeaders(request);
-  const result = await unlockGallery(request, target.album, env, target.client);
+  const tenantId = context.get(tenantContext).id;
+  const result = await unlockGallery(
+    request,
+    target.album,
+    env,
+    tenantId,
+    target.client,
+  );
   if (result.status === 303) {
     if (result.setCookie) headers.append("Set-Cookie", result.setCookie);
     return redirect(result.location, { status: 303, headers });

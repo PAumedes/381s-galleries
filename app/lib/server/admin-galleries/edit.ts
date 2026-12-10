@@ -90,7 +90,7 @@ type EditRow = Awaited<ReturnType<typeof editPhotoRows>>[number];
  */
 async function atShownVersions(env: Env, g: GalleryRow, rows: EditRow[]) {
   if (!g.versioning) return { rows, fellBack: [], shown: undefined };
-  const live = await loadGalleryVersions(env, g.id);
+  const live = await loadGalleryVersions(env, g.tenantId, g.id);
   const proofing = g.mode === "proofing";
   const fellBack: EditRow[] = [];
   const shownVersions = new Map<string, number>();

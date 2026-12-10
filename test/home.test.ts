@@ -52,7 +52,8 @@ async function gallery(
   return { id, photoId };
 }
 
-const slugs = async () => (await loadHome(e)).items.map((i) => i.slug);
+const slugs = async () =>
+  (await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug);
 
 describe("migration 0016", () => {
   it("show_on_home exists, defaults to 0 and is CHECKed to 0/1", async () => {
@@ -122,7 +123,7 @@ describe("loadHome query rules", () => {
   it("caps the list", async () => {
     for (let i = 0; i < HOME_CAP + 5; i++)
       await gallery({ slug: `g${i}`, eventDate: "2024-01-01" });
-    expect((await loadHome(e)).items).toHaveLength(HOME_CAP);
+    expect((await loadHome(e, TENANT_1_ID)).items).toHaveLength(HOME_CAP);
   });
   it("uses the chosen cover when it is visible, else the first photo", async () => {
     const { id, photoId } = await gallery({ slug: "c1" });
@@ -138,13 +139,13 @@ describe("loadHome query rules", () => {
       .update(schema.galleries)
       .set({ coverPhotoId: second })
       .where((await import("drizzle-orm")).eq(schema.galleries.id, id));
-    expect((await loadHome(e)).items[0].cover.id).toBe(second);
+    expect((await loadHome(e, TENANT_1_ID)).items[0].cover.id).toBe(second);
     await env.DB.prepare(
       "UPDATE photos SET missing_since='2026-01-01T00:00:00Z' WHERE id=?",
     )
       .bind(second)
       .run();
-    expect((await loadHome(e)).items[0].cover.id).toBe(photoId);
+    expect((await loadHome(e, TENANT_1_ID)).items[0].cover.id).toBe(photoId);
   });
   it("Prueba: cover is a photo with preview-wm; none -> excluded", async () => {
     const { id } = await gallery({ slug: "pr", mode: "proofing" });
@@ -158,12 +159,12 @@ describe("loadHome query rules", () => {
       driveWmId: "wm-file",
       sort: 9,
     });
-    expect((await loadHome(e)).items[0].cover.id).toBe(wm);
+    expect((await loadHome(e, TENANT_1_ID)).items[0].cover.id).toBe(wm);
   });
   it("exposes the focal point only when both coordinates are set", async () => {
     await gallery({ slug: "f1", coverFocusX: 20, coverFocusY: 70 });
     await gallery({ slug: "f2", coverFocusX: 20, eventDate: "2000-01-01" });
-    const items = (await loadHome(e)).items;
+    const items = (await loadHome(e, TENANT_1_ID)).items;
     expect(items.find((i) => i.slug === "f1")!.cover.focus).toEqual({
       x: 20,
       y: 70,
@@ -192,7 +193,7 @@ describe("loadHome payload", () => {
         }),
       },
     );
-    const home = await loadHome(e);
+    const home = await loadHome(e, TENANT_1_ID);
     const json = JSON.stringify(home);
     for (const bad of [
       "SECRET",

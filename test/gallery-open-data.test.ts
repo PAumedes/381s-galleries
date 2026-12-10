@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -51,7 +52,7 @@ async function open() {
     .select()
     .from(schema.galleries)
     .where(eq(schema.galleries.id, G));
-  return buildOpenData(env, g);
+  return buildOpenData(env, TENANT_1_ID, g);
 }
 
 describe("T6.47 buildOpenData: Open Graph cover", () => {

@@ -77,7 +77,7 @@ describe("T6.52 adversary: show_on_home stays honest under a client PIN", () => 
     await run({ intent: "applyDefaults", confirm: "1" });
     await run({ intent: "pinRemove" });
     expect(await flag()).toBe(0);
-    const home = await loadHome(e);
+    const home = await loadHome(e, TENANT_1_ID);
     expect(JSON.stringify(home)).not.toContain("boda");
   });
 });

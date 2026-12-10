@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -85,17 +86,24 @@ async function register(email = "ana@example.com", ip = "1.1.1.1") {
     visitorReq({ email, name: "Ana" }, { "CF-Connecting-IP": ip }),
     "boda",
     env,
+    TENANT_1_ID,
   );
   expect(res.status).toBe(200);
   return cookieOf(res);
 }
 const fav = (cookie: string, photoId: string, on = true) =>
-  handleSetFavorite(favReq({ photoId, on }, { Cookie: cookie }), "boda", env);
+  handleSetFavorite(
+    favReq({ photoId, on }, { Cookie: cookie }),
+    "boda",
+    env,
+    TENANT_1_ID,
+  );
 const list = async (cookie?: string) => {
   const res = await handleListFavorites(
     listReq(cookie ? { Cookie: cookie } : {}),
     "boda",
     env,
+    TENANT_1_ID,
   );
   return {
     res,
@@ -110,6 +118,7 @@ describe("POST visitor", () => {
       visitorReq({ email: "  Ana@Example.COM ", name: " Ana\u0000 B\u0007 " }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -138,6 +147,7 @@ describe("POST visitor", () => {
       visitorReq({ email: "ANA@example.com" }, { Cookie: c }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(200);
     expect(await db.select().from(schema.visitors)).toHaveLength(1);
@@ -158,6 +168,7 @@ describe("POST visitor", () => {
       visitorReq({ email: "a@b.co" }, { Cookie: c }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(200);
     const { body } = await list(cookieOf(res));
@@ -178,7 +189,7 @@ describe("POST visitor", () => {
     ["control char", { email: "a\u0000@c.de" }],
   ])("rejects invalid email: %s", async (_n, body) => {
     await addGallery();
-    const res = await handleVisitor(visitorReq(body), "boda", env);
+    const res = await handleVisitor(visitorReq(body), "boda", env, TENANT_1_ID);
     expect(res.status).toBe(400);
     expect(await db.select().from(schema.visitors)).toHaveLength(0);
   });
@@ -189,12 +200,14 @@ describe("POST visitor", () => {
       new Request(`${BASE}/api/g/boda/visitor`, { method: "POST", body: "x" }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(bad.status).toBe(400);
     const res = await handleVisitor(
       visitorReq({ email: "a@b.co", name: "n".repeat(200) }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(await res.json()).toEqual({ ok: true });
     const [row] = await db
@@ -225,7 +238,12 @@ describe("POST visitor", () => {
     });
     const out: string[] = [];
     for (const s of ["nope", "draft", "old", "pin"]) {
-      const res = await handleVisitor(visitorReq({ email: "a@b.co" }), s, env);
+      const res = await handleVisitor(
+        visitorReq({ email: "a@b.co" }),
+        s,
+        env,
+        TENANT_1_ID,
+      );
       expect(res.status).toBe(404);
       expect(res.headers.getSetCookie()).toEqual([]);
       out.push(await res.text());
@@ -244,6 +262,7 @@ describe("POST visitor", () => {
         visitorReq({ email: "a@b.co" }, h),
         "boda",
         env,
+        TENANT_1_ID,
       );
       expect(res.status).toBe(403);
     }
@@ -258,6 +277,7 @@ describe("POST visitor", () => {
         visitorReq({ email: `u${i}@b.co` }, h),
         "boda",
         env,
+        TENANT_1_ID,
       );
       expect(r.status).toBe(200);
     }
@@ -265,6 +285,7 @@ describe("POST visitor", () => {
       visitorReq({ email: "z@b.co" }, h),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("Cache-Control")).toBe("no-store");
@@ -272,6 +293,7 @@ describe("POST visitor", () => {
       visitorReq({ email: "z@b.co" }, { "CF-Connecting-IP": "8.8.8.8" }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(other.status).toBe(200);
   });
@@ -280,7 +302,12 @@ describe("POST visitor", () => {
     await addGallery();
     const h = { "CF-Connecting-IP": "9.9.9.9" };
     for (let i = 0; i < VISITOR_MAX_PER_WINDOW; i++) {
-      await handleVisitor(visitorReq({ email: `u${i}@b.co` }, h), "boda", env);
+      await handleVisitor(
+        visitorReq({ email: `u${i}@b.co` }, h),
+        "boda",
+        env,
+        TENANT_1_ID,
+      );
     }
     await env.DB.prepare("UPDATE rate_limits SET window_start = ?")
       .bind(nowIso(new Date(Date.now() - 11 * 60_000)))
@@ -289,6 +316,7 @@ describe("POST visitor", () => {
       visitorReq({ email: "z@b.co" }, h),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(200);
   });
@@ -363,8 +391,18 @@ describe("GET favorites", () => {
 
   it("unavailable/locked galleries give the same generic 404", async () => {
     await addGallery({ pinHash: await hashPin("1234") });
-    const locked = await handleListFavorites(listReq(), "boda", env);
-    const unknown = await handleListFavorites(listReq(), "nope", env);
+    const locked = await handleListFavorites(
+      listReq(),
+      "boda",
+      env,
+      TENANT_1_ID,
+    );
+    const unknown = await handleListFavorites(
+      listReq(),
+      "nope",
+      env,
+      TENANT_1_ID,
+    );
     expect(locked.status).toBe(404);
     expect(unknown.status).toBe(404);
     expect(await locked.text()).toBe(await unknown.text());
@@ -397,6 +435,7 @@ describe("POST favorites", () => {
       favReq({ photoId: "p1", on: false }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ ok: true });
@@ -412,6 +451,7 @@ describe("POST favorites", () => {
       favReq({ photoId: "p1", on: true }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(403);
     expect(((await r.json()) as { error: string }).error).toBe(
@@ -427,6 +467,7 @@ describe("POST favorites", () => {
       favReq({ photoId: "p1", on: true }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(200);
     const v = await db.select().from(schema.visitors);
@@ -473,8 +514,14 @@ describe("POST favorites", () => {
       { photoId: "x".repeat(200), on: true },
     ]) {
       expect(
-        (await handleSetFavorite(favReq(body, { Cookie: c }), "boda", env))
-          .status,
+        (
+          await handleSetFavorite(
+            favReq(body, { Cookie: c }),
+            "boda",
+            env,
+            TENANT_1_ID,
+          )
+        ).status,
       ).toBe(400);
     }
   });
@@ -496,6 +543,7 @@ describe("POST favorites", () => {
       favReq({ photoId: "p1", on: false, visitorId: va.id }, { Cookie: b }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect((await list(a)).body.favorites).toEqual(["p1"]);
   });
@@ -546,6 +594,7 @@ describe("POST favorites", () => {
       ),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(403);
     expect(await db.select().from(schema.favorites)).toHaveLength(0);
@@ -558,11 +607,13 @@ describe("POST favorites", () => {
       favReq({ photoId: "p1", on: true }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const b = await handleSetFavorite(
       favReq({ photoId: "p1", on: true }),
       "nope",
       env,
+      TENANT_1_ID,
     );
     expect(a.status).toBe(404);
     expect(b.status).toBe(404);
@@ -592,7 +643,7 @@ describe("visibleFavoritesQuery", () => {
       photoId: "p1",
       listName: "Other",
     });
-    const rows = await visibleFavoritesQuery(db, v.id, G).orderBy(
+    const rows = await visibleFavoritesQuery(db, TENANT_1_ID, v.id, G).orderBy(
       schema.favorites.createdAt,
       schema.favorites.photoId,
     );

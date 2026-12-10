@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
@@ -102,14 +103,18 @@ describe("T6.48 home / client tiles (golden, pre-refactor)", () => {
       { width: 400, height: 300 },
     );
     await gallery({ id: "n2", eventDate: null }, {});
-    expect(await loadHome(e)).toMatchSnapshot("home");
-    expect(await loadClientTiles(e, "acme")).toMatchSnapshot("acme");
-    expect(await loadClientTiles(e, "ACME")).toMatchSnapshot("acme upper");
-    expect(await loadClientTiles(e, "off")).toBeNull();
-    expect(await loadClientTiles(e, "nope")).toBeNull();
+    expect(await loadHome(e, TENANT_1_ID)).toMatchSnapshot("home");
+    expect(await loadClientTiles(e, TENANT_1_ID, "acme")).toMatchSnapshot(
+      "acme",
+    );
+    expect(await loadClientTiles(e, TENANT_1_ID, "ACME")).toMatchSnapshot(
+      "acme upper",
+    );
+    expect(await loadClientTiles(e, TENANT_1_ID, "off")).toBeNull();
+    expect(await loadClientTiles(e, TENANT_1_ID, "nope")).toBeNull();
   });
   it("caps at 60 and lists nothing for an empty home", async () => {
-    expect(await loadHome(e)).toEqual({ items: [] });
+    expect(await loadHome(e, TENANT_1_ID)).toEqual({ items: [] });
     for (let i = 0; i < 63; i++)
       await gallery(
         {
@@ -119,7 +124,7 @@ describe("T6.48 home / client tiles (golden, pre-refactor)", () => {
         },
         {},
       );
-    const { items } = await loadHome(e);
+    const { items } = await loadHome(e, TENANT_1_ID);
     expect(items).toHaveLength(60);
     expect(items.map((i) => i.slug)).toMatchSnapshot("cap order");
   });

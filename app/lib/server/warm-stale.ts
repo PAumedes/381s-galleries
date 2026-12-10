@@ -4,6 +4,7 @@ import type { SQL } from "drizzle-orm";
 import { getDb, nowIso, photoVisible, schema } from "../../db";
 import type { SourcePhoto } from "./images";
 import { forTenant } from "./tenant-db";
+import { TENANT_1_ID } from "./tenant";
 import { D1_IN_CHUNK } from "./d1-limits";
 import { atLatestVersion, loadVersionsOf } from "./photo-versions";
 import { expectedWarmKey } from "./warm-key";
@@ -106,7 +107,8 @@ export async function staleRows(
     .filter((r) => r.versioning)
     .map((r) => r.photo.id);
   const lookups = Math.ceil(versionedIds.length / D1_IN_CHUNK);
-  const live = await loadVersionsOf(env, versionedIds);
+  // The stale scan is tenant #1's (the cron); selectStale has no tenant filter yet (T7.2i).
+  const live = await loadVersionsOf(env, TENANT_1_ID, versionedIds);
   const limit = maxRows < 1 ? 0 : Math.max(1, maxRows - lookups);
   const rows: StaleRow[] = [];
   let writes = lookups;

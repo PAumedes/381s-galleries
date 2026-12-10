@@ -187,9 +187,11 @@ describe("delete intent: success", () => {
     expect(await ignoredFolders(e, TENANT_1_ID)).toHaveLength(1);
   });
   it("a gallery featured on the home page disappears from it", async () => {
-    expect((await loadHome(e)).items.map((i) => i.slug)).toContain("boda-ana");
+    expect((await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug)).toContain(
+      "boda-ana",
+    );
     await caught(del({ slug: "boda-ana" }));
-    const slugs = (await loadHome(e)).items.map((i) => i.slug);
+    const slugs = (await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug);
     expect(slugs).not.toContain("boda-ana");
     expect(slugs).toContain("otra");
   });
@@ -300,6 +302,7 @@ describe("download token in flight", () => {
       }),
       "boda-ana",
       e,
+      TENANT_1_ID,
     );
     const token = (
       (await res.json()) as { tokens: { url: string }[] }
@@ -343,6 +346,7 @@ describe("download token in flight", () => {
       }),
       "boda-ana",
       e,
+      TENANT_1_ID,
     );
     const token = (
       (await res.json()) as { tokens: { url: string }[] }

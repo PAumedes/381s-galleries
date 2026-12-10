@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -71,6 +72,7 @@ const anonFav = (ip: string) =>
     post("/api/g/boda/favorites", { photoId: "p1", on: true }, ip),
     "boda",
     env,
+    TENANT_1_ID,
   );
 
 async function tokenRun(ips: string[]) {
@@ -82,6 +84,7 @@ async function tokenRun(ips: string[]) {
     ),
     "boda",
     env,
+    TENANT_1_ID,
   );
   const cookie = first.headers.getSetCookie()[0]?.split(";")[0] ?? "";
   let ok = first.status === 200 ? 1 : 0;
@@ -96,6 +99,7 @@ async function tokenRun(ips: string[]) {
       ),
       "boda",
       env,
+      TENANT_1_ID,
     );
     if (r.status === 200) ok++;
     else if (r.status === 429) limited = r;

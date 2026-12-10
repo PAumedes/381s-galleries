@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -57,6 +58,7 @@ it("a stranger who types the client's email must not inherit their name and favo
     ),
     "boda",
     env,
+    TENANT_1_ID,
   );
   const brideCookie = ck(reg);
   await handleSetFavorite(
@@ -68,6 +70,7 @@ it("a stranger who types the client's email must not inherit their name and favo
     ),
     "boda",
     env,
+    TENANT_1_ID,
   );
 
   // A guest on another network just types her email.
@@ -75,6 +78,7 @@ it("a stranger who types the client's email must not inherit their name and favo
     post("/api/g/boda/visitor", { email: "bride@x.com" }, "9.9.9.9"),
     "boda",
     env,
+    TENANT_1_ID,
   );
   const evilCookie = ck(evil);
   const list = await handleListFavorites(
@@ -83,6 +87,7 @@ it("a stranger who types the client's email must not inherit their name and favo
     }),
     "boda",
     env,
+    TENANT_1_ID,
   );
   const body = JSON.stringify(await list.json());
   expect(body).not.toContain("Alice Bride");

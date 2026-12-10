@@ -52,6 +52,7 @@ it("tokens issued for a multi-id (bulk-gated) request stop working when allow_bu
     }),
     "mb",
     env,
+    TENANT_1_ID,
   );
   expect(res.status).toBe(200);
   const body = (await res.json()) as { tokens: { url: string }[] };

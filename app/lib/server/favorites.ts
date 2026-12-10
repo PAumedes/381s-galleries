@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import { updateSession } from "./auth";
 import { newId } from "./crypto";
 import { EMAIL_RE } from "../email";
@@ -18,6 +18,8 @@ import {
 import { approvalsField } from "./approvals-list";
 import { jsonReply } from "./http";
 import { hit, type RateRule } from "./rate-limit";
+import { forTenant, type TenantDb } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 export type FavEnv = AccessEnv;
 
@@ -76,8 +78,18 @@ export async function readJson(
 }
 
 /** Gallery by slug through the shared gate (available + PIN session). */
-export async function openBySlug(request: Request, slug: string, env: FavEnv) {
-  return openGallery(request, await findGallery(env, slug), env);
+export async function openBySlug(
+  request: Request,
+  slug: string,
+  env: FavEnv,
+  tenantId: string,
+) {
+  return openGallery(
+    request,
+    await findGallery(env, tenantId, slug),
+    env,
+    tenantId,
+  );
 }
 
 /**
@@ -86,7 +98,8 @@ export async function openBySlug(request: Request, slug: string, env: FavEnv) {
  * count exactly the same set. Callers add ordering.
  */
 export function visibleFavoritesQuery(
-  db: ReturnType<typeof getDb>,
+  db: TenantDb["db"],
+  tenantId: string,
   visitorId: string,
   galleryId: string,
 ) {
@@ -98,10 +111,12 @@ export function visibleFavoritesQuery(
       and(
         eq(schema.photos.galleryId, schema.favorites.galleryId),
         eq(schema.photos.id, schema.favorites.photoId),
+        inTenant(schema.photos, tenantId),
       ),
     )
     .where(
       and(
+        inTenant(schema.favorites, tenantId),
         eq(schema.favorites.visitorId, visitorId),
         eq(schema.favorites.galleryId, galleryId),
         eq(schema.favorites.listName, DEFAULT_LIST),
@@ -118,15 +133,17 @@ export function visibleFavoritesQuery(
 export async function createAnonVisitor(
   request: Request,
   env: FavEnv,
+  tenantId: string,
   g: GalleryRow,
 ): Promise<{ visitor: VisitorRow; cookie: string } | null> {
   const ipHash = await clientIpHash(request, env, { prefix64: true });
   if (!ipHash) return null;
   if (!(await hit(env, ANON_RATE, `${ipHash}:${g.id}`))) return null;
-  const db = getDb(env as Env);
+  const db = forTenant(env, tenantId).db;
   const id = newId();
   await db.insert(schema.visitors).values({
     id,
+    tenantId,
     galleryId: g.id,
     email: `anon-${crypto.randomUUID()}${ANON_DOMAIN}`,
     name: null,
@@ -134,10 +151,12 @@ export async function createAnonVisitor(
   const [visitor] = await db
     .select()
     .from(schema.visitors)
-    .where(eq(schema.visitors.id, id));
+    .where(
+      and(inTenant(schema.visitors, tenantId), eq(schema.visitors.id, id)),
+    );
   return {
     visitor,
-    cookie: await updateSession(request, g, { visitorId: id }, env),
+    cookie: await updateSession(request, g, { visitorId: id }, env, tenantId),
   };
 }
 
@@ -145,9 +164,10 @@ export async function handleVisitor(
   request: Request,
   slug: string,
   env: FavEnv,
+  tenantId: string,
 ): Promise<Response> {
   if (crossSite(request)) return reply({ error: "forbidden" }, 403);
-  const open = await openBySlug(request, slug, env);
+  const open = await openBySlug(request, slug, env, tenantId);
   if (!open) return notFound();
   const { g } = open;
 
@@ -156,17 +176,23 @@ export async function handleVisitor(
   if (!body || !email) return bad();
   const name = cleanName(body.name);
 
-  const db = getDb(env as Env);
+  const db = forTenant(env, tenantId).db;
   // Per-device visitors (PLAN 5.4): a session never binds to a visitor row it
   // did not create, so typing someone else's email reveals nothing. A session
   // that already has a visitor just updates it.
-  const { visitor: current } = await requireVisitor(env, g, open.session);
+  const { visitor: current } = await requireVisitor(
+    env,
+    tenantId,
+    g,
+    open.session,
+  );
   if (current) {
     await db
       .update(schema.visitors)
       .set(name ? { email, name } : { email })
       .where(
         and(
+          inTenant(schema.visitors, tenantId),
           eq(schema.visitors.id, current.id),
           eq(schema.visitors.galleryId, g.id),
         ),
@@ -179,8 +205,16 @@ export async function handleVisitor(
   if (!(await hit(env, VISITOR_RATE, `${ipHash}:${g.id}`)))
     return reply({ error: "rate_limited" }, 429);
   const id = newId();
-  await db.insert(schema.visitors).values({ id, galleryId: g.id, email, name });
-  const cookie = await updateSession(request, g, { visitorId: id }, env);
+  await db
+    .insert(schema.visitors)
+    .values({ id, tenantId, galleryId: g.id, email, name });
+  const cookie = await updateSession(
+    request,
+    g,
+    { visitorId: id },
+    env,
+    tenantId,
+  );
   return reply({ ok: true }, 200, cookie);
 }
 
@@ -188,26 +222,28 @@ export async function handleListFavorites(
   request: Request,
   slug: string,
   env: FavEnv,
+  tenantId: string,
 ): Promise<Response> {
-  const open = await openBySlug(request, slug, env);
+  const open = await openBySlug(request, slug, env, tenantId);
   if (!open) return notFound();
   const { g, session } = open;
-  const { visitor: v } = await requireVisitor(env, g, session);
+  const { visitor: v } = await requireVisitor(env, tenantId, g, session);
   if (!v)
     return reply({
       visitor: null,
       favorites: [],
-      ...(await approvalsField(env, g, null)),
+      ...(await approvalsField(env, tenantId, g, null)),
     });
   const rows = await visibleFavoritesQuery(
-    getDb(env as Env),
+    forTenant(env, tenantId).db,
+    tenantId,
     v.id,
     g.id,
   ).orderBy(schema.favorites.createdAt);
   return reply({
     visitor: isAnon(v.email) ? null : { email: v.email, name: v.name },
     favorites: rows.map((r) => r.id),
-    ...(await approvalsField(env, g, v.id)),
+    ...(await approvalsField(env, tenantId, g, v.id)),
   });
 }
 
@@ -228,35 +264,40 @@ function parseSetFavorite(body: Record<string, unknown> | null) {
 
 async function removeFavorite(
   env: FavEnv,
+  tenantId: string,
   g: GalleryRow,
   visitor: VisitorRow,
   photoId: string,
 ) {
-  await env.DB.prepare(
-    "DELETE FROM favorites WHERE visitor_id = ?1 AND photo_id = ?2 AND gallery_id = ?3 AND list_name = ?4",
-  )
-    .bind(visitor.id, photoId, g.id, DEFAULT_LIST)
+  await forTenant(env, tenantId)
+    .prepare(
+      "DELETE FROM favorites WHERE tenant_id = ?1 AND visitor_id = ?2 AND photo_id = ?3 AND gallery_id = ?4 AND list_name = ?5",
+    )
+    .bind(tenantId, visitor.id, photoId, g.id, DEFAULT_LIST)
     .run();
 }
 
 /** Adds a favorite for a visitor, enforcing FAVORITES_MAX in the same statement. Returns false at the limit. */
 async function insertFavorite(
   env: FavEnv,
+  tenantId: string,
   g: GalleryRow,
   visitor: VisitorRow,
   photoId: string,
 ) {
-  const db = getDb(env as Env);
+  const tdb = forTenant(env, tenantId);
+  const db = tdb.db;
   const res = await db.run(
-    sql`INSERT OR IGNORE INTO favorites (gallery_id, visitor_id, photo_id, list_name)
-     SELECT ${g.id}, ${visitor.id}, ${photoId}, ${DEFAULT_LIST}
-     WHERE (SELECT COUNT(*) FROM (${visibleFavoritesQuery(db, visitor.id, g.id)})) < ${FAVORITES_MAX}`,
+    sql`INSERT OR IGNORE INTO favorites (tenant_id, gallery_id, visitor_id, photo_id, list_name)
+     SELECT ${tenantId}, ${g.id}, ${visitor.id}, ${photoId}, ${DEFAULT_LIST}
+     WHERE (SELECT COUNT(*) FROM (${visibleFavoritesQuery(db, tenantId, visitor.id, g.id)})) < ${FAVORITES_MAX}`,
   );
   if (res.meta.changes !== 0) return true;
-  const exists = await env.DB.prepare(
-    "SELECT 1 AS x FROM favorites WHERE visitor_id = ?1 AND photo_id = ?2 AND list_name = ?3",
-  )
-    .bind(visitor.id, photoId, DEFAULT_LIST)
+  const exists = await tdb
+    .prepare(
+      "SELECT 1 AS x FROM favorites WHERE tenant_id = ?1 AND visitor_id = ?2 AND photo_id = ?3 AND list_name = ?4",
+    )
+    .bind(tenantId, visitor.id, photoId, DEFAULT_LIST)
     .first();
   return !!exists;
 }
@@ -265,9 +306,10 @@ export async function handleSetFavorite(
   request: Request,
   slug: string,
   env: FavEnv,
+  tenantId: string,
 ): Promise<Response> {
   if (crossSite(request)) return reply({ error: "forbidden" }, 403);
-  const open = await openBySlug(request, slug, env);
+  const open = await openBySlug(request, slug, env, tenantId);
   if (!open) return notFound();
   const { g, session } = open;
 
@@ -275,20 +317,21 @@ export async function handleSetFavorite(
   if (!req) return bad();
   const { photoId, on } = req;
 
-  const gate = await requireVisitor(env, g, session);
+  const gate = await requireVisitor(env, tenantId, g, session);
   if (gate.error) return reply({ error: gate.error }, 403);
   let v = gate.visitor;
   if (!v && !on) return reply({ ok: true }); // nothing to remove
   if (!on && v) {
-    await removeFavorite(env, g, v, photoId);
+    await removeFavorite(env, tenantId, g, v, photoId);
     return reply({ ok: true });
   }
 
-  const [photo] = await getDb(env as Env)
-    .select({ id: schema.photos.id })
+  const [photo] = await forTenant(env, tenantId)
+    .db.select({ id: schema.photos.id })
     .from(schema.photos)
     .where(
       and(
+        inTenant(schema.photos, tenantId),
         eq(schema.photos.id, photoId),
         eq(schema.photos.galleryId, g.id),
         photoVisible,
@@ -298,12 +341,12 @@ export async function handleSetFavorite(
 
   let cookie: string | undefined;
   if (!v) {
-    const anon = await createAnonVisitor(request, env, g);
+    const anon = await createAnonVisitor(request, env, tenantId, g);
     if (!anon) return reply({ error: "rate_limited" }, 429);
     v = anon.visitor;
     cookie = anon.cookie;
   }
-  if (!(await insertFavorite(env, g, v, photo.id)))
+  if (!(await insertFavorite(env, tenantId, g, v, photo.id)))
     return reply({ error: "limit" }, 409, cookie);
   return reply({ ok: true }, 200, cookie);
 }

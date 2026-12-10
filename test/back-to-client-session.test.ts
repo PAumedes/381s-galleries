@@ -293,6 +293,7 @@ describe("T6.54 (5) PIN albums: the unlock without JS (POST + 303 + GET) keeps t
           },
           body: new URLSearchParams({ pin: OWN_PIN }).toString(),
         }),
+        context: ctx(),
       },
       { album: "pin", client: "acme" },
       e,

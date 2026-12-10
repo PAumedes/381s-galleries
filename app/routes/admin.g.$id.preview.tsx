@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
 
 import { AdminGalleryPreview } from "../components/admin/AdminGalleryPreview";
-import { getDb, schema } from "../db";
+import { schema } from "../db";
+import { tenantContext } from "../lib/server/context";
+import { forTenant } from "../lib/server/tenant-db";
+import { galleryOf } from "../lib/server/admin-galleries/scope";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
 import { requireAdmin } from "../lib/server/auth";
@@ -28,14 +30,19 @@ export const meta = (args?: { matches?: MetaMatches["matches"] }) => [
 ];
 
 /** Admin-guarded loader body: 401 for non-admins (first), 404 for an unknown id. */
-export async function previewData(request: Request, e: Env, id: string) {
+export async function previewData(
+  request: Request,
+  e: Env,
+  id: string,
+  tenantId: string,
+) {
   await requireAdmin(request, e);
-  const [g] = await getDb(e)
-    .select()
+  const [g] = await forTenant(e, tenantId)
+    .db.select()
     .from(schema.galleries)
-    .where(eq(schema.galleries.id, id));
+    .where(galleryOf(tenantId, id));
   if (!g) throw new Response("Not found", { status: 404 });
-  const { gallery, photos } = await buildOpenData(e, g);
+  const { gallery, photos } = await buildOpenData(e, tenantId, g);
   return {
     id: g.id,
     status: g.status,
@@ -46,8 +53,8 @@ export async function previewData(request: Request, e: Env, id: string) {
   };
 }
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  return previewData(request, env, params.id);
+export async function loader({ request, params, context }: Route.LoaderArgs) {
+  return previewData(request, env, params.id, context.get(tenantContext).id);
 }
 
 export default function AdminPreviewPage({ loaderData }: Route.ComponentProps) {

@@ -1,15 +1,14 @@
 import { and, eq } from "drizzle-orm";
-import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { schema } from "../../../db";
+import { inTenant } from "../tenant-scope";
+
+export { inTenant };
 
 /**
  * Tenant scoping of the galleries admin (T7.2b): every statement on a tenant
  * table carries `tenant_id = ?` explicitly, so an id from another tenant is
- * a missing id. One definition of the two filters used everywhere here.
+ * a missing id. `inTenant` lives in `tenant-scope.ts` (shared with the public path).
  */
-export const inTenant = (table: { tenantId: SQLiteColumn }, tenantId: string) =>
-  eq(table.tenantId, tenantId);
-
 /** The client `id` of tenant `tenantId` (and nothing of another tenant). */
 export const clientOf = (tenantId: string, id: string) =>
   and(inTenant(schema.clients, tenantId), eq(schema.clients.id, id));

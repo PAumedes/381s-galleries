@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
@@ -40,7 +41,7 @@ const post = (pin: string, ip = "203.0.113.7") =>
 describe("T6.47 unlockGallery PIN input limits", () => {
   it("an empty PIN is rejected even when the stored hash is the hash of the empty string", async () => {
     await addGallery(await hashPin(""));
-    const r = await unlockGallery(post(""), "boda-ana", env);
+    const r = await unlockGallery(post(""), "boda-ana", env, TENANT_1_ID);
     expect(r.status).toBe(400);
     expect(r).not.toHaveProperty("setCookie");
   });
@@ -49,7 +50,7 @@ describe("T6.47 unlockGallery PIN input limits", () => {
     const prefix = "x".repeat(255) + "y"; // exactly 256 chars
     await addGallery(await hashPin(prefix));
     const huge = prefix + "z".repeat(1024 * 1024);
-    const r = await unlockGallery(post(huge), "boda-ana", env);
+    const r = await unlockGallery(post(huge), "boda-ana", env, TENANT_1_ID);
     expect(r.status).toBe(303);
     expect(r).toHaveProperty("setCookie");
   });
@@ -58,7 +59,9 @@ describe("T6.47 unlockGallery PIN input limits", () => {
     // Stored PIN = 255 x's + "y" + "w": only a 257-char cut would match it.
     await addGallery(await hashPin("x".repeat(255) + "yw"));
     const long = "x".repeat(255) + "yw" + "z".repeat(100);
-    expect((await unlockGallery(post(long), "boda-ana", env)).status).toBe(400);
+    expect(
+      (await unlockGallery(post(long), "boda-ana", env, TENANT_1_ID)).status,
+    ).toBe(400);
   });
 
   it("a 1 MB wrong PIN is rejected (400) without crashing", async () => {
@@ -67,13 +70,19 @@ describe("T6.47 unlockGallery PIN input limits", () => {
       post("b".repeat(1024 * 1024)),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(400);
     expect(r).not.toHaveProperty("setCookie");
   });
 
   it("a 1 MB PIN for an unknown album is a 404, not a crash", async () => {
-    const r = await unlockGallery(post("b".repeat(1024 * 1024)), "nope", env);
+    const r = await unlockGallery(
+      post("b".repeat(1024 * 1024)),
+      "nope",
+      env,
+      TENANT_1_ID,
+    );
     expect(r.status).toBe(404);
   });
 });

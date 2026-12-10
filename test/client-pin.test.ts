@@ -94,10 +94,16 @@ const jar = (...setCookies: (string | undefined)[]) =>
     .map((c) => c!.split(";")[0])
     .join("; ");
 const state = async (slug: string, cookie = "") =>
-  (await loadGallery(get(cookie), slug, e)).data.state;
+  (await loadGallery(get(cookie), slug, e, TENANT_1_ID)).data.state;
 /** Unlocks with `pin` and returns the cookie pair to send back. */
 async function unlock(slug: string, pin: string, client?: string, cookie = "") {
-  const r = await unlockGallery(post(pin, IP, cookie), slug, e, client);
+  const r = await unlockGallery(
+    post(pin, IP, cookie),
+    slug,
+    e,
+    TENANT_1_ID,
+    client,
+  );
   expect(r.status).toBe(303);
   return jar(r.status === 303 ? r.setCookie : undefined);
 }
@@ -106,7 +112,7 @@ describe("T6.52 client PIN gate", () => {
   it("an album of a PIN client is locked and its payload is today's gate payload only", async () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA);
-    const r = await loadGallery(get(), "boda", e);
+    const r = await loadGallery(get(), "boda", e, TENANT_1_ID);
     expect(r.status).toBe(200);
     expect(r.data).toEqual({
       state: "locked",
@@ -134,7 +140,7 @@ describe("T6.52 client PIN gate", () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA);
     for (const pin of ["nope", ""]) {
-      const r = await unlockGallery(post(pin), "boda", e);
+      const r = await unlockGallery(post(pin), "boda", e, TENANT_1_ID);
       expect(r.status).toBe(400);
       expect(r).not.toHaveProperty("setCookie");
     }
@@ -143,7 +149,7 @@ describe("T6.52 client PIN gate", () => {
   it("the unlock cookie is HttpOnly, SameSite=Lax, Path=/ and carries no PIN, hash or Drive id", async () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA);
-    const r = await unlockGallery(post(CLIENT_PIN), "boda", e);
+    const r = await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID);
     const set = (r as { setCookie: string }).setCookie;
     expect(set).toMatch(/HttpOnly/);
     expect(set).toMatch(/SameSite=Lax/);
@@ -196,7 +202,7 @@ describe("T6.52 client PIN gate", () => {
     await addAlbum("solo", null);
     expect(await state("free")).toBe("open");
     expect(await state("solo")).toBe("open");
-    const r = await unlockGallery(post("whatever"), "free", e);
+    const r = await unlockGallery(post("whatever"), "free", e, TENANT_1_ID);
     expect(r.status).toBe(303);
     expect(r).not.toHaveProperty("setCookie");
   });
@@ -208,7 +214,9 @@ describe("T6.52 own PIN precedence", () => {
     await addAlbum("vip", CA, { pinHash: ownHash });
     await addAlbum("plain", CA);
     // The own PIN is not accepted while the client PIN is pending.
-    expect((await unlockGallery(post(OWN_PIN), "vip", e)).status).toBe(400);
+    expect(
+      (await unlockGallery(post(OWN_PIN), "vip", e, TENANT_1_ID)).status,
+    ).toBe(400);
     const clientCookie = await unlock("vip", CLIENT_PIN);
     expect(clientCookie).toMatch(/^c_/);
     // The client PIN opens the plain album but NOT the one with its own PIN.
@@ -235,7 +243,9 @@ describe("T6.52 own PIN precedence", () => {
   it("an own-PIN album of a client WITHOUT a PIN behaves as before", async () => {
     await addClient(CA, "acme", null);
     await addAlbum("vip", CA, { pinHash: ownHash });
-    expect((await unlockGallery(post(CLIENT_PIN), "vip", e)).status).toBe(400);
+    expect(
+      (await unlockGallery(post(CLIENT_PIN), "vip", e, TENANT_1_ID)).status,
+    ).toBe(400);
     const own = await unlock("vip", OWN_PIN);
     expect(own).toMatch(/^g_/);
     expect(await state("vip", own)).toBe("open");
@@ -325,12 +335,21 @@ describe("T6.52 rate limits (same protections as the album gate)", () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA);
     for (let i = 0; i < PIN_MAX_ATTEMPTS; i++)
-      expect((await unlockGallery(post("bad" + i), "boda", e)).status).toBe(
-        400,
-      );
-    expect((await unlockGallery(post(CLIENT_PIN), "boda", e)).status).toBe(429);
+      expect(
+        (await unlockGallery(post("bad" + i), "boda", e, TENANT_1_ID)).status,
+      ).toBe(400);
     expect(
-      (await unlockGallery(post(CLIENT_PIN, "198.51.100.9"), "boda", e)).status,
+      (await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID)).status,
+    ).toBe(429);
+    expect(
+      (
+        await unlockGallery(
+          post(CLIENT_PIN, "198.51.100.9"),
+          "boda",
+          e,
+          TENANT_1_ID,
+        )
+      ).status,
     ).toBe(303);
   });
 
@@ -339,21 +358,27 @@ describe("T6.52 rate limits (same protections as the album gate)", () => {
     await addAlbum("a1", CA);
     await addAlbum("a2", CA);
     for (let i = 0; i < PIN_MAX_ATTEMPTS; i++)
-      await unlockGallery(post("bad" + i), i % 2 ? "a1" : "a2", e);
-    expect((await unlockGallery(post("bad"), "a1", e)).status).toBe(429);
-    expect((await unlockGallery(post(CLIENT_PIN), "a2", e)).status).toBe(429);
+      await unlockGallery(post("bad" + i), i % 2 ? "a1" : "a2", e, TENANT_1_ID);
+    expect(
+      (await unlockGallery(post("bad"), "a1", e, TENANT_1_ID)).status,
+    ).toBe(429);
+    expect(
+      (await unlockGallery(post(CLIENT_PIN), "a2", e, TENANT_1_ID)).status,
+    ).toBe(429);
   });
 
   it("a correct PIN refunds the visitor's counter (4 wrong + ok + 4 wrong stays 400)", async () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA);
     for (let i = 0; i < PIN_MAX_ATTEMPTS - 1; i++)
-      await unlockGallery(post("bad" + i), "boda", e);
-    expect((await unlockGallery(post(CLIENT_PIN), "boda", e)).status).toBe(303);
+      await unlockGallery(post("bad" + i), "boda", e, TENANT_1_ID);
+    expect(
+      (await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID)).status,
+    ).toBe(303);
     for (let i = 0; i < PIN_MAX_ATTEMPTS - 1; i++)
-      expect((await unlockGallery(post("bad" + i), "boda", e)).status).toBe(
-        400,
-      );
+      expect(
+        (await unlockGallery(post("bad" + i), "boda", e, TENANT_1_ID)).status,
+      ).toBe(400);
   });
 
   it("an already unlocked visitor is never throttled", async () => {
@@ -363,14 +388,22 @@ describe("T6.52 rate limits (same protections as the album gate)", () => {
     for (let i = 0; i < PIN_MAX_ATTEMPTS + 2; i++) {
       const req = post("anything");
       req.headers.set("Cookie", cookie);
-      expect((await unlockGallery(req, "boda", e)).status).toBe(303);
+      expect((await unlockGallery(req, "boda", e, TENANT_1_ID)).status).toBe(
+        303,
+      );
     }
   });
 
   it("a wrong client segment never unlocks (404, no cookie)", async () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA);
-    const r = await unlockGallery(post(CLIENT_PIN), "boda", e, "other");
+    const r = await unlockGallery(
+      post(CLIENT_PIN),
+      "boda",
+      e,
+      TENANT_1_ID,
+      "other",
+    );
     expect(r.status).toBe(404);
     expect(r).not.toHaveProperty("setCookie");
   });
@@ -402,7 +435,7 @@ describe("T6.52 what else the gate covers", () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA);
     const cookie = await unlock("boda", CLIENT_PIN);
-    const r = await loadGallery(get(cookie), "boda", e);
+    const r = await loadGallery(get(cookie), "boda", e, TENANT_1_ID);
     expect(r.data).toMatchObject({ state: "open", og: null });
   });
 
@@ -410,14 +443,16 @@ describe("T6.52 what else the gate covers", () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA, { showOnHome: true });
     await addAlbum("solo", null, { showOnHome: true });
-    expect((await loadHome(e)).items.map((i) => i.slug)).toEqual(["solo"]);
+    expect((await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug)).toEqual([
+      "solo",
+    ]);
   });
 
   it("the client page still lists every album, locked (no cover, no date) because the PIN protects covers", async () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("boda", CA, { eventDate: "2026-01-02" });
     await addAlbum("vip", CA, { pinHash: ownHash });
-    const page = await loadClientPage(e, "acme");
+    const page = await loadClientPage(e, TENANT_1_ID, "acme");
     const items = page!.items;
     expect(items.map((i) => i.slug).sort()).toEqual(["boda", "vip"]);
     for (const i of items) {
@@ -434,7 +469,7 @@ describe("T6.52 what else the gate covers", () => {
     await addClient(CA, "acme", null);
     await addAlbum("boda", CA);
     await addAlbum("vip", CA, { pinHash: ownHash });
-    const items = (await loadClientPage(e, "acme"))!.items;
+    const items = (await loadClientPage(e, TENANT_1_ID, "acme"))!.items;
     expect(items.find((i) => i.slug === "boda")?.locked).toBeUndefined();
     expect(items.find((i) => i.slug === "vip")?.locked).toBe(true);
   });
@@ -475,7 +510,7 @@ describe("T6.52 D1 budget", () => {
     await db.update(schema.clients).set({ pinHash: clientHash });
     const locked = await queries("");
     const cookie = await (async () => {
-      const r = await unlockGallery(post(CLIENT_PIN), "boda", e);
+      const r = await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID);
       return jar((r as { setCookie?: string }).setCookie);
     })();
     const open = await queries(cookie);

@@ -36,3 +36,16 @@ export function legacyTenant(env: {
     customHost: null,
   };
 }
+
+/**
+ * Does a signed token's `t` claim belong to the request's tenant? Tokens minted
+ * from T7.2e on name their tenant; one minted before (no `t`) can only come
+ * from tenant #1, the only tenant that existed then, so it is accepted there
+ * and nowhere else. A missing tenant on the request never matches.
+ */
+export function boundToTenant(claimed: unknown, tenantId: string): boolean {
+  if (typeof tenantId !== "string" || tenantId === "") return false;
+  return claimed === undefined
+    ? tenantId === TENANT_1_ID
+    : claimed === tenantId;
+}

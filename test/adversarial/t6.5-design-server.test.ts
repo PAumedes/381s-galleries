@@ -66,7 +66,12 @@ describe("T6.5 server", () => {
   });
   it("public payload has no clientName/theme/driveFolderId", async () => {
     await act({ intent: "design", palette: "gris", coverLayout: "minima" });
-    const res = await loadGallery(new Request("http://localhost/e1"), "e1", e);
+    const res = await loadGallery(
+      new Request("http://localhost/e1"),
+      "e1",
+      e,
+      TENANT_1_ID,
+    );
     const s = JSON.stringify(res.data);
     expect(s).not.toContain("SECRET CLIENT");
     expect(s).not.toContain("f-e1");

@@ -1,8 +1,9 @@
 /** Gallery view logging: bot/prefetch filtering and the deduplicated `gallery_views` insert. */
 import { getTableColumns } from "drizzle-orm";
-import { getDb, nowIso, schema } from "../../db";
+import { nowIso, schema } from "../../db";
 import type { AccessEnv } from "./access";
 import { updateSession, type GallerySession } from "./auth";
+import { forTenant } from "./tenant-db";
 import { visitorInfo, type VisitorInfo } from "./visitor-info";
 
 type GalleryEnv = AccessEnv;
@@ -19,20 +20,26 @@ type ViewRow = VisitorInfo & { galleryId: string; visitorId: string | null };
  */
 export async function insertViewOnce(
   env: GalleryEnv,
+  tenantId: string,
   row: ViewRow,
 ): Promise<void> {
   const columns = getTableColumns(schema.galleryViews);
-  const values: Record<string, unknown> = { ...row, createdAt: nowIso() };
+  const values: Record<string, unknown> = {
+    ...row,
+    tenantId,
+    createdAt: nowIso(),
+  };
   const keys = Object.keys(values) as (keyof typeof columns)[];
   const param = (k: string) => `?${keys.indexOf(k as never) + 1}`;
   const cutoff = `?${keys.length + 1}`;
-  await env.DB.prepare(
-    `INSERT INTO gallery_views (${keys.map((k) => columns[k].name).join(", ")})
+  await forTenant(env, tenantId)
+    .prepare(
+      `INSERT INTO gallery_views (${keys.map((k) => columns[k].name).join(", ")})
      SELECT ${keys.map((_, i) => `?${i + 1}`).join(", ")}
-     WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ${param("galleryId")})
+     WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ${param("galleryId")} AND tenant_id = ${param("tenantId")})
        AND NOT EXISTS (SELECT 1 FROM gallery_views
-       WHERE gallery_id = ${param("galleryId")} AND ip_hash = ${param("ipHash")} AND created_at > ${cutoff})`,
-  )
+       WHERE tenant_id = ${param("tenantId")} AND gallery_id = ${param("galleryId")} AND ip_hash = ${param("ipHash")} AND created_at > ${cutoff})`,
+    )
     .bind(
       ...keys.map((k) => values[k] ?? null),
       nowIso(new Date(Date.now() - VIEW_DEDUPE_MS)),
@@ -61,6 +68,7 @@ function shouldLogView(request: Request): boolean {
 export async function recordView(
   request: Request,
   env: GalleryEnv,
+  tenantId: string,
   g: GalleryRow,
   session: GallerySession | null,
 ): Promise<string | undefined> {
@@ -72,19 +80,24 @@ export async function recordView(
         // Cookieless request with no client IP (never happens behind
         // Cloudflare): skip logging rather than allow unbounded inflation.
       } else if (session?.visitorId) {
-        await getDb(env as Env)
-          .insert(schema.galleryViews)
-          .values({ galleryId: g.id, visitorId: session.visitorId, ...info });
+        await forTenant(env, tenantId)
+          .db.insert(schema.galleryViews)
+          .values({
+            tenantId,
+            galleryId: g.id,
+            visitorId: session.visitorId,
+            ...info,
+          });
       } else {
         // Cookieless: one row per (gallery, ip) per 30 minutes.
-        await insertViewOnce(env, {
+        await insertViewOnce(env, tenantId, {
           galleryId: g.id,
           visitorId: null,
           ...info,
         });
       }
     }
-    return await updateSession(request, g, { viewed: true }, env);
+    return await updateSession(request, g, { viewed: true }, env, tenantId);
   } catch (err) {
     console.error("gallery view logging failed", err);
     return undefined;

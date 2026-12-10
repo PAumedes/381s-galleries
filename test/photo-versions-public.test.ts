@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,7 +48,7 @@ async function open(e: Env = env) {
     .select()
     .from(schema.galleries)
     .where(eq(schema.galleries.id, G));
-  return buildOpenData(e, g);
+  return buildOpenData(e, TENANT_1_ID, g);
 }
 const photo = (d: Awaited<ReturnType<typeof open>>, id: string) =>
   d.photos.find((p) => p.id === id)!;
@@ -227,6 +228,7 @@ describe("T6.53c D1 budget of the gallery open path", () => {
       }),
       "retoque",
       loader.e,
+      TENANT_1_ID,
     );
     expect(res.data.state).toBe("open");
     expect(loader.count()).toBeLessThanOrEqual(SLUG_LOADER_D1_QUERIES);

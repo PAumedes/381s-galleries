@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -53,10 +54,10 @@ describe("loadGallery: theme + og preview data", () => {
   it("theme defaults to light and follows the column", async () => {
     await addGallery();
     await addPhoto(1);
-    const light = (await loadGallery(req(), "boda-ana", env)).data;
+    const light = (await loadGallery(req(), "boda-ana", env, TENANT_1_ID)).data;
     expect(light.state === "open" && light.gallery.palette).toBe("claro");
     await db.update(schema.galleries).set({ palette: "oscuro" });
-    const dark = (await loadGallery(req(), "boda-ana", env)).data;
+    const dark = (await loadGallery(req(), "boda-ana", env, TENANT_1_ID)).data;
     expect(dark.state === "open" && dark.gallery.palette).toBe("oscuro");
   });
 
@@ -65,7 +66,7 @@ describe("loadGallery: theme + og preview data", () => {
     await addPhoto(1);
     await addPhoto(2, { width: 2000, height: 3000 });
     await db.update(schema.galleries).set({ coverPhotoId: "p2" });
-    const d = (await loadGallery(req(), "boda-ana", env)).data;
+    const d = (await loadGallery(req(), "boda-ana", env, TENANT_1_ID)).data;
     expect(d.state === "open" && d.og).toEqual({
       coverId: "p2",
       width: 800,
@@ -76,14 +77,14 @@ describe("loadGallery: theme + og preview data", () => {
   it("og preview: size omitted when dimensions unknown; null with no photos", async () => {
     await addGallery();
     await addPhoto(1, { width: null, height: null });
-    let d = (await loadGallery(req(), "boda-ana", env)).data;
+    let d = (await loadGallery(req(), "boda-ana", env, TENANT_1_ID)).data;
     expect(d.state === "open" && d.og).toEqual({
       coverId: "p1",
       width: null,
       height: null,
     });
     await db.delete(schema.photos);
-    d = (await loadGallery(req(), "boda-ana", env)).data;
+    d = (await loadGallery(req(), "boda-ana", env, TENANT_1_ID)).data;
     expect(d.state === "open" && d.og).toEqual({
       coverId: null,
       width: null,
@@ -100,7 +101,7 @@ describe("loadGallery: theme + og preview data", () => {
       .update(schema.photos)
       .set({ missingSince: "2026-01-01T00:00:00Z" })
       .where(eq(schema.photos.id, "p1"));
-    const d = (await loadGallery(req(), "boda-ana", env)).data;
+    const d = (await loadGallery(req(), "boda-ana", env, TENANT_1_ID)).data;
     expect(d.state === "open" && d.og?.coverId).toBe("p2");
   });
 
@@ -108,7 +109,8 @@ describe("loadGallery: theme + og preview data", () => {
     const pinHash = await hashPin("1234");
     await addGallery({ pinHash, palette: "oscuro" });
     await addPhoto(1);
-    const locked = (await loadGallery(req(), "boda-ana", env)).data;
+    const locked = (await loadGallery(req(), "boda-ana", env, TENANT_1_ID))
+      .data;
     expect(locked).toEqual({
       state: "locked",
       slug: "boda-ana",
@@ -122,7 +124,12 @@ describe("loadGallery: theme + og preview data", () => {
       { secure: false },
     );
     const open = (
-      await loadGallery(req({ Cookie: c.split(";")[0] }), "boda-ana", env)
+      await loadGallery(
+        req({ Cookie: c.split(";")[0] }),
+        "boda-ana",
+        env,
+        TENANT_1_ID,
+      )
     ).data;
     expect(open.state).toBe("open");
     expect(open.state === "open" && open.og).toBeNull();
@@ -143,6 +150,7 @@ describe("loadGallery: theme + og preview data", () => {
       req({ "User-Agent": ua, "CF-Connecting-IP": "1.2.3.4" }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     const n = await env.DB.prepare(
       "SELECT count(*) n FROM gallery_views",

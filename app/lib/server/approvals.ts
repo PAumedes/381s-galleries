@@ -8,7 +8,7 @@
  * anonymous visitors. Only albums with `versioning = 1` have approvals.
  */
 import { and, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import {
   crossSite,
   requireVisitor,
@@ -24,6 +24,8 @@ import {
 } from "./favorites";
 import { jsonReply } from "./http";
 import { chooseVersion, loadVersionsOf, trusted } from "./photo-versions";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 const reply = jsonReply;
 const notFound = () => reply({ error: "not_found" }, 404);
@@ -49,19 +51,27 @@ function parseSetApproval(body: Record<string, unknown> | null) {
 }
 
 /** The version of a photo the gallery shows now (what a visitor may approve); undefined when none. */
-async function shownVersion(env: FavEnv, g: GalleryRow, photoId: string) {
-  const [photo] = await getDb(env as Env)
-    .select()
+async function shownVersion(
+  env: FavEnv,
+  tenantId: string,
+  g: GalleryRow,
+  photoId: string,
+) {
+  const [photo] = await forTenant(env, tenantId)
+    .db.select()
     .from(schema.photos)
     .where(
       and(
+        inTenant(schema.photos, tenantId),
         eq(schema.photos.id, photoId),
         eq(schema.photos.galleryId, g.id),
         photoVisible,
       ),
     );
   if (!photo) return "no_photo" as const;
-  const live = (await loadVersionsOf(env as Env, [photoId])).get(photoId);
+  const live = (await loadVersionsOf(env as Env, tenantId, [photoId])).get(
+    photoId,
+  );
   return (
     chooseVersion(trusted(photo, live), g.mode === "proofing")?.version ??
     ("no_version" as const)
@@ -70,15 +80,17 @@ async function shownVersion(env: FavEnv, g: GalleryRow, photoId: string) {
 
 async function removeApproval(
   env: FavEnv,
+  tenantId: string,
   g: GalleryRow,
   visitor: VisitorRow,
   photoId: string,
   version: number,
 ) {
-  await env.DB.prepare(
-    "DELETE FROM photo_approvals WHERE visitor_id = ?1 AND photo_id = ?2 AND version = ?3 AND gallery_id = ?4",
-  )
-    .bind(visitor.id, photoId, version, g.id)
+  await forTenant(env, tenantId)
+    .prepare(
+      "DELETE FROM photo_approvals WHERE tenant_id = ?1 AND visitor_id = ?2 AND photo_id = ?3 AND version = ?4 AND gallery_id = ?5",
+    )
+    .bind(tenantId, visitor.id, photoId, version, g.id)
     .run();
 }
 
@@ -88,24 +100,28 @@ async function removeApproval(
  */
 async function insertApproval(
   env: FavEnv,
+  tenantId: string,
   g: GalleryRow,
   visitor: VisitorRow,
   photoId: string,
   version: number,
 ): Promise<"ok" | "limit" | "gone"> {
+  const tdb = forTenant(env, tenantId);
   try {
-    const res = await env.DB.prepare(
-      `INSERT OR IGNORE INTO photo_approvals (gallery_id, photo_id, version, visitor_id)
-       SELECT ?1, ?2, ?3, ?4
-       WHERE (SELECT COUNT(*) FROM photo_approvals WHERE gallery_id = ?1 AND visitor_id = ?4) < ?5`,
-    )
-      .bind(g.id, photoId, version, visitor.id, APPROVALS_MAX)
+    const res = await tdb
+      .prepare(
+        `INSERT OR IGNORE INTO photo_approvals (tenant_id, gallery_id, photo_id, version, visitor_id)
+       SELECT ?1, ?2, ?3, ?4, ?5
+       WHERE (SELECT COUNT(*) FROM photo_approvals WHERE tenant_id = ?1 AND gallery_id = ?2 AND visitor_id = ?5) < ?6`,
+      )
+      .bind(tenantId, g.id, photoId, version, visitor.id, APPROVALS_MAX)
       .run();
     if (res.meta.changes !== 0) return "ok";
-    const have = await env.DB.prepare(
-      "SELECT 1 AS x FROM photo_approvals WHERE visitor_id = ?1 AND photo_id = ?2 AND version = ?3",
-    )
-      .bind(visitor.id, photoId, version)
+    const have = await tdb
+      .prepare(
+        "SELECT 1 AS x FROM photo_approvals WHERE tenant_id = ?1 AND visitor_id = ?2 AND photo_id = ?3 AND version = ?4",
+      )
+      .bind(tenantId, visitor.id, photoId, version)
       .first();
     return have ? "ok" : "limit";
   } catch (err) {
@@ -120,9 +136,10 @@ export async function handleSetApproval(
   request: Request,
   slug: string,
   env: FavEnv,
+  tenantId: string,
 ): Promise<Response> {
   if (crossSite(request)) return reply({ error: "forbidden" }, 403);
-  const open = await openBySlug(request, slug, env);
+  const open = await openBySlug(request, slug, env, tenantId);
   if (!open || !open.g.versioning) return notFound();
   const { g, session } = open;
 
@@ -130,15 +147,15 @@ export async function handleSetApproval(
   if (!req) return reply({ error: "bad_request" }, 400);
   const { photoId, version, on } = req;
 
-  const gate = await requireVisitor(env, g, session);
+  const gate = await requireVisitor(env, tenantId, g, session);
   if (gate.error) return reply({ error: gate.error }, 403);
   if (!on) {
     if (gate.visitor)
-      await removeApproval(env, g, gate.visitor, photoId, version);
+      await removeApproval(env, tenantId, g, gate.visitor, photoId, version);
     return reply({ ok: true });
   }
 
-  const shown = await shownVersion(env, g, photoId);
+  const shown = await shownVersion(env, tenantId, g, photoId);
   if (shown === "no_photo") return notFound();
   if (shown === "no_version") return reply({ error: "unavailable" }, 409);
   if (shown !== version) return reply({ error: "stale" }, 409);
@@ -146,14 +163,14 @@ export async function handleSetApproval(
   let visitor = gate.visitor;
   let cookie: string | undefined;
   if (!visitor) {
-    const anon = await createAnonVisitor(request, env, g);
+    const anon = await createAnonVisitor(request, env, tenantId, g);
     if (!anon) return reply({ error: "rate_limited" }, 429);
     visitor = anon.visitor;
     cookie = anon.cookie;
   }
   let done: Awaited<ReturnType<typeof insertApproval>>;
   try {
-    done = await insertApproval(env, g, visitor, photoId, version);
+    done = await insertApproval(env, tenantId, g, visitor, photoId, version);
   } catch {
     return reply({ error: "server_error" }, 500, cookie);
   }

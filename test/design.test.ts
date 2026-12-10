@@ -209,7 +209,7 @@ describe("payloads", () => {
       gridStyle: "cuadricula",
       gridGap: "compacto",
     });
-    const r = await loadGallery(getReq(), "diseno", env);
+    const r = await loadGallery(getReq(), "diseno", env, TENANT_1_ID);
     expect(r.data.state).toBe("open");
     if (r.data.state !== "open") return;
     expect(r.data.gallery).toMatchObject({
@@ -224,7 +224,7 @@ describe("payloads", () => {
     await db
       .update(schema.galleries)
       .set({ pinHash: await hashPin("1234"), palette: "arena" });
-    const r = await loadGallery(getReq(), "diseno", env);
+    const r = await loadGallery(getReq(), "diseno", env, TENANT_1_ID);
     expect(r.data).toEqual({
       state: "locked",
       slug: "diseno",

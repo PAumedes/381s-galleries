@@ -50,12 +50,13 @@ export async function warmCoverPhoto(
       },
       mode: G.mode,
       versioning: G.versioning,
+      tenantId: G.tenantId,
     })
     .from(P)
     .innerJoin(G, eq(G.id, P.galleryId))
     .where(and(eq(P.id, photoId), eq(P.galleryId, galleryId), photoVisible));
   if (!row) return;
-  const [latest] = await latestOf(env, row, [row.photo]);
+  const [latest] = await latestOf(env, row.tenantId, row, [row.photo]);
   const photo = { ...latest, proofing: row.mode === "proofing" };
   const start = drive.subrequests();
   for (const variant of COVER_WARM_VARIANTS) {

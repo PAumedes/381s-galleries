@@ -51,6 +51,7 @@ describe("T6.54 album 'PIN removed' message vs client PIN", () => {
         new Request("https://gallery.381studios.ar/acme/boda"),
         "boda",
         e,
+        TENANT_1_ID,
       )
     ).data;
     expect(after.state).toBe("locked"); // still locked by the client PIN
