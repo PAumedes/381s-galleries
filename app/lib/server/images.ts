@@ -1,13 +1,6 @@
 import { IMAGE_VARIANTS, type ImageVariant } from "../constants";
-import { and, eq } from "drizzle-orm";
-import { photoVisible, schema } from "../../db";
-import {
-  accessSelect,
-  clientIpHash,
-  clientOfGallery,
-  openGallery,
-  withClientPin,
-} from "./access";
+import type { schema } from "../../db";
+import { clientIpHash, openGallery } from "./access";
 import {
   isValidHit,
   pendingFill,
@@ -24,8 +17,7 @@ import {
 } from "./image-source";
 import type { Source } from "./image-source";
 import { servedPhoto } from "./photo-versions";
-import { forTenant } from "./tenant-db";
-import { inTenant } from "./tenant-scope";
+import { loadVisiblePhoto } from "./image-photo";
 import { hit as rateHit, retryAfterFor, type RateRule } from "./rate-limit";
 import { mockImageUrl } from "./drive-mock";
 import type { MockVariant } from "./drive-mock";
@@ -129,27 +121,6 @@ function resolveVariant(
   if (!(IMAGE_VARIANTS as readonly string[]).includes(variant)) return null;
   if (admin && variant === "view-lg") return null;
   return { v: variant as Variant, adminWm };
-}
-
-async function loadVisiblePhoto(env: Env, tenantId: string, photoId: string) {
-  const rows = await forTenant(env, tenantId)
-    .db.select({ photo: schema.photos, ...accessSelect })
-    .from(schema.photos)
-    .innerJoin(
-      schema.galleries,
-      eq(schema.galleries.id, schema.photos.galleryId),
-    )
-    .leftJoin(schema.clients, clientOfGallery(tenantId))
-    .where(
-      and(
-        inTenant(schema.photos, tenantId),
-        inTenant(schema.galleries, tenantId),
-        eq(schema.photos.id, photoId),
-        photoVisible,
-      ),
-    )
-    .limit(1);
-  return rows[0] && { photo: rows[0].photo, gallery: withClientPin(rows[0]) };
 }
 
 type PhotoRow = typeof schema.photos.$inferSelect;
