@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -96,7 +97,7 @@ beforeEach(async () => {
 describe("T6.61 client logo on the client page /:client", () => {
   it("carries the version and the client name (alt text) when the client has a logo", async () => {
     await album("a1", "c-acme");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const r = await clientPage("acme");
     expect(r.data.state).toBe("client");
     expect(r.data.clientLogo).toEqual({
@@ -109,7 +110,7 @@ describe("T6.61 client logo on the client page /:client", () => {
     await album("a1", "c-acme");
     const before = await clientPage("acme");
     expect("clientLogo" in before.data).toBe(false);
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     await env.DB.prepare(
       "UPDATE clients SET logo_type = NULL, logo_v = NULL WHERE id = 'c-acme'",
     ).run();
@@ -120,13 +121,13 @@ describe("T6.61 client logo on the client page /:client", () => {
   it("another client's page never carries this client's logo", async () => {
     await album("a1", "c-acme");
     await album("b1", "c-beta");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     expect("clientLogo" in (await clientPage("beta")).data).toBe(false);
   });
 
   it("a client PIN hides the logo (the page is public; the PIN guards the albums)", async () => {
     await album("a1", "c-acme");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     await env.DB.prepare("UPDATE clients SET pin_hash = ?1 WHERE id = 'c-acme'")
       .bind(await hashPin("123456"))
       .run();
@@ -138,7 +139,7 @@ describe("T6.61 client logo on the client page /:client", () => {
 
   it("costs no extra D1 query", async () => {
     await album("a1", "c-acme");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const c = countingEnv(e);
     const r = await clientPage("acme", c.e);
     expect(r.data.clientLogo).toBeTruthy();
@@ -148,7 +149,7 @@ describe("T6.61 client logo on the client page /:client", () => {
   it("the studio home is untouched: no logo key anywhere, same payload with and without client logos", async () => {
     await album("a1", "c-acme", { showOnHome: true });
     const before = JSON.stringify(await loadHome(e));
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const after = JSON.stringify(await loadHome(e));
     expect(after).toBe(before);
     expect(after).not.toContain("logo");
@@ -158,7 +159,7 @@ describe("T6.61 client logo on the client page /:client", () => {
 describe("T6.61 client logo on the album page", () => {
   it("the open album of a client with a logo carries it, by its canonical client URL", async () => {
     await album("boda", "c-acme");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const r = await viaClient("acme", "boda");
     expect(r.data.state).toBe("open");
     expect(r.data.clientSlug).toBe("acme");
@@ -175,7 +176,7 @@ describe("T6.61 client logo on the album page", () => {
     await album("boda", "c-acme");
     await album("solo", null);
     await album("bb", "c-beta");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     expect("clientLogo" in (await load("/solo", { album: "solo" })).data).toBe(
       false,
     );
@@ -193,7 +194,7 @@ describe("T6.61 client logo on the album page", () => {
 
   it("a PIN-locked album (own PIN) shows no logo before the PIN, and no logo URL in the payload", async () => {
     await album("priv", "c-acme", { pinHash: await hashPin("123456") });
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const r = await viaClient("acme", "priv");
     expect(r.data.state).toBe("locked");
     expect("clientLogo" in r.data).toBe(false);
@@ -202,7 +203,7 @@ describe("T6.61 client logo on the album page", () => {
 
   it("a client-PIN-locked album shows no logo at the gate", async () => {
     await album("boda", "c-acme");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     await env.DB.prepare("UPDATE clients SET pin_hash = ?1 WHERE id = 'c-acme'")
       .bind(await hashPin("123456"))
       .run();
@@ -213,7 +214,7 @@ describe("T6.61 client logo on the album page", () => {
 
   it("an unavailable (draft) album leaks nothing about the client or its logo", async () => {
     await album("dra", "c-acme", { status: "draft" });
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const r = await viaClient("acme", "dra");
     expect(r.data.state).toBe("unavailable");
     expect(JSON.stringify(r.data)).not.toMatch(/client-logo|ACME|acme/);
@@ -223,7 +224,7 @@ describe("T6.61 client logo on the album page", () => {
     await album("boda", "c-acme");
     const without = countingEnv(e);
     await load("/acme/boda", { client: "acme", album: "boda" }, without.e);
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const withLogo = countingEnv(e);
     const r = await load(
       "/acme/boda",
@@ -237,7 +238,7 @@ describe("T6.61 client logo on the album page", () => {
 
   it("never exposes Drive ids, R2 keys or the client id with the logo", async () => {
     await album("boda", "c-acme");
-    await saveClientLogo(e, "c-acme", PNG);
+    await saveClientLogo(e, TENANT_1_ID, "c-acme", PNG);
     const s = JSON.stringify((await viaClient("acme", "boda")).data);
     expect(s).not.toMatch(/drive-SECRET|hr-SECRET|brand\/client-logo|c-acme/);
   });

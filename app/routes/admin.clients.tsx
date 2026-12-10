@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { ClientList } from "../components/admin/clients/ClientList";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
+import { tenantContext } from "../lib/server/context";
 import {
   clientsListData,
   createClientAction,
@@ -15,12 +16,12 @@ export const meta = ({ matches }: MetaMatches) => [
   { title: metaT(matches)("admin.meta.clients") },
 ];
 
-export async function loader({ request }: Route.LoaderArgs) {
-  return clientsListData(request, env);
+export async function loader({ request, context }: Route.LoaderArgs) {
+  return clientsListData(request, env, context.get(tenantContext).id);
 }
 
-export async function action({ request }: Route.ActionArgs) {
-  return createClientAction(request, env);
+export async function action({ request, context }: Route.ActionArgs) {
+  return createClientAction(request, env, context.get(tenantContext).id);
 }
 
 export default function AdminClients({

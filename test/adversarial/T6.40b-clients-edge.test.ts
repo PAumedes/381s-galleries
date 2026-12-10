@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import {
   afterEach,
@@ -28,7 +29,10 @@ const post = (path: string, fields: Record<string, string>) =>
 
 describe("T6.40b edge cases", () => {
   it("applyDefaults: expiry stored without millis ('...:00Z') that is already past within the same second must not keep show_on_home", async () => {
-    const c = await createClient(e, { name: "Acme", defaultShowOnHome: true });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultShowOnHome: true,
+    });
     await env.DB.prepare(
       "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id, status, expires_at) VALUES ('g1','f1','uno','T',?1,'published','2026-06-01T10:00:00Z')",
     )
@@ -39,6 +43,7 @@ describe("T6.40b edge cases", () => {
     await clientAction(
       post(`/admin/clients/${c.id}`, { intent: "applyDefaults", confirm: "1" }),
       e,
+      TENANT_1_ID,
       c.id,
     );
     const r = await env.DB.prepare(
@@ -53,6 +58,7 @@ describe("T6.40b edge cases", () => {
       const r = await createClientAction(
         post("/admin/clients", { name: "​‎⠀", slug: "invis" }),
         e,
+        TENANT_1_ID,
       );
       status = r;
     } catch (x) {
@@ -79,28 +85,36 @@ describe("T6.40b cleanName visibility", () => {
   ];
   const bad = ["​", "‎", "⠀", "​‍‌", "ㅤ", "⁠﻿", "‏"];
   it.each(ok)("accepts %s", async (name) => {
-    const c = await createClient(e, {
+    const c = await createClient(e, TENANT_1_ID, {
       name,
       slug: "n" + Math.random().toString(36).slice(2, 8),
     });
     expect(c.name.length).toBeGreaterThan(0);
   });
   it("strips plain invisible chars inside a name", async () => {
-    const c = await createClient(e, { name: "Ana​ Ruiz", slug: "ana-r" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Ana​ Ruiz",
+      slug: "ana-r",
+    });
     expect(c.name).toBe("Ana Ruiz");
   });
   it.each(bad)("rejects invisible-only %#", async (name) => {
     await expect(
-      createClient(e, {
+      createClient(e, TENANT_1_ID, {
         name,
         slug: "x" + Math.random().toString(36).slice(2, 8),
       }),
     ).rejects.toMatchObject({ code: "invalidName" });
   });
   it("rename rejects invisible-only", async () => {
-    const c = await createClient(e, { name: "Real", slug: "real" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Real",
+      slug: "real",
+    });
     const { updateClient } = await import("../../app/lib/server/clients");
-    await expect(updateClient(e, c.id, { name: "​⠀" })).rejects.toMatchObject({
+    await expect(
+      updateClient(e, TENANT_1_ID, c.id, { name: "​⠀" }),
+    ).rejects.toMatchObject({
       code: "invalidName",
     });
   });
@@ -108,7 +122,10 @@ describe("T6.40b cleanName visibility", () => {
 
 describe("T6.40b applyDefaults sub-second expiry", () => {
   it("expires in the future within the same second stays on; past stays off", async () => {
-    const c = await createClient(e, { name: "Sub", defaultShowOnHome: true });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Sub",
+      defaultShowOnHome: true,
+    });
     for (const [id, exp] of [
       ["a", "2026-06-01T10:00:00.500Z"],
       ["b", "garbage"],
@@ -124,6 +141,7 @@ describe("T6.40b applyDefaults sub-second expiry", () => {
     await clientAction(
       post(`/admin/clients/${c.id}`, { intent: "applyDefaults", confirm: "1" }),
       e,
+      TENANT_1_ID,
       c.id,
     );
     const r = await env.DB.prepare(

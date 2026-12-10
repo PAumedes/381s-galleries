@@ -1,4 +1,5 @@
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
+import { inTenant } from "./admin-galleries/scope";
 import { forTenant } from "./tenant-db";
 
 /**
@@ -16,9 +17,9 @@ const collides = (rows: NamespaceRow[], self: SlugSelf) =>
   rows.some((r) => r.id !== (r.kind === "g" ? self.galleryId : self.clientId));
 
 /**
- * `slugInUse` inside ONE tenant (T7.2b): the namespace is per tenant (the same
- * slug may exist in two tenants), one query on the tenant-leading slug indexes.
- * T7.2c moves the remaining callers (clients) here and deletes `slugInUse`.
+ * Is `slug` taken inside ONE tenant (T7.2c)? The namespace is per tenant (the
+ * same slug may exist in two tenants); one query on the tenant-leading slug
+ * indexes.
  */
 export async function slugInUseInTenant(
   env: Env,
@@ -36,36 +37,29 @@ export async function slugInUseInTenant(
   return collides(results, self);
 }
 
-export async function slugInUse(
+/** Every client slug of the tenant, lower-cased (one query). */
+export async function clientSlugs(
   env: Env,
-  slug: string,
-  self: SlugSelf = {},
-): Promise<boolean> {
-  // One query (the admin save path is D1-budgeted).
-  const { results } = await env.DB.prepare(
-    `SELECT 'g' AS kind, id FROM galleries WHERE slug = ?1 COLLATE NOCASE
-     UNION ALL SELECT 'c' AS kind, id FROM clients WHERE slug = ?1 COLLATE NOCASE`,
-  )
-    .bind(slug)
-    .all<NamespaceRow>();
-  return collides(results, self);
-}
-
-/** Every client slug, lower-cased (one query). */
-export async function clientSlugs(env: Env): Promise<string[]> {
-  const rows = await getDb(env)
-    .select({ slug: schema.clients.slug })
-    .from(schema.clients);
+  tenantId: string,
+): Promise<string[]> {
+  const rows = await forTenant(env, tenantId)
+    .db.select({ slug: schema.clients.slug })
+    .from(schema.clients)
+    .where(inTenant(schema.clients, tenantId));
   return rows.map((r) => r.slug.toLowerCase());
 }
 
-/** Every slug in use (lower-cased), for generating a unique one. */
-export async function allSlugs(env: Env): Promise<Set<string>> {
-  const g = await getDb(env)
-    .select({ slug: schema.galleries.slug })
-    .from(schema.galleries);
+/** Every slug in use in the tenant (lower-cased), for generating a unique one. */
+export async function allSlugs(
+  env: Env,
+  tenantId: string,
+): Promise<Set<string>> {
+  const g = await forTenant(env, tenantId)
+    .db.select({ slug: schema.galleries.slug })
+    .from(schema.galleries)
+    .where(inTenant(schema.galleries, tenantId));
   return new Set([
     ...g.map((r) => r.slug.toLowerCase()),
-    ...(await clientSlugs(env)),
+    ...(await clientSlugs(env, tenantId)),
   ]);
 }

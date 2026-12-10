@@ -1,8 +1,9 @@
-import { asc, eq, sql } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { schema } from "../../db";
 import { requestT } from "../../i18n/dictionaries";
 import { adminAction } from "./admin";
 import { fail, str } from "./admin-galleries/actions/shared";
+import { inTenant } from "./admin-galleries/scope";
 import { applyDefaultsIntent } from "./admin-clients/apply-defaults";
 import { createIntent } from "./admin-clients/create";
 import { deleteIntent } from "./admin-clients/delete";
@@ -15,14 +16,19 @@ import { readLogoForm } from "./logo-form";
 import { getClient, listClients } from "./clients";
 import { allTiffNoPreviewSql, homeCoverIdSql } from "./cover";
 import { listClientAlbums } from "./home";
+import { forTenant } from "./tenant-db";
 
 export type { ClientActionResult } from "./admin-clients/errors";
 
 /** `/admin/clients`: the fields the list shows, nothing else. */
-export async function clientsListData(request: Request, env: Env) {
+export async function clientsListData(
+  request: Request,
+  env: Env,
+  tenantId: string,
+) {
   await requireAdmin(request, env);
   const t = requestT(request);
-  const rows = await listClients(env);
+  const rows = await listClients(env, tenantId);
   return {
     clients: rows.map((c) => ({
       id: c.id,
@@ -39,13 +45,18 @@ export async function clientsListData(request: Request, env: Env) {
 }
 
 /** `/admin/clients/:id`: the client and its albums (no Drive ids). 404 when unknown. */
-export async function clientEditData(request: Request, env: Env, id: string) {
+export async function clientEditData(
+  request: Request,
+  env: Env,
+  tenantId: string,
+  id: string,
+) {
   await requireAdmin(request, env);
-  const c = await getClient(env, id);
+  const c = await getClient(env, tenantId, id);
   if (!c) throw new Response("Not found", { status: 404 });
   const g = schema.galleries;
-  const rows = await getDb(env)
-    .select({
+  const rows = await forTenant(env, tenantId)
+    .db.select({
       id: g.id,
       title: g.title,
       slug: g.slug,
@@ -57,7 +68,7 @@ export async function clientEditData(request: Request, env: Env, id: string) {
       tiffOnly: allTiffNoPreviewSql(),
     })
     .from(g)
-    .where(eq(g.clientId, id))
+    .where(and(inTenant(g, tenantId), eq(g.clientId, id)))
     .orderBy(asc(g.title), asc(g.slug));
   const now = Date.now();
   // A client PIN locks every album tile on the client page (T6.52).
@@ -104,18 +115,20 @@ export async function clientEditData(request: Request, env: Env, id: string) {
 export async function createClientAction(
   request: Request,
   env: Env,
+  tenantId: string,
 ): Promise<ClientActionResult> {
   await adminAction(request, env);
   const t = requestT(request);
   const form = await readLogoForm(request);
   if (!form) return fail("create", t("admin.msg.invalidRequest"));
-  return createIntent(env, form, t);
+  return createIntent(env, tenantId, form, t);
 }
 
 /** POST /admin/clients/:id: save | applyDefaults | pinSet | pinRemove | delete. */
 export async function clientAction(
   request: Request,
   env: Env,
+  tenantId: string,
   id: string,
 ): Promise<ClientActionResult> {
   await adminAction(request, env);
@@ -132,19 +145,19 @@ export async function clientAction(
   const intent = str(form, "intent");
   switch (intent) {
     case "save":
-      return saveIntent(env, id, form, t);
+      return saveIntent(env, tenantId, id, form, t);
     case "applyDefaults":
-      return applyDefaultsIntent(env, id, form, t);
+      return applyDefaultsIntent(env, tenantId, id, form, t);
     case "pinSet":
-      return setPinIntent(env, id, form, t);
+      return setPinIntent(env, tenantId, id, form, t);
     case "pinRemove":
-      return removePinIntent(env, id, t);
+      return removePinIntent(env, tenantId, id, t);
     case "logoSet":
-      return logoSetIntent(env, id, form, t);
+      return logoSetIntent(env, tenantId, id, form, t);
     case "logoRemove":
-      return logoRemoveIntent(env, id, t);
+      return logoRemoveIntent(env, tenantId, id, t);
     case "delete":
-      return deleteIntent(env, id, form, t);
+      return deleteIntent(env, tenantId, id, form, t);
     default:
       return fail(intent, t("admin.msg.unknownAction"));
   }

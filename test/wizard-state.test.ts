@@ -61,17 +61,21 @@ const connect = async () => {
 
 describe("T6.58 wizard data: access", () => {
   it("401 for a non-admin", async () => {
-    const r = await wizardData(get(), {
-      ...mock,
-      ALLOW_DEV_ADMIN: "0",
-    } as Env).catch((x) => x as Response);
+    const r = await wizardData(
+      get(),
+      {
+        ...mock,
+        ALLOW_DEV_ADMIN: "0",
+      } as Env,
+      TENANT_1_ID,
+    ).catch((x) => x as Response);
     expect((r as Response).status).toBe(401);
   });
 });
 
 describe("T6.58 wizard data: the state of each step", () => {
   it("empty studio: drive todo, folders read, client optional, gallery todo, settings todo, share read", async () => {
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.states).toEqual([
       "todo",
       "read",
@@ -87,30 +91,30 @@ describe("T6.58 wizard data: the state of each step", () => {
 
   it("drive is done only with a connection AND a chosen folder", async () => {
     await putSetting(live, SETTINGS_KEYS.googleRefreshToken, "x");
-    expect((await loadWizard(get(), live)).states[0]).toBe("todo");
+    expect((await loadWizard(get(), live, TENANT_1_ID)).states[0]).toBe("todo");
     await putSetting(live, SETTINGS_KEYS.driveRootName, "Sesiones");
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.states[0]).toBe("done");
     expect(d.rootName).toBe("Sesiones");
     expect(d.step).toBe(4);
   });
 
   it("demo mode counts as connected", async () => {
-    const d = await loadWizard(get(), mock);
+    const d = await loadWizard(get(), mock, TENANT_1_ID);
     expect(d.states[0]).toBe("done");
     expect(d.mock).toBe(true);
   });
 
   it("a client makes step 3 done", async () => {
-    await createClient(live, { name: "Ana" });
-    const d = await loadWizard(get(), live);
+    await createClient(live, TENANT_1_ID, { name: "Ana" });
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.states[2]).toBe("done");
   });
 
   it("a draft gallery makes step 4 done but not the settings", async () => {
     await connect();
     await addGallery("g1", "boda");
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.states).toEqual([
       "done",
       "read",
@@ -126,9 +130,9 @@ describe("T6.58 wizard data: the state of each step", () => {
 
   it("a published gallery makes step 5 done; with everything done the default is the last step", async () => {
     await connect();
-    await createClient(live, { name: "Ana" });
+    await createClient(live, TENANT_1_ID, { name: "Ana" });
     await addGallery("g1", "boda", "published");
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.states).toEqual(["done", "read", "done", "done", "done", "read"]);
     expect(d.step).toBe(6);
   });
@@ -136,7 +140,7 @@ describe("T6.58 wizard data: the state of each step", () => {
   it("archived galleries do not count and are never the target", async () => {
     await connect();
     await addGallery("old", "viejo", "archived");
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.galleries.count).toBe(0);
     expect(d.target).toBeNull();
     expect(d.states[3]).toBe("todo");
@@ -153,7 +157,7 @@ describe("T6.58 wizard data: the target is the published gallery when there is o
     await addGallery("new", "borrador", "draft");
     await stamp("old", "2024-01-01T00:00:00.000Z");
     await stamp("new", "2025-01-01T00:00:00.000Z");
-    const d = await loadWizard(get("/admin/empezar?paso=6"), live);
+    const d = await loadWizard(get("/admin/empezar?paso=6"), live, TENANT_1_ID);
     expect(d.states[4]).toBe("done");
     expect(d.target).toMatchObject({ id: "old", status: "published" });
     expect(d.target?.url).toContain("/publicada");
@@ -164,7 +168,7 @@ describe("T6.58 wizard data: the target is the published gallery when there is o
     await addGallery("b", "b", "published");
     await stamp("a", "2024-01-01T00:00:00.000Z");
     await stamp("b", "2025-01-01T00:00:00.000Z");
-    expect((await loadWizard(get(), live)).target?.id).toBe("b");
+    expect((await loadWizard(get(), live, TENANT_1_ID)).target?.id).toBe("b");
   });
 
   it("only drafts: the newest draft", async () => {
@@ -172,27 +176,30 @@ describe("T6.58 wizard data: the target is the published gallery when there is o
     await addGallery("b", "b");
     await stamp("a", "2024-01-01T00:00:00.000Z");
     await stamp("b", "2025-01-01T00:00:00.000Z");
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.target).toMatchObject({ id: "b", status: "draft" });
     expect(d.states[4]).toBe("todo");
   });
 
   it("an archived gallery is never the target until it is restored", async () => {
     await addGallery("a", "a", "archived");
-    expect((await loadWizard(get(), live)).target).toBeNull();
+    expect((await loadWizard(get(), live, TENANT_1_ID)).target).toBeNull();
     await run("UPDATE galleries SET status = 'draft' WHERE id = 'a'");
-    expect((await loadWizard(get(), live)).target?.id).toBe("a");
+    expect((await loadWizard(get(), live, TENANT_1_ID)).target?.id).toBe("a");
   });
 
   it("tells whether the gallery or its client has a PIN, never the hash", async () => {
-    const c = await createClient(live, { name: "Ana", slug: "ana" });
+    const c = await createClient(live, TENANT_1_ID, {
+      name: "Ana",
+      slug: "ana",
+    });
     await addGallery("g1", "boda", "published", { client_id: c.id });
-    expect((await loadWizard(get(), live)).target).toMatchObject({
+    expect((await loadWizard(get(), live, TENANT_1_ID)).target).toMatchObject({
       pin: false,
       clientPin: false,
     });
     await run("UPDATE clients SET pin_hash = 'pbkdf2$client-secret'");
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.target?.clientPin).toBe(true);
     expect(JSON.stringify(d)).not.toContain("client-secret");
   });
@@ -200,7 +207,7 @@ describe("T6.58 wizard data: the target is the published gallery when there is o
 
 describe("T6.58 wizard data: done is not always true", () => {
   it("each step flips with its own fact, and only with it", async () => {
-    const at = async () => (await loadWizard(get(), live)).states;
+    const at = async () => (await loadWizard(get(), live, TENANT_1_ID)).states;
     expect(await at()).toEqual([
       "todo",
       "read",
@@ -218,7 +225,7 @@ describe("T6.58 wizard data: done is not always true", () => {
       "todo",
       "read",
     ]);
-    await createClient(live, { name: "Ana" });
+    await createClient(live, TENANT_1_ID, { name: "Ana" });
     expect((await at())[2]).toBe("done");
     expect((await at())[3]).toBe("todo");
     await addGallery("g1", "boda");
@@ -231,8 +238,12 @@ describe("T6.58 wizard data: done is not always true", () => {
 
 describe("T6.58 wizard data: which step is shown", () => {
   it("?paso=N picks the step; bad values fall back to the first open step", async () => {
-    expect((await loadWizard(get("/admin/empezar?paso=3"), live)).step).toBe(3);
-    expect((await loadWizard(get("/admin/empezar?paso=6"), live)).step).toBe(6);
+    expect(
+      (await loadWizard(get("/admin/empezar?paso=3"), live, TENANT_1_ID)).step,
+    ).toBe(3);
+    expect(
+      (await loadWizard(get("/admin/empezar?paso=6"), live, TENANT_1_ID)).step,
+    ).toBe(6);
     for (const bad of [
       "0",
       "7",
@@ -245,7 +256,8 @@ describe("T6.58 wizard data: which step is shown", () => {
       "1e1",
     ])
       expect(
-        (await loadWizard(get(`/admin/empezar?paso=${bad}`), live)).step,
+        (await loadWizard(get(`/admin/empezar?paso=${bad}`), live, TENANT_1_ID))
+          .step,
         bad,
       ).toBe(bad === "2&paso=3" ? 2 : 1);
   });
@@ -254,7 +266,10 @@ describe("T6.58 wizard data: which step is shown", () => {
 describe("T6.58 wizard data: the gallery the last steps talk about", () => {
   it("is the newest not-archived gallery, with the real settings and link", async () => {
     await connect();
-    const c = await createClient(live, { name: "Ana", slug: "ana" });
+    const c = await createClient(live, TENANT_1_ID, {
+      name: "Ana",
+      slug: "ana",
+    });
     await addGallery("g0", "viejo", "published");
     await run(
       "UPDATE galleries SET created_at = '2020-01-01T00:00:00.000Z' WHERE id = 'g0'",
@@ -269,7 +284,7 @@ describe("T6.58 wizard data: the gallery the last steps talk about", () => {
       allow_bulk: 0,
       expires_at: "2030-01-01T12:00:00.000Z",
     });
-    const t = (await loadWizard(get(), live)).target!;
+    const t = (await loadWizard(get(), live, TENANT_1_ID)).target!;
     expect(t).toMatchObject({
       id: "g1",
       title: "Title boda",
@@ -286,7 +301,7 @@ describe("T6.58 wizard data: the gallery the last steps talk about", () => {
 
   it("without a client, or with the client page off, there is no client link", async () => {
     await addGallery("g1", "boda");
-    expect((await loadWizard(get(), live)).target).toMatchObject({
+    expect((await loadWizard(get(), live, TENANT_1_ID)).target).toMatchObject({
       url: "https://gallery.381studios.ar/boda",
       clientUrl: null,
       clientName: null,
@@ -294,15 +309,20 @@ describe("T6.58 wizard data: the gallery the last steps talk about", () => {
       downloads: true,
       expiresAt: null,
     });
-    const c = await createClient(live, { name: "Ana", slug: "ana" });
+    const c = await createClient(live, TENANT_1_ID, {
+      name: "Ana",
+      slug: "ana",
+    });
     await run("UPDATE clients SET page_enabled = 0 WHERE id = ?1", c.id);
     await run("UPDATE galleries SET client_id = ?1", c.id);
-    expect((await loadWizard(get(), live)).target?.clientUrl).toBeNull();
+    expect(
+      (await loadWizard(get(), live, TENANT_1_ID)).target?.clientUrl,
+    ).toBeNull();
   });
 
   it("lists up to 5 detected galleries by name, with ids only for admin links", async () => {
     for (let i = 0; i < 7; i++) await addGallery(`g${i}`, `s${i}`);
-    const d = await loadWizard(get(), live);
+    const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.galleries.count).toBe(7);
     expect(d.galleries.recent).toHaveLength(5);
     expect(Object.keys(d.galleries.recent[0]!).sort()).toEqual([
@@ -315,17 +335,17 @@ describe("T6.58 wizard data: the gallery the last steps talk about", () => {
   it("never sends Drive ids, tokens or PIN hashes", async () => {
     await connect();
     await addGallery("g1", "boda", "published", { pin_hash: "pbkdf2$secret" });
-    const json = JSON.stringify(await loadWizard(get(), live));
+    const json = JSON.stringify(await loadWizard(get(), live, TENANT_1_ID));
     for (const s of ["drive-secret", "secret-refresh", "pbkdf2", "refresh"])
       expect(json).not.toContain(s);
   });
 
   it("stays within its query budget", async () => {
     await connect();
-    await createClient(live, { name: "Ana" });
+    await createClient(live, TENANT_1_ID, { name: "Ana" });
     await addGallery("g1", "boda", "published");
     const m = meterD1(live);
-    await loadWizard(get(), m.env);
+    await loadWizard(get(), m.env, TENANT_1_ID);
     expect(m.used()).toBeLessThanOrEqual(WIZARD_D1_QUERIES);
     expect(WIZARD_D1_QUERIES).toBeLessThanOrEqual(6);
   });
@@ -353,7 +373,11 @@ const redirectOf = async (p: Promise<unknown>) => {
 describe("T6.58 wizard actions", () => {
   it("createClient creates the client and returns to step 4", async () => {
     const r = await redirectOf(
-      wizardAction(post({ intent: "createClient", name: "Ana López" }), mock),
+      wizardAction(
+        post({ intent: "createClient", name: "Ana López" }),
+        mock,
+        TENANT_1_ID,
+      ),
     );
     expect(r?.status).toBe(303);
     expect(r?.headers.get("Location")).toBe("/admin/empezar?paso=4");
@@ -368,6 +392,7 @@ describe("T6.58 wizard actions", () => {
     const out = await wizardAction(
       post({ intent: "createClient", name: "  " }),
       mock,
+      TENANT_1_ID,
     );
     expect(out).toMatchObject({ intent: "createClient", ok: false });
     expect(
@@ -381,7 +406,9 @@ describe("T6.58 wizard actions", () => {
   });
 
   it("dismiss saves the choice and goes to the admin home", async () => {
-    const r = await redirectOf(wizardAction(post({ intent: "dismiss" }), mock));
+    const r = await redirectOf(
+      wizardAction(post({ intent: "dismiss" }), mock, TENANT_1_ID),
+    );
     expect(r?.headers.get("Location")).toBe("/admin");
     const row = await env.DB.prepare(
       "SELECT value FROM settings WHERE key = 'wizard_dismissed'",
@@ -390,18 +417,25 @@ describe("T6.58 wizard actions", () => {
   });
 
   it("unknown intent fails; cross-site is 403; non-admin is 401", async () => {
-    expect(await wizardAction(post({ intent: "nope" }), mock)).toMatchObject({
+    expect(
+      await wizardAction(post({ intent: "nope" }), mock, TENANT_1_ID),
+    ).toMatchObject({
       ok: false,
     });
     const x = await wizardAction(
       post({ intent: "dismiss" }, { Origin: "https://evil.test" }),
       mock,
+      TENANT_1_ID,
     ).catch((e) => e as Response);
     expect((x as Response).status).toBe(403);
-    const n = await wizardAction(post({ intent: "dismiss" }), {
-      ...mock,
-      ALLOW_DEV_ADMIN: "0",
-    } as Env).catch((e) => e as Response);
+    const n = await wizardAction(
+      post({ intent: "dismiss" }),
+      {
+        ...mock,
+        ALLOW_DEV_ADMIN: "0",
+      } as Env,
+      TENANT_1_ID,
+    ).catch((e) => e as Response);
     expect((n as Response).status).toBe(401);
   });
 });
@@ -418,7 +452,9 @@ describe("T6.58 banner on the admin home", () => {
   it("an archived-only studio sees the same story as step 4: banner on, wizard says no gallery", async () => {
     await addGallery("a", "a", "archived");
     expect((await home(mock)).wizard).toBe(true);
-    expect((await loadWizard(get(), mock)).galleries.count).toBe(0);
+    expect((await loadWizard(get(), mock, TENANT_1_ID)).galleries.count).toBe(
+      0,
+    );
   });
 
   it("is hidden once there is a gallery and Drive works", async () => {
@@ -434,7 +470,9 @@ describe("T6.58 banner on the admin home", () => {
   });
 
   it("stays hidden after the owner dismissed it", async () => {
-    await redirectOf(wizardAction(post({ intent: "dismiss" }), mock));
+    await redirectOf(
+      wizardAction(post({ intent: "dismiss" }), mock, TENANT_1_ID),
+    );
     expect((await home(mock)).wizard).toBe(false);
     expect(await visible(live, false, 0)).toBe(false);
   });

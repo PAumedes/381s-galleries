@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -26,8 +27,8 @@ const keys = async () =>
 
 describe("T6.61 adversarial", () => {
   it("a transient R2 delete failure must not make a client undeletable", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const failing = {
       ...e,
       CACHE: new Proxy(env.CACHE, {
@@ -41,7 +42,9 @@ describe("T6.61 adversarial", () => {
         },
       }),
     } as Env;
-    await expect(deleteClient(failing, c.id)).resolves.toBeUndefined();
+    await expect(
+      deleteClient(failing, TENANT_1_ID, c.id),
+    ).resolves.toBeUndefined();
     const row = await env.DB.prepare("SELECT id FROM clients WHERE id = ?1")
       .bind(c.id)
       .first();
@@ -49,17 +52,17 @@ describe("T6.61 adversarial", () => {
   });
 
   it("concurrent first uploads leave exactly one object (no orphan)", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     await Promise.all([
-      saveClientLogo(e, c.id, PNG),
-      saveClientLogo(e, c.id, JPEG),
+      saveClientLogo(e, TENANT_1_ID, c.id, PNG),
+      saveClientLogo(e, TENANT_1_ID, c.id, JPEG),
     ]);
     expect((await keys()).length).toBe(1);
   });
 
   it("a logo URL learned while the client had no PIN stops working once a PIN is set", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await saveClientLogo(e, c.id, PNG);
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     const v = (await env.DB.prepare("SELECT logo_v FROM clients WHERE id=?1")
       .bind(c.id)
       .first<{ logo_v: string }>())!.logo_v;
@@ -68,8 +71,9 @@ describe("T6.61 adversarial", () => {
       .run();
     const res = await serveClientLogo(
       new Request(`http://localhost${clientLogoPath(c.slug, v)}`),
-      c.slug,
       e,
+      TENANT_1_ID,
+      c.slug,
     );
     expect(res.status).toBe(404);
   });

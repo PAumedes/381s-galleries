@@ -22,7 +22,10 @@ const addGallery = (id: string, slug: string) =>
 
 describe("T6.40c adversarial", () => {
   it("client deleted between the existence check and the UPDATE: album must not keep the deleted client's copied defaults", async () => {
-    const c = await createClient(e0, { name: "Acme", defaultMode: "proofing" });
+    const c = await createClient(e0, TENANT_1_ID, {
+      name: "Acme",
+      defaultMode: "proofing",
+    });
     await addGallery("g1", "boda");
     // Delete the client right after the select that reads it.
     let fired = false;
@@ -96,8 +99,10 @@ describe("T6.40c adversarial", () => {
 
   it("more than 100 clients: an album's list filter on client #101 still offers that client (not a raw id label)", async () => {
     for (let i = 0; i < 100; i++)
-      await createClient(e0, { name: `A${String(i).padStart(3, "0")}` });
-    const z = await createClient(e0, { name: "Zeta last" });
+      await createClient(e0, TENANT_1_ID, {
+        name: `A${String(i).padStart(3, "0")}`,
+      });
+    const z = await createClient(e0, TENANT_1_ID, { name: "Zeta last" });
     await addGallery("g1", "boda");
     await env.DB.prepare("UPDATE galleries SET client_id=?1").bind(z.id).run();
     const d = await adminIndexData(
@@ -110,8 +115,10 @@ describe("T6.40c adversarial", () => {
 
   it("more than 100 clients: client #101 can still be chosen for an album", async () => {
     for (let i = 0; i < 100; i++)
-      await createClient(e0, { name: `A${String(i).padStart(3, "0")}` });
-    const z = await createClient(e0, { name: "Zeta last" });
+      await createClient(e0, TENANT_1_ID, {
+        name: `A${String(i).padStart(3, "0")}`,
+      });
+    const z = await createClient(e0, TENANT_1_ID, { name: "Zeta last" });
     await addGallery("g1", "boda");
     const d = await loadGalleryEdit(e0, TENANT_1_ID, "g1");
     expect(d!.clients.some((c) => c.id === z.id)).toBe(true);

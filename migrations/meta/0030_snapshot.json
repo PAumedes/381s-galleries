@@ -1,0 +1,2303 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "ee15300f-ace2-46ed-ab8d-5dc88bfcc21b",
+  "prevId": "da16a91a-c6a9-4d24-b778-df7e64474a82",
+  "tables": {
+    "clients": {
+      "name": "clients",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "default_mode": {
+          "name": "default_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'proofing'"
+        },
+        "default_show_on_home": {
+          "name": "default_show_on_home",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "page_enabled": {
+          "name": "page_enabled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "pin_hash": {
+          "name": "pin_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pin_epoch": {
+          "name": "pin_epoch",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "logo_type": {
+          "name": "logo_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "logo_v": {
+          "name": "logo_v",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "clients_slug_nocase_unique": {
+          "name": "clients_slug_nocase_unique",
+          "columns": [
+            "tenant_id",
+            "\"slug\" COLLATE NOCASE"
+          ],
+          "isUnique": true
+        },
+        "clients_slug_nocase_idx": {
+          "name": "clients_slug_nocase_idx",
+          "columns": [
+            "\"slug\" COLLATE NOCASE"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "clients_tenant_id_tenants_id_fk": {
+          "name": "clients_tenant_id_tenants_id_fk",
+          "tableFrom": "clients",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "clients_slug_check": {
+          "name": "clients_slug_check",
+          "value": "length(\"clients\".\"slug\") BETWEEN 1 AND 60 AND \"clients\".\"slug\" NOT GLOB '*[^a-z0-9-]*' AND \"clients\".\"slug\" NOT GLOB '-*' AND \"clients\".\"slug\" NOT GLOB '*-' AND \"clients\".\"slug\" NOT GLOB '*--*'"
+        },
+        "clients_name_check": {
+          "name": "clients_name_check",
+          "value": "length(\"clients\".\"name\") BETWEEN 1 AND 120"
+        },
+        "clients_default_mode_check": {
+          "name": "clients_default_mode_check",
+          "value": "\"clients\".\"default_mode\" IN ('proofing','delivery')"
+        },
+        "clients_default_show_on_home_check": {
+          "name": "clients_default_show_on_home_check",
+          "value": "\"clients\".\"default_show_on_home\" IN (0,1)"
+        },
+        "clients_page_enabled_check": {
+          "name": "clients_page_enabled_check",
+          "value": "\"clients\".\"page_enabled\" IN (0,1)"
+        }
+      }
+    },
+    "delivery_rounds": {
+      "name": "delivery_rounds",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "folder_round": {
+          "name": "folder_round",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "delivery_rounds_gallery_number_unique": {
+          "name": "delivery_rounds_gallery_number_unique",
+          "columns": [
+            "gallery_id",
+            "number"
+          ],
+          "isUnique": true
+        },
+        "delivery_rounds_gallery_folder_unique": {
+          "name": "delivery_rounds_gallery_folder_unique",
+          "columns": [
+            "gallery_id",
+            "folder_round"
+          ],
+          "isUnique": true
+        },
+        "delivery_rounds_tenant_id_gallery_id_unique": {
+          "name": "delivery_rounds_tenant_id_gallery_id_unique",
+          "columns": [
+            "tenant_id",
+            "id",
+            "gallery_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "delivery_rounds_tenant_id_tenants_id_fk": {
+          "name": "delivery_rounds_tenant_id_tenants_id_fk",
+          "tableFrom": "delivery_rounds",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "delivery_rounds_tenant_id_gallery_id_galleries_tenant_id_id_fk": {
+          "name": "delivery_rounds_tenant_id_gallery_id_galleries_tenant_id_id_fk",
+          "tableFrom": "delivery_rounds",
+          "tableTo": "galleries",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "delivery_rounds_folder_round_check": {
+          "name": "delivery_rounds_folder_round_check",
+          "value": "\"delivery_rounds\".\"folder_round\" IS NULL OR (typeof(\"delivery_rounds\".\"folder_round\") = 'integer' AND \"delivery_rounds\".\"folder_round\" >= 1)"
+        },
+        "delivery_rounds_number_check": {
+          "name": "delivery_rounds_number_check",
+          "value": "typeof(\"delivery_rounds\".\"number\") = 'integer' AND \"delivery_rounds\".\"number\" >= 1"
+        },
+        "delivery_rounds_name_check": {
+          "name": "delivery_rounds_name_check",
+          "value": "\"delivery_rounds\".\"name\" IS NULL OR length(\"delivery_rounds\".\"name\") BETWEEN 1 AND 120"
+        }
+      }
+    },
+    "downloads": {
+      "name": "downloads",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "photo_id": {
+          "name": "photo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "visitor_id": {
+          "name": "visitor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "variant": {
+          "name": "variant",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_id": {
+          "name": "token_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bulk_id": {
+          "name": "bulk_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "bulk_scope": {
+          "name": "bulk_scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ua": {
+          "name": "ua",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "continent": {
+          "name": "continent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "asn": {
+          "name": "asn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "as_org": {
+          "name": "as_org",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lang": {
+          "name": "lang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "referrer_host": {
+          "name": "referrer_host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "browser": {
+          "name": "browser",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "browser_version": {
+          "name": "browser_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "os": {
+          "name": "os",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "device": {
+          "name": "device",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "downloads_gallery_created_idx": {
+          "name": "downloads_gallery_created_idx",
+          "columns": [
+            "gallery_id",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "downloads_gallery_bulk_idx": {
+          "name": "downloads_gallery_bulk_idx",
+          "columns": [
+            "gallery_id",
+            "bulk_id"
+          ],
+          "isUnique": false
+        },
+        "downloads_token_id_idx": {
+          "name": "downloads_token_id_idx",
+          "columns": [
+            "token_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "downloads_tenant_id_tenants_id_fk": {
+          "name": "downloads_tenant_id_tenants_id_fk",
+          "tableFrom": "downloads",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "downloads_variant_check": {
+          "name": "downloads_variant_check",
+          "value": "\"downloads\".\"variant\" IN ('highres','web','ig')"
+        },
+        "downloads_kind_check": {
+          "name": "downloads_kind_check",
+          "value": "\"downloads\".\"kind\" IN ('single','bulk')"
+        }
+      }
+    },
+    "favorites": {
+      "name": "favorites",
+      "columns": {
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visitor_id": {
+          "name": "visitor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "photo_id": {
+          "name": "photo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "list_name": {
+          "name": "list_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'Favoritos'"
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "favorites_gallery_visitor_idx": {
+          "name": "favorites_gallery_visitor_idx",
+          "columns": [
+            "gallery_id",
+            "visitor_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "favorites_tenant_id_tenants_id_fk": {
+          "name": "favorites_tenant_id_tenants_id_fk",
+          "tableFrom": "favorites",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "favorites_tenant_id_gallery_id_visitor_id_visitors_tenant_id_gallery_id_id_fk": {
+          "name": "favorites_tenant_id_gallery_id_visitor_id_visitors_tenant_id_gallery_id_id_fk",
+          "tableFrom": "favorites",
+          "tableTo": "visitors",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id",
+            "visitor_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "gallery_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "favorites_tenant_id_gallery_id_photo_id_photos_tenant_id_gallery_id_id_fk": {
+          "name": "favorites_tenant_id_gallery_id_photo_id_photos_tenant_id_gallery_id_id_fk",
+          "tableFrom": "favorites",
+          "tableTo": "photos",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id",
+            "photo_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "gallery_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "favorites_visitor_id_photo_id_list_name_pk": {
+          "columns": [
+            "visitor_id",
+            "photo_id",
+            "list_name"
+          ],
+          "name": "favorites_visitor_id_photo_id_list_name_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "galleries": {
+      "name": "galleries",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drive_folder_id": {
+          "name": "drive_folder_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "client_name": {
+          "name": "client_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "event_date": {
+          "name": "event_date",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "pin_hash": {
+          "name": "pin_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
+        },
+        "cover_photo_id": {
+          "name": "cover_photo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cover_focus_x": {
+          "name": "cover_focus_x",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cover_focus_y": {
+          "name": "cover_focus_y",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cover_photo_id_mobile": {
+          "name": "cover_photo_id_mobile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cover_focus_mobile_x": {
+          "name": "cover_focus_mobile_x",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cover_focus_mobile_y": {
+          "name": "cover_focus_mobile_y",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "allow_highres": {
+          "name": "allow_highres",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "allow_web": {
+          "name": "allow_web",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "allow_ig": {
+          "name": "allow_ig",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "allow_bulk": {
+          "name": "allow_bulk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "require_email": {
+          "name": "require_email",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "use_watermark_preview": {
+          "name": "use_watermark_preview",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'delivery'"
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'light'"
+        },
+        "palette": {
+          "name": "palette",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'claro'"
+        },
+        "cover_layout": {
+          "name": "cover_layout",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'completa'"
+        },
+        "grid_style": {
+          "name": "grid_style",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'filas'"
+        },
+        "grid_gap": {
+          "name": "grid_gap",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'normal'"
+        },
+        "drive_modified_at": {
+          "name": "drive_modified_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_synced_at": {
+          "name": "last_synced_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sync_issues_json": {
+          "name": "sync_issues_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "folder_missing_since": {
+          "name": "folder_missing_since",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "archived_prev_status": {
+          "name": "archived_prev_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "archived_by_sync": {
+          "name": "archived_by_sync",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "show_on_home": {
+          "name": "show_on_home",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "versioning": {
+          "name": "versioning",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "slideshow": {
+          "name": "slideshow",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "galleries_drive_folder_id_unique": {
+          "name": "galleries_drive_folder_id_unique",
+          "columns": [
+            "drive_folder_id"
+          ],
+          "isUnique": true
+        },
+        "galleries_client_id_idx": {
+          "name": "galleries_client_id_idx",
+          "columns": [
+            "client_id"
+          ],
+          "isUnique": false
+        },
+        "galleries_slug_nocase_unique": {
+          "name": "galleries_slug_nocase_unique",
+          "columns": [
+            "tenant_id",
+            "\"slug\" COLLATE NOCASE"
+          ],
+          "isUnique": true
+        },
+        "galleries_slug_nocase_idx": {
+          "name": "galleries_slug_nocase_idx",
+          "columns": [
+            "\"slug\" COLLATE NOCASE"
+          ],
+          "isUnique": false
+        },
+        "galleries_tenant_id_id_unique": {
+          "name": "galleries_tenant_id_id_unique",
+          "columns": [
+            "tenant_id",
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "galleries_client_id_clients_id_fk": {
+          "name": "galleries_client_id_clients_id_fk",
+          "tableFrom": "galleries",
+          "tableTo": "clients",
+          "columnsFrom": [
+            "client_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "galleries_tenant_id_tenants_id_fk": {
+          "name": "galleries_tenant_id_tenants_id_fk",
+          "tableFrom": "galleries",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "galleries_slug_nonempty_check": {
+          "name": "galleries_slug_nonempty_check",
+          "value": "length(\"galleries\".\"slug\") > 0"
+        },
+        "galleries_allow_highres_bool_check": {
+          "name": "galleries_allow_highres_bool_check",
+          "value": "\"galleries\".\"allow_highres\" IN (0,1)"
+        },
+        "galleries_allow_web_bool_check": {
+          "name": "galleries_allow_web_bool_check",
+          "value": "\"galleries\".\"allow_web\" IN (0,1)"
+        },
+        "galleries_allow_ig_bool_check": {
+          "name": "galleries_allow_ig_bool_check",
+          "value": "\"galleries\".\"allow_ig\" IN (0,1)"
+        },
+        "galleries_allow_bulk_bool_check": {
+          "name": "galleries_allow_bulk_bool_check",
+          "value": "\"galleries\".\"allow_bulk\" IN (0,1)"
+        },
+        "galleries_require_email_bool_check": {
+          "name": "galleries_require_email_bool_check",
+          "value": "\"galleries\".\"require_email\" IN (0,1)"
+        },
+        "galleries_use_watermark_preview_bool_check": {
+          "name": "galleries_use_watermark_preview_bool_check",
+          "value": "\"galleries\".\"use_watermark_preview\" IN (0,1)"
+        },
+        "galleries_versioning_bool_check": {
+          "name": "galleries_versioning_bool_check",
+          "value": "\"galleries\".\"versioning\" IN (0,1)"
+        },
+        "galleries_slideshow_bool_check": {
+          "name": "galleries_slideshow_bool_check",
+          "value": "\"galleries\".\"slideshow\" IN (0,1)"
+        },
+        "galleries_mode_check": {
+          "name": "galleries_mode_check",
+          "value": "\"galleries\".\"mode\" IN ('proofing','delivery')"
+        },
+        "galleries_status_check": {
+          "name": "galleries_status_check",
+          "value": "\"galleries\".\"status\" IN ('draft','published','archived')"
+        }
+      }
+    },
+    "gallery_views": {
+      "name": "gallery_views",
+      "columns": {
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visitor_id": {
+          "name": "visitor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ip_hash": {
+          "name": "ip_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "continent": {
+          "name": "continent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "asn": {
+          "name": "asn",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "as_org": {
+          "name": "as_org",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lang": {
+          "name": "lang",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "referrer_host": {
+          "name": "referrer_host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "browser": {
+          "name": "browser",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "browser_version": {
+          "name": "browser_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "os": {
+          "name": "os",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "device": {
+          "name": "device",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "gallery_views_gallery_created_idx": {
+          "name": "gallery_views_gallery_created_idx",
+          "columns": [
+            "gallery_id",
+            "created_at"
+          ],
+          "isUnique": false
+        },
+        "gallery_views_dedupe_idx": {
+          "name": "gallery_views_dedupe_idx",
+          "columns": [
+            "gallery_id",
+            "ip_hash",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "gallery_views_tenant_id_tenants_id_fk": {
+          "name": "gallery_views_tenant_id_tenants_id_fk",
+          "tableFrom": "gallery_views",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "ignored_folders": {
+      "name": "ignored_folders",
+      "columns": {
+        "drive_folder_id": {
+          "name": "drive_folder_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ignored_folders_tenant_id_tenants_id_fk": {
+          "name": "ignored_folders_tenant_id_tenants_id_fk",
+          "tableFrom": "ignored_folders",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ignored_folders_tenant_id_drive_folder_id_pk": {
+          "columns": [
+            "tenant_id",
+            "drive_folder_id"
+          ],
+          "name": "ignored_folders_tenant_id_drive_folder_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "photo_approvals": {
+      "name": "photo_approvals",
+      "columns": {
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "photo_id": {
+          "name": "photo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visitor_id": {
+          "name": "visitor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "approved_at": {
+          "name": "approved_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "photo_approvals_gallery_visitor_idx": {
+          "name": "photo_approvals_gallery_visitor_idx",
+          "columns": [
+            "gallery_id",
+            "visitor_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "photo_approvals_tenant_id_tenants_id_fk": {
+          "name": "photo_approvals_tenant_id_tenants_id_fk",
+          "tableFrom": "photo_approvals",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "photo_approvals_tenant_id_gallery_id_visitor_id_visitors_tenant_id_gallery_id_id_fk": {
+          "name": "photo_approvals_tenant_id_gallery_id_visitor_id_visitors_tenant_id_gallery_id_id_fk",
+          "tableFrom": "photo_approvals",
+          "tableTo": "visitors",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id",
+            "visitor_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "gallery_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "photo_approvals_tenant_id_gallery_id_photo_id_photos_tenant_id_gallery_id_id_fk": {
+          "name": "photo_approvals_tenant_id_gallery_id_photo_id_photos_tenant_id_gallery_id_id_fk",
+          "tableFrom": "photo_approvals",
+          "tableTo": "photos",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id",
+            "photo_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "gallery_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "photo_approvals_photo_id_version_photo_versions_photo_id_version_fk": {
+          "name": "photo_approvals_photo_id_version_photo_versions_photo_id_version_fk",
+          "tableFrom": "photo_approvals",
+          "tableTo": "photo_versions",
+          "columnsFrom": [
+            "photo_id",
+            "version"
+          ],
+          "columnsTo": [
+            "photo_id",
+            "version"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "photo_approvals_photo_id_version_visitor_id_pk": {
+          "columns": [
+            "photo_id",
+            "version",
+            "visitor_id"
+          ],
+          "name": "photo_approvals_photo_id_version_visitor_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "photo_approvals_version_check": {
+          "name": "photo_approvals_version_check",
+          "value": "typeof(\"photo_approvals\".\"version\") = 'integer' AND \"photo_approvals\".\"version\" >= 1"
+        }
+      }
+    },
+    "photo_versions": {
+      "name": "photo_versions",
+      "columns": {
+        "photo_id": {
+          "name": "photo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "round_id": {
+          "name": "round_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_highres_id": {
+          "name": "drive_highres_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drive_web_id": {
+          "name": "drive_web_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_ig_id": {
+          "name": "drive_ig_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_thumb_id": {
+          "name": "drive_thumb_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_wm_id": {
+          "name": "drive_wm_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_thumb_wm_id": {
+          "name": "drive_thumb_wm_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_tiff_id": {
+          "name": "drive_tiff_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "highres_bytes": {
+          "name": "highres_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_versions": {
+          "name": "drive_versions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_seen_at": {
+          "name": "first_seen_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "photo_versions_round_id_idx": {
+          "name": "photo_versions_round_id_idx",
+          "columns": [
+            "round_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "photo_versions_tenant_id_tenants_id_fk": {
+          "name": "photo_versions_tenant_id_tenants_id_fk",
+          "tableFrom": "photo_versions",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "photo_versions_tenant_id_gallery_id_photo_id_photos_tenant_id_gallery_id_id_fk": {
+          "name": "photo_versions_tenant_id_gallery_id_photo_id_photos_tenant_id_gallery_id_id_fk",
+          "tableFrom": "photo_versions",
+          "tableTo": "photos",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id",
+            "photo_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "gallery_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "photo_versions_tenant_id_round_id_gallery_id_delivery_rounds_tenant_id_id_gallery_id_fk": {
+          "name": "photo_versions_tenant_id_round_id_gallery_id_delivery_rounds_tenant_id_id_gallery_id_fk",
+          "tableFrom": "photo_versions",
+          "tableTo": "delivery_rounds",
+          "columnsFrom": [
+            "tenant_id",
+            "round_id",
+            "gallery_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id",
+            "gallery_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "photo_versions_photo_id_version_pk": {
+          "columns": [
+            "photo_id",
+            "version"
+          ],
+          "name": "photo_versions_photo_id_version_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "photo_versions_version_check": {
+          "name": "photo_versions_version_check",
+          "value": "typeof(\"photo_versions\".\"version\") = 'integer' AND \"photo_versions\".\"version\" >= 1"
+        }
+      }
+    },
+    "photos": {
+      "name": "photos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "set_name": {
+          "name": "set_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'Highlights'"
+        },
+        "base_name": {
+          "name": "base_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drive_highres_id": {
+          "name": "drive_highres_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "drive_web_id": {
+          "name": "drive_web_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_ig_id": {
+          "name": "drive_ig_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_thumb_id": {
+          "name": "drive_thumb_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_wm_id": {
+          "name": "drive_wm_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_thumb_wm_id": {
+          "name": "drive_thumb_wm_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "drive_tiff_id": {
+          "name": "drive_tiff_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "highres_bytes": {
+          "name": "highres_bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "variant_versions": {
+          "name": "variant_versions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "width": {
+          "name": "width",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "height": {
+          "name": "height",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "taken_at": {
+          "name": "taken_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sort": {
+          "name": "sort",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "missing_since": {
+          "name": "missing_since",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cache_warm_key": {
+          "name": "cache_warm_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cache_expected_key": {
+          "name": "cache_expected_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cache_warm_fail_count": {
+          "name": "cache_warm_fail_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "cache_warm_retry_at": {
+          "name": "cache_warm_retry_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "photos_tenant_gallery_id_id_unique": {
+          "name": "photos_tenant_gallery_id_id_unique",
+          "columns": [
+            "tenant_id",
+            "gallery_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "photos_gallery_set_sort_idx": {
+          "name": "photos_gallery_set_sort_idx",
+          "columns": [
+            "gallery_id",
+            "set_name",
+            "sort"
+          ],
+          "isUnique": false
+        },
+        "photos_gallery_set_base_unique": {
+          "name": "photos_gallery_set_base_unique",
+          "columns": [
+            "gallery_id",
+            "set_name",
+            "base_name"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "photos_tenant_id_tenants_id_fk": {
+          "name": "photos_tenant_id_tenants_id_fk",
+          "tableFrom": "photos",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "photos_tenant_id_gallery_id_galleries_tenant_id_id_fk": {
+          "name": "photos_tenant_id_gallery_id_galleries_tenant_id_id_fk",
+          "tableFrom": "photos",
+          "tableTo": "galleries",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "rate_limits": {
+      "name": "rate_limits",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "rate_limits_key_idx": {
+          "name": "rate_limits_key_idx",
+          "columns": [
+            "key"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "rate_limits_tenant_id_tenants_id_fk": {
+          "name": "rate_limits_tenant_id_tenants_id_fk",
+          "tableFrom": "rate_limits",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "rate_limits_tenant_id_key_pk": {
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "name": "rate_limits_tenant_id_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "settings": {
+      "name": "settings",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "settings_key_idx": {
+          "name": "settings_key_idx",
+          "columns": [
+            "key"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "settings_tenant_id_tenants_id_fk": {
+          "name": "settings_tenant_id_tenants_id_fk",
+          "tableFrom": "settings",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "settings_tenant_id_key_pk": {
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "name": "settings_tenant_id_key_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "tenant_admins": {
+      "name": "tenant_admins",
+      "columns": {
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tenant_admins_tenant_id_tenants_id_fk": {
+          "name": "tenant_admins_tenant_id_tenants_id_fk",
+          "tableFrom": "tenant_admins",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "tenant_admins_email_tenant_id_pk": {
+          "columns": [
+            "email",
+            "tenant_id"
+          ],
+          "name": "tenant_admins_email_tenant_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tenant_admins_email_check": {
+          "name": "tenant_admins_email_check",
+          "value": "length(\"tenant_admins\".\"email\") BETWEEN 1 AND 254 AND \"tenant_admins\".\"email\" = lower(\"tenant_admins\".\"email\")"
+        }
+      }
+    },
+    "tenants": {
+      "name": "tenants",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "subdomain": {
+          "name": "subdomain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "max_galleries": {
+          "name": "max_galleries",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "custom_host": {
+          "name": "custom_host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        }
+      },
+      "indexes": {
+        "tenants_subdomain_unique": {
+          "name": "tenants_subdomain_unique",
+          "columns": [
+            "subdomain"
+          ],
+          "isUnique": true
+        },
+        "tenants_custom_host_unique": {
+          "name": "tenants_custom_host_unique",
+          "columns": [
+            "custom_host"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "tenants_subdomain_check": {
+          "name": "tenants_subdomain_check",
+          "value": "length(\"tenants\".\"subdomain\") BETWEEN 1 AND 32 AND \"tenants\".\"subdomain\" NOT GLOB '*[^a-z0-9-]*' AND \"tenants\".\"subdomain\" NOT GLOB '-*' AND \"tenants\".\"subdomain\" NOT GLOB '*-' AND instr(\"tenants\".\"subdomain\", char(0)) = 0 AND \"tenants\".\"subdomain\" NOT IN ('www','admin','api','app','mail','static','img','dl','assets','brand')"
+        },
+        "tenants_name_check": {
+          "name": "tenants_name_check",
+          "value": "length(\"tenants\".\"name\") BETWEEN 1 AND 120"
+        },
+        "tenants_timezone_check": {
+          "name": "tenants_timezone_check",
+          "value": "length(\"tenants\".\"timezone\") BETWEEN 1 AND 64"
+        },
+        "tenants_locale_check": {
+          "name": "tenants_locale_check",
+          "value": "\"tenants\".\"locale\" IN ('es','en')"
+        },
+        "tenants_max_galleries_check": {
+          "name": "tenants_max_galleries_check",
+          "value": "\"tenants\".\"max_galleries\" IS NULL OR (typeof(\"tenants\".\"max_galleries\") = 'integer' AND \"tenants\".\"max_galleries\" >= 0)"
+        },
+        "tenants_custom_host_check": {
+          "name": "tenants_custom_host_check",
+          "value": "\"tenants\".\"custom_host\" IS NULL OR (length(\"tenants\".\"custom_host\") BETWEEN 1 AND 253 AND \"tenants\".\"custom_host\" NOT GLOB '*[^a-z0-9.-]*' AND \"tenants\".\"custom_host\" NOT GLOB '.*' AND \"tenants\".\"custom_host\" NOT GLOB '*.' AND instr(\"tenants\".\"custom_host\", char(0)) = 0)"
+        }
+      }
+    },
+    "visitors": {
+      "name": "visitors",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "gallery_id": {
+          "name": "gallery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_seen": {
+          "name": "first_seen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "indexes": {
+        "visitors_tenant_gallery_id_id_unique": {
+          "name": "visitors_tenant_gallery_id_id_unique",
+          "columns": [
+            "tenant_id",
+            "gallery_id",
+            "id"
+          ],
+          "isUnique": true
+        },
+        "visitors_gallery_email_nocase_idx": {
+          "name": "visitors_gallery_email_nocase_idx",
+          "columns": [
+            "gallery_id",
+            "\"email\" COLLATE NOCASE"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "visitors_tenant_id_tenants_id_fk": {
+          "name": "visitors_tenant_id_tenants_id_fk",
+          "tableFrom": "visitors",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "visitors_tenant_id_gallery_id_galleries_tenant_id_id_fk": {
+          "name": "visitors_tenant_id_gallery_id_galleries_tenant_id_id_fk",
+          "tableFrom": "visitors",
+          "tableTo": "galleries",
+          "columnsFrom": [
+            "tenant_id",
+            "gallery_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "clients_slug_nocase_unique": {
+        "columns": {
+          "\"slug\" COLLATE NOCASE": {
+            "isExpression": true
+          }
+        }
+      },
+      "clients_slug_nocase_idx": {
+        "columns": {
+          "\"slug\" COLLATE NOCASE": {
+            "isExpression": true
+          }
+        }
+      },
+      "galleries_slug_nocase_unique": {
+        "columns": {
+          "\"slug\" COLLATE NOCASE": {
+            "isExpression": true
+          }
+        }
+      },
+      "galleries_slug_nocase_idx": {
+        "columns": {
+          "\"slug\" COLLATE NOCASE": {
+            "isExpression": true
+          }
+        }
+      },
+      "visitors_gallery_email_nocase_idx": {
+        "columns": {
+          "\"email\" COLLATE NOCASE": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  }
+}

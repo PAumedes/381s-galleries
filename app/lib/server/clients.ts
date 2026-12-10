@@ -1,15 +1,16 @@
-import { asc, eq, getTableColumns, sql } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { asc, getTableColumns, sql } from "drizzle-orm";
+import { schema } from "../../db";
 import type { GalleryMode } from "../constants";
+import { clientOf, inTenant } from "./admin-galleries/scope";
 import { CONTROL_RE } from "./admin-galleries/actions/shared";
-import { isConstraintError } from "./admin-galleries/actions/details";
 import { clientLogoKey, purgeClientLogoObject } from "./client-logo";
 import { isAllowedSlug, uniqueSlug } from "./slug";
 import {
   SLUG_TAKEN_TRIGGER_MESSAGE,
   allSlugs,
-  slugInUse,
+  slugInUseInTenant,
 } from "./slug-namespace";
+import { forTenant } from "./tenant-db";
 
 export const CLIENT_NAME_MAX = 120;
 
@@ -63,19 +64,36 @@ function cleanSlug(raw: string): string {
   return slug;
 }
 
-/** Slug for `name` that is not reserved and not used by any client or gallery. */
-export async function uniqueClientSlug(env: Env, name: string) {
-  return uniqueSlug(name, await allSlugs(env));
+/** Slug for `name` that is not reserved and not used by any client or gallery of the tenant. */
+export async function uniqueClientSlug(
+  env: Env,
+  tenantId: string,
+  name: string,
+) {
+  return uniqueSlug(name, await allSlugs(env, tenantId));
 }
 
-/** Maps the DB's slug errors (unique index, namespace trigger) to slugTaken. */
+/** The messages of an error and its causes (drizzle wraps the driver error). */
+function messages(err: unknown): string[] {
+  const out: string[] = [];
+  for (let e = err, i = 0; e != null && i < 8; i++) {
+    out.push(String(e instanceof Error ? e.message : e));
+    e = e instanceof Error ? e.cause : undefined;
+  }
+  return out;
+}
+
+/**
+ * Maps the DB's slug errors (unique index, namespace trigger) to slugTaken;
+ * any other failure (a foreign key, a CHECK, an outage) is not a taken slug.
+ */
 function rethrow(err: unknown): never {
   if (
-    isConstraintError(err) ||
-    String(err instanceof Error ? err.cause : "").includes(
-      SLUG_TAKEN_TRIGGER_MESSAGE,
-    ) ||
-    String(err).includes(SLUG_TAKEN_TRIGGER_MESSAGE)
+    messages(err).some(
+      (m) =>
+        /UNIQUE constraint failed/i.test(m) ||
+        m.includes(SLUG_TAKEN_TRIGGER_MESSAGE),
+    )
   )
     throw new ClientError("slugTaken");
   throw err;
@@ -83,23 +101,28 @@ function rethrow(err: unknown): never {
 
 export async function getClient(
   env: Env,
+  tenantId: string,
   id: string,
 ): Promise<ClientRow | null> {
-  const rows = await getDb(env)
-    .select()
+  const rows = await forTenant(env, tenantId)
+    .db.select()
     .from(schema.clients)
-    .where(eq(schema.clients.id, id));
+    .where(clientOf(tenantId, id));
   return rows[0] ?? null;
 }
 
-/** All clients by name with their album count: one query. */
-export async function listClients(env: Env): Promise<ClientListRow[]> {
-  return getDb(env)
-    .select({
+/** All clients of the tenant by name with their album count: one query. */
+export async function listClients(
+  env: Env,
+  tenantId: string,
+): Promise<ClientListRow[]> {
+  return forTenant(env, tenantId)
+    .db.select({
       ...getTableColumns(schema.clients),
-      albumCount: sql<number>`(SELECT COUNT(*) FROM galleries AS a WHERE a.client_id = clients.id)`,
+      albumCount: sql<number>`(SELECT COUNT(*) FROM galleries AS a WHERE a.client_id = clients.id AND a.tenant_id = clients.tenant_id)`,
     })
     .from(schema.clients)
+    .where(inTenant(schema.clients, tenantId))
     .orderBy(
       asc(sql`${schema.clients.name} COLLATE NOCASE`),
       asc(schema.clients.slug),
@@ -108,19 +131,21 @@ export async function listClients(env: Env): Promise<ClientListRow[]> {
 
 export async function createClient(
   env: Env,
+  tenantId: string,
   input: ClientInput,
 ): Promise<ClientRow> {
   const name = cleanName(input.name);
   const explicit = input.slug !== undefined;
   const slug = explicit
     ? cleanSlug(input.slug!)
-    : await uniqueClientSlug(env, name);
-  if (explicit && (await slugInUse(env, slug)))
+    : await uniqueClientSlug(env, tenantId, name);
+  if (explicit && (await slugInUseInTenant(env, tenantId, slug)))
     throw new ClientError("slugTaken");
   try {
-    const rows = await getDb(env)
-      .insert(schema.clients)
+    const rows = await forTenant(env, tenantId)
+      .db.insert(schema.clients)
       .values({
+        tenantId,
         slug,
         name,
         ...(input.defaultMode && { defaultMode: input.defaultMode }),
@@ -144,6 +169,7 @@ export type ClientPatch = Partial<Omit<ClientInput, "slug">> & {
 
 export async function updateClient(
   env: Env,
+  tenantId: string,
   id: string,
   patch: ClientPatch,
 ): Promise<ClientRow> {
@@ -154,20 +180,20 @@ export async function updateClient(
   if (patch.defaultShowOnHome !== undefined)
     set.defaultShowOnHome = patch.defaultShowOnHome;
   if (patch.pageEnabled !== undefined) set.pageEnabled = patch.pageEnabled;
-  const current = await getClient(env, id);
+  const current = await getClient(env, tenantId, id);
   if (!current) throw new ClientError("notFound");
   if (
     set.slug &&
     set.slug !== current.slug &&
-    (await slugInUse(env, set.slug, { clientId: id }))
+    (await slugInUseInTenant(env, tenantId, set.slug, { clientId: id }))
   )
     throw new ClientError("slugTaken");
   if (!Object.keys(set).length) return current;
   try {
-    const rows = await getDb(env)
-      .update(schema.clients)
+    const rows = await forTenant(env, tenantId)
+      .db.update(schema.clients)
       .set(set)
-      .where(eq(schema.clients.id, id))
+      .where(clientOf(tenantId, id))
       .returning();
     if (!rows[0]) throw new ClientError("notFound");
     return rows[0];
@@ -180,53 +206,60 @@ export async function updateClient(
 /**
  * Deletes the client; its albums are kept and become unassigned, and its logo
  * object is deleted after the rows, best effort (T6.61: an R2 outage never
- * blocks the delete). One batch
- * (2 statements, 1 bound parameter each): the FK would do the same, the explicit
- * UPDATE keeps it independent of the foreign_keys pragma.
+ * blocks the delete). One batch (2 statements, 2 bound parameters each): the FK
+ * would do the same, the explicit UPDATE keeps it independent of the
+ * foreign_keys pragma. Both statements name the tenant: an id of another
+ * tenant is notFound and changes nothing (the batch does not roll back on 0
+ * changes, so the UPDATE must not match either).
  */
-export async function deleteClient(env: Env, id: string): Promise<void> {
-  const logoKey = await clientLogoKey(env, id);
-  const [, del] = await env.DB.batch([
-    env.DB.prepare(
-      "UPDATE galleries SET client_id = NULL WHERE client_id = ?1",
-    ).bind(id),
-    env.DB.prepare("DELETE FROM clients WHERE id = ?1").bind(id),
+export async function deleteClient(
+  env: Env,
+  tenantId: string,
+  id: string,
+): Promise<void> {
+  const logoKey = await clientLogoKey(env, tenantId, id);
+  const tdb = forTenant(env, tenantId);
+  const [, del] = await tdb.batch([
+    tdb
+      .prepare(
+        "UPDATE galleries SET client_id = NULL WHERE client_id = ?1 AND tenant_id = ?2",
+      )
+      .bind(id, tenantId),
+    tdb
+      .prepare("DELETE FROM clients WHERE id = ?1 AND tenant_id = ?2")
+      .bind(id, tenantId),
   ]);
   if (!del!.meta.changes) throw new ClientError("notFound");
   await purgeClientLogoObject(env, logoKey);
 }
 
-/** Sets only `galleries.client_id`; unknown album or client is notFound. */
+/** Sets only `galleries.client_id`; unknown album or client (of this tenant) is notFound. */
 export async function assignAlbum(
   env: Env,
+  tenantId: string,
   galleryId: string,
   clientId: string,
 ): Promise<void> {
   // One statement: a client deleted between a check and the UPDATE is notFound, not an FK error.
-  const res = await env.DB.prepare(
-    "UPDATE galleries SET client_id = ?1 WHERE id = ?2 AND EXISTS (SELECT 1 FROM clients WHERE id = ?1)",
-  )
-    .bind(clientId, galleryId)
+  const res = await forTenant(env, tenantId)
+    .prepare(
+      "UPDATE galleries SET client_id = ?1 WHERE id = ?2 AND tenant_id = ?3 AND EXISTS (SELECT 1 FROM clients WHERE id = ?1 AND tenant_id = ?3)",
+    )
+    .bind(clientId, galleryId, tenantId)
     .run();
   if (!res.meta.changes) throw new ClientError("notFound");
 }
 
 export async function unassignAlbum(
   env: Env,
+  tenantId: string,
   galleryId: string,
 ): Promise<void> {
-  await setClientId(env, galleryId, null);
-}
-
-async function setClientId(
-  env: Env,
-  galleryId: string,
-  clientId: string | null,
-) {
-  const res = await env.DB.prepare(
-    "UPDATE galleries SET client_id = ?1 WHERE id = ?2",
-  )
-    .bind(clientId, galleryId)
+  const res = await forTenant(env, tenantId)
+    .prepare(
+      "UPDATE galleries SET client_id = NULL WHERE id = ?1 AND tenant_id = ?2",
+    )
+    .bind(galleryId, tenantId)
     .run();
   if (!res.meta.changes) throw new ClientError("notFound");
 }

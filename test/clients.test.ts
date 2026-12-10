@@ -58,7 +58,7 @@ const code = async (p: Promise<unknown>) => {
 
 describe("T6.40a clients lib", () => {
   it("creates a client with defaults and reads it back", async () => {
-    const c = await createClient(e, { name: "Coca Cola" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Coca Cola" });
     expect(c).toMatchObject({
       slug: "coca-cola",
       name: "Coca Cola",
@@ -66,51 +66,54 @@ describe("T6.40a clients lib", () => {
       defaultShowOnHome: false,
       pageEnabled: true,
     });
-    expect(await getClient(e, c.id)).toEqual(c);
-    expect(await getClient(e, "nope")).toBeNull();
+    expect(await getClient(e, TENANT_1_ID, c.id)).toEqual(c);
+    expect(await getClient(e, TENANT_1_ID, "nope")).toBeNull();
   });
 
   it("create validates slug: reserved, malformed, too long, empty name", async () => {
     for (const slug of RESERVED_SLUGS)
-      expect(await code(createClient(e, { name: "N", slug }))).toBe(
-        "invalidSlug",
-      );
+      expect(
+        await code(createClient(e, TENANT_1_ID, { name: "N", slug })),
+      ).toBe("invalidSlug");
     for (const slug of ["a b", "-a", "a--b", "x".repeat(61), "ñ", ""])
-      expect(await code(createClient(e, { name: "N", slug }))).toBe(
-        "invalidSlug",
-      );
-    expect(await code(createClient(e, { name: "  " }))).toBe("invalidName");
-    expect(await code(createClient(e, { name: "n".repeat(121) }))).toBe(
+      expect(
+        await code(createClient(e, TENANT_1_ID, { name: "N", slug })),
+      ).toBe("invalidSlug");
+    expect(await code(createClient(e, TENANT_1_ID, { name: "  " }))).toBe(
       "invalidName",
     );
+    expect(
+      await code(createClient(e, TENANT_1_ID, { name: "n".repeat(121) })),
+    ).toBe("invalidName");
   });
 
   it("an explicit slug is normalised to lower case", async () => {
     expect(
-      (await createClient(e, { name: "N", slug: "Mi-Cliente" })).slug,
+      (await createClient(e, TENANT_1_ID, { name: "N", slug: "Mi-Cliente" }))
+        .slug,
     ).toBe("mi-cliente");
   });
 
   it("slug collision with a client (case-insensitive) is slugTaken", async () => {
-    await createClient(e, { name: "A", slug: "acme" });
-    expect(await code(createClient(e, { name: "B", slug: "ACME" }))).toBe(
-      "slugTaken",
-    );
+    await createClient(e, TENANT_1_ID, { name: "A", slug: "acme" });
+    expect(
+      await code(createClient(e, TENANT_1_ID, { name: "B", slug: "ACME" })),
+    ).toBe("slugTaken");
   });
 
   it("slug collision with a gallery (case-insensitive) is slugTaken, create and update", async () => {
     await addGallery("g1", "Boda-Ana");
-    expect(await code(createClient(e, { name: "B", slug: "boda-ana" }))).toBe(
-      "slugTaken",
-    );
-    const c = await createClient(e, { name: "C", slug: "cc" });
-    expect(await code(updateClient(e, c.id, { slug: "BODA-ana" }))).toBe(
-      "slugTaken",
-    );
+    expect(
+      await code(createClient(e, TENANT_1_ID, { name: "B", slug: "boda-ana" })),
+    ).toBe("slugTaken");
+    const c = await createClient(e, TENANT_1_ID, { name: "C", slug: "cc" });
+    expect(
+      await code(updateClient(e, TENANT_1_ID, c.id, { slug: "BODA-ana" })),
+    ).toBe("slugTaken");
   });
 
   it("slugTaken (galleries side) sees client slugs, case-insensitively; own gallery excluded", async () => {
-    await createClient(e, { name: "A", slug: "acme" });
+    await createClient(e, TENANT_1_ID, { name: "A", slug: "acme" });
     await addGallery("g1", "mine");
     expect(await slugTaken(e, TENANT_1_ID, "ACME", "g1")).toBe(true);
     expect(await slugTaken(e, TENANT_1_ID, "mine", "g1")).toBe(false);
@@ -119,22 +122,22 @@ describe("T6.40a clients lib", () => {
   });
 
   it("uniqueClientSlug avoids reserved, clients and galleries", async () => {
-    await createClient(e, { name: "Acme" });
+    await createClient(e, TENANT_1_ID, { name: "Acme" });
     await addGallery("g1", "acme-2");
-    expect(await uniqueClientSlug(e, "Acme")).toBe("acme-3");
-    expect(await uniqueClientSlug(e, "Admin")).toBe("admin-2");
-    expect(await uniqueClientSlug(e, "???")).toBe("galeria");
+    expect(await uniqueClientSlug(e, TENANT_1_ID, "Acme")).toBe("acme-3");
+    expect(await uniqueClientSlug(e, TENANT_1_ID, "Admin")).toBe("admin-2");
+    expect(await uniqueClientSlug(e, TENANT_1_ID, "???")).toBe("galeria");
   });
 
   it("two creates from the same name get distinct slugs", async () => {
-    const a = await createClient(e, { name: "Same" });
-    const b = await createClient(e, { name: "Same" });
+    const a = await createClient(e, TENANT_1_ID, { name: "Same" });
+    const b = await createClient(e, TENANT_1_ID, { name: "Same" });
     expect([a.slug, b.slug]).toEqual(["same", "same-2"]);
   });
 
   it("updateClient patches fields; keeps own slug; notFound for unknown id", async () => {
-    const c = await createClient(e, { name: "A", slug: "aaa" });
-    const u = await updateClient(e, c.id, {
+    const c = await createClient(e, TENANT_1_ID, { name: "A", slug: "aaa" });
+    const u = await updateClient(e, TENANT_1_ID, c.id, {
       name: "B",
       slug: "aaa",
       defaultMode: "delivery",
@@ -148,16 +151,20 @@ describe("T6.40a clients lib", () => {
       defaultShowOnHome: true,
       pageEnabled: false,
     });
-    expect(await code(updateClient(e, "nope", { name: "x" }))).toBe("notFound");
-    expect(await code(updateClient(e, c.id, { slug: "admin" }))).toBe(
-      "invalidSlug",
+    expect(
+      await code(updateClient(e, TENANT_1_ID, "nope", { name: "x" })),
+    ).toBe("notFound");
+    expect(
+      await code(updateClient(e, TENANT_1_ID, c.id, { slug: "admin" })),
+    ).toBe("invalidSlug");
+    expect(await code(updateClient(e, TENANT_1_ID, c.id, { name: "" }))).toBe(
+      "invalidName",
     );
-    expect(await code(updateClient(e, c.id, { name: "" }))).toBe("invalidName");
   });
 
   it("listClients returns album counts in one query, ordered by name", async () => {
-    const a = await createClient(e, { name: "Beta" });
-    const b = await createClient(e, { name: "Alfa" });
+    const a = await createClient(e, TENANT_1_ID, { name: "Beta" });
+    const b = await createClient(e, TENANT_1_ID, { name: "Alfa" });
     await addGallery("g1", "s1", a.id);
     await addGallery("g2", "s2", a.id);
     await addGallery("g3", "s3");
@@ -173,7 +180,7 @@ describe("T6.40a clients lib", () => {
         },
       }),
     } as Env;
-    const list = await listClients(spy);
+    const list = await listClients(spy, TENANT_1_ID);
     expect(calls.length).toBe(1);
     expect(list.map((c) => [c.name, c.albumCount])).toEqual([
       ["Alfa", 0],
@@ -183,7 +190,7 @@ describe("T6.40a clients lib", () => {
   });
 
   it("assignAlbum: a client deleted right before the UPDATE is notFound, not an FK error", async () => {
-    const c = await createClient(e, { name: "Gone" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Gone" });
     await addGallery("g9", "s9");
     const DB = new Proxy(env.DB, {
       get(t, k) {
@@ -200,23 +207,27 @@ describe("T6.40a clients lib", () => {
       },
     });
     await new Promise((r) => setTimeout(r, 0));
-    expect(await code(assignAlbum({ ...env, DB } as Env, "g9", c.id))).toBe(
-      "notFound",
-    );
+    expect(
+      await code(assignAlbum({ ...env, DB } as Env, TENANT_1_ID, "g9", c.id)),
+    ).toBe("notFound");
     expect(await clientIdOf("g9")).toBeNull();
   });
 
   it("assign / unassign only set client_id; unknown ids rejected", async () => {
-    const c = await createClient(e, { name: "A" });
+    const c = await createClient(e, TENANT_1_ID, { name: "A" });
     await addGallery("g1", "s1");
-    await assignAlbum(e, "g1", c.id);
+    await assignAlbum(e, TENANT_1_ID, "g1", c.id);
     expect(await clientIdOf("g1")).toBe(c.id);
-    expect(await code(assignAlbum(e, "g1", "nope"))).toBe("notFound");
-    expect(await code(assignAlbum(e, "nope", c.id))).toBe("notFound");
+    expect(await code(assignAlbum(e, TENANT_1_ID, "g1", "nope"))).toBe(
+      "notFound",
+    );
+    expect(await code(assignAlbum(e, TENANT_1_ID, "nope", c.id))).toBe(
+      "notFound",
+    );
     expect(await clientIdOf("g1")).toBe(c.id);
-    await unassignAlbum(e, "g1");
+    await unassignAlbum(e, TENANT_1_ID, "g1");
     expect(await clientIdOf("g1")).toBeNull();
-    expect(await code(unassignAlbum(e, "nope"))).toBe("notFound");
+    expect(await code(unassignAlbum(e, TENANT_1_ID, "nope"))).toBe("notFound");
     const row = await env.DB.prepare(
       "SELECT slug, title, status, mode FROM galleries WHERE id='g1'",
     ).first();
@@ -224,13 +235,13 @@ describe("T6.40a clients lib", () => {
   });
 
   it("deleteClient unassigns its albums, keeps them, leaves no client row; other clients untouched", async () => {
-    const a = await createClient(e, { name: "A" });
-    const b = await createClient(e, { name: "B" });
+    const a = await createClient(e, TENANT_1_ID, { name: "A" });
+    const b = await createClient(e, TENANT_1_ID, { name: "B" });
     await addGallery("g1", "s1", a.id);
     await addGallery("g2", "s2", a.id);
     await addGallery("g3", "s3", b.id);
-    await deleteClient(e, a.id);
-    expect(await getClient(e, a.id)).toBeNull();
+    await deleteClient(e, TENANT_1_ID, a.id);
+    expect(await getClient(e, TENANT_1_ID, a.id)).toBeNull();
     expect(await clientIdOf("g1")).toBeNull();
     expect(await clientIdOf("g2")).toBeNull();
     expect(await clientIdOf("g3")).toBe(b.id);
@@ -238,11 +249,11 @@ describe("T6.40a clients lib", () => {
       "SELECT COUNT(*) AS n FROM galleries",
     ).first<{ n: number }>();
     expect(n!.n).toBe(3);
-    expect(await code(deleteClient(e, a.id))).toBe("notFound");
+    expect(await code(deleteClient(e, TENANT_1_ID, a.id))).toBe("notFound");
   });
 
   it("deleteClient is one batch within D1 limits, however many albums", async () => {
-    const c = await createClient(e, { name: "Big" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Big" });
     const max = { params: 0, batch: 0, batches: 0, prepares: 0 };
     const spy = {
       ...e,
@@ -271,7 +282,7 @@ describe("T6.40a clients lib", () => {
       }),
     } as Env;
     for (let i = 0; i < 150; i++) await addGallery(`g${i}`, `s${i}`, c.id);
-    await deleteClient(spy, c.id);
+    await deleteClient(spy, TENANT_1_ID, c.id);
     expect(max.batches).toBe(1);
     expect(max.batch).toBeLessThanOrEqual(D1_BATCH_MAX);
     expect(max.params).toBeLessThanOrEqual(D1_MAX_BOUND_PARAMS);
@@ -279,10 +290,10 @@ describe("T6.40a clients lib", () => {
   });
 
   it("deleting a gallery needs no client cleanup (clients row stays, none points at it)", async () => {
-    const c = await createClient(e, { name: "A" });
+    const c = await createClient(e, TENANT_1_ID, { name: "A" });
     await addGallery("g1", "s1", c.id);
     await run("DELETE FROM galleries WHERE id = 'g1'");
-    expect(await getClient(e, c.id)).not.toBeNull();
+    expect(await getClient(e, TENANT_1_ID, c.id)).not.toBeNull();
   });
 });
 

@@ -11,6 +11,7 @@ import type { ClientActionResult } from "./errors";
  */
 export async function createIntent(
   env: Env,
+  tenantId: string,
   f: FormData,
   t: TFunction,
   after: (id: string) => string = (id) => `/admin/clients/${id}`,
@@ -19,7 +20,7 @@ export async function createIntent(
   let id: string;
   try {
     id = (
-      await createClient(env, {
+      await createClient(env, tenantId, {
         name: str(f, "name"),
         ...(slug ? { slug } : {}),
       })

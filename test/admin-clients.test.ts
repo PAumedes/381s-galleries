@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migrateDb, resetTables } from "./support/d1";
@@ -71,9 +72,9 @@ const post = (
     body: new URLSearchParams(fields),
   });
 const create = (fields: Record<string, string>, headers: HeadersInit = {}) =>
-  createClientAction(post("/admin/clients", fields, headers), e);
+  createClientAction(post("/admin/clients", fields, headers), e, TENANT_1_ID);
 const act = (id: string, fields: Record<string, string>, h: HeadersInit = {}) =>
-  clientAction(post(`/admin/clients/${id}`, fields, h), e, id);
+  clientAction(post(`/admin/clients/${id}`, fields, h), e, TENANT_1_ID, id);
 const thrown = async (p: Promise<unknown>) => {
   try {
     await p;
@@ -86,18 +87,23 @@ const thrown = async (p: Promise<unknown>) => {
 describe("T6.40b admin clients: loaders", () => {
   it("list: 401 for non-admins", async () => {
     const res = await thrown(
-      clientsListData(new Request(BASE + "/admin/clients"), nonAdmin),
+      clientsListData(
+        new Request(BASE + "/admin/clients"),
+        nonAdmin,
+        TENANT_1_ID,
+      ),
     );
     expect(res.status).toBe(401);
   });
 
   it("list: only the fields the page needs, album counts, deleted message", async () => {
-    const a = await createClient(e, { name: "Zeta" });
-    await createClient(e, { name: "Alfa" });
+    const a = await createClient(e, TENANT_1_ID, { name: "Zeta" });
+    await createClient(e, TENANT_1_ID, { name: "Alfa" });
     await addGallery("g1", "uno", a.id);
     const d = await clientsListData(
       new Request(BASE + "/admin/clients?deleted=1"),
       e,
+      TENANT_1_ID,
     );
     expect(d.clients.map((c) => c.name)).toEqual(["Alfa", "Zeta"]);
     expect(Object.keys(d.clients[1]!).sort()).toEqual([
@@ -114,12 +120,20 @@ describe("T6.40b admin clients: loaders", () => {
   });
 
   it("edit: client fields and its albums only, no Drive ids", async () => {
-    const a = await createClient(e, { name: "Acme", defaultMode: "proofing" });
-    const b = await createClient(e, { name: "Beta" });
+    const a = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultMode: "proofing",
+    });
+    const b = await createClient(e, TENANT_1_ID, { name: "Beta" });
     await addGallery("g1", "uno", a.id);
     await addGallery("g2", "dos", b.id);
     await addGallery("g3", "tres", null);
-    const d = await clientEditData(new Request(BASE + "/x"), e, a.id);
+    const d = await clientEditData(
+      new Request(BASE + "/x"),
+      e,
+      TENANT_1_ID,
+      a.id,
+    );
     expect(d.client).toEqual({
       id: a.id,
       name: "Acme",
@@ -142,10 +156,14 @@ describe("T6.40b admin clients: loaders", () => {
   });
 
   it("edit: publicPage status = what /<client> will show (same rule as the public page), no extra query", async () => {
-    const c = await createClient(e, { name: "Acme", slug: "acme" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      slug: "acme",
+    });
     const past = "'2000-01-01T00:00:00.000Z'";
     const status = async () =>
-      (await clientEditData(new Request(BASE + "/x"), e, c.id)).publicPage;
+      (await clientEditData(new Request(BASE + "/x"), e, TENANT_1_ID, c.id))
+        .publicPage;
     expect(await status()).toEqual({ visible: 0, reason: "none" });
     await addGallery("g-draft", "draft", c.id, { status: "'draft'" });
     await addGallery("g-nocover", "nocover", c.id, { status: "'published'" });
@@ -171,24 +189,36 @@ describe("T6.40b admin clients: loaders", () => {
   });
 
   it("T6.49 edit: the visible count is not capped at one page (60)", async () => {
-    const c = await createClient(e, { name: "Big", slug: "big" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Big", slug: "big" });
     for (let i = 0; i < 65; i++) {
       await addGallery(`g-b${i}`, `b${i}`, c.id, { status: "'published'" });
       await addPhoto(`pb${i}`, `g-b${i}`, null);
     }
     expect(
-      (await clientEditData(new Request(BASE + "/x"), e, c.id)).publicPage,
+      (await clientEditData(new Request(BASE + "/x"), e, TENANT_1_ID, c.id))
+        .publicPage,
     ).toEqual({ visible: 65, reason: null });
   });
 
   it("edit: 404 for an unknown client, 401 for non-admins", async () => {
     expect(
-      (await thrown(clientEditData(new Request(BASE + "/x"), e, "nope")))
-        .status,
+      (
+        await thrown(
+          clientEditData(new Request(BASE + "/x"), e, TENANT_1_ID, "nope"),
+        )
+      ).status,
     ).toBe(404);
     expect(
-      (await thrown(clientEditData(new Request(BASE + "/x"), nonAdmin, "nope")))
-        .status,
+      (
+        await thrown(
+          clientEditData(
+            new Request(BASE + "/x"),
+            nonAdmin,
+            TENANT_1_ID,
+            "nope",
+          ),
+        )
+      ).status,
     ).toBe(401);
   });
 });
@@ -196,7 +226,9 @@ describe("T6.40b admin clients: loaders", () => {
 describe("T6.40b admin clients: create", () => {
   it("guards: 401 non-admin, 403 cross-site", async () => {
     const req = post("/admin/clients", { name: "X" });
-    expect((await thrown(createClientAction(req, nonAdmin))).status).toBe(401);
+    expect(
+      (await thrown(createClientAction(req, nonAdmin, TENANT_1_ID))).status,
+    ).toBe(401);
     expect(
       (await thrown(create({ name: "X" }, { "Sec-Fetch-Site": "cross-site" })))
         .status,
@@ -209,7 +241,7 @@ describe("T6.40b admin clients: create", () => {
     expect(res.status).toBe(303);
     const loc = res.headers.get("Location")!;
     const id = loc.replace("/admin/clients/", "");
-    const c = await getClient(e, id);
+    const c = await getClient(e, TENANT_1_ID, id);
     expect(c?.name).toBe("Coca Cola");
     expect(c?.slug).not.toBe("coca-cola");
     expect(c?.slug.startsWith("coca-cola")).toBe(true);
@@ -219,6 +251,7 @@ describe("T6.40b admin clients: create", () => {
     const res = await thrown(create({ name: "Acme", slug: " Acme-Co " }));
     const c = await getClient(
       e,
+      TENANT_1_ID,
       res.headers.get("Location")!.split("/").pop()!,
     );
     expect(c?.slug).toBe("acme-co");
@@ -255,10 +288,13 @@ describe("T6.40b admin clients: save", () => {
   });
 
   it("saves name, slug, page flag and defaults (unchecked boxes mean false)", async () => {
-    const c = await createClient(e, { name: "Acme", defaultShowOnHome: true });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultShowOnHome: true,
+    });
     const r = await act(c.id, form());
     expect(r.ok).toBe(true);
-    expect(await getClient(e, c.id)).toMatchObject({
+    expect(await getClient(e, TENANT_1_ID, c.id)).toMatchObject({
       name: "Acme 2",
       slug: "acme-2",
       pageEnabled: true,
@@ -272,7 +308,7 @@ describe("T6.40b admin clients: save", () => {
       defaultMode: "delivery",
     });
     expect(r2.ok).toBe(true);
-    expect(await getClient(e, c.id)).toMatchObject({
+    expect(await getClient(e, TENANT_1_ID, c.id)).toMatchObject({
       pageEnabled: false,
       defaultMode: "delivery",
       defaultShowOnHome: false,
@@ -280,8 +316,8 @@ describe("T6.40b admin clients: save", () => {
   });
 
   it("slug taken / invalid / name invalid / bad mode are field errors; nothing saved", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    await createClient(e, { name: "Beta" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    await createClient(e, TENANT_1_ID, { name: "Beta" });
     const taken = await act(c.id, form({ slug: "beta" }));
     expect(taken.fieldErrors?.slug).toMatch(/en uso/);
     expect(
@@ -293,11 +329,11 @@ describe("T6.40b admin clients: save", () => {
     expect(
       (await act(c.id, form({ defaultMode: "hack" }))).fieldErrors?.defaultMode,
     ).toBeTruthy();
-    expect((await getClient(e, c.id))?.name).toBe("Acme");
+    expect((await getClient(e, TENANT_1_ID, c.id))?.name).toBe("Acme");
   });
 
   it("keeping its own slug is not taken; unknown client is 404; guards", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     expect((await act(c.id, form({ slug: "acme" }))).ok).toBe(true);
     expect((await thrown(act("nope", form()))).status).toBe(404);
     expect(
@@ -305,12 +341,16 @@ describe("T6.40b admin clients: save", () => {
         .status,
     ).toBe(403);
     expect(
-      (await thrown(clientAction(post("/x", form()), nonAdmin, c.id))).status,
+      (
+        await thrown(
+          clientAction(post("/x", form()), nonAdmin, TENANT_1_ID, c.id),
+        )
+      ).status,
     ).toBe(401);
   });
 
   it("unknown intent is a localized error", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     const r = await act(c.id, { intent: "zzz" });
     expect(r.ok).toBe(false);
     expect(r.error).toBe("Acción desconocida.");
@@ -319,7 +359,10 @@ describe("T6.40b admin clients: save", () => {
 
 describe("T6.40b admin clients: apply defaults", () => {
   it("needs the confirmation field", async () => {
-    const c = await createClient(e, { name: "Acme", defaultMode: "proofing" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultMode: "proofing",
+    });
     await addGallery("g1", "uno", c.id);
     const r = await act(c.id, { intent: "applyDefaults" });
     expect(r.ok).toBe(false);
@@ -327,12 +370,12 @@ describe("T6.40b admin clients: apply defaults", () => {
   });
 
   it("sets mode and show_on_home on this client's albums only", async () => {
-    const c = await createClient(e, {
+    const c = await createClient(e, TENANT_1_ID, {
       name: "Acme",
       defaultMode: "proofing",
       defaultShowOnHome: true,
     });
-    const other = await createClient(e, { name: "Beta" });
+    const other = await createClient(e, TENANT_1_ID, { name: "Beta" });
     await addGallery("g1", "uno", c.id, { status: "'published'" });
     await addGallery("g2", "dos", c.id, { status: "'draft'" });
     await addGallery("g3", "tres", other.id, { status: "'published'" });
@@ -357,7 +400,10 @@ describe("T6.40b admin clients: apply defaults", () => {
   });
 
   it("never turns the home flag on for a PIN-protected or expired album; off defaults turn it off", async () => {
-    const c = await createClient(e, { name: "Acme", defaultShowOnHome: true });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultShowOnHome: true,
+    });
     await addGallery("g1", "uno", c.id, {
       status: "'published'",
       pin_hash: "'x'",
@@ -379,7 +425,10 @@ describe("T6.40b admin clients: apply defaults", () => {
   });
 
   it("Prueba warns (does not block) about albums without preview-wm", async () => {
-    const c = await createClient(e, { name: "Acme", defaultMode: "proofing" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultMode: "proofing",
+    });
     await addGallery("g1", "uno", c.id);
     await addGallery("g2", "dos", c.id);
     await addPhoto("p1", "g1", null);
@@ -392,7 +441,10 @@ describe("T6.40b admin clients: apply defaults", () => {
   });
 
   it("Entrega has no watermark warning; zero albums is a plain message", async () => {
-    const c = await createClient(e, { name: "Acme", defaultMode: "delivery" });
+    const c = await createClient(e, TENANT_1_ID, {
+      name: "Acme",
+      defaultMode: "delivery",
+    });
     const r0 = await act(c.id, { intent: "applyDefaults", confirm: "1" });
     expect(r0.ok).toBe(true);
     await addGallery("g1", "uno", c.id);
@@ -404,24 +456,24 @@ describe("T6.40b admin clients: apply defaults", () => {
 
 describe("T6.40b admin clients: delete", () => {
   it("wrong slug: error, nothing deleted", async () => {
-    const c = await createClient(e, { name: "Acme" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
     await addGallery("g1", "uno", c.id);
     const r = await act(c.id, { intent: "delete", slug: "otra" });
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/no coincide/);
-    expect(await getClient(e, c.id)).not.toBeNull();
+    expect(await getClient(e, TENANT_1_ID, c.id)).not.toBeNull();
     expect((await galleryRow("g1"))?.client_id).toBe(c.id);
   });
 
   it("typed slug (case-insensitive): client gone, albums kept and unassigned, redirect", async () => {
-    const c = await createClient(e, { name: "Acme" });
-    const other = await createClient(e, { name: "Beta" });
+    const c = await createClient(e, TENANT_1_ID, { name: "Acme" });
+    const other = await createClient(e, TENANT_1_ID, { name: "Beta" });
     await addGallery("g1", "uno", c.id);
     await addGallery("g2", "dos", other.id);
     const res = await thrown(act(c.id, { intent: "delete", slug: " ACME " }));
     expect(res.status).toBe(303);
     expect(res.headers.get("Location")).toBe("/admin/clients?deleted=1");
-    expect(await getClient(e, c.id)).toBeNull();
+    expect(await getClient(e, TENANT_1_ID, c.id)).toBeNull();
     expect((await galleryRow("g1"))?.client_id).toBeNull();
     expect((await galleryRow("g1"))?.slug).toBe("uno");
     expect((await galleryRow("g2"))?.client_id).toBe(other.id);

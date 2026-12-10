@@ -211,6 +211,13 @@
       "when": 1795900000003,
       "tag": "0029_tenant_id",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1795900000004,
+      "tag": "0030_client_tenant_move",
+      "breakpoints": true
     }
   ]
 }

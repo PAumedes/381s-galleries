@@ -13,7 +13,7 @@ import { runSync } from "../../app/lib/server/sync";
 beforeAll(migrateDb);
 beforeEach(() => resetTables("galleries", "clients", "settings"));
 
-/** DB whose namespace pre-check (slugInUse) always sees "free": simulates losing the race. */
+/** DB whose namespace pre-check (slugInUseInTenant) always sees "free": simulates losing the race. */
 function blindEnv(): Env {
   const DB = new Proxy(env.DB, {
     get(t, k) {
@@ -37,7 +37,10 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
     await db
       .insert(schema.galleries)
       .values({ id: "g1", driveFolderId: "f1", slug: "mine", title: "T" });
-    await createClient(env as Env, { name: "Taken", slug: "taken" });
+    await createClient(env as Env, TENANT_1_ID, {
+      name: "Taken",
+      slug: "taken",
+    });
     const [g] = await db
       .select()
       .from(schema.galleries)
@@ -56,7 +59,7 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
       .insert(schema.galleries)
       .values({ id: "g2", driveFolderId: "f2", slug: "acme", title: "T" });
     await expect(
-      createClient(blindEnv(), { name: "Acme", slug: "acme" }),
+      createClient(blindEnv(), TENANT_1_ID, { name: "Acme", slug: "acme" }),
     ).rejects.toMatchObject({ code: "slugTaken" });
   });
 
@@ -64,9 +67,12 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
     await getDb(env)
       .insert(schema.galleries)
       .values({ id: "g3", driveFolderId: "f3", slug: "acme2", title: "T" });
-    const c = await createClient(env as Env, { name: "Zed", slug: "zed" });
+    const c = await createClient(env as Env, TENANT_1_ID, {
+      name: "Zed",
+      slug: "zed",
+    });
     await expect(
-      updateClient(blindEnv(), c.id, { slug: "acme2" }),
+      updateClient(blindEnv(), TENANT_1_ID, c.id, { slug: "acme2" }),
     ).rejects.toMatchObject({ code: "slugTaken" });
   });
 
@@ -77,7 +83,10 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
     await db
       .insert(schema.settings)
       .values({ key: "drive_root_id", value: "root" });
-    await createClient(env as Env, { name: "Wedding", slug: "wedding" });
+    await createClient(env as Env, TENANT_1_ID, {
+      name: "Wedding",
+      slug: "wedding",
+    });
     const DB = new Proxy(env.DB, {
       get(t, k) {
         const v = (t as never)[k];
@@ -125,7 +134,7 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
               /^select "slug" from "clients"/.test(sql)
                 ? (v as (s: string) => unknown).call(
                     t,
-                    'select "slug" from "clients" where 0',
+                    'select "slug" from "clients" where ?1 is null',
                   )
                 : (v as (s: string) => unknown).call(t, sql);
           return typeof v === "function" ? v.bind(t) : v;

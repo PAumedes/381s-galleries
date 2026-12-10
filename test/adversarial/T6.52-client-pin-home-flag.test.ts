@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 // T6.52 adversary: the stored show_on_home flag is documented as "kept honest"
 // (on only for albums that can really appear on the home). A client PIN hides
 // the album from the home by SQL only; the flag still goes to 1, so removing
@@ -54,6 +55,7 @@ const run = (b: Record<string, string>) =>
       body: new URLSearchParams(b),
     }),
     e,
+    TENANT_1_ID,
     CA,
   );
 const flag = async () =>
