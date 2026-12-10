@@ -41,7 +41,10 @@ import {
 import { archiveAbsent, loadPhotoRows } from "../app/lib/server/sync-archive";
 import { syncAlbum } from "../app/lib/server/sync-album";
 import type { AlbumPass } from "../app/lib/server/sync-album";
-import { loadVersionState } from "../app/lib/server/sync-version-rows";
+import {
+  loadVersionState,
+  versionStatements,
+} from "../app/lib/server/sync-version-rows";
 import {
   runRecordedSync,
   runScheduledSync,
@@ -50,6 +53,10 @@ import {
 import { syncTenant } from "../app/lib/server/sync-tenant";
 import { syncThenWarm } from "../app/lib/server/sync-and-warm";
 import { meterD1 } from "../app/lib/server/d1-meter";
+import {
+  saveCursor,
+  serializeCursor,
+} from "../app/lib/server/gallery-warm-cursor";
 import {
   scheduleWarmAfterSync,
   warmPendingGalleries,
@@ -63,6 +70,7 @@ import { setupAction, setupData } from "../app/routes/admin.setup";
 import { tenantContext } from "../app/lib/server/context";
 import apiSyncRoute from "../app/routes/api.admin.sync.tsx?raw";
 import setupRoute from "../app/routes/admin.setup.tsx?raw";
+import { capturingBindsEnv } from "./support/binds";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { fakeWarmDrive, variantVersions } from "./support/warm";
@@ -1614,6 +1622,578 @@ describe("T7.2d warm after sync is per tenant", () => {
     await Promise.all(jobs);
     expect(await env.CACHE.head(`${GB.slice(-3)}p0/thumb`)).not.toBeNull();
     expect(await env.CACHE.head(`${GA.slice(-3)}p0/thumb`)).toBeNull();
+  });
+
+  it("B's mark is cleared when its walk finishes, A's mark stays", async () => {
+    await seedWarm(T1, GA, "fw-a");
+    await seedWarm(T2, GB, "fw-b");
+    await warmPendingGalleries(gEnv, T2, fakeWarmDrive().drive);
+    expect(
+      await setting(T2, SETTINGS_KEYS.warmPendingPrefix + GB),
+    ).toBeUndefined();
+    expect(
+      await setting(T1, SETTINGS_KEYS.warmPendingPrefix + GA),
+    ).toBeDefined();
+  });
+
+  it("an unfinished walk of B rotates B's mark only", async () => {
+    await seedWarm(T1, GA, "fw-a");
+    await seedWarm(T2, GB, "fw-b");
+    const seeded = "2026-03-01T00:00:00.000Z";
+    const r = await warmPendingGalleries(
+      gEnv,
+      T2,
+      fakeWarmDrive({ fail: () => true }).drive,
+    );
+    expect(r.failed).toBeGreaterThan(0);
+    const rotated = await setting(T2, SETTINGS_KEYS.warmPendingPrefix + GB);
+    expect(rotated).toBeDefined();
+    expect(rotated).not.toBe(seeded);
+    expect(await setting(T1, SETTINGS_KEYS.warmPendingPrefix + GA)).toBe(
+      seeded,
+    );
+  });
+
+  it("A's older marks do not use up B's per-run slots", async () => {
+    for (const n of [1, 2, 3])
+      await put(
+        T1,
+        SETTINGS_KEYS.warmPendingPrefix + `stray-a-${n}`,
+        "2026-01-01T00:00:00.000Z",
+      );
+    await seedWarm(T2, GB, "fw-b");
+    const r = await warmPendingGalleries(gEnv, T2, fakeWarmDrive().drive);
+    expect(r.warmed).toBeGreaterThan(0);
+  });
+
+  it("the walk reads B's cursor and B's stamp (a finished cursor of B means nothing to fetch)", async () => {
+    await seedWarm(T1, GA, "fw-a");
+    await seedWarm(T2, GB, "fw-b");
+    const stampB = (await setting(T2, SETTINGS_KEYS.warmStamp)) ?? "";
+    expect(stampB).not.toBe((await setting(T1, SETTINGS_KEYS.warmStamp)) ?? "");
+    await put(
+      T2,
+      SETTINGS_KEYS.warmCursorPrefix + GB,
+      serializeCursor("done", stampB),
+    );
+    const drive = fakeWarmDrive();
+    const r = await warmPendingGalleries(gEnv, T2, drive.drive);
+    expect(r.warmed).toBe(0);
+    expect(drive.calls).toEqual([]);
+  });
+
+  it("saveCursor writes only for a gallery of the named tenant", async () => {
+    await seedWarm(T1, GA, "fw-a");
+    const key = SETTINGS_KEYS.warmCursorPrefix + GA;
+    await saveCursor(gEnv, T2, key, GA, "done", "s");
+    expect(await setting(T2, key)).toBeUndefined();
+    expect(await setting(T1, key)).toBeUndefined();
+    await saveCursor(gEnv, T1, key, GA, "done", "s");
+    expect(await setting(T1, key)).toBeDefined();
+    expect(await setting(T2, key)).toBeUndefined();
+  });
+
+  it("syncThenWarm warms the marks of the tenant it synced, not tenant #1's", async () => {
+    await put(
+      T1,
+      SETTINGS_KEYS.warmPendingPrefix + "stray-a",
+      "2026-01-01T00:00:00.000Z",
+    );
+    const jobs: Promise<unknown>[] = [];
+    const meter = meterD1(gEnv);
+    const r = await syncThenWarm(meter, T2, driveB(false), {
+      waitUntil: (p) => void jobs.push(p),
+    });
+    expect(r.photos.added).toBe(2);
+    expect(jobs).toHaveLength(1);
+    await Promise.all(jobs);
+    // New galleries are drafts in Google mode: their marks are cleared by the warm of THIS tenant.
+    const left = (await all(
+      "SELECT tenant_id FROM settings WHERE key LIKE 'warm_pending:%'",
+    )) as { tenant_id: string }[];
+    expect(left).toEqual([{ tenant_id: T1 }]);
+  });
+});
+
+describe("T7.2d closing the mutation survivors", () => {
+  // ---- change detection: pending work of A never forces B's rescan
+  it("a versioned gallery of A whose photos have no version row yet does not force B's rescan", async () => {
+    const dB = driveB(false);
+    await sync(T2, dB);
+    await seedA();
+    await run("UPDATE galleries SET versioning = 1 WHERE tenant_id = ?1", T1);
+    expect((await sync(T2, dB)).skipped).toBe("unchanged");
+  });
+
+  it("a version row of A marked missing does not force B's rescan", async () => {
+    const dB = driveB(false);
+    await sync(T2, dB);
+    await seedA();
+    await run("UPDATE galleries SET versioning = 1 WHERE id = 'ga-live'");
+    for (const [p, v] of [
+      ["ga-live-p0", '{"missingSince":"2026-02-01T00:00:00.000Z"}'],
+      ["ga-live-p1", "{}"],
+    ])
+      await run(
+        "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id, drive_versions, tenant_id) VALUES (?1, 'ga-live', 1, 'hr', ?2, ?3)",
+        p,
+        v,
+        T1,
+      );
+    expect((await sync(T2, dB)).skipped).toBe("unchanged");
+  });
+
+  // ---- one statement kind at a time, fed with A's rows by B's run
+  async function foreignAlbum() {
+    await sync(T1, driveA());
+    const ex = (
+      await getDb(env)
+        .select()
+        .from(schema.galleries)
+        .where(eq(schema.galleries.driveFolderId, "fa-alpha"))
+    )[0];
+    const rows: Row[] = await getDb(env)
+      .select()
+      .from(schema.photos)
+      .where(eq(schema.photos.galleryId, ex.id));
+    const photoOf = (r: Row, over: Record<string, unknown> = {}) => ({
+      setName: r.setName,
+      baseName: r.baseName,
+      highres: {
+        id: r.driveHighresId,
+        name: `${r.baseName}.jpg`,
+        modifiedTime: T,
+        mimeType: "image/jpeg",
+      },
+      width: r.width,
+      height: r.height,
+      ...over,
+    });
+    const draft = (photos: unknown[], modifiedTime = T) =>
+      ({
+        folder: { id: "fa-alpha", name: "Alpha", modifiedTime },
+        hasWm: false,
+        issues: [],
+        photos,
+      }) as never;
+    const pass = (): AlbumPass => ({
+      result: {
+        galleries: { created: 0, updated: 0, archived: 0 },
+        photos: { added: 0, updated: 0, removed: 0 },
+        issues: 0,
+        subrequests: 0,
+      },
+      syncedAt: LATER.toISOString(),
+      takenSlugs: new Set(),
+      pendingIds: [],
+      versions: new Map(),
+    });
+    const sorted = [...rows].sort((a, b) =>
+      a.baseName.localeCompare(b.baseName),
+    );
+    return { ex, rows, sorted, photoOf, draft, pass };
+  }
+
+  it("B's run never updates A's gallery row", async () => {
+    const { ex, rows, sorted, photoOf, draft, pass } = await foreignAlbum();
+    const before = await dump(T1);
+    await syncAlbum(
+      runOf(T2, driveB()),
+      pass(),
+      draft(
+        sorted.map((r) => photoOf(r)),
+        "2031-01-01T00:00:00Z",
+      ),
+      ex,
+      rows,
+    );
+    expect(await dump(T1)).toBe(before);
+    // Control: the same call as A does change it.
+    await syncAlbum(
+      runOf(T1, driveA()),
+      pass(),
+      draft(
+        sorted.map((r) => photoOf(r)),
+        "2031-01-01T00:00:00Z",
+      ),
+      ex,
+      rows,
+    );
+    expect(await dump(T1)).not.toBe(before);
+  });
+
+  it("B's run never updates A's photo rows", async () => {
+    const { ex, rows, sorted, photoOf, draft, pass } = await foreignAlbum();
+    const before = await dump(T1);
+    const photos = sorted.map((r, i) =>
+      photoOf(
+        r,
+        i === 0 ? { highres: { ...photoOf(r).highres, id: "swapped" } } : {},
+      ),
+    );
+    await syncAlbum(runOf(T2, driveB()), pass(), draft(photos), ex, rows);
+    expect(await dump(T1)).toBe(before);
+    await syncAlbum(runOf(T1, driveA()), pass(), draft(photos), ex, rows);
+    expect(await dump(T1)).not.toBe(before);
+  });
+
+  it("B's run never marks A's photos missing", async () => {
+    const { ex, rows, sorted, photoOf, draft, pass } = await foreignAlbum();
+    const before = await dump(T1);
+    const photos = [photoOf(sorted[0])]; // the second photo is absent
+    await syncAlbum(runOf(T2, driveB()), pass(), draft(photos), ex, rows);
+    expect(await dump(T1)).toBe(before);
+    await syncAlbum(runOf(T1, driveA()), pass(), draft(photos), ex, rows);
+    expect(await dump(T1)).not.toBe(before);
+  });
+
+  it("B's run never deletes A's overdue photos nor reads A's stored versions for its R2 queue", async () => {
+    const { ex, rows, sorted, photoOf, draft, pass } = await foreignAlbum();
+    const gone = sorted[1];
+    await run(
+      "UPDATE photos SET missing_since = ?1 WHERE id = ?2",
+      EARLY,
+      gone.id,
+    );
+    await run(
+      "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id, tenant_id) VALUES (?1, ?2, 2, 'hr-v2', ?3)",
+      gone.id,
+      ex.id,
+      T1,
+    );
+    const overdue = rows.map((r) =>
+      r.id === gone.id ? { ...r, missingSince: EARLY } : r,
+    );
+    const before = await dump(T1);
+    await syncAlbum(
+      runOf(T2, driveB()),
+      pass(),
+      draft([photoOf(sorted[0])]),
+      ex,
+      overdue,
+    );
+    expect(await dump(T1)).toBe(before);
+    // B queued only the id it was told about: A's v2 entry is not B's to know.
+    expect(await setting(T2, SETTINGS_KEYS.r2PendingDeletes)).toBe(
+      JSON.stringify([gone.id]),
+    );
+    const own = await syncAlbum(
+      runOf(T1, driveA()),
+      pass(),
+      draft([photoOf(sorted[0])]),
+      ex,
+      overdue,
+    );
+    void own;
+    expect(await setting(T1, SETTINGS_KEYS.r2PendingDeletes)).toBe(
+      JSON.stringify([gone.id, `${gone.id}/v2`]),
+    );
+    expect(await count("photos", T1)).toBe(2); // the shared lib's other album kept its photo; Alpha lost one
+  });
+
+  it("a new photo B writes under A's gallery is refused and never lands in A", async () => {
+    const { ex, rows, sorted, photoOf, draft, pass } = await foreignAlbum();
+    const before = await dump(T1);
+    const photos = [
+      ...sorted.map((r) => photoOf(r)),
+      photoOf(sorted[0], {
+        baseName: "IMG_9",
+        highres: { id: "n9", name: "IMG_9.jpg", modifiedTime: T },
+      }),
+    ];
+    await expect(
+      syncAlbum(runOf(T2, driveB()), pass(), draft(photos), ex, rows),
+    ).rejects.toThrow();
+    expect(await dump(T1)).toBe(before);
+  });
+
+  // ---- versions and rounds: statements built for A's state, run as B
+  async function versionedA() {
+    const dA = createMockDrive({
+      rootId: ROOT_A,
+      entries: [
+        root(ROOT_A),
+        ...album("a", ROOT_A, "fa-ver", "Versions", [
+          "IMG_1.jpg",
+          "IMG_1_v2.jpg",
+          "IMG_2.jpg",
+          "IMG_2_v2.jpg",
+        ]),
+      ],
+    });
+    await sync(T1, dA);
+    await run("UPDATE galleries SET versioning = 1 WHERE tenant_id = ?1", T1);
+    await runSync(e, T1, { drive: dA, now: NOW, force: true });
+    const g = (await getDb(env).select().from(schema.galleries))[0];
+    const state = (await loadVersionState(runOf(T1, dA), [g.id])).get(g.id)!;
+    const photos = await getDb(env)
+      .select()
+      .from(schema.photos)
+      .where(eq(schema.photos.galleryId, g.id));
+    const idOf = (base: string) => photos.find((p) => p.baseName === base)!.id;
+    for (const base of ["IMG_1", "IMG_2"])
+      await run(
+        "INSERT INTO visitors (id, gallery_id, email, tenant_id) VALUES (?1, ?2, 'x@y.z', ?3) ON CONFLICT DO NOTHING",
+        "vis-a",
+        g.id,
+        T1,
+      ).then(() =>
+        run(
+          "INSERT INTO photo_approvals (photo_id, version, visitor_id, gallery_id, tenant_id) VALUES (?1, 2, 'vis-a', ?2, ?3)",
+          idOf(base),
+          g.id,
+          T1,
+        ),
+      );
+    const file = (id: string) => ({
+      id,
+      name: `${id}.jpg`,
+      modifiedTime: "2031-01-01T00:00:00Z",
+      mimeType: "image/jpeg",
+    });
+    const pd = (base: string, versions: number[], tag: string) => ({
+      setName: "",
+      baseName: base,
+      highres: file(`${tag}-${base}`),
+      width: 9,
+      height: 9,
+      versions: versions.map((version) => ({
+        version,
+        draft: {
+          setName: "",
+          baseName: base,
+          highres: file(`${tag}-${base}-${version}`),
+          width: 9,
+          height: 9,
+        },
+      })),
+    });
+    return { g, state, idOf, pd, dA };
+  }
+  const versionBatch = async (
+    tenant: string,
+    dA: MockDrive,
+    g: GalleryRow,
+    state: Awaited<ReturnType<typeof versionedA>>["state"],
+    targets: never,
+  ) => {
+    const { before, after } = versionStatements(
+      runOf(tenant, dA),
+      g.id,
+      LATER.toISOString(),
+      targets,
+      state,
+    );
+    const all_ = [...before, ...after];
+    if (all_.length) await forTenant(e, tenant).db.batch(all_ as never);
+    return all_.length;
+  };
+
+  it("version updates, approval deletes, marks and expired deletes planned for A's rows do nothing as B", async () => {
+    const { g, state, idOf, pd, dA } = await versionedA();
+    // IMG_1: v1 left Drive long ago (expired), v2 replaced; IMG_2: v1 just left, v2 replaced.
+    await run(
+      "UPDATE photo_versions SET drive_versions = ?1 WHERE photo_id = ?2 AND version = 1",
+      JSON.stringify({ missingSince: EARLY }),
+      idOf("IMG_1"),
+    );
+    const fresh = (await loadVersionState(runOf(T1, dA), [g.id])).get(g.id)!;
+    const targets = [
+      { photoId: idOf("IMG_1"), draft: pd("IMG_1", [2], "n") },
+      { photoId: idOf("IMG_2"), draft: pd("IMG_2", [2], "n") },
+    ] as never;
+    const before = await dump(T1);
+    expect(await versionBatch(T2, dA, g, fresh, targets)).toBeGreaterThan(4);
+    expect(await dump(T1)).toBe(before);
+    // Control: as A the same statements change its rows.
+    await versionBatch(T1, dA, g, fresh, targets);
+    expect(await dump(T1)).not.toBe(before);
+    void state;
+  });
+
+  // ---- the namespace race, in B
+  it("a client B gets after its slug snapshot makes B's retry read B's slugs, not tenant #1's", async () => {
+    // 'beta' and the next free slug 'beta-2' both appeared after the snapshot.
+    for (const [id, slug] of [
+      ["cl-b-race", "beta"],
+      ["cl-b-race-2", "beta-2"],
+    ])
+      await run(
+        "INSERT INTO clients (id, slug, name, tenant_id) VALUES (?1, ?2, 'Beta B', ?3)",
+        id,
+        slug,
+        T2,
+      );
+    let hidden = false;
+    const blind = new Proxy(env.DB, {
+      get(t, k) {
+        const v = (t as never)[k];
+        if (k === "prepare")
+          return (sql: string) => {
+            if (!hidden && /^select "slug" from "clients"/.test(sql)) {
+              hidden = true; // the first snapshot (applyLibrary) sees no client
+              return (v as (s: string) => unknown).call(
+                t,
+                'select "slug" from "clients" where ?1 is null',
+              );
+            }
+            return (v as (s: string) => unknown).call(t, sql);
+          };
+        return typeof v === "function" ? v.bind(t) : v;
+      },
+    });
+    const r = await runSync({ ...e, DB: blind } as Env, T2, {
+      drive: driveB(false),
+      now: NOW,
+    });
+    expect(r.galleries.created).toBe(1);
+    const [g] = (await all(
+      "SELECT slug FROM galleries WHERE tenant_id = ?1",
+      T2,
+    )) as { slug: string }[];
+    expect(g.slug).toBe("beta-3");
+  });
+
+  // ---- over the pending-delete cap, with R2 down
+  it("with R2 down and B's list at its cap, B's flushes never touch A's list", async () => {
+    await put(T1, SETTINGS_KEYS.r2PendingDeletes, JSON.stringify(["ghost-a"]));
+    const dB = driveB(false);
+    await sync(T2, dB);
+    const [victim] = (await all(
+      "SELECT id FROM photos WHERE tenant_id = ?1 AND base_name = 'IMG_1'",
+      T2,
+    )) as { id: string }[];
+    await run(
+      "UPDATE photos SET missing_since = ?1 WHERE id = ?2",
+      EARLY,
+      victim.id,
+    );
+    dB.removeFile("b-fb-beta-0");
+    const ids = Array.from({ length: 2000 }, (_, i) => `ghost-b-${i}`);
+    await put(T2, SETTINGS_KEYS.r2PendingDeletes, JSON.stringify(ids));
+    const down = {
+      ...e,
+      CACHE: {
+        delete: async () => {
+          throw new Error("r2 down");
+        },
+      },
+    } as unknown as Env;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = await setting(T1, SETTINGS_KEYS.r2PendingDeletes);
+    const r = await runSync(down, T2, { drive: dB, now: LATER, force: true });
+    expect(r.photos.removed).toBe(0); // deferred: R2 would not take the keys
+    expect(await setting(T1, SETTINGS_KEYS.r2PendingDeletes)).toBe(before);
+    expect(
+      JSON.parse((await setting(T2, SETTINGS_KEYS.r2PendingDeletes))!),
+    ).toHaveLength(2000);
+    expect(await count("photos", T2)).toBe(2);
+  });
+
+  // ---- Google: a refresh that raced a reconnect
+  it("a refresh whose own refresh row vanished meanwhile caches nothing, even if A holds the same ciphertext", async () => {
+    const enc = (v: string) => encryptSecret(v, env.TOKEN_KEY);
+    const encB = await enc("REFRESH-B");
+    await put(T2, SETTINGS_KEYS.googleRefreshToken, encB);
+    await put(T1, SETTINGS_KEYS.googleRefreshToken, encB);
+    const f = vi.fn(async () => {
+      await run(
+        "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2",
+        T2,
+        SETTINGS_KEYS.googleRefreshToken,
+      );
+      return new Response(
+        JSON.stringify({ access_token: "NEW", expires_in: 3600 }),
+      );
+    });
+    const gk = {
+      ...env,
+      GOOGLE_CLIENT_ID: "cid",
+      GOOGLE_CLIENT_SECRET: "cs",
+    } as Env;
+    expect(
+      await getTenantAccessToken(gk, T2, { fetchImpl: f, forceRefresh: true }),
+    ).toBe("NEW");
+    expect(await setting(T2, SETTINGS_KEYS.googleAccessToken)).toBeUndefined();
+    expect(await setting(T1, SETTINGS_KEYS.googleAccessToken)).toBeUndefined();
+  });
+
+  // ---- tombstones by handle
+  it("B re-includes its own tombstone by handle (A has none)", async () => {
+    await run(
+      "INSERT INTO ignored_folders (tenant_id, drive_folder_id, deleted_at) VALUES (?1, 'only-b', ?2)",
+      T2,
+      EARLY,
+    );
+    await put(T2, SETTINGS_KEYS.driveChangesToken, "5");
+    await put(T1, SETTINGS_KEYS.driveChangesToken, "1");
+    expect(
+      await reincludeByHandle(e, T2, await folderHandle(e, "only-b")),
+    ).toBe(true);
+    expect(await ignoredFolderIds(e, T2)).toEqual(new Set());
+    expect(await setting(T2, SETTINGS_KEYS.driveChangesToken)).toBeUndefined();
+    expect(await setting(T1, SETTINGS_KEYS.driveChangesToken)).toBe("1");
+  });
+
+  // ---- setup page
+  it("B saves its first root without the change confirmation although A has a root", async () => {
+    await run(
+      "DELETE FROM settings WHERE tenant_id = ?1 AND key = 'drive_root_id'",
+      T2,
+    );
+    const r = await setupAction(
+      new Request(`${BASE}/admin/setup`, {
+        method: "POST",
+        headers: { Origin: BASE, "Sec-Fetch-Site": "same-origin" },
+        body: new URLSearchParams({
+          intent: "root",
+          folder: "1NewRootFolderIdForTenantB_0123456",
+        }),
+      }),
+      e,
+      T2,
+      {
+        ...driveB(),
+        getMeta: async (id: string) =>
+          ({ id, name: "R", mimeType: FOLDER_MIME, modifiedTime: T }) as never,
+      },
+    );
+    expect(r.ok).toBe(true);
+    expect(await setting(T1, SETTINGS_KEYS.driveRootId)).toBe(ROOT_A);
+  });
+
+  it("the routes build the Drive client of the tenant they run for", () => {
+    expect(setupRoute.match(/getTenantDrive\(e, tenantId\)/g)).toHaveLength(2);
+    expect(apiSyncRoute).toMatch(/getTenantDrive\(e, tenantId\)/);
+    expect(setupRoute).not.toMatch(/\bgetDrive\(/);
+    expect(apiSyncRoute).not.toMatch(/\bgetDrive\(/);
+  });
+
+  // ---- bound parameters per statement
+  it("every statement of a sync binds at most 100 parameters (photo rows 19, version rows 17)", async () => {
+    const lib = createMockDrive({
+      rootId: ROOT_B,
+      entries: [
+        root(ROOT_B),
+        ...album(
+          "b",
+          ROOT_B,
+          "fb-many",
+          "Many",
+          Array.from({ length: 7 }, (_, i) => `IMG_${i + 1}.jpg`),
+        ),
+      ],
+    });
+    const spy = capturingBindsEnv(e);
+    await runSync(spy.e, T2, { drive: lib, now: NOW });
+    await run("UPDATE galleries SET versioning = 1 WHERE tenant_id = ?1", T2);
+    await runSync(spy.e, T2, { drive: lib, now: NOW, force: true });
+    expect(await count("photos", T2)).toBe(7);
+    expect(await count("photo_versions", T2)).toBe(7);
+    const widths = spy.binds.map((b) => b.length);
+    expect(Math.max(...widths)).toBeLessThanOrEqual(100);
+    expect(widths).toContain(5 * 19); // a full photo insert
+    expect(widths).toContain(5 * 17); // a full version insert
   });
 });
 

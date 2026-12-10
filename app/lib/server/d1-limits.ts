@@ -18,7 +18,7 @@ export const D1_FREE_QUERIES_PER_INVOCATION = 50;
 export const D1_PAID_QUERIES_PER_INVOCATION = 1000;
 /** Ids per `IN (...)` list: one bound parameter each, under the 100 cap. */
 export const D1_IN_CHUNK = 90;
-/** Rows per multi-row photo INSERT: 18 bound columns each (17 + `tenant_id`, T7.2d), 5 * 18 = 90 <= 100. */
+/** Rows per multi-row photo INSERT: 19 bound columns each (18 + `tenant_id`, T7.2d; the 0029 literal default used to bind none), 5 * 19 = 95 <= 100. */
 export const PHOTO_INSERT_ROWS = 5;
 /** Rows per multi-row photo_versions INSERT: 17 bound columns each (16 + `tenant_id`, T7.2d), 5 * 17 = 85 <= 100 (6 rows would bind 102). */
 export const VERSION_INSERT_ROWS = 5;
