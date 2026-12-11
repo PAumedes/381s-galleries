@@ -12,7 +12,6 @@
     "app/lib/server/gallery-warm.ts": 4,
     "app/lib/server/google-token.ts": 2,
     "app/lib/server/orphan-sweep.ts": 2,
-    "app/lib/server/rate-limit.ts": 5,
     "app/lib/server/settings.ts": 4,
     "app/lib/server/warm-cover.ts": 2,
     "app/lib/server/warm-gate.ts": 2,

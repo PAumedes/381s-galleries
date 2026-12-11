@@ -140,7 +140,7 @@ export async function createAnonVisitor(
   const db = forTenant(env, tenantId).db;
   const ipHash = await clientIpHash(request, env, { prefix64: true });
   if (!ipHash) return null;
-  if (!(await hit(env, ANON_RATE, `${ipHash}:${g.id}`))) return null;
+  if (!(await hit(env, tenantId, ANON_RATE, `${ipHash}:${g.id}`))) return null;
   const id = newId();
   await db.insert(schema.visitors).values({
     id,
@@ -203,7 +203,7 @@ export async function handleVisitor(
 
   const ipHash = await clientIpHash(request, env, { prefix64: true });
   if (!ipHash) return reply({ error: "rate_limited" }, 429);
-  if (!(await hit(env, VISITOR_RATE, `${ipHash}:${g.id}`)))
+  if (!(await hit(env, tenantId, VISITOR_RATE, `${ipHash}:${g.id}`)))
     return reply({ error: "rate_limited" }, 429);
   const id = newId();
   await db

@@ -8,60 +8,68 @@
   ],
   "sql": [
     {
-      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "sql": "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
       "binds": [
         "pin:ip:g1",
         "<time>",
-        "<time>"
+        "<time>",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "sql": "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
       "binds": [
         "pin:ip:g1",
         "<time>",
-        "<time>"
+        "<time>",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "sql": "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
       "binds": [
         "pin:ip:g1",
         "<time>",
-        "<time>"
+        "<time>",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "DELETE FROM rate_limits WHERE key LIKE ?1 AND window_start <= ?2",
+      "sql": "DELETE FROM rate_limits WHERE tenant_id = ?3 AND key LIKE ?1 AND window_start <= ?2",
       "binds": [
         "pin:%",
-        "<time>"
+        "<time>",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "sql": "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
       "binds": [
         "pin:ip:g2",
         "<time>",
-        "<time>"
+        "<time>",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT window_start FROM rate_limits WHERE key = ?1",
+      "sql": "SELECT window_start FROM rate_limits WHERE tenant_id = ?2 AND key = ?1",
       "binds": [
-        "pin:ip:g1"
+        "pin:ip:g1",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "UPDATE rate_limits SET count = count - 1 WHERE key = ?1 AND count > 0",
+      "sql": "UPDATE rate_limits SET count = count - 1 WHERE tenant_id = ?2 AND key = ?1 AND count > 0",
       "binds": [
-        "pin:ip:g1"
+        "pin:ip:g1",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "DELETE FROM rate_limits WHERE key = ?1",
+      "sql": "DELETE FROM rate_limits WHERE tenant_id = ?2 AND key = ?1",
       "binds": [
-        "pin:ip:g1"
+        "pin:ip:g1",
+        "<tenant1>"
       ]
     }
   ]

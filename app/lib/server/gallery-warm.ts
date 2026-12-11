@@ -78,7 +78,8 @@ async function guarded(
   if (syncLock && syncLock.split("|")[0] > new Date().toISOString())
     return skip("sync_running");
   if (running.has(g.id)) return skip("running");
-  if (!(await hit(env, OPEN_WARM_RATE, g.id))) return skip("limited");
+  if (!(await hit(env, g.tenantId, OPEN_WARM_RATE, g.id)))
+    return skip("limited");
   running.add(g.id);
   try {
     return await body();

@@ -1,6 +1,14 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { TENANT_1_ID } from "../app/lib/constants";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { TENANT_1_ID as T1 } from "../app/lib/constants";
 import {
   hit,
   refundRateLimit,
@@ -18,7 +26,7 @@ import { recordingEnv } from "./support/recording-db";
  */
 const RULE: RateRule = { scope: "pin", max: 2, windowMs: 600_000 };
 const shape = (v: unknown): unknown => {
-  if (v === TENANT_1_ID) return "<tenant1>";
+  if (v === T1) return "<tenant1>";
   if (typeof v === "string" && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(v))
     return "<time>";
   return v;
@@ -34,14 +42,14 @@ describe("T7.2g rate limiter of tenant #1 (golden)", () => {
     const call = (f: () => Promise<unknown>) => f();
     const out: unknown[] = [];
     vi.spyOn(Math, "random").mockReturnValue(0.5);
-    out.push(await call(() => hit(e, RULE, "ip:g1")));
-    out.push(await call(() => hit(e, RULE, "ip:g1")));
-    out.push(await call(() => hit(e, RULE, "ip:g1")));
+    out.push(await call(() => hit(e, T1, RULE, "ip:g1")));
+    out.push(await call(() => hit(e, T1, RULE, "ip:g1")));
+    out.push(await call(() => hit(e, T1, RULE, "ip:g1")));
     vi.spyOn(Math, "random").mockReturnValue(0.001);
-    out.push(await call(() => hit(e, RULE, "ip:g2", 1000)));
-    out.push(await call(() => retryAfterFor(e, RULE, "ip:g1")));
-    await call(() => refundRateLimit(e, RULE.scope, "ip:g1"));
-    await call(() => resetRateLimit(e, RULE.scope, "ip:g1"));
+    out.push(await call(() => hit(e, T1, RULE, "ip:g2", 1000)));
+    out.push(await call(() => retryAfterFor(e, T1, RULE, "ip:g1")));
+    await call(() => refundRateLimit(e, T1, RULE, "ip:g1"));
+    await call(() => resetRateLimit(e, T1, RULE, "ip:g1"));
     const doc = {
       results: out,
       sql: seen.map((s) => ({ sql: s.sql, binds: s.binds.map(shape) })),

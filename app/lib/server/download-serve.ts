@@ -111,15 +111,21 @@ async function verifyDownloadToken(
 async function downloadRateLimited(
   request: Request,
   env: DlEnv,
+  tenantId: string,
   claims: DlToken,
 ): Promise<Response | null> {
   const limited = async (rule: RateRule, key: string, windowMs?: number) =>
     textResponse("Too Many Requests", 429, {
       ...BASE_HEADERS,
-      "Retry-After": String(await retryAfterFor(env, rule, key, windowMs)),
+      "Retry-After": String(
+        await retryAfterFor(env, tenantId, rule, key, windowMs),
+      ),
     });
   const ipHash = await clientIpHash(request, env, { prefix64: true });
-  if (ipHash && !(await hit(env, DL_GET_RATE, `${ipHash}:${claims.g}`)))
+  if (
+    ipHash &&
+    !(await hit(env, tenantId, DL_GET_RATE, `${ipHash}:${claims.g}`))
+  )
     return limited(DL_GET_RATE, `${ipHash}:${claims.g}`);
   const exp = (claims as { exp?: number }).exp;
   const ttlMs = Math.max(
@@ -128,7 +134,7 @@ async function downloadRateLimited(
       ? exp * 1000 - Date.now()
       : DL_TOKEN_TTL_SECONDS * 1000,
   );
-  if (!(await hit(env, DL_TOKEN_RATE, claims.jti, ttlMs)))
+  if (!(await hit(env, tenantId, DL_TOKEN_RATE, claims.jti, ttlMs)))
     return limited(DL_TOKEN_RATE, claims.jti, ttlMs);
   return null;
 }
@@ -298,7 +304,12 @@ export async function serveDownload(
 ): Promise<Response> {
   const claims = await verifyDownloadToken(token, env, deps.tenantId);
   if (!claims) return gone();
-  const limited = await downloadRateLimited(request, env, claims);
+  const limited = await downloadRateLimited(
+    request,
+    env,
+    deps.tenantId,
+    claims,
+  );
   if (limited) return limited;
   const target = await loadDownloadTarget(env, deps.tenantId, claims);
   if (!target) return gone();
