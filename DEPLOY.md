@@ -176,6 +176,8 @@ La web pública vive en `gallery.381studios.ar`. El host viejo `session.381studi
 
 ## Multi-cuenta: `TENANT_BASE_DOMAIN` (fase 7, todavía no se usa)
 
+> **Requisito previo duro:** no crees ninguna segunda fila en `tenants` (ni un segundo estudio) hasta que T7.2z esté desplegada: los índices temporales `settings_key_idx` y `rate_limits_key_idx` (únicos por `key`) harían fallar con 500 toda escritura del segundo estudio.
+
 La variable `TENANT_BASE_DOMAIN` (por ejemplo `shots.ar`) activa el modo multi-cuenta. **Ausente** = modo de un solo estudio, igual que hoy. Nunca la dejes vacía ni con espacios: una variable vacía es multi-cuenta sin dominio válido y **todo** host responde 404 (falla cerrado, no vuelve al modo de un estudio).
 
 ## Apéndice: desde tu PC (opcional)
