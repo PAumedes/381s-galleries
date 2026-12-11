@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
 import { TENANT_1_ID } from "../app/lib/constants";
 import { signToken } from "../app/lib/server/crypto";
-import { pinFingerprint } from "../app/lib/server/auth";
+import { accessFingerprint } from "../app/lib/server/access";
 import { serveDownload } from "../app/lib/server/download-serve";
 import { warmGalleryOnOpen } from "../app/lib/server/gallery-warm";
 import { serveImage } from "../app/lib/server/images";
@@ -137,7 +137,8 @@ describe("T7.2d /dl is per tenant", () => {
         p: P2,
         v: "highres",
         vid: "x",
-        pf: await pinFingerprint(null, env),
+        pf: await accessFingerprint(env, T2, { pinHash: null } as never),
+        tn: T2,
       },
       env.DOWNLOAD_SECRET,
       600,
@@ -173,7 +174,6 @@ describe("T7.2d routes pass the request's tenant", () => {
     c.set(executionContext, ctx());
     return c;
   };
-  const pf = () => pinFingerprint(null, env);
 
   it("/img answers for the tenant of the Host only", async () => {
     const args = (t: string) =>
@@ -195,7 +195,8 @@ describe("T7.2d routes pass the request's tenant", () => {
         p: P2,
         v: "highres",
         vid: "x",
-        pf: await pf(),
+        pf: await accessFingerprint(env, T2, { pinHash: null } as never),
+        tn: T2,
       },
       env.DOWNLOAD_SECRET,
       600,

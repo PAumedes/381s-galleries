@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import {
   accessFingerprint,
   clientIpHash,
@@ -18,6 +18,9 @@ import {
   visibleFavoritesQuery,
 } from "./favorites";
 import { jsonReply } from "./http";
+import { assertTenantId } from "./tenant";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { hit, retryAfterFor, type RateRule } from "./rate-limit";
 import { rawUserAgent, visitorInfo } from "./visitor-info";
 import {
@@ -71,6 +74,7 @@ async function gate(
     valid: (body: Record<string, unknown>) => boolean;
   },
 ): Promise<Gate | Response> {
+  assertTenantId(tenantId);
   if (crossSite(request)) return reply({ error: "forbidden" }, 403);
   const open = await openGallery(
     request,
@@ -143,16 +147,18 @@ function parseIds(ids: unknown): string[] | null {
 /** The caller's own bulk request named by `bulkId`, or null (also when the id is malformed). */
 async function ownBulkId(
   env: DlEnv,
+  tenantId: string,
   g: GalleryRow,
   visitor: VisitorRow,
   bulkId: unknown,
 ): Promise<string | null> {
   if (typeof bulkId !== "string" || bulkId.length > 64) return null;
-  const [row] = await getDb(env as Env)
-    .select({ id: schema.downloads.id })
+  const [row] = await forTenant(env, tenantId)
+    .db.select({ id: schema.downloads.id })
     .from(schema.downloads)
     .where(
       and(
+        inTenant(schema.downloads, tenantId),
         eq(schema.downloads.id, bulkId),
         eq(schema.downloads.galleryId, g.id),
         eq(schema.downloads.kind, "bulk"),
@@ -166,14 +172,16 @@ async function ownBulkId(
 /** The visible photos among `photoIds` of this gallery, by id. */
 async function visiblePhotosById(
   env: DlEnv,
+  tenantId: string,
   g: GalleryRow,
   photoIds: string[],
 ) {
-  const rows = await getDb(env as Env)
-    .select()
+  const rows = await forTenant(env, tenantId)
+    .db.select()
     .from(schema.photos)
     .where(
       and(
+        inTenant(schema.photos, tenantId),
         eq(schema.photos.galleryId, g.id),
         inArray(schema.photos.id, photoIds),
         photoVisible,
@@ -192,9 +200,16 @@ interface TokenContext {
 }
 
 /** A signed one-photo download token (never exposes Drive ids: only our own /dl/ path). */
-async function issueToken(env: DlEnv, c: TokenContext, p: PhotoRow) {
+async function issueToken(
+  env: DlEnv,
+  tenantId: string,
+  c: TokenContext,
+  p: PhotoRow,
+) {
+  assertTenantId(tenantId);
   const payload: DlToken = {
     t: "dl",
+    tn: tenantId,
     jti: newId(),
     g: c.g.id,
     p: p.id,
@@ -234,16 +249,16 @@ export async function handleDownloadTokens(
 
   let bulkId: string | undefined;
   if (body.bulkId !== undefined) {
-    const own = await ownBulkId(env, g, visitor, body.bulkId);
+    const own = await ownBulkId(env, tenantId, g, visitor, body.bulkId);
     if (!own) return bad();
     bulkId = own;
   }
-  const byId = await visiblePhotosById(env, g, photoIds);
+  const byId = await visiblePhotosById(env, tenantId, g, photoIds);
   const ctx: TokenContext = {
     g,
     visitor,
     variant,
-    pf: await accessFingerprint(g, env),
+    pf: await accessFingerprint(env, tenantId, g),
     bulkTag: bulkId ?? (photoIds.length > 1 ? "multi" : undefined),
   };
   const tokens: Awaited<ReturnType<typeof issueToken>>[] = [];
@@ -255,7 +270,7 @@ export async function handleDownloadTokens(
     else if (!fileIdFor(p, variant)) unavailable.push(id);
     // A TIFF is one file at a time: never part of a multi-photo / bulk run.
     else if (ctx.bulkTag && isTiffDownload(p, variant)) unavailable.push(id);
-    else tokens.push(await issueToken(env, ctx, p));
+    else tokens.push(await issueToken(env, tenantId, ctx, p));
   }
   return reply({ tokens, missing, unavailable }, 200, cookie);
 }
@@ -281,8 +296,12 @@ async function bulkPhotos(
   variant: DlVariant,
   body: Record<string, unknown>,
 ): Promise<{ photos: PhotoRow[]; skippedTiff: number }> {
-  const db = getDb(env as Env);
-  const conds = [eq(schema.photos.galleryId, g.id), photoVisible];
+  const { db } = forTenant(env, tenantId);
+  const conds = [
+    inTenant(schema.photos, tenantId),
+    eq(schema.photos.galleryId, g.id),
+    photoVisible,
+  ];
   if (body.scope === "set")
     conds.push(eq(schema.photos.setName, body.set as string));
   let photos = await db
@@ -335,8 +354,8 @@ export async function handleBulk(
   }
 
   const bulkId = newId();
-  await getDb(env as Env)
-    .insert(schema.downloads)
+  await forTenant(env, tenantId)
+    .db.insert(schema.downloads)
     .values({
       id: bulkId,
       tenantId,

@@ -46,6 +46,12 @@ export interface DlToken {
   vid: string;
   pf: string;
   b?: string;
+  /**
+   * Tenant the token was minted for (T7.2f; `t` is the token type). The reader
+   * accepts only the request's tenant; absent only on links minted before
+   * tenants existed (tenant #1).
+   */
+  tn?: string;
 }
 
 export const isVariant = (v: unknown): v is DlVariant =>

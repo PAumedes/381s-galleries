@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import {
   accessFingerprint,
   accessSelect,
   clientIpHash,
+  clientOfGallery,
   isAvailable,
   withClientPin,
 } from "./access";
@@ -24,6 +25,9 @@ import {
 } from "./download-shared";
 import type { DlEnv, DlToken, DlVariant, PhotoRow } from "./download-shared";
 import { NOSNIFF, PRIVATE_NO_STORE, textResponse } from "./http";
+import { boundToTenant } from "./tenant";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { hit, retryAfterFor, type RateRule } from "./rate-limit";
 import { TIFF_MIME } from "./tiff";
 import { rawUserAgent, visitorInfo } from "./visitor-info";
@@ -86,6 +90,7 @@ export interface DownloadDeps {
 async function verifyDownloadToken(
   token: string,
   env: DlEnv,
+  tenantId: string,
 ): Promise<DlToken | null> {
   const claims = await verifyToken<DlToken>(token, env.DOWNLOAD_SECRET);
   if (
@@ -95,7 +100,8 @@ async function verifyDownloadToken(
     typeof claims.g !== "string" ||
     typeof claims.p !== "string" ||
     typeof claims.pf !== "string" ||
-    !isVariant(claims.v)
+    !isVariant(claims.v) ||
+    !boundToTenant(claims.tn, tenantId)
   )
     return null;
   return claims;
@@ -133,17 +139,18 @@ async function loadDownloadTarget(
   tenantId: string,
   claims: DlToken,
 ) {
-  const [row] = await getDb(env as Env)
-    .select({ photo: schema.photos, ...accessSelect })
+  const [row] = await forTenant(env, tenantId)
+    .db.select({ photo: schema.photos, ...accessSelect })
     .from(schema.photos)
     .innerJoin(
       schema.galleries,
       eq(schema.galleries.id, schema.photos.galleryId),
     )
-    .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
+    .leftJoin(schema.clients, clientOfGallery(tenantId))
     .where(
       and(
-        eq(schema.galleries.tenantId, tenantId),
+        inTenant(schema.galleries, tenantId),
+        inTenant(schema.photos, tenantId),
         eq(schema.photos.id, claims.p),
         eq(schema.photos.galleryId, claims.g),
         photoVisible,
@@ -153,7 +160,8 @@ async function loadDownloadTarget(
   const { photo } = row;
   const gallery = withClientPin(row);
   if (!isAvailable(gallery)) return null;
-  if (claims.pf !== (await accessFingerprint(gallery, env))) return null;
+  if (claims.pf !== (await accessFingerprint(env, tenantId, gallery)))
+    return null;
   if (!variantAllowed(gallery, claims.v)) return null;
   if (claims.b && !gallery.allowBulk) return null;
   // A TIFF is one file at a time, never part of a multi-photo / bulk run.
@@ -171,8 +179,8 @@ async function logDownload(
   galleryId: string,
 ): Promise<void> {
   const info = await visitorInfo(request, env, galleryId);
-  await getDb(env as Env)
-    .insert(schema.downloads)
+  await forTenant(env, tenantId)
+    .db.insert(schema.downloads)
     .values({
       tenantId,
       galleryId,
@@ -288,7 +296,7 @@ export async function serveDownload(
   env: DlEnv,
   deps: DownloadDeps,
 ): Promise<Response> {
-  const claims = await verifyDownloadToken(token, env);
+  const claims = await verifyDownloadToken(token, env, deps.tenantId);
   if (!claims) return gone();
   const limited = await downloadRateLimited(request, env, claims);
   if (limited) return limited;
