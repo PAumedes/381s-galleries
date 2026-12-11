@@ -12,7 +12,7 @@ import {
   serveLogo,
   validateLogo,
 } from "../app/lib/server/logo";
-import { getSetting, putSetting } from "../app/lib/server/settings";
+import { getTenantSetting, putTenantSetting } from "../app/lib/server/settings";
 import { setupAction } from "../app/routes/admin.setup";
 import { loader as rootLoader } from "../app/root";
 import { loader as logoLoader } from "../app/routes/brand.logo.$variant";
@@ -605,16 +605,18 @@ describe("GET /brand/logo/:variant", () => {
   });
   it("never serves a stored type outside the allow-list (tampered settings row)", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       "logo_on_light",
       JSON.stringify({ t: "text/html", v: "0123456789abcdef" }),
     );
     expect((await get("on-light")).status).toBe(404);
-    await putSetting(e, "logo_on_light", "not json");
+    await putTenantSetting(e, TENANT_1_ID, "logo_on_light", "not json");
     expect((await get("on-light")).status).toBe(404);
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       "logo_on_light",
       JSON.stringify({ t: "image/png", v: "../x" }),
     );
@@ -656,7 +658,9 @@ describe("root loader exposes only versions", () => {
     const json = JSON.stringify(after.data.logo);
     expect(json).toMatch(/"onLight":"[0-9a-f]{16}"/);
     expect(json).not.toMatch(/brand\/|image\/|logo_on/);
-    expect(await getSetting(e, "logo_on_light")).toBeTruthy();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, "logo_on_light"),
+    ).toBeTruthy();
   });
 });
 

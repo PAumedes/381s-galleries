@@ -4,7 +4,7 @@ import { ctxOf } from "../support/tenant-public";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getStudioName, validStudioName } from "../../app/lib/server/admin";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import { loader as homeLoader } from "../../app/routes/home";
 
 beforeAll(async () => {
@@ -13,7 +13,12 @@ beforeAll(async () => {
 
 describe("T4.1 studio name", () => {
   it("landing page (home loader/meta title/logo) honours the studio_name override", async () => {
-    await putSetting(env, SETTINGS_KEYS.studioName, "Override Studio");
+    await putTenantSetting(
+      env,
+      TENANT_1_ID,
+      SETTINGS_KEYS.studioName,
+      "Override Studio",
+    );
     const r = (await homeLoader({
       request: new Request("https://gallery.381studios.ar/"),
       context: ctxOf(TENANT_1_ID),

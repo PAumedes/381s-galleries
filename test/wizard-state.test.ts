@@ -11,7 +11,7 @@ import {
   wizardBannerVisible,
   wizardData,
 } from "../app/lib/server/admin-wizard";
-import { putSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { adminIndexData } from "../app/routes/admin._index";
 import { migrateDb, resetTables } from "./support/d1";
 
@@ -55,8 +55,18 @@ const addGallery = (
   );
 };
 const connect = async () => {
-  await putSetting(live, SETTINGS_KEYS.googleRefreshToken, "secret-refresh");
-  await putSetting(live, SETTINGS_KEYS.driveRootName, "Sesiones");
+  await putTenantSetting(
+    live,
+    TENANT_1_ID,
+    SETTINGS_KEYS.googleRefreshToken,
+    "secret-refresh",
+  );
+  await putTenantSetting(
+    live,
+    TENANT_1_ID,
+    SETTINGS_KEYS.driveRootName,
+    "Sesiones",
+  );
 };
 
 describe("T6.58 wizard data: access", () => {
@@ -90,9 +100,19 @@ describe("T6.58 wizard data: the state of each step", () => {
   });
 
   it("drive is done only with a connection AND a chosen folder", async () => {
-    await putSetting(live, SETTINGS_KEYS.googleRefreshToken, "x");
+    await putTenantSetting(
+      live,
+      TENANT_1_ID,
+      SETTINGS_KEYS.googleRefreshToken,
+      "x",
+    );
     expect((await loadWizard(get(), live, TENANT_1_ID)).states[0]).toBe("todo");
-    await putSetting(live, SETTINGS_KEYS.driveRootName, "Sesiones");
+    await putTenantSetting(
+      live,
+      TENANT_1_ID,
+      SETTINGS_KEYS.driveRootName,
+      "Sesiones",
+    );
     const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.states[0]).toBe("done");
     expect(d.rootName).toBe("Sesiones");

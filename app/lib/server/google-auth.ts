@@ -1,11 +1,10 @@
 // Public facade: token management is in google-token.ts, the OAuth redirect
 // routes in google-oauth-flow.ts.
 export {
-  disconnectGoogle,
+  disconnectGoogleFor,
   exchangeCode,
   GoogleAuthError,
   GoogleExchangeError,
-  isGoogleConnected,
   isGoogleConnectedFor,
 } from "./google-token";
 export type { CallbackReason } from "./google-token";

@@ -31,7 +31,7 @@ const shape = (v: unknown): unknown => {
   if (typeof v !== "string") return v;
   return v
     .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "<time>")
-    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{23}/g, "<uuid>");
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]{22}/g, "<uuid>");
 };
 
 beforeAll(migrateDb);
@@ -60,7 +60,7 @@ describe("T7.2h settings of tenant #1 (golden)", () => {
     out.push(await isGoogleConnectedFor(e, T1));
     out.push(await getLogoVersions(e, T1));
     out.push(
-      await adminLayoutData(new Request("http://localhost/admin"), e),
+      await adminLayoutData(new Request("http://localhost/admin"), e, T1),
     );
     await disconnectGoogleFor(e, T1);
     out.push(await isGoogleConnectedFor(e, T1));
@@ -74,7 +74,11 @@ describe("T7.2h settings of tenant #1 (golden)", () => {
     );
     out.push(await getTenantSetting(e, T1, "wizard_dismissed"));
     const warm = recordingEnv({ ...env, DRIVE_MODE: "google" } as Env);
-    out.push(await runScheduledWarm(warm.e, { subrequests: () => 0 } as unknown as DriveClient));
+    out.push(
+      await runScheduledWarm(warm.e, {
+        subrequests: () => 0,
+      } as unknown as DriveClient),
+    );
     const doc = {
       results: out,
       sql: [...seen, ...warm.seen].map((s) => ({

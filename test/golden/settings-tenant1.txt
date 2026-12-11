@@ -99,20 +99,23 @@
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "google_refresh_token"
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "sync_last_ok"
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "sync_last_error"
       ]
     },
@@ -162,14 +165,16 @@
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "sync_lock"
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "warm_idle"
       ]
     },
@@ -177,19 +182,21 @@
       "sql": "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
       "binds": [
         "warm_lock",
-        "<time>|0479bc68-47b7-4eca-8559-20e01a44ab0c",
+        "<time>|<uuid>",
         "<time>"
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "sync_lock"
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "warm_stamp"
       ]
     },
@@ -204,16 +211,18 @@
       ]
     },
     {
-      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where \"settings\".\"key\" = ?",
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
       "binds": [
+        "<tenant1>",
         "warm_stamp"
       ]
     },
     {
-      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, '00000000-0000-4000-8000-000000000001') on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
       "binds": [
         "warm_idle",
         "<time>",
+        "<tenant1>",
         "<time>"
       ]
     },
@@ -221,7 +230,7 @@
       "sql": "DELETE FROM settings WHERE key = ?1 AND value = ?2",
       "binds": [
         "warm_lock",
-        "<time>|0479bc68-47b7-4eca-8559-20e01a44ab0c"
+        "<time>|<uuid>"
       ]
     }
   ]
