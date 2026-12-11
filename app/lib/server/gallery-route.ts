@@ -80,7 +80,10 @@ export async function galleryLoader(
       parsePageParam(new URL(request.url).searchParams.getAll(PAGE_PARAM)),
     );
     if (page)
-      return data({ ...page, origin: publicOrigin(env, request) }, { headers });
+      return data(
+        { ...page, origin: publicOrigin(env, tenantId, request) },
+        { headers },
+      );
   }
   const result = await loadGallery(request, target.album, env, tenantId, {
     gallery: res.hit?.gallery,
@@ -129,7 +132,7 @@ export async function galleryLoader(
   return data(
     {
       ...result.data,
-      origin: publicOrigin(env, request),
+      origin: publicOrigin(env, tenantId, request),
       ...(clientSlug ? { clientSlug } : {}),
       ...(clientLogo ? { clientLogo } : {}),
       ...(back.link ? { backToClient: back.link } : {}),

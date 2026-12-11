@@ -27,7 +27,7 @@ export async function editData(
   await requireAdmin(request, e);
   const data = await loadGalleryEdit(e, tenantId, id);
   if (!data) throw new Response("Not found", { status: 404 });
-  return { ...data, origin: publicOrigin(e, request) };
+  return { ...data, origin: publicOrigin(e, tenantId, request) };
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {

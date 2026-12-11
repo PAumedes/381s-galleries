@@ -4,7 +4,6 @@ import type { SQL } from "drizzle-orm";
 import { getDb, nowIso, photoVisible, schema } from "../../db";
 import type { SourcePhoto } from "./images";
 import { forTenant } from "./tenant-db";
-import { TENANT_1_ID } from "./tenant";
 import { D1_IN_CHUNK } from "./d1-limits";
 import { atLatestVersion, loadVersionsOf } from "./photo-versions";
 import { expectedWarmKey } from "./warm-key";
@@ -57,6 +56,7 @@ function selectStale(db: ReturnType<typeof getDb>) {
       fails: P.cacheWarmFailCount,
       mode: G.mode,
       versioning: G.versioning,
+      tenantId: G.tenantId,
     })
     .from(P)
     .innerJoin(G, eq(G.id, P.galleryId))
@@ -103,12 +103,27 @@ export async function staleRows(
   // only for rows this run can reach), charged against `maxRows` but never
   // below one row, so a tiny allowance still makes progress (none: no lookup).
   const reachable = found.slice(0, Math.min(found.length, maxRows * 2));
-  const versionedIds = reachable
-    .filter((r) => r.versioning)
-    .map((r) => r.photo.id);
-  const lookups = Math.ceil(versionedIds.length / D1_IN_CHUNK);
-  // The stale scan is tenant #1's (the cron); selectStale has no tenant filter yet (T7.2i).
-  const live = await loadVersionsOf(env, TENANT_1_ID, versionedIds);
+  // Version rows are read with each photo's OWN tenant (the scan itself has no
+  // tenant filter yet and the cron warms with tenant #1's Drive: T7.2i).
+  const idsByTenant = new Map<string, string[]>();
+  for (const r of reachable)
+    if (r.versioning)
+      idsByTenant.set(r.tenantId, [
+        ...(idsByTenant.get(r.tenantId) ?? []),
+        r.photo.id,
+      ]);
+  let lookups = 0;
+  const live = new Map<
+    string,
+    Awaited<ReturnType<typeof loadVersionsOf>> extends Map<string, infer V>
+      ? V
+      : never
+  >();
+  for (const [tenantId, ids] of idsByTenant) {
+    lookups += Math.ceil(ids.length / D1_IN_CHUNK);
+    for (const [id, rows] of await loadVersionsOf(env, tenantId, ids))
+      live.set(id, rows);
+  }
   const limit = maxRows < 1 ? 0 : Math.max(1, maxRows - lookups);
   const rows: StaleRow[] = [];
   let writes = lookups;

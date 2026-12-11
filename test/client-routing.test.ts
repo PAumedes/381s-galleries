@@ -334,9 +334,13 @@ describe("T6.40d PIN flow on both URLs", () => {
 describe("T6.40d canonical URL in meta, manifest and helper", () => {
   it("publicGalleryUrl", () => {
     const q = new Request(ORIGIN + "/x");
-    expect(publicGalleryUrl({}, q, "pub")).toBe(`${ORIGIN}/pub`);
-    expect(publicGalleryUrl({}, q, "pub", "acme")).toBe(`${ORIGIN}/acme/pub`);
-    expect(publicGalleryUrl({}, q, "pub", null)).toBe(`${ORIGIN}/pub`);
+    expect(publicGalleryUrl({}, TENANT_1_ID, q, "pub")).toBe(`${ORIGIN}/pub`);
+    expect(publicGalleryUrl({}, TENANT_1_ID, q, "pub", "acme")).toBe(
+      `${ORIGIN}/acme/pub`,
+    );
+    expect(publicGalleryUrl({}, TENANT_1_ID, q, "pub", null)).toBe(
+      `${ORIGIN}/pub`,
+    );
   });
 
   it("og:url uses the client address; the manifest link stays slug-keyed", async () => {

@@ -30,7 +30,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   ]);
   return {
     studioName,
-    origin: publicOrigin(env, request),
+    origin: publicOrigin(env, tenantId, request),
     items: home.items,
   };
 }

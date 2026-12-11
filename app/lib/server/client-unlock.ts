@@ -14,7 +14,7 @@ import {
   SESSION_TTL_SECONDS,
 } from "./auth";
 import { signToken, verifyToken } from "./crypto";
-import { boundToTenant } from "./tenant";
+import { assertTenantId, boundToTenant } from "./tenant";
 
 type SessionEnv = Pick<Env, "SESSION_SECRET">;
 
@@ -66,6 +66,7 @@ export async function clientUnlockCookie(
   tenantId: string,
   { secure }: { secure: boolean },
 ): Promise<string> {
+  assertTenantId(tenantId);
   const payload: ClientUnlock = {
     k: "client",
     clientId: client.id,

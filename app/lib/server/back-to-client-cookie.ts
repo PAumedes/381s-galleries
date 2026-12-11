@@ -9,7 +9,7 @@
  */
 import { getCookies } from "./auth";
 import { signToken, verifyToken } from "./crypto";
-import { boundToTenant } from "./tenant";
+import { assertTenantId, boundToTenant } from "./tenant";
 
 type SessionEnv = Pick<Env, "SESSION_SECRET">;
 
@@ -36,6 +36,7 @@ export async function backCookie(
   tenantId: string,
   { secure }: { secure: boolean },
 ): Promise<string> {
+  assertTenantId(tenantId);
   const payload: BackToken = { k: "back", clientId, page, t: tenantId };
   const token = await signToken(payload, env.SESSION_SECRET, BACK_TTL_SECONDS);
   return [

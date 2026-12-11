@@ -136,10 +136,11 @@ export async function createAnonVisitor(
   tenantId: string,
   g: GalleryRow,
 ): Promise<{ visitor: VisitorRow; cookie: string } | null> {
+  // Validate the tenant before anything is written (the rate-limit row below).
+  const db = forTenant(env, tenantId).db;
   const ipHash = await clientIpHash(request, env, { prefix64: true });
   if (!ipHash) return null;
   if (!(await hit(env, ANON_RATE, `${ipHash}:${g.id}`))) return null;
-  const db = forTenant(env, tenantId).db;
   const id = newId();
   await db.insert(schema.visitors).values({
     id,

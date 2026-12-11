@@ -43,6 +43,12 @@ export function legacyTenant(env: {
  * from tenant #1, the only tenant that existed then, so it is accepted there
  * and nowhere else. A missing tenant on the request never matches.
  */
+/** A usable tenant id: a non-blank string. Minters of tenant-bound tokens refuse anything else. */
+export function assertTenantId(tenantId: unknown): asserts tenantId is string {
+  if (typeof tenantId !== "string" || tenantId.trim() === "")
+    throw new Error("a tenant id is required");
+}
+
 export function boundToTenant(claimed: unknown, tenantId: string): boolean {
   if (typeof tenantId !== "string" || tenantId === "") return false;
   return claimed === undefined

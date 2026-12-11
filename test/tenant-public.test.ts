@@ -39,7 +39,7 @@ import {
   FAVORITES_MAX,
   visibleFavoritesQuery,
 } from "../app/lib/server/favorites";
-import { loadClientTiles, loadHome } from "../app/lib/server/home";
+import { HOME_CAP, loadClientTiles, loadHome } from "../app/lib/server/home";
 import { loadClientPage } from "../app/lib/server/client-page";
 import { handleManifest } from "../app/lib/server/manifest";
 import {
@@ -1579,6 +1579,128 @@ describe("T7.2e /img and the preview", () => {
     expect(await m("b", "solo-a")).toBe(await m("b", "nope"));
     expect(await m("b", "solo-b")).not.toBe(await m("b", "nope"));
     expect(await m("a", "solo-b")).toBe(await m("a", "nope"));
+  });
+});
+
+describe("T7.2e versioned photos, the home cap and every writer of views and downloads", () => {
+  const googleEnv = { ...env, DRIVE_MODE: "google" } as Env;
+  const JPEG = new Uint8Array([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]);
+  const drive = (calls: string[]) =>
+    ({
+      async streamFile(id: string) {
+        calls.push(id);
+        return new Response(JPEG.slice(), {
+          headers: { "Content-Length": String(JPEG.length) },
+        });
+      },
+    }) as unknown as DriveClient;
+  const get = (tenantId: string, photoId: string, qs: string, d: DriveClient) =>
+    serveImage(
+      new Request(`https://x.test/img/${photoId}/thumb${qs}`),
+      { photoId, variant: "thumb" },
+      googleEnv,
+      { waitUntil() {} } as never,
+      { drive: d, tenantId },
+    );
+
+  it("a versioned photo of B is served on B at the shown version and at ?ver=1, never on A", async () => {
+    const calls: string[] = [];
+    const d = drive(calls);
+    expect((await get(T2, B.versP, "", d)).status).toBe(200);
+    expect((await get(T2, B.versP, "?ver=1", d)).status).toBe(200);
+    expect(calls).toEqual([`TH-${B.versP}-v2`, `TH-${B.versP}-v1`]);
+    expect((await get(T2, B.versP, "?ver=3", d)).status).toBe(404);
+    const other: string[] = [];
+    expect((await get(T1, B.versP, "", drive(other))).status).toBe(404);
+    expect((await get(T1, B.versP, "?ver=1", drive(other))).status).toBe(404);
+    expect(other).toEqual([]);
+  });
+
+  it("more than HOME_CAP newer albums of A leave B's home complete", async () => {
+    const n = HOME_CAP + 5;
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?3)
+       INSERT INTO galleries (id, tenant_id, drive_folder_id, slug, title, status, show_on_home, event_date)
+       SELECT 'g-flood-' || i, ?1, 'folder-flood-' || i, 'flood-' || i, 'Flood ' || i, 'published', 1, '2030-01-01' FROM n`,
+    )
+      .bind(T1, "", n)
+      .run();
+    await env.DB.prepare(
+      `INSERT INTO photos (id, tenant_id, gallery_id, base_name, drive_highres_id, drive_web_id, width, height)
+       SELECT 'p-' || id, tenant_id, id, 'img', 'HI' || id, 'WEB' || id, 3000, 2000 FROM galleries WHERE id LIKE 'g-flood-%'`,
+    ).run();
+    const a = await loadHome(e, T1);
+    expect(a.items).toHaveLength(HOME_CAP);
+    const b = await loadHome(e, T2);
+    expect(b.items.map((x) => x.slug).sort()).toEqual(
+      ["boda", B.soloSlug, "versionada"].sort(),
+    );
+  });
+
+  it("every writer of gallery_views and downloads names the tenant (no FK ties these tables to a gallery)", () => {
+    const files = import.meta.glob("../app/lib/server/**/*.ts", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }) as Record<string, string>;
+    const writers = Object.entries(files)
+      .filter(([, src]) =>
+        /insert\(schema\.(downloads|galleryViews)\)|INSERT INTO (downloads|gallery_views)/.test(
+          src,
+        ),
+      )
+      .map(([f]) => f.replace("../app/lib/server/", ""))
+      .sort();
+    // A new writer must be added here AND get a test that proves its tenant.
+    expect(writers).toEqual([
+      "download-serve.ts",
+      "downloads.ts",
+      "gallery-views.ts",
+    ]);
+    for (const w of writers) {
+      const src = files[`../app/lib/server/${w}`];
+      for (const m of src.matchAll(
+        /insert\(schema\.(downloads|galleryViews)\)\s*\.values\(\{([\s\S]*?)\}\)/g,
+      ))
+        expect(m[2], w).toMatch(/\btenantId\b/);
+    }
+    expect(files["../app/lib/server/gallery-views.ts"]).toMatch(
+      /INSERT INTO gallery_views[\s\S]*tenant_id = \$\{param\("tenantId"\)\}/,
+    );
+  });
+
+  it("a served download logs the host's tenant (mock and Drive paths share logDownload)", async () => {
+    const { serveDownload } = await import("../app/lib/server/download-serve");
+    const { pinFingerprint } = await import("../app/lib/server/auth");
+    const token = await signToken(
+      {
+        t: "dl",
+        jti: "j-own-b",
+        g: B.boda,
+        p: B.bodaP1,
+        v: "web",
+        vid: B.visitor,
+        pf: await pinFingerprint(null, e),
+      },
+      env.DOWNLOAD_SECRET,
+      600,
+    );
+    const res = await serveDownload(
+      new Request("https://b.test/dl/x", {
+        headers: { "CF-Connecting-IP": "198.51.100.10" },
+      }),
+      token,
+      googleEnv,
+      { drive: drive([]), tenantId: T2 },
+    );
+    expect(res.status).toBe(200);
+    expect(
+      (
+        await env.DB.prepare(
+          "SELECT tenant_id FROM downloads WHERE token_id = 'j-own-b'",
+        ).all()
+      ).results,
+    ).toEqual([{ tenant_id: T2 }]);
   });
 });
 

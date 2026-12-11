@@ -1,5 +1,5 @@
 import { b64urlDecode, b64urlEncode, signToken, verifyToken } from "./crypto";
-import { boundToTenant } from "./tenant";
+import { assertTenantId, boundToTenant } from "./tenant";
 
 export interface GallerySession {
   galleryId: string;
@@ -143,6 +143,7 @@ export async function updateSession(
   env: SessionEnv,
   tenantId: string,
 ): Promise<string> {
+  assertTenantId(tenantId);
   const prev = await readGallerySession(request, gallery, env, tenantId);
   const defined = Object.fromEntries(
     Object.entries(patch).filter(([, v]) => v !== undefined),
