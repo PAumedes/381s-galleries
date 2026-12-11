@@ -37,7 +37,13 @@ describe("T7.2h adversary: an invalid tenant is refused BEFORE any side effect",
     it(`exchangeCode(${label}) never spends the one-time Google code`, async () => {
       const fetchImpl = vi.fn(async () => new Response("{}", { status: 400 }));
       await expect(
-        exchangeCode(e as never, bad as string, "code", "https://x/cb", fetchImpl),
+        exchangeCode(
+          e as never,
+          bad as string,
+          "code",
+          "https://x/cb",
+          fetchImpl,
+        ),
       ).rejects.toThrow();
       expect(fetchImpl).not.toHaveBeenCalled();
     });

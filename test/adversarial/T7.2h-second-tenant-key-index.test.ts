@@ -67,8 +67,8 @@ describe("T7.2h adversary: second tenant with settings_key_idx still present", (
     await putTenantSetting(e, T1, SETTINGS_KEYS.googleRefreshToken, "r1");
     await putTenantSetting(e, T2, SETTINGS_KEYS.googleRefreshToken, "r2");
     await disconnectGoogleFor(e, T2);
-    expect(await getTenantSetting(e, T1, SETTINGS_KEYS.googleRefreshToken)).toBe(
-      "r1",
-    );
+    expect(
+      await getTenantSetting(e, T1, SETTINGS_KEYS.googleRefreshToken),
+    ).toBe("r1");
   });
 });
