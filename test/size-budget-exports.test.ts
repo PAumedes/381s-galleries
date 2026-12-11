@@ -47,11 +47,10 @@ describe("T6.38 google-auth.ts public runtime exports", () => {
         "GoogleAuthError",
         "GoogleExchangeError",
         "buildAuthUrl",
-        "disconnectGoogle",
+        "disconnectGoogleFor",
         "exchangeCode",
         "handleCallback",
         "handleConnect",
-        "isGoogleConnected",
         "isGoogleConnectedFor",
       ].sort(),
     );

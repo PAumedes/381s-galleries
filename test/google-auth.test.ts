@@ -7,11 +7,11 @@ import { getDb, schema } from "../app/db";
 import {
   GoogleAuthError,
   buildAuthUrl,
-  disconnectGoogle,
+  disconnectGoogleFor,
   exchangeCode,
   handleCallback,
   handleConnect,
-  isGoogleConnected,
+  isGoogleConnectedFor,
 } from "../app/lib/server/google-auth";
 import { getTenantAccessToken } from "../app/lib/server/google-token";
 import { decryptSecret, signToken } from "../app/lib/server/crypto";
@@ -64,7 +64,7 @@ beforeAll(async () => {
   await migrateDb();
 });
 beforeEach(async () => {
-  await disconnectGoogle(e);
+  await disconnectGoogleFor(e, TENANT_1_ID);
   await env.DB.prepare(
     "DELETE FROM settings WHERE key LIKE 'oauth_state_used:%'",
   ).run();
@@ -112,7 +112,7 @@ describe("exchangeCode", () => {
     const cached = JSON.parse(await decryptSecret(at!, e.TOKEN_KEY));
     expect(cached.token).toBe("ACCESS-TOKEN-SECRET");
     expect(typeof cached.expiresAt).toBe("number");
-    expect(await isGoogleConnected(e)).toBe(true);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(true);
   });
 
   it("errors without refresh_token and stores nothing", async () => {
@@ -121,7 +121,7 @@ describe("exchangeCode", () => {
     await expect(
       exchangeCode(e, TENANT_1_ID, "c", REDIRECT, tokenFetch(rest)),
     ).rejects.toThrow(/no_refresh_token/);
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
     expect(await raw("google_access_token")).toBeUndefined();
   });
 
@@ -135,7 +135,7 @@ describe("exchangeCode", () => {
         tokenFetch({ ...good, scope: "openid" }),
       ),
     ).rejects.toThrow(/scope/);
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
 
   it("errors on non-OK response without leaking body", async () => {
@@ -145,7 +145,7 @@ describe("exchangeCode", () => {
     );
     expect(err).toBeInstanceOf(Error);
     expect(String(err.message)).not.toContain("LEAKY");
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
 });
 
@@ -218,7 +218,7 @@ describe("getTenantAccessToken", () => {
     expect(err.code).toBe("reconnect_required");
     expect(await raw("google_refresh_token")).toBeUndefined();
     expect(await raw("google_access_token")).toBeUndefined();
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
 
   it("not connected throws reconnect_required", async () => {
@@ -256,11 +256,11 @@ describe("getTenantAccessToken", () => {
   });
 });
 
-describe("disconnectGoogle", () => {
+describe("disconnectGoogleFor", () => {
   it("removes both rows", async () => {
     await exchangeCode(e, TENANT_1_ID, "c", REDIRECT, tokenFetch(good));
-    await disconnectGoogle(e);
-    expect(await isGoogleConnected(e)).toBe(false);
+    await disconnectGoogleFor(e, TENANT_1_ID);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
     expect(await raw("google_access_token")).toBeUndefined();
   });
 });
@@ -389,7 +389,7 @@ describe("callback route", () => {
   it("missing cookie -> 400", async () => {
     const r = await cb("code=c&state=s1");
     expect(r.status).toBe(400);
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
 
   it("missing state param -> 400", async () => {
@@ -400,7 +400,7 @@ describe("callback route", () => {
   it("mismatched state -> 400", async () => {
     const r = await cb("code=c&state=other", await stateCookie("s1"));
     expect(r.status).toBe(400);
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
 
   it("expired cookie -> 400", async () => {
@@ -441,7 +441,7 @@ describe("callback route", () => {
     const sc = r.headers.get("Set-Cookie")!;
     expect(sc).toMatch(/^g_oauth_state=;/);
     expect(sc).toContain("Max-Age=0");
-    expect(await isGoogleConnected(e)).toBe(true);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(true);
   });
 
   it("exchange failure -> generic redirect error, no token leak", async () => {
@@ -455,6 +455,6 @@ describe("callback route", () => {
     expect(r.headers.get("Location")).toBe(
       "/admin?google=error&reason=exchange",
     );
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
 });

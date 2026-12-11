@@ -2,7 +2,7 @@ import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { emptySweepTotals, sweepPage } from "../../app/lib/server/orphan-sweep";
-import { getSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { getTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import { setupAction } from "../../app/routes/admin.setup";
 import { migrateDb, resetTables } from "../support/d1";
 import { fakeBucket, uuid } from "../support/fake-r2";
@@ -32,7 +32,7 @@ describe("T6.59 adversarial", () => {
     expect(r.sweep?.done).toBe(true);
     // a 1-key "scan" unlocks the delete pass for the whole bucket
     expect(
-      await getSetting(e, SETTINGS_KEYS.orphanSweepScanned),
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.orphanSweepScanned),
     ).toBeUndefined();
   });
 
@@ -49,7 +49,7 @@ describe("T6.59 adversarial", () => {
     const r = await setupAction(post({ intent: "sweepScan" }), e, TENANT_1_ID);
     expect(r.ok).toBe(false);
     expect(
-      await getSetting(e, SETTINGS_KEYS.orphanSweepScanned),
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.orphanSweepScanned),
     ).toBeUndefined();
   });
 

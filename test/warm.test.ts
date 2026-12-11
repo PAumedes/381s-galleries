@@ -14,7 +14,7 @@ import {
   warmProgress,
 } from "../app/lib/server/warm";
 import { dispatchScheduled } from "../app/lib/server/scheduled";
-import { putSetting, getSetting } from "../app/lib/server/settings";
+import { putTenantSetting, getTenantSetting } from "../app/lib/server/settings";
 import { setupData } from "../app/routes/admin.setup";
 
 const db = getDb(env);
@@ -303,8 +303,9 @@ describe("runScheduledWarm", () => {
   });
 
   it("is skipped while the sync lock is held", async () => {
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       "sync_lock",
       `${nowIso(new Date(Date.now() + 60_000))}|abc`,
     );
@@ -315,8 +316,9 @@ describe("runScheduledWarm", () => {
   });
 
   it("an expired sync lock does not block", async () => {
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       "sync_lock",
       `${nowIso(new Date(Date.now() - 60_000))}|abc`,
     );
@@ -342,14 +344,15 @@ describe("runScheduledWarm", () => {
     expect(other.calls).toHaveLength(0);
     release();
     expect((await first).warmed).toBe(1);
-    expect(await getSetting(e, "warm_lock")).toBeUndefined();
+    expect(await getTenantSetting(e, TENANT_1_ID, "warm_lock")).toBeUndefined();
     const third = await runScheduledWarm(e, fakeDrive().drive);
     expect(third.skipped).not.toBe("locked");
   });
 
   it("an expired warm lock can be taken over", async () => {
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       "warm_lock",
       `${nowIso(new Date(Date.now() - 1000))}|dead`,
     );
@@ -587,18 +590,18 @@ describe("warm_idle invalidation", () => {
   it("a watermark toggle, a photo insert or a version change clears warm_idle", async () => {
     await gallery("g1");
     await photo("p1", "g1");
-    await putSetting(e, "warm_idle", idleFuture());
+    await putTenantSetting(e, TENANT_1_ID, "warm_idle", idleFuture());
     await db.update(schema.galleries).set({ mode: "proofing" });
-    expect(await getSetting(e, "warm_idle")).toBeUndefined();
-    await putSetting(e, "warm_idle", idleFuture());
+    expect(await getTenantSetting(e, TENANT_1_ID, "warm_idle")).toBeUndefined();
+    await putTenantSetting(e, TENANT_1_ID, "warm_idle", idleFuture());
     await photo("p2", "g1");
-    expect(await getSetting(e, "warm_idle")).toBeUndefined();
-    await putSetting(e, "warm_idle", idleFuture());
+    expect(await getTenantSetting(e, TENANT_1_ID, "warm_idle")).toBeUndefined();
+    await putTenantSetting(e, TENANT_1_ID, "warm_idle", idleFuture());
     await db
       .update(schema.photos)
       .set({ variantVersions: "{}" })
       .where(eq(schema.photos.id, "p2"));
-    expect(await getSetting(e, "warm_idle")).toBeUndefined();
+    expect(await getTenantSetting(e, TENANT_1_ID, "warm_idle")).toBeUndefined();
   });
 
   it("idle is not set when a toggle lands during the run", async () => {
@@ -643,6 +646,6 @@ describe("warm_idle invalidation", () => {
     const r = await runScheduledWarm(pe, fakeDrive().drive);
     expect(armed).toBe(false);
     expect(r.stale).toBe(0);
-    expect(await getSetting(e, "warm_idle")).toBeUndefined();
+    expect(await getTenantSetting(e, TENANT_1_ID, "warm_idle")).toBeUndefined();
   });
 });

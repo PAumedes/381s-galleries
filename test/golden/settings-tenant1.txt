@@ -1,0 +1,237 @@
+{
+  "results": [
+    "v1",
+    [
+      [
+        "sync_last_ok",
+        "2026-01-01T00:00:00Z"
+      ]
+    ],
+    true,
+    {
+      "onLight": null,
+      "onDark": null
+    },
+    {
+      "mock": true,
+      "connected": true,
+      "lastSyncAt": "2026-01-01T00:00:00Z",
+      "lastError": null
+    },
+    false,
+    null,
+    [
+      303,
+      "/admin"
+    ],
+    "1",
+    {
+      "stale": 0,
+      "warmed": 0,
+      "failed": 0
+    }
+  ],
+  "sql": [
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "refresh_probe",
+        "v1",
+        "<tenant1>",
+        "v1"
+      ]
+    },
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "google_refresh_token",
+        "enc",
+        "<tenant1>",
+        "enc"
+      ]
+    },
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "sync_last_ok",
+        "<time>",
+        "<tenant1>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "logo_on_light",
+        "{\"t\":\"image/png\",\"v\":\"abc\"}",
+        "<tenant1>",
+        "{\"t\":\"image/png\",\"v\":\"abc\"}"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "refresh_probe"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" in (?, ?))",
+      "binds": [
+        "<tenant1>",
+        "sync_last_ok",
+        "x"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "google_refresh_token"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" in (?, ?))",
+      "binds": [
+        "<tenant1>",
+        "logo_on_light",
+        "logo_on_dark"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "google_refresh_token"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_last_ok"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_last_error"
+      ]
+    },
+    {
+      "sql": "delete from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" in (?, ?))",
+      "binds": [
+        "<tenant1>",
+        "google_refresh_token",
+        "google_access_token"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "google_refresh_token"
+      ]
+    },
+    {
+      "sql": "delete from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "refresh_probe"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "refresh_probe"
+      ]
+    },
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "wizard_dismissed",
+        "1",
+        "<tenant1>",
+        "1"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "wizard_dismissed"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_idle"
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
+      "binds": [
+        "warm_lock",
+        "<time>|<uuid>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\", \"photos\".\"cache_warm_key\", \"photos\".\"cache_expected_key\", \"photos\".\"cache_warm_fail_count\", \"galleries\".\"mode\", \"galleries\".\"versioning\", \"galleries\".\"tenant_id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where ((\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and ((\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") or (\"galleries\".\"versioning\" = ? and \"galleries\".\"mode\" = ? and NULLIF(\"photos\".\"drive_wm_id\", '') IS NULL)) and (\"photos\".\"cache_warm_retry_at\" is null or \"photos\".\"cache_warm_retry_at\" <= ?)) order by CASE WHEN (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") THEN 0 ELSE 1 END, \"photos\".\"cache_warm_fail_count\" > 0, \"galleries\".\"created_at\" desc, \"galleries\".\"id\" asc, \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        1,
+        "proofing",
+        "<time>",
+        200
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "warm_idle",
+        "<time>",
+        "<tenant1>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE key = ?1 AND value = ?2",
+      "binds": [
+        "warm_lock",
+        "<time>|<uuid>"
+      ]
+    }
+  ]
+}

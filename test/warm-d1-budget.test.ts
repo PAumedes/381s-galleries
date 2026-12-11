@@ -14,7 +14,7 @@ import {
   D1_FREE_QUERIES_PER_INVOCATION,
   INVOCATION_SAFETY,
 } from "../app/lib/server/d1-limits";
-import { putSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { warmPendingGalleries } from "../app/lib/server/warm-after-sync";
 import { loadGallery } from "../app/lib/server/gallery";
 import {
@@ -144,7 +144,7 @@ describe("T6.39b D1 allowance of warm-on-open and warm-at-publish", () => {
     await seedGallery(g);
     await seedPhotos(g, 2);
     const key = SETTINGS_KEYS.warmPendingPrefix + g;
-    await putSetting(base, key, "2026-01-01T00:00:00Z");
+    await putTenantSetting(base, TENANT_1_ID, key, "2026-01-01T00:00:00Z");
     const { drive } = fakeWarmDrive({ fail: () => true });
     await warmPendingGalleries(base, TENANT_1_ID, drive);
     const [m] = await db

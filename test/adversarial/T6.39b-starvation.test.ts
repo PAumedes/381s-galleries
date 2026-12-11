@@ -11,7 +11,7 @@ import {
   seedPhotos,
   warmGalleryId,
 } from "../support/warm";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import { warmPendingGalleries } from "../../app/lib/server/warm-after-sync";
 
 const db = getDb(env);
@@ -34,8 +34,9 @@ describe("T6.39b pending marker starvation", () => {
       await seedPhotos(g, 2);
     }
     for (const [i, g] of [...bad, good].entries())
-      await putSetting(
+      await putTenantSetting(
         e,
+        TENANT_1_ID,
         SETTINGS_KEYS.warmPendingPrefix + g,
         `2026-01-0${i + 1}T00:00:00Z`,
       );

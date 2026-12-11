@@ -153,6 +153,7 @@ describe("T7.2g rate limiter per tenant", () => {
   });
 
   it("d1-meter counts prepared statements of the env, whatever the tenant (platform level)", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5); // no random prune (restored in afterEach)
     const m = meterD1(e);
     await hit(m.env, T1, RULE, "k");
     await hit(m.env, T2, RULE, "k");

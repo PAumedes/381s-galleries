@@ -3,11 +3,11 @@ import { migrateDb } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
-  disconnectGoogle,
+  disconnectGoogleFor,
   exchangeCode,
   handleCallback,
   handleConnect,
-  isGoogleConnected,
+  isGoogleConnectedFor,
 } from "../../app/lib/server/google-auth";
 
 import { getTenantAccessToken } from "../../app/lib/server/google-token";
@@ -33,7 +33,7 @@ beforeAll(async () => {
   await migrateDb();
 });
 beforeEach(async () => {
-  await disconnectGoogle(e);
+  await disconnectGoogleFor(e, TENANT_1_ID);
 });
 
 describe("T1.1 adversarial", () => {
@@ -45,7 +45,7 @@ describe("T1.1 adversarial", () => {
       fetchImpl: async () => j({}),
     }).catch(() => {});
     // Config typo (not a rotation) destroyed the credential; restoring the key should recover.
-    expect(await isGoogleConnected(e)).toBe(true);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(true);
   });
 
   it("stale invalid_grant for an old refresh token must not wipe a newer reconnect", async () => {
@@ -61,7 +61,7 @@ describe("T1.1 adversarial", () => {
       },
     });
     await p.catch(() => {});
-    expect(await isGoogleConnected(e)).toBe(true);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(true);
   });
 
   it("refresh response with empty access_token is rejected, not cached", async () => {

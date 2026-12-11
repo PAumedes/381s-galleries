@@ -5,9 +5,10 @@ import { metaT, type MetaMatches } from "../i18n/meta";
 
 import { AdminShell } from "../components/admin/AdminShell";
 import { adminHeaders } from "../lib/server/admin";
+import { tenantContext } from "../lib/server/context";
 import { requireAdmin } from "../lib/server/auth";
-import { isGoogleConnected } from "../lib/server/google-auth";
-import { getSetting, SETTINGS_KEYS } from "../lib/server/settings";
+import { isGoogleConnectedFor } from "../lib/server/google-auth";
+import { getTenantSetting, SETTINGS_KEYS } from "../lib/server/settings";
 import type { Route } from "./+types/admin";
 
 export const headers = () => adminHeaders();
@@ -45,19 +46,23 @@ export async function adminLayoutData(
     | "GOOGLE_CLIENT_SECRET"
   > &
     Partial<Pick<Env, "ALLOW_DEV_ADMIN" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD">>,
+  tenantId: string,
 ) {
   await requireAdmin(request, e);
   const mock = e.DRIVE_MODE === "mock";
   return {
     mock,
-    connected: await isGoogleConnected(e),
-    lastSyncAt: (await getSetting(e, SETTINGS_KEYS.syncLastOk)) ?? null,
-    lastError: parseLastError(await getSetting(e, SETTINGS_KEYS.syncLastError)),
+    connected: await isGoogleConnectedFor(e, tenantId),
+    lastSyncAt:
+      (await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastOk)) ?? null,
+    lastError: parseLastError(
+      await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastError),
+    ),
   };
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-  return adminLayoutData(request, env);
+export async function loader({ request, context }: Route.LoaderArgs) {
+  return adminLayoutData(request, env, context.get(tenantContext).id);
 }
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {

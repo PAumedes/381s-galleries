@@ -2,7 +2,10 @@ import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { disconnectGoogle, exchangeCode } from "../app/lib/server/google-auth";
+import {
+  disconnectGoogleFor,
+  exchangeCode,
+} from "../app/lib/server/google-auth";
 import { adminIndexData } from "../app/routes/admin._index";
 
 const e = {
@@ -32,7 +35,7 @@ describe("/admin index", () => {
   });
 
   it("reports connection status and flag message", async () => {
-    await disconnectGoogle(e);
+    await disconnectGoogleFor(e, TENANT_1_ID);
     const off = await adminIndexData(
       new Request("http://localhost/admin?google=error&reason=scope"),
       e,
