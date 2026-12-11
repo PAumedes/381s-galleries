@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { pinFingerprint } from "../../app/lib/server/auth";
+import { accessFingerprint } from "../../app/lib/server/access";
 import { signToken } from "../../app/lib/server/crypto";
 import { serveDownload } from "../../app/lib/server/download-serve";
 import type { DriveClient } from "../../app/lib/server/drive-types";
@@ -40,7 +40,8 @@ describe("T7.2e adversary: /dl logs the download under the request's tenant", ()
         p: B.bodaP1,
         v: "web",
         vid: B.visitor,
-        pf: await pinFingerprint(null, env),
+        pf: await accessFingerprint(env, T2, { pinHash: null } as never),
+        tn: T2,
       },
       env.DOWNLOAD_SECRET,
       600,

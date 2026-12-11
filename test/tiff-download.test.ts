@@ -374,7 +374,7 @@ describe("T6.53d Prueba and bulk never deliver a TIFF", () => {
         p: "t1",
         v: "highres",
         vid: "v",
-        pf: await accessFingerprint(g, env),
+        pf: await accessFingerprint(env, TENANT_1_ID, g),
         b: "multi",
       },
       env.DOWNLOAD_SECRET,

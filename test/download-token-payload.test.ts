@@ -88,9 +88,15 @@ describe("T6.51 download token payload (characterization)", () => {
     expect(body.tokens[0].url).toMatch(/^\/dl\/[\w-]+\.[\w-]+$/);
     const c = await claims(body.tokens[0].url);
     expect(Object.keys(c ?? {}).sort()).toEqual(
-      ["exp", "g", "jti", "p", "pf", "t", "v", "vid"].sort(),
+      ["exp", "g", "jti", "p", "pf", "t", "tn", "v", "vid"].sort(),
     );
-    expect(c).toMatchObject({ t: "dl", g: G, p: "p1", v: "highres" });
+    expect(c).toMatchObject({
+      t: "dl",
+      tn: TENANT_1_ID,
+      g: G,
+      p: "p1",
+      v: "highres",
+    });
     const visitors = await db.select().from(schema.visitors);
     expect(visitors).toHaveLength(1);
     expect(c?.vid).toBe(visitors[0].id);

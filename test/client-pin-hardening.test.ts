@@ -176,7 +176,11 @@ describe("T6.52 hardening: show_on_home honesty", () => {
 
 describe("T6.52 hardening: pin_epoch", () => {
   const fp = async (slug: string) =>
-    accessFingerprint((await findGallery(e, TENANT_1_ID, slug))!, e);
+    accessFingerprint(
+      e,
+      TENANT_1_ID,
+      (await findGallery(e, TENANT_1_ID, slug))!,
+    );
 
   it("every set / change / remove increments the epoch", async () => {
     await client();

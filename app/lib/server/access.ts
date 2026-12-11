@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { schema } from "../../db";
+import { TENANT_1_ID } from "../constants";
 import {
   isSecure,
   pinFingerprint,
@@ -8,6 +9,7 @@ import {
 } from "./auth";
 import { clientUnlocked } from "./client-unlock";
 import { hashIp } from "./crypto";
+import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
 import { inTenant } from "./tenant-scope";
 import { isExpired } from "./time";
@@ -84,17 +86,22 @@ export async function findGallery(
  * album's PIN hash, plus the client's when it has one, so changing either one
  * voids tokens already issued. The client's PIN epoch (bumped on every set /
  * change / remove) keeps links issued before a PIN dead after the PIN is
- * removed. Unchanged for albums whose client never had a PIN.
+ * removed. The tenant is part of it (T7.2f) for every tenant but #1, whose
+ * value stays the one minted before tenants existed, so those links keep working.
  */
 export function accessFingerprint(
-  g: AccessRow,
   env: AccessEnv,
+  tenantId: string,
+  g: AccessRow,
 ): Promise<string> {
+  assertTenantId(tenantId);
   const epoch = g.clientPinEpoch ?? 0;
-  if (g.clientPinHash === null && epoch === 0)
-    return pinFingerprint(g.pinHash, env);
+  const base =
+    (g.clientPinHash ?? null) === null && epoch === 0
+      ? g.pinHash
+      : `${g.pinHash ?? ""}|client|${g.clientPinHash ?? ""}|${epoch}`;
   return pinFingerprint(
-    `${g.pinHash ?? ""}|client|${g.clientPinHash ?? ""}|${epoch}`,
+    tenantId === TENANT_1_ID ? base : `tenant:${tenantId}|${base ?? "-"}`,
     env,
   );
 }

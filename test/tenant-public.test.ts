@@ -1671,7 +1671,7 @@ describe("T7.2e versioned photos, the home cap and every writer of views and dow
 
   it("a served download logs the host's tenant (mock and Drive paths share logDownload)", async () => {
     const { serveDownload } = await import("../app/lib/server/download-serve");
-    const { pinFingerprint } = await import("../app/lib/server/auth");
+    const { accessFingerprint } = await import("../app/lib/server/access");
     const token = await signToken(
       {
         t: "dl",
@@ -1680,7 +1680,8 @@ describe("T7.2e versioned photos, the home cap and every writer of views and dow
         p: B.bodaP1,
         v: "web",
         vid: B.visitor,
-        pf: await pinFingerprint(null, e),
+        pf: await accessFingerprint(e, T2, { pinHash: null } as never),
+        tn: T2,
       },
       env.DOWNLOAD_SECRET,
       600,

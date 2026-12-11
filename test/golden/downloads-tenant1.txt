@@ -1,0 +1,206 @@
+{
+  "tokens": {
+    "result": {
+      "status": 200,
+      "tokens": 1
+    },
+    "sql": [
+      {
+        "sql": "select \"galleries\".\"id\", \"galleries\".\"drive_folder_id\", \"galleries\".\"slug\", \"galleries\".\"title\", \"galleries\".\"client_name\", \"galleries\".\"event_date\", \"galleries\".\"pin_hash\", \"galleries\".\"expires_at\", \"galleries\".\"status\", \"galleries\".\"cover_photo_id\", \"galleries\".\"cover_focus_x\", \"galleries\".\"cover_focus_y\", \"galleries\".\"cover_photo_id_mobile\", \"galleries\".\"cover_focus_mobile_x\", \"galleries\".\"cover_focus_mobile_y\", \"galleries\".\"allow_highres\", \"galleries\".\"allow_web\", \"galleries\".\"allow_ig\", \"galleries\".\"allow_bulk\", \"galleries\".\"require_email\", \"galleries\".\"use_watermark_preview\", \"galleries\".\"mode\", \"galleries\".\"theme\", \"galleries\".\"palette\", \"galleries\".\"cover_layout\", \"galleries\".\"grid_style\", \"galleries\".\"grid_gap\", \"galleries\".\"drive_modified_at\", \"galleries\".\"last_synced_at\", \"galleries\".\"sync_issues_json\", \"galleries\".\"folder_missing_since\", \"galleries\".\"archived_prev_status\", \"galleries\".\"archived_by_sync\", \"galleries\".\"show_on_home\", \"galleries\".\"client_id\", \"galleries\".\"versioning\", \"galleries\".\"slideshow\", \"galleries\".\"created_at\", \"galleries\".\"tenant_id\", \"clients\".\"pin_hash\", \"clients\".\"pin_epoch\" from \"galleries\" left join \"clients\" on (\"galleries\".\"client_id\" = \"clients\".\"id\" and \"clients\".\"tenant_id\" = ?) where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"slug\" = ? COLLATE NOCASE)",
+        "binds": [
+          "<tenant1>",
+          "<tenant1>",
+          "boda"
+        ]
+      },
+      {
+        "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+        "binds": [
+          "<long>",
+          "<time>",
+          "<time>"
+        ]
+      },
+      {
+        "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+        "binds": [
+          "<long>",
+          "<time>",
+          "<time>"
+        ]
+      },
+      {
+        "sql": "insert into \"visitors\" (\"id\", \"gallery_id\", \"email\", \"name\", \"first_seen\", \"tenant_id\") values (?, ?, ?, ?, (strftime('%Y-%m-%dT%H:%M:%SZ','now')), ?)",
+        "binds": [
+          "<uuid>",
+          "gggggggg-0000-0000-0000-0000000000f1",
+          "anon-<uuid>@anon.invalid",
+          null,
+          "<tenant1>"
+        ]
+      },
+      {
+        "sql": "select \"id\", \"gallery_id\", \"email\", \"name\", \"first_seen\", \"tenant_id\" from \"visitors\" where (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = ?)",
+        "binds": [
+          "<tenant1>",
+          "<uuid>"
+        ]
+      },
+      {
+        "sql": "select \"id\", \"gallery_id\", \"set_name\", \"base_name\", \"drive_highres_id\", \"drive_web_id\", \"drive_ig_id\", \"drive_thumb_id\", \"drive_wm_id\", \"drive_thumb_wm_id\", \"drive_tiff_id\", \"highres_bytes\", \"variant_versions\", \"width\", \"height\", \"taken_at\", \"sort\", \"missing_since\", \"cache_warm_key\", \"cache_expected_key\", \"cache_warm_fail_count\", \"cache_warm_retry_at\", \"tenant_id\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ? and \"photos\".\"id\" in (?) and \"photos\".\"missing_since\" is null)",
+        "binds": [
+          "<tenant1>",
+          "gggggggg-0000-0000-0000-0000000000f1",
+          "p1"
+        ]
+      }
+    ]
+  },
+  "bulk": {
+    "result": {
+      "status": 200,
+      "photoIds": 2
+    },
+    "sql": [
+      {
+        "sql": "select \"galleries\".\"id\", \"galleries\".\"drive_folder_id\", \"galleries\".\"slug\", \"galleries\".\"title\", \"galleries\".\"client_name\", \"galleries\".\"event_date\", \"galleries\".\"pin_hash\", \"galleries\".\"expires_at\", \"galleries\".\"status\", \"galleries\".\"cover_photo_id\", \"galleries\".\"cover_focus_x\", \"galleries\".\"cover_focus_y\", \"galleries\".\"cover_photo_id_mobile\", \"galleries\".\"cover_focus_mobile_x\", \"galleries\".\"cover_focus_mobile_y\", \"galleries\".\"allow_highres\", \"galleries\".\"allow_web\", \"galleries\".\"allow_ig\", \"galleries\".\"allow_bulk\", \"galleries\".\"require_email\", \"galleries\".\"use_watermark_preview\", \"galleries\".\"mode\", \"galleries\".\"theme\", \"galleries\".\"palette\", \"galleries\".\"cover_layout\", \"galleries\".\"grid_style\", \"galleries\".\"grid_gap\", \"galleries\".\"drive_modified_at\", \"galleries\".\"last_synced_at\", \"galleries\".\"sync_issues_json\", \"galleries\".\"folder_missing_since\", \"galleries\".\"archived_prev_status\", \"galleries\".\"archived_by_sync\", \"galleries\".\"show_on_home\", \"galleries\".\"client_id\", \"galleries\".\"versioning\", \"galleries\".\"slideshow\", \"galleries\".\"created_at\", \"galleries\".\"tenant_id\", \"clients\".\"pin_hash\", \"clients\".\"pin_epoch\" from \"galleries\" left join \"clients\" on (\"galleries\".\"client_id\" = \"clients\".\"id\" and \"clients\".\"tenant_id\" = ?) where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"slug\" = ? COLLATE NOCASE)",
+        "binds": [
+          "<tenant1>",
+          "<tenant1>",
+          "boda"
+        ]
+      },
+      {
+        "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+        "binds": [
+          "<long>",
+          "<time>",
+          "<time>"
+        ]
+      },
+      {
+        "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+        "binds": [
+          "<long>",
+          "<time>",
+          "<time>"
+        ]
+      },
+      {
+        "sql": "insert into \"visitors\" (\"id\", \"gallery_id\", \"email\", \"name\", \"first_seen\", \"tenant_id\") values (?, ?, ?, ?, (strftime('%Y-%m-%dT%H:%M:%SZ','now')), ?)",
+        "binds": [
+          "<uuid>",
+          "gggggggg-0000-0000-0000-0000000000f1",
+          "anon-<uuid>@anon.invalid",
+          null,
+          "<tenant1>"
+        ]
+      },
+      {
+        "sql": "select \"id\", \"gallery_id\", \"email\", \"name\", \"first_seen\", \"tenant_id\" from \"visitors\" where (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = ?)",
+        "binds": [
+          "<tenant1>",
+          "<uuid>"
+        ]
+      },
+      {
+        "sql": "select \"id\", \"gallery_id\", \"set_name\", \"base_name\", \"drive_highres_id\", \"drive_web_id\", \"drive_ig_id\", \"drive_thumb_id\", \"drive_wm_id\", \"drive_thumb_wm_id\", \"drive_tiff_id\", \"highres_bytes\", \"variant_versions\", \"width\", \"height\", \"taken_at\", \"sort\", \"missing_since\", \"cache_warm_key\", \"cache_expected_key\", \"cache_warm_fail_count\", \"cache_warm_retry_at\", \"tenant_id\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
+        "binds": [
+          "<tenant1>",
+          "gggggggg-0000-0000-0000-0000000000f1"
+        ]
+      },
+      {
+        "sql": "insert into \"downloads\" (\"id\", \"gallery_id\", \"photo_id\", \"visitor_id\", \"variant\", \"kind\", \"token_id\", \"bulk_id\", \"bulk_scope\", \"country\", \"ua\", \"ip_hash\", \"region\", \"city\", \"continent\", \"timezone\", \"asn\", \"as_org\", \"lang\", \"referrer_host\", \"browser\", \"browser_version\", \"os\", \"device\", \"created_at\", \"tenant_id\") values (?, ?, ?, ?, ?, ?, null, null, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (strftime('%Y-%m-%dT%H:%M:%SZ','now')), ?)",
+        "binds": [
+          "<uuid>",
+          "gggggggg-0000-0000-0000-0000000000f1",
+          null,
+          "<uuid>",
+          "web",
+          "bulk",
+          "all",
+          null,
+          null,
+          "c7c766c7d9281615",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          "unknown",
+          "<tenant1>"
+        ]
+      }
+    ]
+  },
+  "serve": {
+    "result": {
+      "status": 200,
+      "bytes": 6
+    },
+    "sql": [
+      {
+        "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+        "binds": [
+          "<long>",
+          "<time>",
+          "<time>"
+        ]
+      },
+      {
+        "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+        "binds": [
+          "dlj:<uuid>",
+          "<time>",
+          "<time>"
+        ]
+      },
+      {
+        "sql": "select \"photos\".\"id\", \"photos\".\"gallery_id\", \"photos\".\"set_name\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"highres_bytes\", \"photos\".\"variant_versions\", \"photos\".\"width\", \"photos\".\"height\", \"photos\".\"taken_at\", \"photos\".\"sort\", \"photos\".\"missing_since\", \"photos\".\"cache_warm_key\", \"photos\".\"cache_expected_key\", \"photos\".\"cache_warm_fail_count\", \"photos\".\"cache_warm_retry_at\", \"photos\".\"tenant_id\", \"galleries\".\"id\", \"galleries\".\"drive_folder_id\", \"galleries\".\"slug\", \"galleries\".\"title\", \"galleries\".\"client_name\", \"galleries\".\"event_date\", \"galleries\".\"pin_hash\", \"galleries\".\"expires_at\", \"galleries\".\"status\", \"galleries\".\"cover_photo_id\", \"galleries\".\"cover_focus_x\", \"galleries\".\"cover_focus_y\", \"galleries\".\"cover_photo_id_mobile\", \"galleries\".\"cover_focus_mobile_x\", \"galleries\".\"cover_focus_mobile_y\", \"galleries\".\"allow_highres\", \"galleries\".\"allow_web\", \"galleries\".\"allow_ig\", \"galleries\".\"allow_bulk\", \"galleries\".\"require_email\", \"galleries\".\"use_watermark_preview\", \"galleries\".\"mode\", \"galleries\".\"theme\", \"galleries\".\"palette\", \"galleries\".\"cover_layout\", \"galleries\".\"grid_style\", \"galleries\".\"grid_gap\", \"galleries\".\"drive_modified_at\", \"galleries\".\"last_synced_at\", \"galleries\".\"sync_issues_json\", \"galleries\".\"folder_missing_since\", \"galleries\".\"archived_prev_status\", \"galleries\".\"archived_by_sync\", \"galleries\".\"show_on_home\", \"galleries\".\"client_id\", \"galleries\".\"versioning\", \"galleries\".\"slideshow\", \"galleries\".\"created_at\", \"galleries\".\"tenant_id\", \"clients\".\"pin_hash\", \"clients\".\"pin_epoch\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" left join \"clients\" on (\"galleries\".\"client_id\" = \"clients\".\"id\" and \"clients\".\"tenant_id\" = ?) where (\"galleries\".\"tenant_id\" = ? and \"photos\".\"tenant_id\" = ? and \"photos\".\"id\" = ? and \"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null)",
+        "binds": [
+          "<tenant1>",
+          "<tenant1>",
+          "<tenant1>",
+          "p1",
+          "gggggggg-0000-0000-0000-0000000000f1"
+        ]
+      },
+      {
+        "sql": "insert into \"downloads\" (\"id\", \"gallery_id\", \"photo_id\", \"visitor_id\", \"variant\", \"kind\", \"token_id\", \"bulk_id\", \"bulk_scope\", \"country\", \"ua\", \"ip_hash\", \"region\", \"city\", \"continent\", \"timezone\", \"asn\", \"as_org\", \"lang\", \"referrer_host\", \"browser\", \"browser_version\", \"os\", \"device\", \"created_at\", \"tenant_id\") values (?, ?, ?, ?, ?, ?, ?, ?, null, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (strftime('%Y-%m-%dT%H:%M:%SZ','now')), ?) on conflict do nothing",
+        "binds": [
+          "<uuid>",
+          "gggggggg-0000-0000-0000-0000000000f1",
+          "p1",
+          "<uuid>",
+          "highres",
+          "single",
+          "<uuid>",
+          null,
+          null,
+          null,
+          "c7c766c7d9281615",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          "unknown",
+          "<tenant1>"
+        ]
+      }
+    ]
+  }
+}

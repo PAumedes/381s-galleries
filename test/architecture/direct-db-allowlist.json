@@ -7,8 +7,6 @@
     "app/lib/server/admin-activity/page.ts": 8,
     "app/lib/server/admin-activity/shared.ts": 3,
     "app/lib/server/d1-meter.ts": 1,
-    "app/lib/server/download-serve.ts": 3,
-    "app/lib/server/downloads.ts": 5,
     "app/lib/server/gallery-delete.ts": 15,
     "app/lib/server/gallery-warm-walk.ts": 2,
     "app/lib/server/gallery-warm.ts": 4,
