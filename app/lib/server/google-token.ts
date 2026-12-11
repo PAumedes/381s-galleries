@@ -7,6 +7,7 @@ import {
   getTenantSetting,
   putTenantSetting,
 } from "./settings";
+import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -108,6 +109,7 @@ export async function exchangeCode(
   redirectUri: string,
   fetchImpl: FetchImpl = fetch,
 ): Promise<void> {
+  assertTenantId(tenantId); // before the one-time code is posted to Google
   const res = await fetchImpl(
     TOKEN_URL,
     tokenRequest(env, {

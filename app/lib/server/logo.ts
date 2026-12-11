@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { schema } from "../../db";
 import { TENANT_1_ID } from "../constants";
+import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
 import {
   deleteTenantSetting,
@@ -120,9 +121,11 @@ async function readMetas(
     "on-light": null,
     "on-dark": null,
   };
+  // An invalid tenant fails closed (never "bundled logo"); only the query is guarded.
+  const { db } = forTenant(env, tenantId);
   try {
-    const rows = await forTenant(env, tenantId)
-      .db.select()
+    const rows = await db
+      .select()
       .from(schema.settings)
       .where(
         and(
@@ -184,6 +187,7 @@ export async function saveLogo(
   variant: LogoVariant,
   bytes: Uint8Array<ArrayBuffer>,
 ): Promise<LogoCheck> {
+  assertTenantId(tenantId); // before any R2 write
   const check = validateLogo(bytes);
   if (!check.ok) return check;
   const v = await versionOf(bytes, tenantId);
@@ -215,6 +219,7 @@ export async function resetLogos(
   env: Pick<Env, "DB" | "CACHE">,
   tenantId: string,
 ): Promise<void> {
+  assertTenantId(tenantId); // before any write or delete
   const metas = await readMetas(env, tenantId);
   for (const variant of LOGO_VARIANTS)
     await deleteTenantSetting(env, tenantId, SLOTS[variant].setting);
@@ -231,6 +236,7 @@ export async function serveLogo(
   env: Pick<Env, "DB" | "CACHE">,
   tenantId: string,
 ): Promise<Response> {
+  assertTenantId(tenantId); // before any read
   if (!isLogoVariant(variant)) return logoNotFound();
   const meta = (await readMetas(env, tenantId))[variant];
   if (!meta) return logoNotFound();
