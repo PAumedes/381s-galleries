@@ -1,0 +1,68 @@
+{
+  "results": [
+    true,
+    true,
+    false,
+    true,
+    600
+  ],
+  "sql": [
+    {
+      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "binds": [
+        "pin:ip:g1",
+        "<time>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "binds": [
+        "pin:ip:g1",
+        "<time>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "binds": [
+        "pin:ip:g1",
+        "<time>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM rate_limits WHERE key LIKE ?1 AND window_start <= ?2",
+      "binds": [
+        "pin:%",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "binds": [
+        "pin:ip:g2",
+        "<time>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "SELECT window_start FROM rate_limits WHERE key = ?1",
+      "binds": [
+        "pin:ip:g1"
+      ]
+    },
+    {
+      "sql": "UPDATE rate_limits SET count = count - 1 WHERE key = ?1 AND count > 0",
+      "binds": [
+        "pin:ip:g1"
+      ]
+    },
+    {
+      "sql": "DELETE FROM rate_limits WHERE key = ?1",
+      "binds": [
+        "pin:ip:g1"
+      ]
+    }
+  ]
+}
