@@ -87,6 +87,7 @@ describe("T6.53f adversary: approval of a version whose file was replaced", () =
       }),
       "alb",
       e,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(200);
     // Capture One re-exports IMG_1 over the same Drive file: new bytes, new modifiedTime.

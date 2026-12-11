@@ -1,12 +1,6 @@
 import { IMAGE_VARIANTS, type ImageVariant } from "../constants";
-import { and, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
-import {
-  accessSelect,
-  clientIpHash,
-  openGallery,
-  withClientPin,
-} from "./access";
+import type { schema } from "../../db";
+import { clientIpHash, openGallery } from "./access";
 import {
   isValidHit,
   pendingFill,
@@ -23,6 +17,7 @@ import {
 } from "./image-source";
 import type { Source } from "./image-source";
 import { servedPhoto } from "./photo-versions";
+import { loadVisiblePhoto } from "./image-photo";
 import { hit as rateHit, retryAfterFor, type RateRule } from "./rate-limit";
 import { mockImageUrl } from "./drive-mock";
 import type { MockVariant } from "./drive-mock";
@@ -126,26 +121,6 @@ function resolveVariant(
   if (!(IMAGE_VARIANTS as readonly string[]).includes(variant)) return null;
   if (admin && variant === "view-lg") return null;
   return { v: variant as Variant, adminWm };
-}
-
-async function loadVisiblePhoto(env: Env, tenantId: string, photoId: string) {
-  const rows = await getDb(env)
-    .select({ photo: schema.photos, ...accessSelect })
-    .from(schema.photos)
-    .innerJoin(
-      schema.galleries,
-      eq(schema.galleries.id, schema.photos.galleryId),
-    )
-    .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
-    .where(
-      and(
-        eq(schema.galleries.tenantId, tenantId),
-        eq(schema.photos.id, photoId),
-        photoVisible,
-      ),
-    )
-    .limit(1);
-  return rows[0] && { photo: rows[0].photo, gallery: withClientPin(rows[0]) };
 }
 
 type PhotoRow = typeof schema.photos.$inferSelect;
@@ -356,8 +331,15 @@ export async function serveImage(
   const row = await loadVisiblePhoto(env, deps.tenantId, photoId);
   if (!row) return notFound();
   const { gallery } = row;
-  if (!admin && !(await openGallery(request, gallery, env))) return notFound();
-  const photo = await servedPhoto(request, env, row.photo, gallery);
+  if (!admin && !(await openGallery(request, gallery, env, deps.tenantId)))
+    return notFound();
+  const photo = await servedPhoto(
+    request,
+    env,
+    deps.tenantId,
+    row.photo,
+    gallery,
+  );
   if (!photo) return notFound();
 
   const proofing = gallery.mode === "proofing";

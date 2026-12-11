@@ -44,7 +44,8 @@ const act = (b: Record<string, string>) =>
     TENANT_1_ID,
     GID,
   );
-const slugs = async () => (await loadHome(e)).items.map((i) => i.slug);
+const slugs = async () =>
+  (await loadHome(e, TENANT_1_ID)).items.map((i) => i.slug);
 
 describe("show_on_home must not silently come back", () => {
   it("setting then removing a PIN does not re-publish the gallery on the public home", async () => {

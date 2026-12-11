@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -27,7 +28,12 @@ describe("P2 review: missing CF-Connecting-IP outside mock mode", () => {
       SESSION_SECRET: env.SESSION_SECRET,
     } as typeof env;
     for (let i = 0; i < 20; i++) {
-      await loadGallery(new Request("https://x.test/boda"), "boda", prod);
+      await loadGallery(
+        new Request("https://x.test/boda"),
+        "boda",
+        prod,
+        TENANT_1_ID,
+      );
     }
     const r = await env.DB.prepare(
       "SELECT COUNT(*) c FROM gallery_views",

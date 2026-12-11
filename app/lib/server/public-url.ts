@@ -1,4 +1,5 @@
 import { galleryPath } from "../gallery-path";
+import { TENANT_1_ID } from "../constants";
 
 /**
  * Canonical public origin for links shown to the photographer (share panel,
@@ -25,18 +26,31 @@ export function validPublicOrigin(env: {
   return null;
 }
 
+/**
+ * Origin of the links a page of `tenantId` carries. Tenant #1 keeps the fixed
+ * `PUBLIC_ORIGIN` (byte-identical to before). Any other tenant uses the origin
+ * of the request: the tenant gate resolved the tenant FROM that Host, so it is
+ * that tenant's own host; `PUBLIC_ORIGIN` is tenant #1's and would point B's
+ * share links and OG tags at another account's site. (T7.7: per-tenant
+ * canonical/custom host.)
+ */
 export function publicOrigin(
   env: { PUBLIC_ORIGIN?: string },
+  tenantId: string,
   request: Request,
 ): string {
-  return validPublicOrigin(env) ?? new URL(request.url).origin;
+  if (typeof tenantId !== "string" || tenantId.trim() === "")
+    throw new Error("publicOrigin needs a tenant id");
+  const own = new URL(request.url).origin;
+  return tenantId === TENANT_1_ID ? (validPublicOrigin(env) ?? own) : own;
 }
 
 export function publicGalleryUrl(
   env: { PUBLIC_ORIGIN?: string },
+  tenantId: string,
   request: Request,
   slug: string,
   clientSlug?: string | null,
 ): string {
-  return `${publicOrigin(env, request)}${galleryPath(slug, clientSlug)}`;
+  return `${publicOrigin(env, tenantId, request)}${galleryPath(slug, clientSlug)}`;
 }

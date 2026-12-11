@@ -246,7 +246,7 @@ describe("loadGallery payload", () => {
   it("proofing: mode exposed, every download flag false, no Drive ids", async () => {
     await addGallery({ mode: "proofing" });
     await addPhoto();
-    const r = await loadGallery(req(), "pub", e);
+    const r = await loadGallery(req(), "pub", e, TENANT_1_ID);
     if (r.data.state !== "open") throw new Error("not open");
     expect(r.data.gallery.mode).toBe("proofing");
     expect(r.data.gallery).toMatchObject({
@@ -260,7 +260,7 @@ describe("loadGallery payload", () => {
   it("delivery: flags follow allow_* and mode is delivery", async () => {
     await addGallery({ mode: "delivery", allowIg: false });
     await addPhoto();
-    const r = await loadGallery(req(), "pub", e);
+    const r = await loadGallery(req(), "pub", e, TENANT_1_ID);
     if (r.data.state !== "open") throw new Error("not open");
     expect(r.data.gallery.mode).toBe("delivery");
     expect(r.data.gallery.allowHighres).toBe(true);
@@ -270,7 +270,7 @@ describe("loadGallery payload", () => {
     await addGallery({ mode: "proofing" });
     await addPhoto({ driveWmId: null }, "p-nowm");
     await addPhoto({}, "p-wm");
-    const r = await loadGallery(req(), "pub", e);
+    const r = await loadGallery(req(), "pub", e, TENANT_1_ID);
     if (r.data.state !== "open") throw new Error("not open");
     expect(r.data.og?.coverId).toBe("p-wm");
     const tags = galleryMeta(r.data, {
@@ -282,7 +282,7 @@ describe("loadGallery payload", () => {
       "https://o.test/img/p-wm/view-sm",
     );
     await db.update(schema.photos).set({ driveWmId: null });
-    const r2 = await loadGallery(req(), "pub", e);
+    const r2 = await loadGallery(req(), "pub", e, TENANT_1_ID);
     if (r2.data.state !== "open") throw new Error("not open");
     expect(r2.data.og?.coverId).toBeNull();
   });
@@ -299,7 +299,12 @@ describe("downloads in proofing", () => {
       body: JSON.stringify(body),
     });
   const issue = (body: unknown) =>
-    handleDownloadTokens(post("/api/g/pub/download-tokens", body), "pub", env);
+    handleDownloadTokens(
+      post("/api/g/pub/download-tokens", body),
+      "pub",
+      env,
+      TENANT_1_ID,
+    );
 
   it("token endpoint refuses with 403 proofing for every variant", async () => {
     await addGallery({ mode: "proofing" });
@@ -317,6 +322,7 @@ describe("downloads in proofing", () => {
       post("/api/g/pub/bulk", { scope: "all", variant: "highres" }),
       "pub",
       env,
+      TENANT_1_ID,
     );
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "proofing" });

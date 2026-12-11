@@ -26,7 +26,7 @@ export async function handleManifest(
   const studio = await getStudioName(env, tenantId, request);
   const hit = slug.includes(".")
     ? undefined
-    : await findGalleryWithClient(env, slug);
+    : await findGalleryWithClient(env, tenantId, slug);
   const g = hit?.gallery;
   const gallery = isAvailable(g)
     ? {

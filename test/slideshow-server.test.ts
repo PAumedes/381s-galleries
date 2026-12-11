@@ -151,7 +151,7 @@ describe("T6.60 admin intent slideshow", () => {
 describe("T6.60 open payload", () => {
   const open = async () => {
     const [g] = await db.select().from(schema.galleries);
-    return buildOpenData(env, g);
+    return buildOpenData(env, TENANT_1_ID, g);
   };
 
   it("carries slideshow: true only when on", async () => {
@@ -169,7 +169,7 @@ describe("T6.60 open payload", () => {
     const count = async () => {
       const [g] = await db.select().from(schema.galleries);
       const c = countingEnv(env);
-      await buildOpenData(c.e, g);
+      await buildOpenData(c.e, TENANT_1_ID, g);
       return c.count();
     };
     const off = await count();

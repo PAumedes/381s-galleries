@@ -87,7 +87,8 @@ async function seedVersions(withImageInV1: boolean) {
 }
 
 async function both() {
-  const tiles = ((await loadClientTiles(e, "acme"))?.tiles ?? []) as {
+  const tiles = ((await loadClientTiles(e, TENANT_1_ID, "acme"))?.tiles ??
+    []) as {
     slug: string;
     tiffOnly?: boolean;
   }[];

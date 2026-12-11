@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -46,9 +47,10 @@ describe("T6.40f PIN tiles", () => {
       }),
       "secret",
       e,
+      TENANT_1_ID,
     );
     expect(gate.data).not.toHaveProperty("eventDate");
-    const r = await loadClientTiles(e, "acme");
+    const r = await loadClientTiles(e, TENANT_1_ID, "acme");
     const tile = r!.tiles.find((t) => t.slug === "secret")!;
     expect(tile.eventDate).toBeNull();
   });

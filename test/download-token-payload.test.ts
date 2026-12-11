@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -65,6 +66,7 @@ async function ask(body: unknown) {
     }),
     "boda",
     env,
+    TENANT_1_ID,
   );
   return { res, body: (await res.json()) as Reply };
 }

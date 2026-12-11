@@ -1,7 +1,10 @@
-import { eq, inArray, sql } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { and, inArray, sql } from "drizzle-orm";
+import { schema } from "../../db";
+import { clientOfGallery } from "./access";
 import { allTiffNoPreviewSql, focusOf, homeCoverIdSql } from "./cover";
 import { imageVersionToken } from "./images";
+import { forTenant, type TenantDb } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { isExpired } from "./time";
 
 /** Most galleries shown on the public home. */
@@ -48,8 +51,11 @@ type Scope = { kind: "home" } | { kind: "client"; slug: string };
  * photo with preview-wm, so the cover is never a clean file). Evaluated on
  * every request, so a PIN or an unpublish hides a gallery at once.
  */
-export async function loadHome(env: Env): Promise<{ items: HomeItem[] }> {
-  const { tiles } = await loadTiles(env, { kind: "home" });
+export async function loadHome(
+  env: Env,
+  tenantId: string,
+): Promise<{ items: HomeItem[] }> {
+  const { tiles } = await loadTiles(env, tenantId, { kind: "home" });
   return {
     items: tiles.flatMap(({ cover, ...rest }) =>
       cover ? [{ ...rest, cover }] : [],
@@ -74,6 +80,7 @@ export type ClientTile = Omit<HomeItem, "cover"> & {
  */
 export async function loadClientTiles(
   env: Env,
+  tenantId: string,
   slug: string,
   page = 1,
 ): Promise<{
@@ -85,7 +92,7 @@ export async function loadClientTiles(
   page: number;
   pageCount: number;
 } | null> {
-  const r = await loadTiles(env, { kind: "client", slug }, page);
+  const r = await loadTiles(env, tenantId, { kind: "client", slug }, page);
   return r.client
     ? { ...r.client, tiles: r.tiles, page, pageCount: r.pageCount }
     : null;
@@ -114,7 +121,7 @@ export function listedOnClientPage(
   );
 }
 
-type Db = ReturnType<typeof getDb>;
+type Db = TenantDb["db"];
 type TileRow = Awaited<ReturnType<typeof queryTileRows>>[number];
 
 /**
@@ -133,7 +140,7 @@ export function listClientAlbums<
 }
 
 /** Candidate albums of a scope, newest event first (cover rule in `homeCoverIdSql`). */
-async function queryTileRows(db: Db, scope: Scope) {
+async function queryTileRows(db: Db, tenantId: string, scope: Scope) {
   const g = schema.galleries;
   const c = schema.clients;
   return db
@@ -168,13 +175,16 @@ async function queryTileRows(db: Db, scope: Scope) {
       clientName: c.name,
     })
     .from(g)
-    .leftJoin(c, eq(g.clientId, c.id))
+    .leftJoin(c, clientOfGallery(tenantId))
     .where(
-      scope.kind === "home"
-        ? sql`${g.showOnHome} = 1 AND ${g.status} = 'published' AND ${g.pinHash} IS NULL AND ${c.pinHash} IS NULL`
-        : // A client's page lists all its published albums, whatever show_on_home
-          // says (that flag is only for the studio home); PIN albums show locked.
-          sql`${g.status} = 'published' AND ${c.pageEnabled} = 1 AND ${c.slug} = ${scope.slug} COLLATE NOCASE`,
+      and(
+        inTenant(g, tenantId),
+        scope.kind === "home"
+          ? sql`${g.showOnHome} = 1 AND ${g.status} = 'published' AND ${g.pinHash} IS NULL AND ${c.pinHash} IS NULL`
+          : // A client's page lists all its published albums, whatever show_on_home
+            // says (that flag is only for the studio home); PIN albums show locked.
+            sql`${g.status} = 'published' AND ${c.pageEnabled} = 1 AND ${c.slug} = ${scope.slug} COLLATE NOCASE`,
+      ),
     )
     .orderBy(
       sql`COALESCE(NULLIF(${g.eventDate}, ''), ${g.createdAt}) DESC`,
@@ -184,7 +194,7 @@ async function queryTileRows(db: Db, scope: Scope) {
 }
 
 /** The cover photos of the unlocked tiles, by id (one query, none when nothing to fetch). */
-async function loadCoverPhotos(db: Db, shown: TileRow[]) {
+async function loadCoverPhotos(db: Db, tenantId: string, shown: TileRow[]) {
   const covered = shown.filter((r) => !r.pinned && r.coverId !== null);
   if (!covered.length)
     return new Map<string, typeof schema.photos.$inferSelect>();
@@ -192,9 +202,12 @@ async function loadCoverPhotos(db: Db, shown: TileRow[]) {
     .select()
     .from(schema.photos)
     .where(
-      inArray(
-        schema.photos.id,
-        covered.map((r) => r.coverId as string),
+      and(
+        inTenant(schema.photos, tenantId),
+        inArray(
+          schema.photos.id,
+          covered.map((r) => r.coverId as string),
+        ),
       ),
     );
   return new Map(photos.map((p) => [p.id, p]));
@@ -227,6 +240,7 @@ async function buildTile(
 
 async function loadTiles(
   env: Env,
+  tenantId: string,
   scope: Scope,
   page = 1,
 ): Promise<{
@@ -234,9 +248,9 @@ async function loadTiles(
   client?: { clientName: string; clientSlug: string; logoV?: string };
   pageCount: number;
 }> {
-  const db = getDb(env);
+  const db = forTenant(env, tenantId).db;
   const home = scope.kind === "home";
-  const rows = await queryTileRows(db, scope);
+  const rows = await queryTileRows(db, tenantId, scope);
   const now = Date.now();
   const listed = home
     ? rows.filter((r) => r.coverId !== null && !isExpired(r.expiresAt, now))
@@ -253,7 +267,7 @@ async function loadTiles(
         ...(rows[0].logoV ? { logoV: rows[0].logoV } : {}),
       }
     : undefined;
-  const byId = await loadCoverPhotos(db, shown);
+  const byId = await loadCoverPhotos(db, tenantId, shown);
   const tiles: ClientTile[] = [];
   for (const r of shown) {
     const p = r.coverId && !r.pinned ? byId.get(r.coverId) : undefined;

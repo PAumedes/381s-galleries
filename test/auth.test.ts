@@ -42,7 +42,9 @@ describe("gallery session cookie", () => {
     ]) {
       expect(sc).toContain(a);
     }
-    expect(await readGallerySession(reqWithCookie(sc), g1, env)).toEqual({
+    expect(
+      await readGallerySession(reqWithCookie(sc), g1, env, TENANT_1_ID),
+    ).toEqual({
       galleryId: G1,
       unlocked: true,
       visitorId: "v1",
@@ -67,23 +69,30 @@ describe("gallery session cookie", () => {
         secure: true,
       },
     );
-    expect(await readGallerySession(reqWithCookie(sc), g2, env)).toBeNull();
+    expect(
+      await readGallerySession(reqWithCookie(sc), g2, env, TENANT_1_ID),
+    ).toBeNull();
     // Same cookie name forced onto the other gallery: signed galleryId must still match.
     const forced = new Request("https://x.test/", {
       headers: {
         Cookie: `${sessionCookieName(G2)}=${sc.split("=")[1].split(";")[0]}`,
       },
     });
-    expect(await readGallerySession(forced, g2, env)).toBeNull();
+    expect(await readGallerySession(forced, g2, env, TENANT_1_ID)).toBeNull();
   });
   it("rejects missing or garbage cookies", async () => {
     expect(
-      await readGallerySession(new Request("https://x.test/"), g1, env),
+      await readGallerySession(
+        new Request("https://x.test/"),
+        g1,
+        env,
+        TENANT_1_ID,
+      ),
     ).toBeNull();
     const bad = new Request("https://x.test/", {
       headers: { Cookie: `${sessionCookieName(G1)}=junk` },
     });
-    expect(await readGallerySession(bad, g1, env)).toBeNull();
+    expect(await readGallerySession(bad, g1, env, TENANT_1_ID)).toBeNull();
   });
 });
 
@@ -116,6 +125,7 @@ describe("gallery session pin fingerprint (pf)", () => {
         reqWithCookie(sc),
         { id: G1, pinHash: "h1" },
         env,
+        TENANT_1_ID,
       ),
     ).not.toBeNull();
   });
@@ -123,7 +133,12 @@ describe("gallery session pin fingerprint (pf)", () => {
     const sc = await cookieFor("h1");
     for (const pinHash of ["h2", null]) {
       expect(
-        await readGallerySession(reqWithCookie(sc), { id: G1, pinHash }, env),
+        await readGallerySession(
+          reqWithCookie(sc),
+          { id: G1, pinHash },
+          env,
+          TENANT_1_ID,
+        ),
       ).toBeNull();
     }
   });
@@ -134,6 +149,7 @@ describe("gallery session pin fingerprint (pf)", () => {
         reqWithCookie(sc),
         { id: G1, pinHash: "h1" },
         env,
+        TENANT_1_ID,
       ),
     ).toBeNull();
   });
@@ -143,7 +159,9 @@ describe("gallery session pin fingerprint (pf)", () => {
       env,
       { secure: true },
     );
-    expect(await readGallerySession(reqWithCookie(sc), g1, env)).toBeNull();
+    expect(
+      await readGallerySession(reqWithCookie(sc), g1, env, TENANT_1_ID),
+    ).toBeNull();
   });
 });
 
@@ -451,7 +469,8 @@ describe("updateSession", () => {
       "https://x.test/",
       cookie ? { headers: { Cookie: cookie } } : {},
     );
-  const read = (sc: string) => readGallerySession(reqWithCookie(sc), g1, env);
+  const read = (sc: string) =>
+    readGallerySession(reqWithCookie(sc), g1, env, TENANT_1_ID);
 
   it("merges the patch into the previous session", async () => {
     const first = await gallerySessionCookie(
@@ -470,6 +489,7 @@ describe("updateSession", () => {
       g1,
       { visitorId: "v2" },
       env,
+      TENANT_1_ID,
     );
     expect(await read(sc)).toMatchObject({
       unlocked: true,
@@ -479,7 +499,13 @@ describe("updateSession", () => {
   });
 
   it("starts from defaults without a previous session and sets pf", async () => {
-    const sc = await updateSession(req(), g1, { unlocked: false }, env);
+    const sc = await updateSession(
+      req(),
+      g1,
+      { unlocked: false },
+      env,
+      TENANT_1_ID,
+    );
     expect(await read(sc)).toMatchObject({ galleryId: G1, unlocked: false });
   });
 
@@ -489,12 +515,14 @@ describe("updateSession", () => {
       g1,
       {},
       env,
+      TENANT_1_ID,
     );
     const http = await updateSession(
       new Request("http://x.test/"),
       g1,
       {},
       env,
+      TENANT_1_ID,
     );
     expect(https).toContain("Secure");
     expect(http).not.toContain("Secure");
@@ -507,8 +535,19 @@ describe("updateSession", () => {
       { secure: false },
     );
     const withPin = { id: G1, pinHash: "pbkdf2$x" };
-    const sc = await updateSession(req(old.split(";")[0]), withPin, {}, env);
-    const s = await readGallerySession(reqWithCookie(sc), withPin, env);
+    const sc = await updateSession(
+      req(old.split(";")[0]),
+      withPin,
+      {},
+      env,
+      TENANT_1_ID,
+    );
+    const s = await readGallerySession(
+      reqWithCookie(sc),
+      withPin,
+      env,
+      TENANT_1_ID,
+    );
     expect(s?.visitorId).toBeUndefined();
   });
 });

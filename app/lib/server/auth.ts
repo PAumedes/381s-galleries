@@ -1,4 +1,5 @@
 import { b64urlDecode, b64urlEncode, signToken, verifyToken } from "./crypto";
+import { assertTenantId, boundToTenant } from "./tenant";
 
 export interface GallerySession {
   galleryId: string;
@@ -8,6 +9,11 @@ export interface GallerySession {
   pf: string;
   /** Set once a gallery_views row was logged for this session. */
   viewed?: boolean;
+  /**
+   * Tenant the cookie was minted for (T7.2e): a token of tenant A means nothing
+   * on tenant B's host. Absent only on cookies minted before tenants (tenant #1).
+   */
+  t?: string;
 }
 
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -67,11 +73,16 @@ export function getCookies(request: Request, name: string): string[] {
   return out;
 }
 
-/** `gallery` is the current DB row (id + pin_hash): a stale PIN fingerprint is rejected. */
+/**
+ * `gallery` is the current DB row (id + pin_hash): a stale PIN fingerprint is
+ * rejected, and so is a cookie minted for another tenant (`tenantId` is the
+ * request's).
+ */
 export async function readGallerySession(
   request: Request,
   gallery: { id: string; pinHash: string | null },
   env: SessionEnv,
+  tenantId: string,
 ): Promise<GallerySession | null> {
   const pf = await pinFingerprint(gallery.pinHash, env);
   for (const raw of getCookies(request, sessionCookieName(gallery.id))) {
@@ -79,6 +90,7 @@ export async function readGallerySession(
     if (
       !s ||
       s.galleryId !== gallery.id ||
+      !boundToTenant(s.t, tenantId) ||
       typeof s.unlocked !== "boolean" ||
       typeof s.pf !== "string" ||
       !safeEqual(s.pf, pf)
@@ -129,8 +141,10 @@ export async function updateSession(
   gallery: { id: string; pinHash: string | null },
   patch: Partial<Pick<GallerySession, "unlocked" | "visitorId" | "viewed">>,
   env: SessionEnv,
+  tenantId: string,
 ): Promise<string> {
-  const prev = await readGallerySession(request, gallery, env);
+  assertTenantId(tenantId);
+  const prev = await readGallerySession(request, gallery, env, tenantId);
   const defined = Object.fromEntries(
     Object.entries(patch).filter(([, v]) => v !== undefined),
   );
@@ -141,6 +155,7 @@ export async function updateSession(
     ...defined,
     galleryId: gallery.id,
     pf: await pinFingerprint(gallery.pinHash, env),
+    t: tenantId,
   };
   return gallerySessionCookie(next, env, { secure: isSecure(request) });
 }

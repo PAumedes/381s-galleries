@@ -94,8 +94,10 @@ describe("T6.52 hardening: show_on_home honesty", () => {
       0, 0, 1,
     ]);
     await cl({ intent: "pinRemove" });
-    expect(JSON.stringify(await loadHome(e))).not.toContain('"a1"');
-    expect(JSON.stringify(await loadHome(e))).toContain('"z"');
+    expect(JSON.stringify(await loadHome(e, TENANT_1_ID))).not.toContain(
+      '"a1"',
+    );
+    expect(JSON.stringify(await loadHome(e, TENANT_1_ID))).toContain('"z"');
   });
 
   it("an owner can turn it on again after the PIN is removed", async () => {
@@ -166,7 +168,7 @@ describe("T6.52 hardening: show_on_home honesty", () => {
     await cl({ intent: "delete", slug: "acme" }).catch(() => undefined);
     expect(await flag("a1")).toBe(0);
     expect(await flag("a2")).toBe(0);
-    const home = JSON.stringify(await loadHome(e));
+    const home = JSON.stringify(await loadHome(e, TENANT_1_ID));
     expect(home).not.toContain('"a1"');
     expect(home).not.toContain('"a2"');
   });
@@ -174,7 +176,7 @@ describe("T6.52 hardening: show_on_home honesty", () => {
 
 describe("T6.52 hardening: pin_epoch", () => {
   const fp = async (slug: string) =>
-    accessFingerprint((await findGallery(e, slug))!, e);
+    accessFingerprint((await findGallery(e, TENANT_1_ID, slug))!, e);
 
   it("every set / change / remove increments the epoch", async () => {
     await client();

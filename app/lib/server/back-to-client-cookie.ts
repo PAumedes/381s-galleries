@@ -9,6 +9,7 @@
  */
 import { getCookies } from "./auth";
 import { signToken, verifyToken } from "./crypto";
+import { assertTenantId, boundToTenant } from "./tenant";
 
 type SessionEnv = Pick<Env, "SESSION_SECRET">;
 
@@ -20,6 +21,8 @@ interface BackToken {
   k: "back";
   clientId: string;
   page: number;
+  /** Tenant of the request that minted it (T7.2e); absent = minted before tenants (tenant #1). */
+  t?: string;
 }
 
 export const backCookieName = (clientId: string): string =>
@@ -30,9 +33,11 @@ export async function backCookie(
   clientId: string,
   page: number,
   env: SessionEnv,
+  tenantId: string,
   { secure }: { secure: boolean },
 ): Promise<string> {
-  const payload: BackToken = { k: "back", clientId, page };
+  assertTenantId(tenantId);
+  const payload: BackToken = { k: "back", clientId, page, t: tenantId };
   const token = await signToken(payload, env.SESSION_SECRET, BACK_TTL_SECONDS);
   return [
     `${backCookieName(clientId)}=${token}`,
@@ -49,6 +54,7 @@ export async function readBackPage(
   request: Request,
   clientId: string,
   env: SessionEnv,
+  tenantId: string,
 ): Promise<number | null> {
   for (const raw of getCookies(request, backCookieName(clientId))) {
     const s = await verifyToken<BackToken>(raw, env.SESSION_SECRET);
@@ -56,6 +62,7 @@ export async function readBackPage(
       s &&
       s.k === "back" &&
       s.clientId === clientId &&
+      boundToTenant(s.t, tenantId) &&
       Number.isInteger(s.page) &&
       s.page >= 1
     )

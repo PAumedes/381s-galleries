@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -37,7 +38,7 @@ describe("T6.53d adversary: Prueba never advertises the original", () => {
       .select()
       .from(schema.galleries)
       .where(eq(schema.galleries.id, G));
-    const d = await buildOpenData(env, g);
+    const d = await buildOpenData(env, TENANT_1_ID, g);
     expect(JSON.stringify(d.photos[0])).not.toMatch(
       /SECRET_ORIGINAL_NAME|312000000/,
     );

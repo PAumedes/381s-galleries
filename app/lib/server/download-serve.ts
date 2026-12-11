@@ -165,6 +165,7 @@ async function loadDownloadTarget(
 async function logDownload(
   request: Request,
   env: DlEnv,
+  tenantId: string,
   claims: DlToken,
   photo: PhotoRow,
   galleryId: string,
@@ -173,6 +174,7 @@ async function logDownload(
   await getDb(env as Env)
     .insert(schema.downloads)
     .values({
+      tenantId,
       galleryId,
       photoId: photo.id,
       visitorId: typeof claims.vid === "string" ? claims.vid : null,
@@ -298,7 +300,7 @@ export async function serveDownload(
   const log = () =>
     isHead
       ? Promise.resolve()
-      : logDownload(request, env, claims, photo, gallery.id);
+      : logDownload(request, env, deps.tenantId, claims, photo, gallery.id);
 
   if (env.DRIVE_MODE === "mock") {
     await log();

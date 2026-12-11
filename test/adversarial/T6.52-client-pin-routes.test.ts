@@ -89,6 +89,7 @@ async function unlockCookie() {
     }),
     "boda",
     e,
+    TENANT_1_ID,
   );
   if (r.status !== 303) throw new Error("unlock failed");
   return r.setCookie!.split(";")[0];
@@ -102,6 +103,7 @@ const tokens = (cookie = "") =>
     ),
     "boda",
     e,
+    TENANT_1_ID,
   );
 const dl = async (url: string) =>
   serveDownload(
@@ -120,11 +122,19 @@ describe("T6.52 adversary: client PIN on API routes", () => {
           json("/api/g/boda/bulk", { variant: "highres", scope: "all" }),
           "boda",
           e,
+          TENANT_1_ID,
         )
       ).status,
     ).toBe(404);
     expect(
-      (await handleVisitor(json("/api/g/boda/visitor", {}), "boda", e)).status,
+      (
+        await handleVisitor(
+          json("/api/g/boda/visitor", {}),
+          "boda",
+          e,
+          TENANT_1_ID,
+        )
+      ).status,
     ).toBe(404);
     expect(
       (
@@ -132,6 +142,7 @@ describe("T6.52 adversary: client PIN on API routes", () => {
           new Request(`${O}/api/g/boda/favorites`),
           "boda",
           e,
+          TENANT_1_ID,
         )
       ).status,
     ).toBe(404);
@@ -141,6 +152,7 @@ describe("T6.52 adversary: client PIN on API routes", () => {
           json("/api/g/boda/favorites", { photoId: "p1", on: true }),
           "boda",
           e,
+          TENANT_1_ID,
         )
       ).status,
     ).toBe(404);

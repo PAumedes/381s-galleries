@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -64,10 +65,10 @@ it("tile tiffOnly agrees with the open payload's every(noPreview) for a versione
     .select()
     .from(schema.galleries)
     .where(eq(schema.galleries.id, "g"));
-  const open = await buildOpenData(e, g);
+  const open = await buildOpenData(e, TENANT_1_ID, g);
   const payloadTiffOnly =
     open.photos.length > 0 && open.photos.every((p) => p.noPreview);
-  const tiles = (await loadClientTiles(e, "acme"))!.tiles as {
+  const tiles = (await loadClientTiles(e, TENANT_1_ID, "acme"))!.tiles as {
     tiffOnly?: boolean;
   }[];
   expect(!!tiles[0]?.tiffOnly).toBe(payloadTiffOnly);

@@ -65,7 +65,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
     expect(total).toBeGreaterThan(60);
     // run per-chunk by deleting nothing: compare sets ignoring the cap by
     // checking each tile is allowed and each rule-listed row is shown or capped
-    const page = await loadClientTiles(e, "acme");
+    const page = await loadClientTiles(e, TENANT_1_ID, "acme");
     const admin = await clientEditData(
       new Request("http://localhost/x"),
       e,
@@ -76,7 +76,8 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
     // T6.49: the count is no longer capped at one page; it is every page's tiles
     let listed = page!.tiles.length;
     for (let n = 2; n <= page!.pageCount; n++)
-      listed += (await loadClientTiles(e, "acme", n))!.tiles.length;
+      listed += (await loadClientTiles(e, TENANT_1_ID, "acme", n))!.tiles
+        .length;
     expect(page!.pageCount).toBeGreaterThan(1);
     expect(admin.publicPage.visible).toBe(listed);
     for (const t of page!.tiles) {
@@ -92,7 +93,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
     expect(shown.size).toBeLessThanOrEqual(60);
     void expected;
     // studio home: no PIN, no show_on_home=0
-    const home = await loadHome(e);
+    const home = await loadHome(e, TENANT_1_ID);
     for (const h of home.items) {
       const g = (await db.select().from(schema.galleries)).find(
         (x) => x.slug === h.slug,
@@ -135,7 +136,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
                 sort: 0,
               });
           }
-    const page = await loadClientTiles(e, "acme");
+    const page = await loadClientTiles(e, TENANT_1_ID, "acme");
     const admin = await clientEditData(
       new Request("http://localhost/x"),
       e,
@@ -174,10 +175,11 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
         );
       await db.batch(stmts as never);
     }
-    const page = await loadClientTiles(e, "acme");
+    const page = await loadClientTiles(e, TENANT_1_ID, "acme");
     let listed = 0;
     for (let n = 1; n <= page!.pageCount; n++)
-      listed += (await loadClientTiles(e, "acme", n))!.tiles.length;
+      listed += (await loadClientTiles(e, TENANT_1_ID, "acme", n))!.tiles
+        .length;
     const admin = await clientEditData(
       new Request("http://localhost/x"),
       e,

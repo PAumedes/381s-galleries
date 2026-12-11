@@ -14,6 +14,7 @@ import {
   SESSION_TTL_SECONDS,
 } from "./auth";
 import { signToken, verifyToken } from "./crypto";
+import { assertTenantId, boundToTenant } from "./tenant";
 
 type SessionEnv = Pick<Env, "SESSION_SECRET">;
 
@@ -28,6 +29,8 @@ interface ClientUnlock {
   k: "client";
   clientId: string;
   pf: string;
+  /** Tenant of the request that minted it (T7.2e); absent = minted before tenants (tenant #1). */
+  t?: string;
 }
 
 export const clientCookieName = (clientId: string): string =>
@@ -38,6 +41,7 @@ export async function clientUnlocked(
   request: Request,
   client: PinClient,
   env: SessionEnv,
+  tenantId: string,
 ): Promise<boolean> {
   const pf = await pinFingerprint(client.pinHash, env);
   for (const raw of getCookies(request, clientCookieName(client.id))) {
@@ -46,6 +50,7 @@ export async function clientUnlocked(
       s &&
       s.k === "client" &&
       s.clientId === client.id &&
+      boundToTenant(s.t, tenantId) &&
       typeof s.pf === "string" &&
       safeEqual(s.pf, pf)
     )
@@ -58,12 +63,15 @@ export async function clientUnlocked(
 export async function clientUnlockCookie(
   client: PinClient,
   env: SessionEnv,
+  tenantId: string,
   { secure }: { secure: boolean },
 ): Promise<string> {
+  assertTenantId(tenantId);
   const payload: ClientUnlock = {
     k: "client",
     clientId: client.id,
     pf: await pinFingerprint(client.pinHash, env),
+    t: tenantId,
   };
   const token = await signToken(
     payload,

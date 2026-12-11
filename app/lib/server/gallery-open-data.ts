@@ -1,12 +1,14 @@
 /** The client payload of an open gallery (cover, design, sets, photos, link-preview data). */
 import { and, asc, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import type {
   GalleryPhoto,
   OpenGallery,
   PhotoVersionInfo,
 } from "../../components/types";
 import { isPinned } from "./access";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { focusOf, resolveCover } from "./cover";
 import { imageVersionToken } from "./images";
 import { hasPreview, hasTiffOriginal, tiffFilename } from "./tiff";
@@ -133,18 +135,26 @@ function ogOf(g: GalleryRow, ogCover: Row | undefined): OpenData["og"] {
 }
 
 /** Visible photos in gallery order, trimmed to what the open-data payload needs. */
-async function loadOpenRows(env: Env, g: GalleryRow) {
-  const stored = await getDb(env)
-    .select()
+async function loadOpenRows(env: Env, tenantId: string, g: GalleryRow) {
+  const stored = await forTenant(env, tenantId)
+    .db.select()
     .from(schema.photos)
-    .where(and(eq(schema.photos.galleryId, g.id), photoVisible))
+    .where(
+      and(
+        inTenant(schema.photos, tenantId),
+        eq(schema.photos.galleryId, g.id),
+        photoVisible,
+      ),
+    )
     .orderBy(
       asc(schema.photos.setName),
       asc(schema.photos.sort),
       asc(schema.photos.baseName),
     );
   // Versioned albums (and only those) show each photo at its latest version.
-  const live = g.versioning ? await loadGalleryVersions(env, g.id) : undefined;
+  const live = g.versioning
+    ? await loadGalleryVersions(env, tenantId, g.id)
+    : undefined;
   const proofing = g.mode === "proofing";
   const full = live
     ? stored.map((p) => atLatestVersion(p, live.get(p.id), proofing))
@@ -235,9 +245,10 @@ function openGallery(
  */
 export async function buildOpenData(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
 ): Promise<OpenData> {
-  const { stored, full, rows, live } = await loadOpenRows(env, g);
+  const { stored, full, rows, live } = await loadOpenRows(env, tenantId, g);
   // In proofing, crawlers only get /view-sm of a photo that has a
   // preview-wm; otherwise the og:image URL would 404.
   const proofing = g.mode === "proofing";

@@ -43,6 +43,7 @@ const open = async () => {
     new Request("https://x.test/fix12"),
     "fix12",
     env,
+    TENANT_1_ID,
   );
   if (r.data.state !== "open") throw new Error("not open");
   return r.data.gallery;

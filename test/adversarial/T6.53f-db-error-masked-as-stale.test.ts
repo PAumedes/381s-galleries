@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -60,6 +61,7 @@ describe("T6.53f adversary: insertApproval catches everything", () => {
       }),
       "retoque",
       failing,
+      TENANT_1_ID,
     );
     expect(res.status).not.toBe(409);
   });

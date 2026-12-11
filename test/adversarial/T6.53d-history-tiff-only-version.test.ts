@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -83,11 +84,11 @@ describe("T6.53d adversary: history of a versioned album with a TIFF-only versio
       .select()
       .from(schema.galleries)
       .where(eq(schema.galleries.id, G));
-    const d = await buildOpenData(env, g);
+    const d = await buildOpenData(env, TENANT_1_ID, g);
     const p = d.photos.find((x) => x.id === "A")!;
     expect(p.noPreview).toBe(true);
     const [row] = await db.select().from(schema.photos);
-    const live = (await loadGalleryVersions(env, G)).get("A")!;
+    const live = (await loadGalleryVersions(env, TENANT_1_ID, G)).get("A")!;
     const listed = p.versions ?? [];
     expect(listed.length).toBeGreaterThan(0);
     for (const entry of listed) {

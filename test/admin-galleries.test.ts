@@ -751,6 +751,7 @@ describe("pin action", () => {
       new Request("http://localhost/x", { headers: { Cookie: cookie } }),
       cur,
       env,
+      TENANT_1_ID,
     ));
   };
 

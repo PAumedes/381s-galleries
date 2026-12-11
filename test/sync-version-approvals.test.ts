@@ -84,6 +84,7 @@ async function approveV1() {
     }),
     "alb",
     e,
+    TENANT_1_ID,
   );
   expect(res.status).toBe(200);
 }

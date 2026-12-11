@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import {
   gallerySessionCookie,
@@ -43,10 +44,10 @@ describe("T0 adversarial: auth", () => {
       headers: { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") },
     });
     expect(
-      await readGallerySession(req, { id: a, pinHash: null }, env),
+      await readGallerySession(req, { id: a, pinHash: null }, env, TENANT_1_ID),
     ).not.toBeNull();
     expect(
-      await readGallerySession(req, { id: b, pinHash: null }, env),
+      await readGallerySession(req, { id: b, pinHash: null }, env, TENANT_1_ID),
     ).not.toBeNull();
   });
 
@@ -65,7 +66,7 @@ describe("T0 adversarial: auth", () => {
       headers: { Cookie: `${name}=junk; ${good}` },
     });
     expect(
-      await readGallerySession(req, { id: a, pinHash: null }, env),
+      await readGallerySession(req, { id: a, pinHash: null }, env, TENANT_1_ID),
     ).not.toBeNull();
   });
 });

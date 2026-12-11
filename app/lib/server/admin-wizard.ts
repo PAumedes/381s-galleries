@@ -184,12 +184,18 @@ export async function loadWizard(
           pin: !!first.pin,
           downloads: !!first.downloads,
           expiresAt: first.expiresAt,
-          url: publicGalleryUrl(env, request, first.slug, first.clientSlug),
+          url: publicGalleryUrl(
+            env,
+            tenantId,
+            request,
+            first.slug,
+            first.clientSlug,
+          ),
           clientName: first.clientName,
           clientPin: !!first.clientPin,
           clientUrl:
             first.clientSlug && first.pageEnabled
-              ? `${publicOrigin(env, request)}${galleryPath(first.clientSlug)}`
+              ? `${publicOrigin(env, tenantId, request)}${galleryPath(first.clientSlug)}`
               : null,
         }
       : null,

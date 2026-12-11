@@ -52,7 +52,7 @@ export async function cardData(
   return {
     title: g.title,
     eventDate: g.eventDate,
-    url: publicGalleryUrl(e, request, g.slug, g.clientSlug),
+    url: publicGalleryUrl(e, tenantId, request, g.slug, g.clientSlug),
     hasPin: g.pinHash !== null,
     studioName: await getStudioName(e, tenantId, request),
     lang,

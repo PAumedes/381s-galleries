@@ -78,6 +78,7 @@ export async function unlockGallery(
   request: Request,
   slug: string,
   env: GalleryEnv,
+  tenantId: string,
   /** `/:client/:album` POST: the client segment must be the album's client. */
   client?: string,
 ): Promise<UnlockResult> {
@@ -86,7 +87,7 @@ export async function unlockGallery(
   // The one parse of the body: the PIN and the cosmetic attempt counter.
   const { pin, attempt } = await readGateForm(request);
 
-  const found = await findGalleryWithClient(env, slug);
+  const found = await findGalleryWithClient(env, tenantId, slug);
   const g = found?.gallery;
   const ipHash = await clientIpHash(request, env, { prefix64: true });
   const pinLimit = (galleryId: string, ip: string) =>
@@ -108,13 +109,13 @@ export async function unlockGallery(
   if (!isPinned(g)) return { status: 303, location };
 
   // Already unlocked: nothing to verify and never throttled.
-  if ((await openGallery(request, g, env)) !== null)
+  if ((await openGallery(request, g, env, tenantId)) !== null)
     return { status: 303, location };
 
   if (!ipHash) return { status: 429, attempt };
   // Client PIN first (T6.52), then the album's own. Its guesses are budgeted
   // per CLIENT, so rotating across the client's albums multiplies nothing.
-  const forClient = await clientGateClosed(request, g, env);
+  const forClient = await clientGateClosed(request, g, env, tenantId);
   const scopeId = forClient ? g.clientId! : g.id;
   const stored = forClient ? g.clientPinHash! : g.pinHash!;
   if (!(await pinLimit(scopeId, ipHash))) return { status: 429, attempt };
@@ -130,9 +131,12 @@ export async function unlockGallery(
   // guessers a fresh budget (PLAN §6: 100 wrong guesses / 10 min / gallery).
   await refundRateLimit(env, PIN_GALLERY_RATE.scope, scopeId);
   const setCookie = forClient
-    ? await clientUnlockCookie({ id: g.clientId!, pinHash: stored }, env, {
-        secure: isSecure(request),
-      })
-    : await updateSession(request, g, { unlocked: true }, env);
+    ? await clientUnlockCookie(
+        { id: g.clientId!, pinHash: stored },
+        env,
+        tenantId,
+        { secure: isSecure(request) },
+      )
+    : await updateSession(request, g, { unlocked: true }, env, tenantId);
   return { status: 303, location, setCookie };
 }

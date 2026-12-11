@@ -262,11 +262,11 @@ describe("view insert racing a delete", () => {
     ipHash: "abc",
   } as unknown as Parameters<typeof insertViewOnce>[1];
   it("inserts for an existing gallery", async () => {
-    await insertViewOnce(e, row);
+    await insertViewOnce(e, TENANT_1_ID, row);
     expect((await db.select().from(schema.galleryViews)).length).toBe(1);
   });
   it("leaves no orphan row when the gallery is gone", async () => {
-    await insertViewOnce(e, { ...row, galleryId: H });
+    await insertViewOnce(e, TENANT_1_ID, { ...row, galleryId: H });
     expect(await db.select().from(schema.galleryViews)).toEqual([]);
   });
 });

@@ -1,0 +1,685 @@
+{
+  "boda": {
+    "status": 302,
+    "headers": {
+      "cache-control": "private, no-store",
+      "location": "/acme/boda",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": ""
+  },
+  "acme/boda": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [
+      "g_gbodaa=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000; Secure"
+    ],
+    "body": {
+      "state": "open",
+      "gallery": {
+        "slug": "boda",
+        "requireEmail": true,
+        "title": "Boda A",
+        "eventDate": "2026-01-02",
+        "coverPhotoId": "p-boda-a-1",
+        "coverFocus": null,
+        "coverPhotoIdMobile": null,
+        "coverFocusMobile": null,
+        "mode": "delivery",
+        "allowBulk": true,
+        "allowHighres": true,
+        "allowWeb": true,
+        "allowIg": true,
+        "palette": "claro",
+        "coverLayout": "completa",
+        "gridStyle": "filas",
+        "gridGap": "normal",
+        "sets": [
+          {
+            "name": "Highlights",
+            "count": 2
+          }
+        ]
+      },
+      "photos": [
+        {
+          "id": "p-boda-a-1",
+          "width": 3000,
+          "height": 2000,
+          "set": "Highlights",
+          "variants": {
+            "web": true,
+            "ig": false
+          },
+          "v": "aad99873a755f4bc"
+        },
+        {
+          "id": "p-boda-a-2",
+          "width": 3000,
+          "height": 2000,
+          "set": "Highlights",
+          "variants": {
+            "web": true,
+            "ig": false
+          },
+          "v": "836f2b046a6c7fc1"
+        }
+      ],
+      "og": {
+        "coverId": "p-boda-a-1",
+        "width": 1200,
+        "height": 800
+      },
+      "origin": "https://gallery.381studios.ar",
+      "clientSlug": "acme"
+    }
+  },
+  "privada": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": {
+      "state": "locked",
+      "slug": "privada",
+      "title": "Privada A",
+      "palette": "claro",
+      "step": "album",
+      "origin": "https://gallery.381studios.ar"
+    }
+  },
+  "vault/boveda": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": {
+      "state": "locked",
+      "slug": "boveda",
+      "title": "Boveda A",
+      "palette": "claro",
+      "step": "client",
+      "origin": "https://gallery.381studios.ar",
+      "clientSlug": "vault"
+    }
+  },
+  "acme (client page)": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": {
+      "state": "client",
+      "clientName": "Acme A",
+      "clientSlug": "acme",
+      "items": [
+        {
+          "slug": "versionada",
+          "clientSlug": "acme",
+          "title": "Versionada A",
+          "eventDate": null,
+          "cover": {
+            "id": "p-vers-a",
+            "v": "639dd7f6198d6c67",
+            "focus": null,
+            "aspect": 1.5
+          }
+        },
+        {
+          "slug": "boda",
+          "clientSlug": "acme",
+          "title": "Boda A",
+          "eventDate": "2026-01-02",
+          "cover": {
+            "id": "p-boda-a-1",
+            "v": "aad99873a755f4bc",
+            "focus": null,
+            "aspect": 1.5
+          }
+        }
+      ],
+      "page": 1,
+      "pageCount": 1,
+      "origin": "https://gallery.381studios.ar"
+    }
+  },
+  "vault (client page)": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": {
+      "state": "client",
+      "clientName": "Vault A",
+      "clientSlug": "vault",
+      "items": [
+        {
+          "slug": "boveda",
+          "clientSlug": "vault",
+          "title": "Boveda A",
+          "eventDate": null,
+          "cover": null,
+          "locked": true
+        }
+      ],
+      "page": 1,
+      "pageCount": 1,
+      "origin": "https://gallery.381studios.ar"
+    }
+  },
+  "acme/versionada": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [
+      "g_gversa=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000; Secure"
+    ],
+    "body": {
+      "state": "open",
+      "gallery": {
+        "slug": "versionada",
+        "requireEmail": true,
+        "title": "Versionada A",
+        "eventDate": null,
+        "coverPhotoId": "p-vers-a",
+        "coverFocus": null,
+        "coverPhotoIdMobile": null,
+        "coverFocusMobile": null,
+        "mode": "delivery",
+        "allowBulk": true,
+        "allowHighres": true,
+        "allowWeb": true,
+        "allowIg": true,
+        "palette": "claro",
+        "coverLayout": "completa",
+        "gridStyle": "filas",
+        "gridGap": "normal",
+        "sets": [
+          {
+            "name": "Highlights",
+            "count": 1
+          }
+        ],
+        "round": 2,
+        "approvals": true
+      },
+      "photos": [
+        {
+          "id": "p-vers-a",
+          "width": 3000,
+          "height": 2000,
+          "set": "Highlights",
+          "variants": {
+            "web": true,
+            "ig": false
+          },
+          "v": "b5032b74cceeab27",
+          "ver": 2,
+          "versions": [
+            {
+              "n": 1,
+              "round": null,
+              "at": "2026-02-01T10:00:00.000Z",
+              "v": "639dd7f6198d6c67"
+            },
+            {
+              "n": 2,
+              "round": 2,
+              "at": "2026-02-02T10:00:00.000Z",
+              "v": "b5032b74cceeab27"
+            }
+          ],
+          "isNew": true
+        }
+      ],
+      "og": {
+        "coverId": "p-vers-a",
+        "width": 1200,
+        "height": 800
+      },
+      "origin": "https://gallery.381studios.ar",
+      "clientSlug": "acme"
+    }
+  },
+  "solo": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [
+      "g_gsoloa=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000; Secure"
+    ],
+    "body": {
+      "state": "open",
+      "gallery": {
+        "slug": "solo-a",
+        "requireEmail": true,
+        "title": "Solo A",
+        "eventDate": null,
+        "coverPhotoId": "p-solo-a-1",
+        "coverFocus": null,
+        "coverPhotoIdMobile": null,
+        "coverFocusMobile": null,
+        "mode": "delivery",
+        "allowBulk": true,
+        "allowHighres": true,
+        "allowWeb": true,
+        "allowIg": true,
+        "palette": "claro",
+        "coverLayout": "completa",
+        "gridStyle": "filas",
+        "gridGap": "normal",
+        "sets": [
+          {
+            "name": "Highlights",
+            "count": 1
+          }
+        ]
+      },
+      "photos": [
+        {
+          "id": "p-solo-a-1",
+          "width": 3000,
+          "height": 2000,
+          "set": "Highlights",
+          "variants": {
+            "web": true,
+            "ig": false
+          },
+          "v": "c98e700be12415ab"
+        }
+      ],
+      "og": {
+        "coverId": "p-solo-a-1",
+        "width": 1200,
+        "height": 800
+      },
+      "origin": "https://gallery.381studios.ar"
+    }
+  },
+  "missing": {
+    "status": 404,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": {
+      "state": "unavailable",
+      "origin": "https://gallery.381studios.ar"
+    }
+  },
+  "home": {
+    "body": {
+      "studioName": "381 Studios",
+      "origin": "https://gallery.381studios.ar",
+      "items": [
+        {
+          "slug": "solo-a",
+          "title": "Solo A",
+          "eventDate": null,
+          "cover": {
+            "id": "p-solo-a-1",
+            "v": "c98e700be12415ab",
+            "focus": null,
+            "aspect": 1.5
+          }
+        },
+        {
+          "slug": "versionada",
+          "clientSlug": "acme",
+          "title": "Versionada A",
+          "eventDate": null,
+          "cover": {
+            "id": "p-vers-a",
+            "v": "639dd7f6198d6c67",
+            "focus": null,
+            "aspect": 1.5
+          }
+        },
+        {
+          "slug": "boda",
+          "clientSlug": "acme",
+          "title": "Boda A",
+          "eventDate": "2026-01-02",
+          "cover": {
+            "id": "p-boda-a-1",
+            "v": "aad99873a755f4bc",
+            "focus": null,
+            "aspect": 1.5
+          }
+        }
+      ]
+    }
+  },
+  "preview": {
+    "id": "g-boda-a",
+    "status": "published",
+    "hasPin": false,
+    "expired": false,
+    "gallery": {
+      "slug": "boda",
+      "requireEmail": true,
+      "title": "Boda A",
+      "eventDate": "2026-01-02",
+      "coverPhotoId": "p-boda-a-1",
+      "coverFocus": null,
+      "coverPhotoIdMobile": null,
+      "coverFocusMobile": null,
+      "mode": "delivery",
+      "allowBulk": true,
+      "allowHighres": true,
+      "allowWeb": true,
+      "allowIg": true,
+      "palette": "claro",
+      "coverLayout": "completa",
+      "gridStyle": "filas",
+      "gridGap": "normal",
+      "sets": [
+        {
+          "name": "Highlights",
+          "count": 2
+        }
+      ]
+    },
+    "photos": [
+      {
+        "id": "p-boda-a-1",
+        "width": 3000,
+        "height": 2000,
+        "set": "Highlights",
+        "variants": {
+          "web": true,
+          "ig": false
+        },
+        "v": "aad99873a755f4bc"
+      },
+      {
+        "id": "p-boda-a-2",
+        "width": 3000,
+        "height": 2000,
+        "set": "Highlights",
+        "variants": {
+          "web": true,
+          "ig": false
+        },
+        "v": "836f2b046a6c7fc1"
+      }
+    ]
+  },
+  "manifest": {
+    "status": 200,
+    "headers": {
+      "cache-control": "private, max-age=300",
+      "content-type": "application/manifest+json; charset=utf-8",
+      "x-content-type-options": "nosniff",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": {
+      "id": "/acme/boda",
+      "name": "Boda A",
+      "short_name": "Boda A",
+      "start_url": "/acme/boda/?source=pwa",
+      "scope": "/acme/boda/",
+      "display": "standalone",
+      "background_color": "#FAFAF8",
+      "theme_color": "#FAFAF8",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        },
+        {
+          "src": "/icons/icon-512.png",
+          "sizes": "512x512",
+          "type": "image/png",
+          "purpose": "any"
+        },
+        {
+          "src": "/icons/maskable-512.png",
+          "sizes": "512x512",
+          "type": "image/png",
+          "purpose": "maskable"
+        }
+      ]
+    }
+  },
+  "img": {
+    "status": 302,
+    "headers": {
+      "cache-control": "private, max-age=3600",
+      "location": "https://picsum.photos/seed/p-boda-a-1/600/400",
+      "x-content-type-options": "nosniff"
+    },
+    "cookies": [],
+    "body": ""
+  },
+  "imgOther": {
+    "status": 404,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "text/plain; charset=utf-8",
+      "x-content-type-options": "nosniff"
+    },
+    "cookies": [],
+    "body": "Not found"
+  },
+  "pinWrong": {
+    "status": 400,
+    "headers": {
+      "cache-control": "private, no-store",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [],
+    "body": {
+      "error": "PIN de la galería incorrecto (intento 1)",
+      "attempt": 1
+    }
+  },
+  "pinRight": {
+    "status": 303,
+    "headers": {
+      "cache-control": "private, no-store",
+      "location": "/privada",
+      "referrer-policy": "same-origin",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "cookies": [
+      "g_gprivadaa=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000; Secure"
+    ],
+    "body": ""
+  },
+  "favList": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "visitor": {
+        "email": "v-a@x.test",
+        "name": null
+      },
+      "favorites": [
+        "p-boda-a-1"
+      ]
+    }
+  },
+  "favSet": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  "favSetForeign": {
+    "status": 404,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "error": "not_found"
+    }
+  },
+  "favList2": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "visitor": {
+        "email": "v-a@x.test",
+        "name": null
+      },
+      "favorites": [
+        "p-boda-a-1",
+        "p-boda-a-2"
+      ]
+    }
+  },
+  "visitor": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  "verList": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "visitor": {
+        "email": "w-a@x.test",
+        "name": null
+      },
+      "favorites": [],
+      "approvals": [
+        {
+          "id": "p-vers-a",
+          "ver": 2
+        }
+      ]
+    }
+  },
+  "approvalOff": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  "approvalOn": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "ok": true
+    }
+  },
+  "approvalStale": {
+    "status": 409,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "error": "stale"
+    }
+  },
+  "verList2": {
+    "status": 200,
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json"
+    },
+    "cookies": [],
+    "body": {
+      "visitor": {
+        "email": "w-a@x.test",
+        "name": null
+      },
+      "favorites": [],
+      "approvals": [
+        {
+          "id": "p-vers-a",
+          "ver": 2
+        }
+      ]
+    }
+  }
+}

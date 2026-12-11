@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -44,6 +45,7 @@ it("successful unlocks do not refresh the gallery-wide wrong-guess budget", asyn
         post("000000", `10.${round}.${i >> 8}.${i & 255}`),
         "boda",
         env,
+        TENANT_1_ID,
       );
       if (r.status === 400) evaluated++;
     }
@@ -51,6 +53,7 @@ it("successful unlocks do not refresh the gallery-wide wrong-guess budget", asyn
       post("482193", `172.16.0.${round + 1}`),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect([303, 429]).toContain(ok.status);
   }
@@ -64,6 +67,7 @@ it("a guest can still unlock repeatedly while few wrong guesses were made", asyn
       post("482193", `172.20.${i >> 8}.${i & 255}`),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(303);
   }

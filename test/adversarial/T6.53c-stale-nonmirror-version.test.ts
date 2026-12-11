@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -42,7 +43,7 @@ describe("T6.53c cron stale scan follows the SHOWN version, not the mirror", () 
   it("replacing the file of the shown (fallback) version makes the photo stale again", async () => {
     // v2 has no preview-wm => Prueba shows v1; photos mirrors v2.
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2, wm: false }]);
-    const live = await loadGalleryVersions(env, G);
+    const live = await loadGalleryVersions(env, TENANT_1_ID, G);
     const [p] = await db
       .select()
       .from(schema.photos)

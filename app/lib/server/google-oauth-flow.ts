@@ -1,4 +1,6 @@
 import { requireAdmin } from "./auth";
+import { TENANT_1_ID } from "../constants";
+import { assertTenantId } from "./tenant";
 import { publicOrigin } from "./public-url";
 import { b64urlEncode, signToken, verifyToken } from "./crypto";
 import { SETTINGS_KEYS } from "./settings";
@@ -45,7 +47,8 @@ function redirectUriFor(
   env: { PUBLIC_ORIGIN?: string },
   request: Request,
 ): string | null {
-  const u = new URL(publicOrigin(env, request));
+  // The one fixed callback host is tenant #1's (per-tenant host: T7.5).
+  const u = new URL(publicOrigin(env, TENANT_1_ID, request));
   const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
   if (u.protocol !== "https:" && !(local && u.protocol === "http:")) {
     return null;
@@ -97,6 +100,7 @@ export async function handleConnect(
   tenantId: string,
 ): Promise<Response> {
   await requireAdmin(request, env);
+  assertTenantId(tenantId);
   const redirectUri = redirectUriFor(env, request);
   if (!redirectUri) return bad();
   const state = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));

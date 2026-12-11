@@ -86,6 +86,7 @@ const tokens = (body: unknown) =>
     post("/api/g/retoque/download-tokens", body),
     "retoque",
     env,
+    TENANT_1_ID,
   );
 type Tokens = {
   tokens: { photoId: string; url: string; filename: string }[];
@@ -364,7 +365,7 @@ describe("T6.53d Prueba and bulk never deliver a TIFF", () => {
     const { signToken } = await import("../app/lib/server/crypto");
     const { accessFingerprint } = await import("../app/lib/server/access");
     const { findGallery } = await import("../app/lib/server/access");
-    const g = (await findGallery(env, "retoque"))!;
+    const g = (await findGallery(env, TENANT_1_ID, "retoque"))!;
     const token = await signToken(
       {
         t: "dl",
@@ -391,6 +392,7 @@ describe("T6.53d Prueba and bulk never deliver a TIFF", () => {
       post("/api/g/retoque/bulk", { scope: "all", variant: "highres" }),
       "retoque",
       env,
+      TENANT_1_ID,
     );
     const body = (await res.json()) as {
       photoIds: string[];
@@ -409,6 +411,7 @@ describe("T6.53d Prueba and bulk never deliver a TIFF", () => {
       post("/api/g/retoque/bulk", { scope: "all", variant: "web" }),
       "retoque",
       env,
+      TENANT_1_ID,
     );
     const body = (await res.json()) as {
       photoIds: string[];

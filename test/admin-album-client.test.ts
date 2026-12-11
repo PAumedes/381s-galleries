@@ -286,7 +286,7 @@ describe("T6.40c loaders and canonical URLs", () => {
       await addPhoto(`ph-${id}`, id, "wm");
       await run("UPDATE galleries SET show_on_home = 1 WHERE id = ?1", id);
     }
-    const items = (await loadHome(e)).items;
+    const items = (await loadHome(e, TENANT_1_ID)).items;
     expect(items.find((i) => i.slug === "boda")!.clientSlug).toBe("acme");
     expect(items.find((i) => i.slug === "fiesta")!.clientSlug).toBeUndefined();
   });

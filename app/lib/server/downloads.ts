@@ -65,13 +65,19 @@ async function gate(
   request: Request,
   slug: string,
   env: DlEnv,
+  tenantId: string,
   opts: {
     bulk: (body: Record<string, unknown>) => boolean;
     valid: (body: Record<string, unknown>) => boolean;
   },
 ): Promise<Gate | Response> {
   if (crossSite(request)) return reply({ error: "forbidden" }, 403);
-  const open = await openGallery(request, await findGallery(env, slug), env);
+  const open = await openGallery(
+    request,
+    await findGallery(env, tenantId, slug),
+    env,
+    tenantId,
+  );
   if (!open) return notFound();
   const { g, session } = open;
   if (g.mode === "proofing") return reply({ error: "proofing" }, 403);
@@ -79,7 +85,7 @@ async function gate(
   if (!body || !isVariant(body.variant)) return bad();
   const variant = body.variant;
 
-  const vg = await requireVisitor(env, g, session);
+  const vg = await requireVisitor(env, tenantId, g, session);
   if (vg.error) return reply({ error: vg.error }, 403);
   if (!variantAllowed(g, variant)) {
     return reply({ error: "variant_disabled" }, 403);
@@ -87,12 +93,13 @@ async function gate(
   if (opts.bulk(body) && !g.allowBulk)
     return reply({ error: "bulk_disabled" }, 403);
   if (!opts.valid(body)) return bad();
-  return finishGate(request, env, g, vg.visitor, variant, body);
+  return finishGate(request, env, tenantId, g, vg.visitor, variant, body);
 }
 
 async function finishGate(
   request: Request,
   env: DlEnv,
+  tenantId: string,
   g: AccessRow,
   visitor: VisitorRow | null,
   variant: DlVariant,
@@ -110,7 +117,7 @@ async function finishGate(
   }
   let cookie: string | undefined;
   if (!visitor) {
-    const anon = await createAnonVisitor(request, env, g);
+    const anon = await createAnonVisitor(request, env, tenantId, g);
     if (!anon) return limitedReply(ANON_RATE);
     visitor = anon.visitor;
     cookie = anon.cookie;
@@ -212,8 +219,9 @@ export async function handleDownloadTokens(
   request: Request,
   slug: string,
   env: DlEnv,
+  tenantId: string,
 ): Promise<Response> {
-  const r = await gate(request, slug, env, {
+  const r = await gate(request, slug, env, tenantId, {
     bulk: (b) =>
       (Array.isArray(b.photoIds) && b.photoIds.length > 1) ||
       b.bulkId !== undefined,
@@ -267,6 +275,7 @@ const isBulkScope = (b: Record<string, unknown>) =>
  */
 async function bulkPhotos(
   env: DlEnv,
+  tenantId: string,
   g: GalleryRow,
   visitor: VisitorRow,
   variant: DlVariant,
@@ -287,7 +296,9 @@ async function bulkPhotos(
     );
   if (body.scope === "favorites") {
     const favs = new Set(
-      (await visibleFavoritesQuery(db, visitor.id, g.id)).map((f) => f.id),
+      (await visibleFavoritesQuery(db, tenantId, visitor.id, g.id)).map(
+        (f) => f.id,
+      ),
     );
     photos = photos.filter((p) => favs.has(p.id));
   }
@@ -300,8 +311,9 @@ export async function handleBulk(
   request: Request,
   slug: string,
   env: DlEnv,
+  tenantId: string,
 ): Promise<Response> {
-  const r = await gate(request, slug, env, {
+  const r = await gate(request, slug, env, tenantId, {
     bulk: () => true,
     valid: isBulkScope,
   });
@@ -311,6 +323,7 @@ export async function handleBulk(
 
   const { photos, skippedTiff } = await bulkPhotos(
     env,
+    tenantId,
     g,
     visitor,
     variant,
@@ -326,6 +339,7 @@ export async function handleBulk(
     .insert(schema.downloads)
     .values({
       id: bulkId,
+      tenantId,
       galleryId: g.id,
       photoId: null,
       visitorId: visitor.id,

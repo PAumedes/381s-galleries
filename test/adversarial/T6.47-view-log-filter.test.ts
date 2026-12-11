@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -35,15 +36,25 @@ describe("T6.47 view logging filter (survived mutation: gallery-views.shouldLogV
       "WhatsApp/2.23",
       "Mozilla/5.0 (compatible; Googlebot/2.1)",
     ])
-      await loadGallery(req({ "User-Agent": ua }), "boda-ana", env);
+      await loadGallery(
+        req({ "User-Agent": ua }),
+        "boda-ana",
+        env,
+        TENANT_1_ID,
+      );
     expect(await views()).toBe(0);
   });
   it("HEAD requests do not count as visits", async () => {
-    await loadGallery(req({}, "HEAD"), "boda-ana", env);
+    await loadGallery(req({}, "HEAD"), "boda-ana", env, TENANT_1_ID);
     expect(await views()).toBe(0);
   });
   it("prefetch does not count as a visit", async () => {
-    await loadGallery(req({ "Sec-Purpose": "prefetch" }), "boda-ana", env);
+    await loadGallery(
+      req({ "Sec-Purpose": "prefetch" }),
+      "boda-ana",
+      env,
+      TENANT_1_ID,
+    );
     expect(await views()).toBe(0);
   });
   it("a real browser does count (control)", async () => {
@@ -54,6 +65,7 @@ describe("T6.47 view logging filter (survived mutation: gallery-views.shouldLogV
       }),
       "boda-ana",
       env,
+      TENANT_1_ID,
     );
     expect(await views()).toBe(1);
   });

@@ -42,8 +42,10 @@ describe("T6.19 adversarial: preview-wm presence is decided one way everywhere",
       sort: 0,
     });
     const [g] = await db.select().from(schema.galleries);
-    const pub = (await buildOpenData(e, g!)).gallery.coverPhotoId;
-    const home = (await loadHome(e)).items.find((i) => i.slug === "g-empty");
+    const pub = (await buildOpenData(e, TENANT_1_ID, g!)).gallery.coverPhotoId;
+    const home = (await loadHome(e, TENANT_1_ID)).items.find(
+      (i) => i.slug === "g-empty",
+    );
     // public page names no cover => home must not name one either
     expect({ pub, home: home?.cover.id ?? null }).toEqual({
       pub: null,

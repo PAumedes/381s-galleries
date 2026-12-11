@@ -100,9 +100,10 @@ const tokens = (
     post(`/api/g/${slug}/download-tokens`, body, headers),
     slug,
     env,
+    TENANT_1_ID,
   );
 const bulk = (body: unknown, headers: Record<string, string> = {}) =>
-  handleBulk(post("/api/g/boda/bulk", body, headers), "boda", env);
+  handleBulk(post("/api/g/boda/bulk", body, headers), "boda", env, TENANT_1_ID);
 const tokenOf = (url: string) => url.replace("/dl/", "");
 const cookieOf = (res: Response) =>
   res.headers.getSetCookie()[0]?.split(";")[0] ?? "";
@@ -230,6 +231,7 @@ describe("POST download-tokens: gates", () => {
       post("/api/g/boda/visitor", { email: "a@b.com" }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const ok = await tokens(
       { photoIds: ["p1"], variant: "highres" },

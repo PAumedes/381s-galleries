@@ -66,7 +66,9 @@ async function seed(
 }
 
 const slugs = async (page: number) =>
-  ((await loadClientTiles(e, "acme", page))?.tiles ?? []).map((t) => t.slug);
+  ((await loadClientTiles(e, TENANT_1_ID, "acme", page))?.tiles ?? []).map(
+    (t) => t.slug,
+  );
 const adminStatus = async () =>
   (
     await clientEditData(
@@ -86,7 +88,7 @@ beforeEach(async () => {
 describe("T6.49 cap counts only listable albums", () => {
   it("1001 listable: newest 1000 listed, 17 pages, last has 40, no duplicates; admin 1000+", async () => {
     await seed(0, CLIENT_CANDIDATE_CAP + 1);
-    const first = await loadClientTiles(e, "acme");
+    const first = await loadClientTiles(e, TENANT_1_ID, "acme");
     expect(first!.pageCount).toBe(17);
     const all: string[] = [];
     for (let p = 1; p <= 17; p++) all.push(...(await slugs(p)));
@@ -107,7 +109,7 @@ describe("T6.49 cap counts only listable albums", () => {
   it("exactly 1000 listable is not capped for the admin", async () => {
     await seed(0, CLIENT_CANDIDATE_CAP);
     expect(await adminStatus()).toEqual({ visible: 1000, reason: null });
-    expect((await loadClientTiles(e, "acme"))!.pageCount).toBe(17);
+    expect((await loadClientTiles(e, TENANT_1_ID, "acme"))!.pageCount).toBe(17);
   }, 60_000);
 
   it("1000 newer expired + 5 cover-less + PIN albums do not push older valid ones out; admin agrees", async () => {
@@ -123,16 +125,16 @@ describe("T6.49 cap counts only listable albums", () => {
             : {},
     );
     expect((await slugs(1)).length).toBe(5);
-    expect((await loadClientTiles(e, "acme"))!.pageCount).toBe(1);
+    expect((await loadClientTiles(e, TENANT_1_ID, "acme"))!.pageCount).toBe(1);
     expect(await adminStatus()).toEqual({ visible: 5, reason: null });
   }, 60_000);
 
   it("page boundary: 60 albums is one page, 61 is two", async () => {
     await seed(0, CLIENT_PAGE_SIZE);
-    expect((await loadClientTiles(e, "acme"))!.pageCount).toBe(1);
+    expect((await loadClientTiles(e, TENANT_1_ID, "acme"))!.pageCount).toBe(1);
     expect(await slugs(2)).toEqual([]);
     await seed(CLIENT_PAGE_SIZE, CLIENT_PAGE_SIZE + 1);
-    expect((await loadClientTiles(e, "acme"))!.pageCount).toBe(2);
+    expect((await loadClientTiles(e, TENANT_1_ID, "acme"))!.pageCount).toBe(2);
     expect(await slugs(2)).toEqual(["x0060"]);
   });
 
@@ -142,7 +144,7 @@ describe("T6.49 cap counts only listable albums", () => {
     for (const page of [1, 2, 3]) {
       const c = countingEnv(e);
       const spy = capturingBindsEnv(c.e);
-      const out = await loadClientTiles(spy.e, "acme", page);
+      const out = await loadClientTiles(spy.e, TENANT_1_ID, "acme", page);
       expect(out!.tiles.length).toBeGreaterThan(0);
       expect(c.count()).toBeLessThanOrEqual(CLIENT_PAGE_D1_QUERIES);
       const flat = spy.binds.flat().map(String);

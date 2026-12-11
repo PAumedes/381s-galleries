@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -69,6 +70,7 @@ describe("T2.4 adversarial", () => {
         post("favorites", { photoId: "p1", on: true }),
         "boda",
         env,
+        TENANT_1_ID,
       );
     }
     const n = (await db.select().from(schema.visitors)).length;
@@ -81,6 +83,7 @@ describe("T2.4 adversarial", () => {
       post("visitor", { email: "a@b.co" }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const cookie = cookieOf(r);
     const [v] = await db.select().from(schema.visitors);
@@ -109,6 +112,7 @@ describe("T2.4 adversarial", () => {
           post("favorites", { photoId: p.id, on: true }, { Cookie: cookie }),
           "boda",
           env,
+          TENANT_1_ID,
         ),
       ),
     );
@@ -127,6 +131,7 @@ describe("T2.4 adversarial", () => {
       post("favorites", { photoId: "p1", on: true }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const cookie = cookieOf(r);
     expect(cookie).not.toBe("");
@@ -135,6 +140,7 @@ describe("T2.4 adversarial", () => {
       post("favorites", { photoId: "p2", on: true }, { Cookie: cookie }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r2.status).toBe(403);
   });
@@ -145,12 +151,14 @@ describe("T2.4 adversarial", () => {
       post("visitor", { email: "a@b.co" }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const cookie = cookieOf(r);
     await handleSetFavorite(
       post("favorites", { photoId: "p1", on: true }, { Cookie: cookie }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     await env.DB.prepare(
       "UPDATE photos SET missing_since = '2020-01-01T00:00:00Z'",
@@ -159,6 +167,7 @@ describe("T2.4 adversarial", () => {
       post("favorites", { photoId: "p1", on: false }, { Cookie: cookie }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(off.status).toBe(200);
   });

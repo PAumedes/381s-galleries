@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -55,7 +56,7 @@ async function open(
     .select()
     .from(schema.galleries)
     .where(eq(schema.galleries.id, GID));
-  return buildOpenData(env, g);
+  return buildOpenData(env, TENANT_1_ID, g);
 }
 const byId = (d: Awaited<ReturnType<typeof open>>, id: string) =>
   d.photos.find((p) => p.id === id)!;
@@ -198,7 +199,7 @@ describe("T6.53d versioned album: v1 JPEG then a TIFF-only v2", () => {
       .select()
       .from(schema.galleries)
       .where(eq(schema.galleries.id, GID));
-    const a = (await buildOpenData(env, g)).photos[0];
+    const a = (await buildOpenData(env, TENANT_1_ID, g)).photos[0];
     expect(a.noPreview).toBe(true);
     expect(a.ver).toBe(2);
     expect(a.tiff).toEqual({ name: "IMG_a.tif", bytes: 312_000_000 });

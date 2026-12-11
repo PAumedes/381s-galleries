@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
@@ -36,9 +37,15 @@ it("a 4-digit PIN cannot be guessed by rotating source IPs (no per-gallery cap)"
       post(String(1000 + i), `2001:db8::${i + 1}`),
       "boda",
       env,
+      TENANT_1_ID,
     );
   }
   // The gallery as a whole should now be throttled, even for a new IP.
-  const r = await unlockGallery(post("4821", "2001:db8::ffff"), "boda", env);
+  const r = await unlockGallery(
+    post("4821", "2001:db8::ffff"),
+    "boda",
+    env,
+    TENANT_1_ID,
+  );
   expect(r.status).toBe(429);
 });

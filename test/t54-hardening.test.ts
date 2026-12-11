@@ -83,7 +83,8 @@ describe("PIN limiter", () => {
 
   it("a legacy 4-char PIN still unlocks", async () => {
     expect(
-      (await unlockGallery(post("1234", "1.1.1.1"), "boda", env)).status,
+      (await unlockGallery(post("1234", "1.1.1.1"), "boda", env, TENANT_1_ID))
+        .status,
     ).toBe(303);
   });
   it("per-IP: rotating addresses inside one IPv6 /64 shares one budget", async () => {
@@ -92,6 +93,7 @@ describe("PIN limiter", () => {
         post("0000", `2001:db8:0:0::${i + 1}`),
         "boda",
         env,
+        TENANT_1_ID,
       );
       expect(r.status).toBe(400);
     }
@@ -99,15 +101,27 @@ describe("PIN limiter", () => {
       post("1234", "2001:db8:0:0:aaaa::9"),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(r.status).toBe(429);
   });
   it("a different /64 has its own per-IP budget", async () => {
     for (let i = 0; i < PIN_MAX_ATTEMPTS + 1; i++)
-      await unlockGallery(post("0000", `2001:db8:0:0::${i + 1}`), "boda", env);
+      await unlockGallery(
+        post("0000", `2001:db8:0:0::${i + 1}`),
+        "boda",
+        env,
+        TENANT_1_ID,
+      );
     expect(
-      (await unlockGallery(post("1234", "2001:db8:0:1::1"), "boda", env))
-        .status,
+      (
+        await unlockGallery(
+          post("1234", "2001:db8:0:1::1"),
+          "boda",
+          env,
+          TENANT_1_ID,
+        )
+      ).status,
     ).toBe(303);
   });
   it("per-gallery: PIN_GALLERY_MAX_ATTEMPTS wrong guesses from many IPs lock everyone", async () => {
@@ -116,7 +130,8 @@ describe("PIN limiter", () => {
       "INSERT INTO rate_limits (key, count, window_start) VALUES ('pinG:gP', 100, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
     ).run();
     expect(
-      (await unlockGallery(post("1234", "9.9.9.9"), "boda", env)).status,
+      (await unlockGallery(post("1234", "9.9.9.9"), "boda", env, TENANT_1_ID))
+        .status,
     ).toBe(429);
   });
   it("a correct PIN does not reset the gallery counter (only refunds its own hit)", async () => {
@@ -124,7 +139,8 @@ describe("PIN limiter", () => {
       "INSERT INTO rate_limits (key, count, window_start) VALUES ('pinG:gP', 99, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
     ).run();
     expect(
-      (await unlockGallery(post("1234", "8.8.8.8"), "boda", env)).status,
+      (await unlockGallery(post("1234", "8.8.8.8"), "boda", env, TENANT_1_ID))
+        .status,
     ).toBe(303);
     const row = await env.DB.prepare(
       "SELECT count FROM rate_limits WHERE key = 'pinG:gP'",
@@ -180,7 +196,12 @@ describe("per-device visitors", () => {
     });
   const ck = (r: Response) => (r.headers.get("Set-Cookie") ?? "").split(";")[0];
   const reg = (body: unknown, ip: string, cookie?: string) =>
-    handleVisitor(post("/api/g/boda/visitor", body, ip, cookie), "boda", env);
+    handleVisitor(
+      post("/api/g/boda/visitor", body, ip, cookie),
+      "boda",
+      env,
+      TENANT_1_ID,
+    );
   const emailRows = () =>
     env.DB.prepare(
       "SELECT id, email, name FROM visitors WHERE gallery_id = 'gV' ORDER BY first_seen, id",
@@ -243,6 +264,7 @@ describe("per-device visitors", () => {
       post("/api/g/boda/favorites", { photoId: "p1", on: true }, "1.1.1.1"),
       "boda",
       { ...env, DRIVE_MODE: "mock" } as Env,
+      TENANT_1_ID,
     );
     // requireEmail defaults to true, so anon favourites are refused: turn it off.
     expect(anon.status).toBe(403);
@@ -251,6 +273,7 @@ describe("per-device visitors", () => {
       post("/api/g/boda/favorites", { photoId: "p1", on: true }, "1.1.1.1"),
       "boda",
       env,
+      TENANT_1_ID,
     );
     const cookie = ck(ok);
     await reg({ email: "a@x.com" }, "1.1.1.1", cookie);
@@ -260,6 +283,7 @@ describe("per-device visitors", () => {
       }),
       "boda",
       env,
+      TENANT_1_ID,
     );
     expect(await list.json()).toMatchObject({
       visitor: { email: "a@x.com" },

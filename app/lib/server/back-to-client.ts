@@ -70,6 +70,7 @@ export async function backLink(
   hit: GalleryHit | undefined,
   shown: { coverId: string | null; tiffOnly: boolean },
   env: Pick<Env, "SESSION_SECRET">,
+  tenantId: string,
 ): Promise<BackLink> {
   if (!hit?.clientSlug || !hit.clientName || !hit.clientPageEnabled) return {};
   const g = hit.gallery;
@@ -92,10 +93,10 @@ export async function backLink(
   if (seen !== null)
     return {
       link: make(seen),
-      setCookie: await backCookie(g.clientId, seen, env, {
+      setCookie: await backCookie(g.clientId, seen, env, tenantId, {
         secure: isSecure(request),
       }),
     };
-  const kept = await readBackPage(request, g.clientId, env);
+  const kept = await readBackPage(request, g.clientId, env, tenantId);
   return kept === null ? {} : { link: make(kept) };
 }

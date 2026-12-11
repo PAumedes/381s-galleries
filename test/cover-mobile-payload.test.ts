@@ -58,6 +58,7 @@ describe("T6.27 published gallery payload carries both covers", () => {
           new Request("https://x.test/cover-t627"),
           "cover-t627",
           env,
+          TENANT_1_ID,
         );
         if (r.data.state !== "open") throw new Error("not open");
         expect(r.data.gallery.coverPhotoId).toBe(P1);

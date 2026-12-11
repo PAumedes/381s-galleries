@@ -1,14 +1,17 @@
-import { eq, sql } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { and, sql } from "drizzle-orm";
+import { schema } from "../../db";
 import { galleryPath } from "../gallery-path";
 import {
   accessSelect,
+  clientOfGallery,
   isAvailable,
   withClientPin,
   type AccessEnv,
   type AccessRow,
 } from "./access";
 import { RESERVED_SLUGS } from "./slug";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 /** What the URL names: `/:album` (no client) or `/:client/:album`. */
 export type GalleryTarget = { client?: string; album: string };
@@ -23,13 +26,14 @@ export type GalleryHit = {
   clientLogoV: string | null;
 };
 
-/** The album and its client's slug in ONE query (left join). */
+/** The tenant's album and its client's slug in ONE query (left join). */
 export async function findGalleryWithClient(
   env: AccessEnv,
+  tenantId: string,
   slug: string,
 ): Promise<GalleryHit | undefined> {
-  const [row] = await getDb(env as Env)
-    .select({
+  const [row] = await forTenant(env, tenantId)
+    .db.select({
       ...accessSelect,
       clientSlug: schema.clients.slug,
       clientName: schema.clients.name,
@@ -37,8 +41,13 @@ export async function findGalleryWithClient(
       clientLogoV: schema.clients.logoV,
     })
     .from(schema.galleries)
-    .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
-    .where(sql`${schema.galleries.slug} = ${slug} COLLATE NOCASE`);
+    .leftJoin(schema.clients, clientOfGallery(tenantId))
+    .where(
+      and(
+        inTenant(schema.galleries, tenantId),
+        sql`${schema.galleries.slug} = ${slug} COLLATE NOCASE`,
+      ),
+    );
   return row && { ...row, gallery: withClientPin(row) };
 }
 
@@ -71,6 +80,7 @@ const NOT_FOUND: Resolution = { kind: "serve", hit: undefined };
  */
 export async function resolveGallery(
   env: AccessEnv,
+  tenantId: string,
   { client, album }: GalleryTarget,
 ): Promise<Resolution> {
   if (album.includes(".")) return NOT_FOUND;
@@ -79,7 +89,7 @@ export async function resolveGallery(
     (client.includes(".") || RESERVED_SLUGS.includes(client.toLowerCase()))
   )
     return NOT_FOUND;
-  const hit = await findGalleryWithClient(env, album);
+  const hit = await findGalleryWithClient(env, tenantId, album);
   if (!hit || !isAvailable(hit.gallery)) return { kind: "serve", hit };
   if (sameClient(client, hit.clientSlug)) return { kind: "serve", hit };
   return {

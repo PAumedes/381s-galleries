@@ -268,6 +268,6 @@ describe("T6.49 client page paging", () => {
   it("the studio home is unchanged: still capped at 60, no paging", async () => {
     await db.update(schema.galleries).set({ showOnHome: true });
     await db.update(schema.galleries).set({ pinHash: null });
-    expect((await loadHome(e)).items.length).toBe(60);
+    expect((await loadHome(e, TENANT_1_ID)).items.length).toBe(60);
   });
 });
