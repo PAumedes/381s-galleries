@@ -91,7 +91,7 @@ export async function unlockGallery(
   const g = found?.gallery;
   const ipHash = await clientIpHash(request, env, { prefix64: true });
   const pinLimit = (galleryId: string, ip: string) =>
-    hit(env, PIN_RATE, `${ip}:${galleryId}`);
+    hit(env, tenantId, PIN_RATE, `${ip}:${galleryId}`);
   // A wrong client segment is as unavailable as an unknown album (no redirect).
   if (
     !isAvailable(g) ||
@@ -119,17 +119,17 @@ export async function unlockGallery(
   const scopeId = forClient ? g.clientId! : g.id;
   const stored = forClient ? g.clientPinHash! : g.pinHash!;
   if (!(await pinLimit(scopeId, ipHash))) return { status: 429, attempt };
-  if (!(await hit(env, PIN_GALLERY_RATE, scopeId)))
+  if (!(await hit(env, tenantId, PIN_GALLERY_RATE, scopeId)))
     return { status: 429, attempt };
   const ok = await verifyPin(pin, stored);
   if (!ok || !pin)
     return { status: 400, step: forClient ? "client" : "album", attempt };
 
-  await resetRateLimit(env, PIN_RATE.scope, `${ipHash}:${scopeId}`);
+  await resetRateLimit(env, tenantId, PIN_RATE, `${ipHash}:${scopeId}`);
   // Only wrong guesses consume the gallery-wide budget: refund just this
   // attempt's hit. Never reset the counter, or a correct PIN would hand
   // guessers a fresh budget (PLAN §6: 100 wrong guesses / 10 min / gallery).
-  await refundRateLimit(env, PIN_GALLERY_RATE.scope, scopeId);
+  await refundRateLimit(env, tenantId, PIN_GALLERY_RATE, scopeId);
   const setCookie = forClient
     ? await clientUnlockCookie(
         { id: g.clientId!, pinHash: stored },

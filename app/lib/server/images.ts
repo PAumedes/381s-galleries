@@ -215,16 +215,19 @@ async function cachedResponse(
 async function missRateLimited(
   request: Request,
   env: Env,
+  tenantId: string,
   galleryId: string,
 ): Promise<Response | null> {
   const ipHash =
     (await clientIpHash(request, env, { prefix64: true })) ?? "noip";
   const key = `${ipHash}:${galleryId}`;
-  if (await rateHit(env, IMG_MISS_RATE, key)) return null;
+  if (await rateHit(env, tenantId, IMG_MISS_RATE, key)) return null;
   return textResponse("Too many requests", 429, {
     ...BASE_HEADERS,
     "Cache-Control": NO_STORE,
-    "Retry-After": String(await retryAfterFor(env, IMG_MISS_RATE, key)),
+    "Retry-After": String(
+      await retryAfterFor(env, tenantId, IMG_MISS_RATE, key),
+    ),
   });
 }
 
@@ -364,7 +367,12 @@ export async function serveImage(
   if (hit) return cachedResponse(request, hit, cacheControl);
 
   if (!admin) {
-    const limited = await missRateLimited(request, env, gallery.id);
+    const limited = await missRateLimited(
+      request,
+      env,
+      deps.tenantId,
+      gallery.id,
+    );
     if (limited) return limited;
   }
   const fetched = await fetchUpstream(deps.drive, src.fileId);

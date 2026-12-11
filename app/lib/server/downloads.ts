@@ -113,10 +113,12 @@ async function finishGate(
   const limitedReply = async (rule: RateRule) =>
     reply({ error: "rate_limited" }, 429, undefined, {
       "Retry-After": String(
-        ipHash ? await retryAfterFor(env, rule, `${ipHash}:${g.id}`) : 60,
+        ipHash
+          ? await retryAfterFor(env, tenantId, rule, `${ipHash}:${g.id}`)
+          : 60,
       ),
     });
-  if (!ipHash || !(await hit(env, DL_RATE, `${ipHash}:${g.id}`))) {
+  if (!ipHash || !(await hit(env, tenantId, DL_RATE, `${ipHash}:${g.id}`))) {
     return limitedReply(DL_RATE);
   }
   let cookie: string | undefined;

@@ -1531,6 +1531,18 @@ describe("T7.2e /img and the preview", () => {
     expect((await serve(s, T1, A.bodaP1)).status).toBe(200);
     expect((await serve(s, T2, B.bodaP1)).status).toBe(200);
     expect(s.calls).toEqual([`TH-${A.bodaP1}-v1`, `TH-${B.bodaP1}-v1`]);
+    // T7.2g: each Drive miss spent the budget of its own tenant (key `img:<ip>:<gallery>`).
+    for (const [t, g] of [
+      [T1, A.boda],
+      [T2, B.boda],
+    ] as const) {
+      const r = await env.DB.prepare(
+        "SELECT key FROM rate_limits WHERE tenant_id = ?1 AND key LIKE 'img:%'",
+      )
+        .bind(t)
+        .all<{ key: string }>();
+      expect(r.results.map((x) => x.key.split(":")[2])).toEqual([g]);
+    }
   });
 
   it("the admin variant and the route loader follow the host too", async () => {
