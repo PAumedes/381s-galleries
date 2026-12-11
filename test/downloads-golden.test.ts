@@ -67,17 +67,28 @@ beforeEach(async () => {
 const shape = (v: unknown): unknown => {
   if (v === TENANT_1_ID) return "<tenant1>";
   if (typeof v === "number" && v > 1e9) return "<num>";
-  if (typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(v))
-    return v.startsWith("gggggggg") ? "<gallery>" : "<uuid>";
+  if (typeof v === "string" && /^\d{4}-\d\d-\d\dT[\d:]+Z$/.test(v))
+    return "<time>";
+  if (typeof v === "string" && /[0-9a-f]{8}-[0-9a-f]{4}-/.test(v))
+    return v.startsWith("gggggggg")
+      ? "<gallery>"
+      : v.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "<uuid>");
   if (typeof v === "string" && v.length > 40) return "<long>";
   return v;
 };
+// The rate limiter prunes old windows at random: not part of the path.
+const isPrune = (s: Seen) => s.sql.startsWith("DELETE FROM rate_limits");
 const sqlOf = (seen: Seen[]) =>
-  seen.map((s) => ({ sql: s.sql, binds: s.binds.map(shape) }));
+  seen
+    .filter((s) => !isPrune(s))
+    .map((s) => ({ sql: s.sql, binds: s.binds.map(shape) }));
 const post = (path: string, body: unknown) =>
   new Request(`https://x.test/api/g/boda/${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "9.9.9.9" },
+    headers: {
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "9.9.9.9",
+    },
     body: JSON.stringify(body),
   });
 
@@ -121,7 +132,10 @@ describe("T7.2f downloads of tenant #1 (golden)", () => {
         e,
         { drive, tenantId: TENANT_1_ID },
       );
-      return { status: res.status, bytes: (await res.arrayBuffer()).byteLength };
+      return {
+        status: res.status,
+        bytes: (await res.arrayBuffer()).byteLength,
+      };
     });
     await expect(JSON.stringify(out, null, 2)).toMatchFileSnapshot(
       "./golden/downloads-tenant1.txt",

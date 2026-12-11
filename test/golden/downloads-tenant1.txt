@@ -17,16 +17,16 @@
         "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
         "binds": [
           "<long>",
-          "2026-12-11T13:02:32Z",
-          "2026-12-11T12:52:32Z"
+          "<time>",
+          "<time>"
         ]
       },
       {
         "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
         "binds": [
           "<long>",
-          "2026-12-11T13:02:32Z",
-          "2026-12-11T12:52:32Z"
+          "<time>",
+          "<time>"
         ]
       },
       {
@@ -34,7 +34,7 @@
         "binds": [
           "<uuid>",
           "gggggggg-0000-0000-0000-0000000000f1",
-          "<long>",
+          "anon-<uuid>@anon.invalid",
           null,
           "<tenant1>"
         ]
@@ -73,16 +73,16 @@
         "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
         "binds": [
           "<long>",
-          "2026-12-11T13:02:32Z",
-          "2026-12-11T12:52:32Z"
+          "<time>",
+          "<time>"
         ]
       },
       {
         "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
         "binds": [
           "<long>",
-          "2026-12-11T13:02:32Z",
-          "2026-12-11T12:52:32Z"
+          "<time>",
+          "<time>"
         ]
       },
       {
@@ -90,7 +90,7 @@
         "binds": [
           "<uuid>",
           "gggggggg-0000-0000-0000-0000000000f1",
-          "<long>",
+          "anon-<uuid>@anon.invalid",
           null,
           "<tenant1>"
         ]
@@ -148,16 +148,16 @@
         "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
         "binds": [
           "<long>",
-          "2026-12-11T13:02:32Z",
-          "2026-12-11T12:52:32Z"
+          "<time>",
+          "<time>"
         ]
       },
       {
         "sql": "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
         "binds": [
-          "dlj:2f4772d7-f8ab-422a-a923-bb5f62a7ef99",
-          "2026-12-11T13:02:32Z",
-          "2026-12-11T12:52:33Z"
+          "dlj:<uuid>",
+          "<time>",
+          "<time>"
         ]
       },
       {
