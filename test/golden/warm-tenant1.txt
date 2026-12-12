@@ -1,0 +1,1002 @@
+{
+  "results": [
+    {
+      "stale": 7,
+      "warmed": 7,
+      "failed": 0
+    },
+    {
+      "warmed": 2,
+      "failed": 0,
+      "finished": true
+    },
+    {
+      "warmed": 2,
+      "failed": 0,
+      "finished": true
+    },
+    null,
+    null,
+    {
+      "warmed": 7,
+      "total": 7
+    },
+    {
+      "warmed": 3,
+      "total": 3
+    },
+    {
+      "cursor": null,
+      "totals": {
+        "scanned": 23,
+        "orphans": 2,
+        "bytes": 8,
+        "ignored": 21,
+        "held": 0,
+        "deleted": 0
+      }
+    },
+    {
+      "cursor": null,
+      "totals": {
+        "scanned": 23,
+        "orphans": 2,
+        "bytes": 8,
+        "ignored": 21,
+        "held": 0,
+        "deleted": 2
+      }
+    }
+  ],
+  "sql": [
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_idle"
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
+      "binds": [
+        "warm_lock",
+        "<time>|<uuid>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\", \"photos\".\"cache_warm_key\", \"photos\".\"cache_expected_key\", \"photos\".\"cache_warm_fail_count\", \"galleries\".\"mode\", \"galleries\".\"versioning\", \"galleries\".\"tenant_id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where ((\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and ((\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") or (\"galleries\".\"versioning\" = ? and \"galleries\".\"mode\" = ? and NULLIF(\"photos\".\"drive_wm_id\", '') IS NULL)) and (\"photos\".\"cache_warm_retry_at\" is null or \"photos\".\"cache_warm_retry_at\" <= ?)) order by CASE WHEN (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") THEN 0 ELSE 1 END, \"photos\".\"cache_warm_fail_count\" > 0, \"galleries\".\"created_at\" desc, \"galleries\".\"id\" asc, \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        1,
+        "proofing",
+        "<time>",
+        200
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_expected_key\" = ? where (\"photos\".\"id\" = ? and \"photos\".\"cache_expected_key\" is null)",
+      "binds": [
+        "ed9f2906adeef553",
+        "0a3p000"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_expected_key\" = ? where (\"photos\".\"id\" = ? and \"photos\".\"cache_expected_key\" is null)",
+      "binds": [
+        "eb4f2bce78480832",
+        "0a3p001"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_expected_key\" = ? where (\"photos\".\"id\" = ? and \"photos\".\"cache_expected_key\" is null)",
+      "binds": [
+        "ca3c8b758f71fc3f",
+        "0a2p000"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_expected_key\" = ? where (\"photos\".\"id\" = ? and \"photos\".\"cache_expected_key\" is null)",
+      "binds": [
+        "6e2b44b91073ab20",
+        "0a2p001"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_expected_key\" = ? where (\"photos\".\"id\" = ? and \"photos\".\"cache_expected_key\" is null)",
+      "binds": [
+        "7d0a8425c28a866d",
+        "0a1p000"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_expected_key\" = ? where (\"photos\".\"id\" = ? and \"photos\".\"cache_expected_key\" is null)",
+      "binds": [
+        "43096d5109f083d7",
+        "0a1p001"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_expected_key\" = ? where (\"photos\".\"id\" = ? and \"photos\".\"cache_expected_key\" is null)",
+      "binds": [
+        "3612d7446d770584",
+        "0a1p002"
+      ]
+    },
+    {
+      "sql": "select \"galleries\".\"mode\", \"galleries\".\"id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null)) limit ?",
+      "binds": [
+        "0a3p000",
+        "archived",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where \"photos\".\"id\" = ?",
+      "binds": [
+        "ed9f2906adeef553",
+        0,
+        null,
+        "0a3p000"
+      ]
+    },
+    {
+      "sql": "select \"galleries\".\"mode\", \"galleries\".\"id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null)) limit ?",
+      "binds": [
+        "0a3p001",
+        "archived",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where \"photos\".\"id\" = ?",
+      "binds": [
+        "eb4f2bce78480832",
+        0,
+        null,
+        "0a3p001"
+      ]
+    },
+    {
+      "sql": "select \"galleries\".\"mode\", \"galleries\".\"id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null)) limit ?",
+      "binds": [
+        "0a2p000",
+        "archived",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where \"photos\".\"id\" = ?",
+      "binds": [
+        "ca3c8b758f71fc3f",
+        0,
+        null,
+        "0a2p000"
+      ]
+    },
+    {
+      "sql": "select \"galleries\".\"mode\", \"galleries\".\"id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null)) limit ?",
+      "binds": [
+        "0a2p001",
+        "archived",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where \"photos\".\"id\" = ?",
+      "binds": [
+        "6e2b44b91073ab20",
+        0,
+        null,
+        "0a2p001"
+      ]
+    },
+    {
+      "sql": "select \"galleries\".\"mode\", \"galleries\".\"id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null)) limit ?",
+      "binds": [
+        "0a1p000",
+        "archived",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where \"photos\".\"id\" = ?",
+      "binds": [
+        "7d0a8425c28a866d",
+        0,
+        null,
+        "0a1p000"
+      ]
+    },
+    {
+      "sql": "select \"galleries\".\"mode\", \"galleries\".\"id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null)) limit ?",
+      "binds": [
+        "0a1p001",
+        "archived",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where \"photos\".\"id\" = ?",
+      "binds": [
+        "43096d5109f083d7",
+        0,
+        null,
+        "0a1p001"
+      ]
+    },
+    {
+      "sql": "select \"galleries\".\"mode\", \"galleries\".\"id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null)) limit ?",
+      "binds": [
+        "0a1p002",
+        "archived",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where \"photos\".\"id\" = ?",
+      "binds": [
+        "3612d7446d770584",
+        0,
+        null,
+        "0a1p002"
+      ]
+    },
+    {
+      "sql": "delete from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_idle"
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE key = ?1 AND value = ?2",
+      "binds": [
+        "warm_lock",
+        "<time>|<uuid>"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"slug\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "s-0a2"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "binds": [
+        "warm-open:gggggggg-0000-0000-0000-0000000000a2",
+        "<time>",
+        "<time>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_cursor:gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a2",
+        40
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "ca3c8b758f71fc3f",
+        "ca3c8b758f71fc3f",
+        0,
+        null,
+        "0a2p000",
+        "ca3c8b758f71fc3f"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "6e2b44b91073ab20",
+        "6e2b44b91073ab20",
+        0,
+        null,
+        "0a2p001",
+        "6e2b44b91073ab20"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null and (\"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\") > (?, ?, ?)) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a2",
+        "Highlights",
+        0,
+        "0a2p001",
+        40
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a2",
+        40
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null and (\"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\") > (?, ?, ?)) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a2",
+        "Highlights",
+        0,
+        "0a2p001",
+        40
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (tenant_id, key, value) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ?4 AND tenant_id = ?1)\n       ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value",
+      "binds": [
+        "<tenant1>",
+        "warm_cursor:gggggggg-0000-0000-0000-0000000000a2",
+        "{\"d\":1,\"s\":\"<stamp>\"}",
+        "gggggggg-0000-0000-0000-0000000000a2"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "binds": [
+        "warm-open:gggggggg-0000-0000-0000-0000000000a3",
+        "<time>",
+        "<time>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"set_name\", \"sort\", \"base_name\", \"drive_highres_id\", \"drive_tiff_id\", \"drive_web_id\", \"drive_ig_id\", \"drive_thumb_id\", \"drive_wm_id\", \"drive_thumb_wm_id\", \"variant_versions\" from \"photos\" where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3",
+        1
+      ]
+    },
+    {
+      "sql": "select \"id\", \"set_name\", \"sort\", \"base_name\", \"drive_highres_id\", \"drive_tiff_id\", \"drive_web_id\", \"drive_ig_id\", \"drive_thumb_id\", \"drive_wm_id\", \"drive_thumb_wm_id\", \"variant_versions\" from \"photos\" where (\"photos\".\"id\" = ? and \"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null)",
+      "binds": [
+        "0a3p000",
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "ed9f2906adeef553",
+        "ed9f2906adeef553",
+        0,
+        null,
+        "0a3p000",
+        "ed9f2906adeef553"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "ed9f2906adeef553",
+        "ed9f2906adeef553",
+        0,
+        null,
+        "0a3p000",
+        "ed9f2906adeef553"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_cursor:gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a3",
+        40
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "ed9f2906adeef553",
+        "ed9f2906adeef553",
+        0,
+        null,
+        "0a3p000",
+        "ed9f2906adeef553"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "eb4f2bce78480832",
+        "eb4f2bce78480832",
+        0,
+        null,
+        "0a3p001",
+        "eb4f2bce78480832"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null and (\"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\") > (?, ?, ?)) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a3",
+        "Highlights",
+        0,
+        "0a3p001",
+        40
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a3",
+        40
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null and (\"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\") > (?, ?, ?)) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a3",
+        "Highlights",
+        0,
+        "0a3p001",
+        40
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (tenant_id, key, value) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ?4 AND tenant_id = ?1)\n       ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value",
+      "binds": [
+        "<tenant1>",
+        "warm_cursor:gggggggg-0000-0000-0000-0000000000a3",
+        "{\"d\":1,\"s\":\"<stamp>\"}",
+        "gggggggg-0000-0000-0000-0000000000a3"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\", \"galleries\".\"mode\", \"galleries\".\"versioning\", \"galleries\".\"tenant_id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"photos\".\"id\" = ? and \"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null)",
+      "binds": [
+        "0a1p000",
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "warm_pending:gggggggg-0000-0000-0000-0000000000a1",
+        "<time>",
+        "<tenant1>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_idle"
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
+      "binds": [
+        "warm_lock",
+        "<time>|<uuid>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\", \"photos\".\"cache_warm_key\", \"photos\".\"cache_expected_key\", \"photos\".\"cache_warm_fail_count\", \"galleries\".\"mode\", \"galleries\".\"versioning\", \"galleries\".\"tenant_id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where ((\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and ((\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") or (\"galleries\".\"versioning\" = ? and \"galleries\".\"mode\" = ? and NULLIF(\"photos\".\"drive_wm_id\", '') IS NULL)) and (\"photos\".\"cache_warm_retry_at\" is null or \"photos\".\"cache_warm_retry_at\" <= ?)) order by CASE WHEN (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") THEN 0 ELSE 1 END, \"photos\".\"cache_warm_fail_count\" > 0, \"galleries\".\"created_at\" desc, \"galleries\".\"id\" asc, \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        1,
+        "proofing",
+        "<time>",
+        200
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "insert into \"settings\" (\"key\", \"value\", \"tenant_id\") values (?, ?, ?) on conflict (\"settings\".\"tenant_id\", \"settings\".\"key\") do update set \"value\" = ?",
+      "binds": [
+        "warm_idle",
+        "<time>",
+        "<tenant1>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE key = ?1 AND value = ?2",
+      "binds": [
+        "warm_lock",
+        "<time>|<uuid>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" like ?) order by \"settings\".\"value\" asc, \"settings\".\"key\" asc limit ?",
+      "binds": [
+        "<tenant1>",
+        "warm_pending:%",
+        3
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "sync_lock"
+      ]
+    },
+    {
+      "sql": "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)\n     ON CONFLICT (tenant_id, key) DO UPDATE SET\n       count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,\n       window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END\n     RETURNING count",
+      "binds": [
+        "warm-open:gggggggg-0000-0000-0000-0000000000a1",
+        "<time>",
+        "<time>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_stamp"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_cursor:gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a1",
+        40
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "7d0a8425c28a866d",
+        "7d0a8425c28a866d",
+        0,
+        null,
+        "0a1p000",
+        "7d0a8425c28a866d"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "43096d5109f083d7",
+        "43096d5109f083d7",
+        0,
+        null,
+        "0a1p001",
+        "43096d5109f083d7"
+      ]
+    },
+    {
+      "sql": "update \"photos\" set \"cache_warm_key\" = ?, \"cache_expected_key\" = ?, \"cache_warm_fail_count\" = ?, \"cache_warm_retry_at\" = ? where (\"photos\".\"id\" = ? and (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_expected_key\" = ?))",
+      "binds": [
+        "3612d7446d770584",
+        "3612d7446d770584",
+        0,
+        null,
+        "0a1p002",
+        "3612d7446d770584"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null and (\"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\") > (?, ?, ?)) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a1",
+        "Highlights",
+        0,
+        "0a1p002",
+        40
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a1",
+        40
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"drive_folder_id\", \"slug\", \"title\", \"client_name\", \"event_date\", \"pin_hash\", \"expires_at\", \"status\", \"cover_photo_id\", \"cover_focus_x\", \"cover_focus_y\", \"cover_photo_id_mobile\", \"cover_focus_mobile_x\", \"cover_focus_mobile_y\", \"allow_highres\", \"allow_web\", \"allow_ig\", \"allow_bulk\", \"require_email\", \"use_watermark_preview\", \"mode\", \"theme\", \"palette\", \"cover_layout\", \"grid_style\", \"grid_gap\", \"drive_modified_at\", \"last_synced_at\", \"sync_issues_json\", \"folder_missing_since\", \"archived_prev_status\", \"archived_by_sync\", \"show_on_home\", \"client_id\", \"versioning\", \"slideshow\", \"created_at\", \"tenant_id\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "binds": [
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"photos\".\"id\", \"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\" from \"photos\" inner join \"galleries\" on (\"galleries\".\"id\" = \"photos\".\"gallery_id\" and \"galleries\".\"status\" <> ?) where (\"photos\".\"gallery_id\" = ? and \"photos\".\"missing_since\" is null and (\"photos\".\"set_name\", \"photos\".\"sort\", \"photos\".\"base_name\") > (?, ?, ?)) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "binds": [
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a1",
+        "Highlights",
+        0,
+        "0a1p002",
+        40
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (tenant_id, key, value) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ?4 AND tenant_id = ?1)\n       ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value",
+      "binds": [
+        "<tenant1>",
+        "warm_cursor:gggggggg-0000-0000-0000-0000000000a1",
+        "{\"d\":1,\"s\":\"<stamp>\"}",
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "delete from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ? and \"settings\".\"value\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "warm_pending:gggggggg-0000-0000-0000-0000000000a1",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null))",
+      "binds": [
+        "<tenant1>",
+        "archived"
+      ]
+    },
+    {
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"cache_warm_key\" = \"photos\".\"cache_expected_key\")",
+      "binds": [
+        "<tenant1>",
+        "archived"
+      ]
+    },
+    {
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"gallery_id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"gallery_id\" = ? and \"photos\".\"cache_warm_key\" = \"photos\".\"cache_expected_key\")",
+      "binds": [
+        "<tenant1>",
+        "archived",
+        "gggggggg-0000-0000-0000-0000000000a1"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "r2_pending_deletes"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM photos WHERE id IN (?1,?2)",
+      "binds": [
+        "<uuid>",
+        "<uuid>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "r2_pending_deletes"
+      ]
+    },
+    {
+      "sql": "SELECT id FROM photos WHERE id IN (?1,?2)",
+      "binds": [
+        "<uuid>",
+        "<uuid>"
+      ]
+    }
+  ]
+}
