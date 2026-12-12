@@ -2,7 +2,7 @@ import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadWizard } from "../../app/lib/server/admin-wizard";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import { migrateDb, resetTables } from "../support/d1";
 
 const live = { ...env, DRIVE_MODE: "live", ALLOW_DEV_ADMIN: "1" } as Env;
@@ -28,8 +28,13 @@ beforeEach(async () => {
 
 describe("T6.58 adversarial", () => {
   it("step 6 must point at a published gallery when one exists (newest draft hides an older published one)", async () => {
-    await putSetting(live, SETTINGS_KEYS.googleRefreshToken, "x");
-    await putSetting(live, SETTINGS_KEYS.driveRootName, "S");
+    await putTenantSetting(
+      live,
+      TENANT_1_ID,
+      SETTINGS_KEYS.googleRefreshToken,
+      "x",
+    );
+    await putTenantSetting(live, TENANT_1_ID, SETTINGS_KEYS.driveRootName, "S");
     await add("old", "old-pub", "published", "2024-01-01T00:00:00Z");
     await add("new", "new-draft", "draft", "2025-01-01T00:00:00Z");
     const d = await loadWizard(

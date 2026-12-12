@@ -11,7 +11,7 @@ import {
   seedPhotos,
   warmGalleryId,
 } from "../support/warm";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import { warmPendingGalleries } from "../../app/lib/server/warm-after-sync";
 import { deleteGallery } from "../../app/lib/server/gallery-delete";
 
@@ -37,10 +37,15 @@ describe("T6.39c markers", () => {
     const g = warmGalleryId(1);
     await seedGallery(g);
     await seedPhotos(g, 2);
-    await putSetting(base, P + g, "2026-01-01T00:00:00Z");
+    await putTenantSetting(base, TENANT_1_ID, P + g, "2026-01-01T00:00:00Z");
     const { drive } = fakeWarmDrive({
       hook: async () => {
-        await putSetting(base, P + g, "2026-02-02T00:00:00Z");
+        await putTenantSetting(
+          base,
+          TENANT_1_ID,
+          P + g,
+          "2026-02-02T00:00:00Z",
+        );
       },
     });
     await warmPendingGalleries(base, TENANT_1_ID, drive, { d1Budget: 45 });
@@ -52,11 +57,16 @@ describe("T6.39c markers", () => {
     const g = warmGalleryId(1);
     await seedGallery(g);
     await seedPhotos(g, 2);
-    await putSetting(base, P + g, "2026-01-01T00:00:00Z");
+    await putTenantSetting(base, TENANT_1_ID, P + g, "2026-01-01T00:00:00Z");
     const { drive } = fakeWarmDrive({
       fail: () => true,
       hook: async () => {
-        await putSetting(base, P + g, "2026-02-02T00:00:00Z");
+        await putTenantSetting(
+          base,
+          TENANT_1_ID,
+          P + g,
+          "2026-02-02T00:00:00Z",
+        );
       },
     });
     await warmPendingGalleries(base, TENANT_1_ID, drive, { d1Budget: 45 });
@@ -67,7 +77,7 @@ describe("T6.39c markers", () => {
     const g = warmGalleryId(1);
     await seedGallery(g);
     await seedPhotos(g, 3);
-    await putSetting(base, P + g, "2026-01-01T00:00:00Z");
+    await putTenantSetting(base, TENANT_1_ID, P + g, "2026-01-01T00:00:00Z");
     let n = 0;
     const { drive } = fakeWarmDrive({
       hook: async () => {
@@ -83,7 +93,7 @@ describe("T6.39c markers", () => {
   it("real delete removes the marker", async () => {
     const g = warmGalleryId(1);
     await seedGallery(g);
-    await putSetting(base, P + g, "2026-01-01T00:00:00Z");
+    await putTenantSetting(base, TENANT_1_ID, P + g, "2026-01-01T00:00:00Z");
     expect(await deleteGallery(base, TENANT_1_ID, g)).toBe("deleted");
     expect(await markers()).toEqual([]);
   });
@@ -95,7 +105,12 @@ describe("T6.39c markers", () => {
       ids.push(g);
       await seedGallery(g);
       await seedPhotos(g, 2);
-      await putSetting(base, P + g, "2026-01-0" + i + "T00:00:00Z");
+      await putTenantSetting(
+        base,
+        TENANT_1_ID,
+        P + g,
+        "2026-01-0" + i + "T00:00:00Z",
+      );
     }
     const seen = new Set<string>();
     for (let run = 0; run < 3; run++) {

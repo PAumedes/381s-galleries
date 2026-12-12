@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -10,7 +11,7 @@ import {
   seedPhotos,
   warmGalleryId,
 } from "../support/warm";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import { runWarmCron } from "../../app/lib/server/warm-after-sync";
 
 const db = getDb(env);
@@ -38,8 +39,9 @@ describe("T6.39c cron D1", () => {
             await seedPhotos(g, marked ? 0 : 30);
             if (marked) {
               await seedPhotos(g, 20);
-              await putSetting(
+              await putTenantSetting(
                 base,
+                TENANT_1_ID,
                 SETTINGS_KEYS.warmPendingPrefix + g,
                 "2026-01-0" + i,
               );

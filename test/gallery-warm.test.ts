@@ -12,7 +12,7 @@ import {
   warmGalleryOnOpen,
 } from "../app/lib/server/gallery-warm";
 import { serveImage } from "../app/lib/server/images";
-import { putSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { warmCoverPhoto } from "../app/lib/server/warm";
 
 const db = getDb(env);
@@ -220,8 +220,9 @@ describe("T6.30 warmGalleryOnOpen", () => {
         )
       ).skipped,
     ).toBe("mock");
-    await putSetting(
+    await putTenantSetting(
       env,
+      TENANT_1_ID,
       SETTINGS_KEYS.syncLock,
       `${nowIso(new Date(Date.now() + 60_000))}|x`,
     );

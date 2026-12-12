@@ -8,9 +8,9 @@ import { createMockDrive } from "../app/lib/server/drive-mock";
 import { FOLDER_MIME } from "../app/lib/server/drive-types";
 import type { DriveClient } from "../app/lib/server/drive-types";
 import {
-  deleteSetting,
-  getSetting,
-  putSetting,
+  deleteTenantSetting,
+  getTenantSetting,
+  putTenantSetting,
   SETTINGS_KEYS,
 } from "../app/lib/server/settings";
 import { runSync } from "../app/lib/server/sync";
@@ -40,8 +40,13 @@ beforeAll(async () => {
 
 describe("root change confirm", () => {
   it("requires server-side confirm when a different root exists", async () => {
-    await putSetting(e, SETTINGS_KEYS.driveRootId, OLD);
-    await putSetting(e, SETTINGS_KEYS.driveChangesToken, "tok");
+    await putTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId, OLD);
+    await putTenantSetting(
+      e,
+      TENANT_1_ID,
+      SETTINGS_KEYS.driveChangesToken,
+      "tok",
+    );
     const r = await setupAction(
       post({ intent: "root", folder: NEW }),
       e,
@@ -50,8 +55,12 @@ describe("root change confirm", () => {
     );
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/archiv.*1 hora/i);
-    expect(await getSetting(e, SETTINGS_KEYS.driveRootId)).toBe(OLD);
-    expect(await getSetting(e, SETTINGS_KEYS.driveChangesToken)).toBe("tok");
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId),
+    ).toBe(OLD);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveChangesToken),
+    ).toBe("tok");
   });
   it("with confirm saves and deletes the changes token", async () => {
     const r = await setupAction(
@@ -61,9 +70,11 @@ describe("root change confirm", () => {
       stub(),
     );
     expect(r.ok).toBe(true);
-    expect(await getSetting(e, SETTINGS_KEYS.driveRootId)).toBe(NEW);
     expect(
-      await getSetting(e, SETTINGS_KEYS.driveChangesToken),
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId),
+    ).toBe(NEW);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveChangesToken),
     ).toBeUndefined();
   });
   it("same root needs no confirm", async () => {
@@ -77,8 +88,8 @@ describe("root change confirm", () => {
   });
   it("galleries outside the new root are not archived on the first run", async () => {
     await getDb(e).delete(schema.galleries);
-    await deleteSetting(e, SETTINGS_KEYS.driveRootId);
-    await deleteSetting(e, SETTINGS_KEYS.driveChangesToken);
+    await deleteTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId);
+    await deleteTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveChangesToken);
     const drive = createMockDrive();
     await runSync(e, TENANT_1_ID, { drive });
     const before = await getDb(e).select().from(schema.galleries);
@@ -119,7 +130,12 @@ describe("root change confirm", () => {
 
 describe("sync now cooldown", () => {
   it("rejects within 30s of sync_last_ok", async () => {
-    await putSetting(e, SETTINGS_KEYS.syncLastOk, new Date().toISOString());
+    await putTenantSetting(
+      e,
+      TENANT_1_ID,
+      SETTINGS_KEYS.syncLastOk,
+      new Date().toISOString(),
+    );
     const r = await setupAction(
       post({ intent: "sync" }),
       e,
@@ -130,10 +146,11 @@ describe("sync now cooldown", () => {
     expect(r.error).toBe("Se sincronizó hace instantes");
   });
   it("allows after 30s", async () => {
-    await deleteSetting(e, SETTINGS_KEYS.driveRootId);
-    await deleteSetting(e, SETTINGS_KEYS.driveChangesToken);
-    await putSetting(
+    await deleteTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId);
+    await deleteTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveChangesToken);
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       SETTINGS_KEYS.syncLastOk,
       new Date(Date.now() - 31_000).toISOString(),
     );

@@ -24,7 +24,7 @@ import {
   FREE_SUBREQUESTS_PER_INVOCATION,
 } from "../app/lib/server/d1-limits";
 import { OPEN_WARM_BUDGET } from "../app/lib/server/gallery-warm";
-import { putSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { runSync } from "../app/lib/server/sync";
 import {
   runWarmCron,
@@ -47,7 +47,8 @@ beforeAll(async () => {
   await migrateDb();
 });
 
-const mark = (id = G) => putSetting(e, PENDING + id, nowIso());
+const mark = (id = G) =>
+  putTenantSetting(e, TENANT_1_ID, PENDING + id, nowIso());
 const marker = async (id = G) =>
   (
     await db
@@ -165,8 +166,9 @@ describe("T6.39 warmPendingGalleries", () => {
     await gallery();
     await photos(3);
     await mark();
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       SETTINGS_KEYS.syncLock,
       `${new Date(Date.now() + 60_000).toISOString()}|x`,
     );
@@ -306,8 +308,9 @@ describe("T6.39 runWarmCron", () => {
     await gallery();
     await photos(3);
     await mark();
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       SETTINGS_KEYS.warmIdle,
       new Date(Date.now() + 60_000).toISOString(),
     );
@@ -460,8 +463,9 @@ describe("T6.39 findings: Prueba switch, D1 budget, real totals", () => {
     }
     const m = countingEnv(e);
     const { drive } = fakeDrive();
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       SETTINGS_KEYS.warmIdle,
       new Date(Date.now() + 60_000).toISOString(),
     );

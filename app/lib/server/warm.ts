@@ -11,6 +11,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import { getDb, nowIso, schema } from "../../db";
+import { TENANT_1_ID } from "../constants";
 import type { D1Allowance } from "./d1-meter";
 import type { DriveClient } from "./drive-types";
 import { fillCache } from "./images";
@@ -20,9 +21,9 @@ import { WARM_VARIANTS } from "./warm-key";
 import { eligible, staleRows } from "./warm-stale";
 import {
   SETTINGS_KEYS,
-  deleteSetting,
-  getSetting,
-  putSetting,
+  deleteTenantSetting,
+  getTenantSetting,
+  putTenantSetting,
 } from "./settings";
 
 /** External (Drive + OAuth) subrequests per run; Workers Free allows 50. */
@@ -221,9 +222,12 @@ export async function runScheduledWarm(
   opts: { d1?: D1Allowance } = {},
 ): Promise<WarmResult> {
   if (env.DRIVE_MODE === "mock") return { ...empty(), skipped: "mock" };
-  if (lockHeld(await getSetting(env, SETTINGS_KEYS.syncLock)))
+  // The minute cron serves tenant #1 only until T7.2i/T7.6 (explicit, not implied).
+  if (
+    lockHeld(await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.syncLock))
+  )
     return { ...empty(), skipped: "sync_running" };
-  const idle = await getSetting(env, SETTINGS_KEYS.warmIdle);
+  const idle = await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.warmIdle);
   if (idle && idle > nowIso()) return { ...empty(), skipped: "idle" };
 
   const lockValue = `${nowIso(new Date(Date.now() + LOCK_MS))}|${crypto.randomUUID()}`;
@@ -235,19 +239,29 @@ export async function runScheduledWarm(
   if (!got.meta.changes) return { ...empty(), skipped: "locked" };
   try {
     // A sync may have started between the check and taking our lock.
-    if (lockHeld(await getSetting(env, SETTINGS_KEYS.syncLock)))
+    if (
+      lockHeld(await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.syncLock))
+    )
       return { ...empty(), skipped: "sync_running" };
-    const stamp = await getSetting(env, SETTINGS_KEYS.warmStamp);
+    const stamp = await getTenantSetting(
+      env,
+      TENANT_1_ID,
+      SETTINGS_KEYS.warmStamp,
+    );
     const r = await warmBatch(env, { drive, d1: opts.d1 });
     // Idle only if nothing (sync, watermark toggle) touched photos meanwhile.
     if (r.stale === 0) {
-      if ((await getSetting(env, SETTINGS_KEYS.warmStamp)) === stamp)
-        await putSetting(
+      if (
+        (await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.warmStamp)) ===
+        stamp
+      )
+        await putTenantSetting(
           env,
+          TENANT_1_ID,
           SETTINGS_KEYS.warmIdle,
           nowIso(new Date(Date.now() + WARM_IDLE_MS)),
         );
-    } else await deleteSetting(env, SETTINGS_KEYS.warmIdle);
+    } else await deleteTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.warmIdle);
     return r;
   } finally {
     await env.DB.prepare("DELETE FROM settings WHERE key = ?1 AND value = ?2")

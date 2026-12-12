@@ -7,9 +7,9 @@ import { createMockDrive } from "../app/lib/server/drive-mock";
 import { buildFixtures } from "../app/lib/server/fixtures";
 import {
   SETTINGS_KEYS,
-  deleteSetting,
-  getSetting,
-  putSetting,
+  deleteTenantSetting,
+  getTenantSetting,
+  putTenantSetting,
 } from "../app/lib/server/settings";
 import { runScheduledSync } from "../app/lib/server/sync";
 import { handleSync } from "../app/routes/api.admin.sync";
@@ -66,31 +66,42 @@ describe("/api/admin/sync CSRF + sync_last_ok", () => {
     expect(r.status).toBe(403);
   });
   it("same-origin POST succeeds and records sync_last_ok", async () => {
-    expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toBeUndefined();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastOk),
+    ).toBeUndefined();
     const r = await handleSync(req(same), e, TENANT_1_ID, createMockDrive());
     expect(r.status).toBe(200);
-    expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toMatch(/Z$/);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastOk),
+    ).toMatch(/Z$/);
   });
   it("API sync clears a previous sync_last_error", async () => {
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
       SETTINGS_KEYS.syncLastError,
       '{"at":"x","message":"y"}',
     );
     await handleSync(req(same), e, TENANT_1_ID, createMockDrive());
-    expect(await getSetting(e, SETTINGS_KEYS.syncLastError)).toBeUndefined();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastError),
+    ).toBeUndefined();
   });
   it("setup button sync and cron both record sync_last_ok", async () => {
-    await deleteSetting(e, SETTINGS_KEYS.syncLastOk);
+    await deleteTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastOk);
     const form = new Request("http://localhost/admin/setup", {
       method: "POST",
       body: new URLSearchParams({ intent: "sync" }),
     });
     await setupAction(form, e, TENANT_1_ID, createMockDrive());
-    expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toMatch(/Z$/);
-    await deleteSetting(e, SETTINGS_KEYS.syncLastOk);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastOk),
+    ).toMatch(/Z$/);
+    await deleteTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastOk);
     await runScheduledSync(e, TENANT_1_ID, createMockDrive());
-    expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toMatch(/Z$/);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastOk),
+    ).toMatch(/Z$/);
   });
 });
 

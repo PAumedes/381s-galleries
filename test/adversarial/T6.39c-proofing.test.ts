@@ -10,7 +10,7 @@ import {
   seedPhotos,
   warmGalleryId,
 } from "../support/warm";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import {
   warmPendingGalleries,
   runWarmCron,
@@ -43,7 +43,12 @@ describe("T6.39c Prueba never fetches clean files", () => {
   for (const withWm of [true, false]) {
     it(`open/publish/pending/cron withWm=${withWm}`, async () => {
       const g = await setup("proofing", withWm);
-      await putSetting(base, SETTINGS_KEYS.warmPendingPrefix + g, "2026-01-01");
+      await putTenantSetting(
+        base,
+        TENANT_1_ID,
+        SETTINGS_KEYS.warmPendingPrefix + g,
+        "2026-01-01",
+      );
       const a = fakeWarmDrive();
       await warmGalleryOnOpen(base, TENANT_1_ID, a.drive, "s-" + g.slice(-3));
       await resetTables("rate_limits");
@@ -58,7 +63,12 @@ describe("T6.39c Prueba never fetches clean files", () => {
   for (const path of ["publish", "pending", "open", "cron"] as const)
     it(`switch to proofing mid-warm via ${path}`, async () => {
       const g = await setup("delivery");
-      await putSetting(base, SETTINGS_KEYS.warmPendingPrefix + g, "2026-01-01");
+      await putTenantSetting(
+        base,
+        TENANT_1_ID,
+        SETTINGS_KEYS.warmPendingPrefix + g,
+        "2026-01-01",
+      );
       let n = 0;
       const { drive, calls } = fakeWarmDrive({
         hook: async () => {

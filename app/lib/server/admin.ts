@@ -1,6 +1,7 @@
 import { crossSite } from "./access";
 import { requireAdmin } from "./auth";
 import { getTenantSetting, SETTINGS_KEYS } from "./settings";
+import { TENANT_1_ID } from "../constants";
 import { DEFAULT_STUDIO_NAME } from "../default-studio-name";
 import { NOSNIFF, PRIVATE_NO_STORE } from "./http";
 
@@ -72,12 +73,23 @@ export function validStudioName(input: string): string | null {
   return v;
 }
 
-/** env STUDIO_NAME if valid, else the neutral default (never raw env text). */
-function envStudioName(env: { STUDIO_NAME?: string }): string {
-  return validStudioName(env.STUDIO_NAME ?? "") ?? DEFAULT_STUDIO_NAME;
+/**
+ * Fallback without its own setting: env STUDIO_NAME is tenant #1's brand, so
+ * only tenant #1 may show it (valid, else the neutral default; never raw env
+ * text). Every other tenant gets the neutral default (its `tenants.name` is
+ * T7.7's: reading it here would add a D1 query).
+ */
+function fallbackStudioName(
+  env: { STUDIO_NAME?: string },
+  tenantId: string,
+): string {
+  return tenantId === TENANT_1_ID
+    ? (validStudioName(env.STUDIO_NAME ?? "") ?? DEFAULT_STUDIO_NAME)
+    : DEFAULT_STUDIO_NAME;
 }
 
-const nameCache = new WeakMap<Request, Promise<string>>();
+/** Per request AND tenant: one request never serves another tenant's name. */
+const nameCache = new WeakMap<Request, Map<string, Promise<string>>>();
 
 /** Studio name of the tenant: its setting first, env STUDIO_NAME fallback; cached per request. */
 export function getStudioName(
@@ -85,16 +97,20 @@ export function getStudioName(
   tenantId: string,
   request?: Request,
 ): Promise<string> {
-  const hit = request && nameCache.get(request);
+  const hit = request && nameCache.get(request)?.get(tenantId);
   if (hit) return hit;
   const p = (async () => {
     try {
       const v = await getTenantSetting(env, tenantId, SETTINGS_KEYS.studioName);
-      return (v && validStudioName(v)) || envStudioName(env);
+      return (v && validStudioName(v)) || fallbackStudioName(env, tenantId);
     } catch {
-      return envStudioName(env);
+      return fallbackStudioName(env, tenantId);
     }
   })();
-  if (request) nameCache.set(request, p);
+  if (request) {
+    const perTenant = nameCache.get(request) ?? new Map();
+    perTenant.set(tenantId, p);
+    nameCache.set(request, perTenant);
+  }
   return p;
 }

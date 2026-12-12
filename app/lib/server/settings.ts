@@ -1,5 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
 import { forTenant } from "./tenant-db";
 
 /** Every `settings` key the app uses (PLAN section 4). */
@@ -44,45 +44,9 @@ export const SETTINGS_KEYS = {
 
 type SettingsEnv = Pick<Env, "DB">;
 
-export async function getSetting(
-  env: SettingsEnv,
-  key: string,
-): Promise<string | undefined> {
-  const [r] = await getDb(env as Env)
-    .select()
-    .from(schema.settings)
-    .where(eq(schema.settings.key, key));
-  return r?.value;
-}
-
-export async function putSetting(
-  env: SettingsEnv,
-  key: string,
-  value: string,
-): Promise<void> {
-  await getDb(env as Env)
-    .insert(schema.settings)
-    .values({ key, value })
-    .onConflictDoUpdate({
-      target: [schema.settings.tenantId, schema.settings.key],
-      set: { value },
-    });
-}
-
-export async function deleteSetting(
-  env: SettingsEnv,
-  key: string,
-): Promise<void> {
-  await getDb(env as Env)
-    .delete(schema.settings)
-    .where(eq(schema.settings.key, key));
-}
-
 /**
- * Tenant-explicit twins (T7.2b) for the code already converted: same rows,
- * but the statement names `tenant_id` and the tenant is a required argument.
- * T7.2h converts every other caller and folds `getSetting`/`putSetting`/
- * `deleteSetting` into these.
+ * Every accessor names its tenant (T7.2h): the key is unique per tenant only,
+ * so a read or write without one would hit whichever tenant owns the row.
  */
 export async function getTenantSetting(
   env: SettingsEnv,

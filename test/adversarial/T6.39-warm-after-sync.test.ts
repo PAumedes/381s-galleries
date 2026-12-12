@@ -13,7 +13,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { getDb, nowIso, schema } from "../../app/db";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import {
   runWarmCron,
   warmPendingGalleries,
@@ -40,7 +40,8 @@ beforeEach(async () => {
 });
 
 const e = { ...env, DRIVE_MODE: "google" } as Env;
-const mark = (id: string, at = nowIso()) => putSetting(e, PENDING + id, at);
+const mark = (id: string, at = nowIso()) =>
+  putTenantSetting(e, TENANT_1_ID, PENDING + id, at);
 const marker = async (id: string) =>
   (
     await db

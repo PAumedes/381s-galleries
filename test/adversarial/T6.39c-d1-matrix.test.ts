@@ -20,7 +20,7 @@ import {
   OPEN_WARM_D1_BUDGET,
   PUBLISH_WARM_D1_BUDGET,
 } from "../../app/lib/server/d1-limits";
-import { putSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../../app/lib/server/settings";
 import { warmPendingGalleries } from "../../app/lib/server/warm-after-sync";
 
 const db = getDb(env);
@@ -74,8 +74,9 @@ describe("T6.39c D1 matrix", () => {
             const g = warmGalleryId(i, "b");
             await seedGallery(g, { mode });
             await seedPhotos(g, n);
-            await putSetting(
+            await putTenantSetting(
               base,
+              TENANT_1_ID,
               SETTINGS_KEYS.warmPendingPrefix + g,
               "2026-01-0" + i,
             );

@@ -14,11 +14,14 @@ import { DriveError, FOLDER_MIME } from "../app/lib/server/drive-types";
 import type { DriveClient, DriveFile } from "../app/lib/server/drive-types";
 import { resetMockDrive } from "../app/lib/server/drive-factory";
 import { buildFixtures } from "../app/lib/server/fixtures";
-import { exchangeCode, isGoogleConnected } from "../app/lib/server/google-auth";
+import {
+  exchangeCode,
+  isGoogleConnectedFor,
+} from "../app/lib/server/google-auth";
 import {
   SETTINGS_KEYS,
-  getSetting,
-  putSetting,
+  getTenantSetting,
+  putTenantSetting,
 } from "../app/lib/server/settings";
 import { loader as layoutLoader, adminLayoutData } from "../app/routes/admin";
 import { setupAction, setupData } from "../app/routes/admin.setup";
@@ -161,8 +164,8 @@ describe("setup loader", () => {
           }),
         ),
     );
-    await putSetting(e, SETTINGS_KEYS.driveRootId, ID);
-    await putSetting(e, "drive_root_name", "Mi Carpeta");
+    await putTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId, ID);
+    await putTenantSetting(e, TENANT_1_ID, "drive_root_name", "Mi Carpeta");
     const d = await setupData(new Request(URL_), e, TENANT_1_ID);
     expect(d.connected).toBe(true);
     expect(d.mock).toBe(true);
@@ -177,25 +180,32 @@ describe("setup loader", () => {
 
 describe("layout loader", () => {
   it("401 for non-admin", async () => {
-    expect(await status(adminLayoutData(new Request(URL_), nonAdmin))).toBe(
-      401,
-    );
+    expect(
+      await status(adminLayoutData(new Request(URL_), nonAdmin, TENANT_1_ID)),
+    ).toBe(401);
     expect(
       await status(
         layoutLoader({
           request: new Request(URL_),
+          context: ctxWithNonce(),
         } as never) as Promise<unknown>,
       ),
     ).toBe(401);
   });
   it("shows sync state and generic error only", async () => {
-    await putSetting(e, "sync_last_ok", "2026-11-16T10:00:00Z");
-    await putSetting(
+    await putTenantSetting(
       e,
+      TENANT_1_ID,
+      "sync_last_ok",
+      "2026-11-16T10:00:00Z",
+    );
+    await putTenantSetting(
+      e,
+      TENANT_1_ID,
       SETTINGS_KEYS.syncLastError,
       JSON.stringify({ at: "2026-11-16T11:00:00Z", message: "sync failed" }),
     );
-    const d = await adminLayoutData(new Request(URL_), e);
+    const d = await adminLayoutData(new Request(URL_), e, TENANT_1_ID);
     expect(d.lastSyncAt).toBe("2026-11-16T10:00:00Z");
     expect(d.lastError).toEqual({
       at: "2026-11-16T11:00:00Z",
@@ -204,8 +214,13 @@ describe("layout loader", () => {
     expect(d.mock).toBe(true);
   });
   it("tolerates corrupt last-error", async () => {
-    await putSetting(e, SETTINGS_KEYS.syncLastError, "{not json");
-    const d = await adminLayoutData(new Request(URL_), e);
+    await putTenantSetting(
+      e,
+      TENANT_1_ID,
+      SETTINGS_KEYS.syncLastError,
+      "{not json",
+    );
+    const d = await adminLayoutData(new Request(URL_), e, TENANT_1_ID);
     expect(d.lastError).toBeNull();
   });
 });
@@ -259,7 +274,7 @@ describe("setup action: disconnect", () => {
           }),
         ),
     );
-    expect(await isGoogleConnected(e)).toBe(true);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(true);
     const r = await setupAction(
       post({ intent: "disconnect" }),
       e,
@@ -267,7 +282,7 @@ describe("setup action: disconnect", () => {
       stubDrive({}),
     );
     expect(r.ok).toBe(true);
-    expect(await isGoogleConnected(e)).toBe(false);
+    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
 });
 
@@ -288,7 +303,9 @@ describe("setup action: root folder", () => {
   ])("saves id + name from %s", async (input) => {
     const r = await run(input, { [ID]: folder(ID) });
     expect(r.ok).toBe(true);
-    expect(await getSetting(e, SETTINGS_KEYS.driveRootId)).toBe(ID);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId),
+    ).toBe(ID);
     const d = await setupData(new Request(URL_), e, TENANT_1_ID);
     expect(d.rootName).toBe("Mi Carpeta");
     expect(JSON.stringify(d)).not.toContain(ID);
@@ -297,19 +314,25 @@ describe("setup action: root folder", () => {
     const r = await run("hola que tal", {});
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/enlace|ID/i);
-    expect(await getSetting(e, SETTINGS_KEYS.driveRootId)).toBeUndefined();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId),
+    ).toBeUndefined();
   });
   it("non-folder -> error", async () => {
     const r = await run(ID, { [ID]: folder(ID, { mimeType: "image/jpeg" }) });
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/carpeta/i);
-    expect(await getSetting(e, SETTINGS_KEYS.driveRootId)).toBeUndefined();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId),
+    ).toBeUndefined();
   });
   it("trashed -> error", async () => {
     const r = await run(ID, { [ID]: folder(ID, { trashed: true }) });
     expect(r.ok).toBe(false);
     expect(r.error).toMatch(/papelera/i);
-    expect(await getSetting(e, SETTINGS_KEYS.driveRootId)).toBeUndefined();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId),
+    ).toBeUndefined();
   });
   it("Drive 404 -> error without upstream detail", async () => {
     const r = await run(ID, {});
@@ -335,7 +358,9 @@ describe("setup action: root folder", () => {
   it("a failed attempt keeps the previous root", async () => {
     await run(ID, { [ID]: folder(ID) });
     await run("x".repeat(12) + "!", {});
-    expect(await getSetting(e, SETTINGS_KEYS.driveRootId)).toBe(ID);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.driveRootId),
+    ).toBe(ID);
   });
 });
 
@@ -351,7 +376,12 @@ describe("setup action: sync now", () => {
     );
     expect(r.ok).toBe(true);
     expect(r.result?.galleries.created).toBeGreaterThan(0);
-    await putSetting(e, SETTINGS_KEYS.syncLastOk, "2026-01-01T00:00:00Z"); // past the 30 s cooldown
+    await putTenantSetting(
+      e,
+      TENANT_1_ID,
+      SETTINGS_KEYS.syncLastOk,
+      "2026-01-01T00:00:00Z",
+    ); // past the 30 s cooldown
     const again = await setupAction(
       post({ intent: "sync" }),
       e,
@@ -359,7 +389,7 @@ describe("setup action: sync now", () => {
       drive,
     );
     expect(again.result?.skipped).not.toBe("unchanged"); // forced
-    const d = await adminLayoutData(new Request(URL_), e);
+    const d = await adminLayoutData(new Request(URL_), e, TENANT_1_ID);
     expect(d.lastSyncAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
   });
   it("failure -> Spanish error, last error recorded generically", async () => {
@@ -376,7 +406,12 @@ describe("setup action: sync now", () => {
     drive.getMeta = async () => {
       throw new Error(`leak ${ID}`);
     };
-    await putSetting(e, SETTINGS_KEYS.syncLastOk, "2026-01-01T00:00:00Z");
+    await putTenantSetting(
+      e,
+      TENANT_1_ID,
+      SETTINGS_KEYS.syncLastOk,
+      "2026-01-01T00:00:00Z",
+    );
     const r = await setupAction(
       post({ intent: "sync" }),
       e,
@@ -403,11 +438,15 @@ describe("setup action: studio name + root loader", () => {
       expect(r.ok, JSON.stringify(n)).toBe(false);
       expect(r.error).toBeTruthy();
     }
-    expect(await getSetting(e, "studio_name")).toBeUndefined();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, "studio_name"),
+    ).toBeUndefined();
   });
   it("accepts 1 and 60 chars, trims, and the root loader uses it", async () => {
     expect((await run("  Estudio Ñandú  ")).ok).toBe(true);
-    expect(await getSetting(e, "studio_name")).toBe("Estudio Ñandú");
+    expect(await getTenantSetting(e, TENANT_1_ID, "studio_name")).toBe(
+      "Estudio Ñandú",
+    );
     expect(await getStudioName(e, TENANT_1_ID)).toBe("Estudio Ñandú");
     const rd = (await rootLoader({
       request: new Request("http://localhost/"),
@@ -436,6 +475,8 @@ describe("cron records last successful sync", () => {
   it("runScheduledSync sets sync_last_ok", async () => {
     const { runScheduledSync } = await import("../app/lib/server/sync");
     await runScheduledSync(e, TENANT_1_ID, createMockDrive());
-    expect(await getSetting(e, SETTINGS_KEYS.syncLastOk)).toMatch(/Z$/);
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.syncLastOk),
+    ).toMatch(/Z$/);
   });
 });

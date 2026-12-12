@@ -2,7 +2,7 @@ import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "../app/db";
-import { getSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
+import { getTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { setupAction } from "../app/routes/admin.setup";
 import { fakeBucket, uuid } from "./support/fake-r2";
 import { migrateDb, resetTables } from "./support/d1";
@@ -84,11 +84,15 @@ describe("T6.59 sweep intents: scan", () => {
 
   it("continues from the posted cursor and totals; the last page has no cursor and records the scan", async () => {
     const { e } = withBucket(2400);
-    expect(await getSetting(e, SETTINGS_KEYS.orphanSweepScanned)).toBeFalsy();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.orphanSweepScanned),
+    ).toBeFalsy();
     const last = await scanAll(e);
     expect(last.sweep).toMatchObject({ cursor: null, done: true });
     expect(last.sweep?.totals.scanned).toBe(2400);
-    expect(await getSetting(e, SETTINGS_KEYS.orphanSweepScanned)).toBeTruthy();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.orphanSweepScanned),
+    ).toBeTruthy();
   });
 
   it("garbage totals and cursor are sanitised, never trusted", async () => {
@@ -209,6 +213,8 @@ describe("T6.59 sweep intents: delete", () => {
     }
     expect(last.sweep?.totals.deleted).toBe(2400 - 3);
     expect([...f.live].every((k) => k.startsWith(uuid(0)))).toBe(true);
-    expect(await getSetting(e, SETTINGS_KEYS.orphanSweepScanned)).toBeFalsy();
+    expect(
+      await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.orphanSweepScanned),
+    ).toBeFalsy();
   });
 });

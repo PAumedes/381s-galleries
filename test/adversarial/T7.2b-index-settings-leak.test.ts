@@ -6,7 +6,7 @@ import { migrateDb, resetTables } from "../support/d1";
 
 /**
  * adminIndexData(request, env, tenantId) scopes the galleries but still reads
- * `settings` WITHOUT tenant (isGoogleConnected, getSetting(drive_root_name),
+ * `settings` WITHOUT tenant (isGoogleConnectedFor, getSetting(drive_root_name),
  * wizardBannerVisible): tenant B's dashboard shows tenant A's Drive state.
  */
 const T1 = TENANT_1_ID;

@@ -1,13 +1,13 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
 import { decryptSecret, encryptSecret } from "./crypto";
 import {
   SETTINGS_KEYS,
   deleteTenantSetting,
-  getSetting,
   getTenantSetting,
   putTenantSetting,
 } from "./settings";
+import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -109,6 +109,7 @@ export async function exchangeCode(
   redirectUri: string,
   fetchImpl: FetchImpl = fetch,
 ): Promise<void> {
+  assertTenantId(tenantId); // before the one-time code is posted to Google
   const res = await fetchImpl(
     TOKEN_URL,
     tokenRequest(env, {
@@ -263,11 +264,7 @@ export async function getTenantAccessToken(
   return pending;
 }
 
-export async function isGoogleConnected(env: GoogleEnv): Promise<boolean> {
-  return (await getSetting(env, REFRESH_KEY)) !== undefined;
-}
-
-/** `isGoogleConnected` for one tenant (T7.2b); T7.2h/T7.5 make the whole module per tenant. */
+/** True when the tenant has stored a Google refresh token. */
 export async function isGoogleConnectedFor(
   env: GoogleEnv,
   tenantId: string,
@@ -275,13 +272,7 @@ export async function isGoogleConnectedFor(
   return (await getTenantSetting(env, tenantId, REFRESH_KEY)) !== undefined;
 }
 
-export async function disconnectGoogle(env: GoogleEnv): Promise<void> {
-  await getDb(env as Env)
-    .delete(schema.settings)
-    .where(inArray(schema.settings.key, [REFRESH_KEY, ACCESS_KEY]));
-}
-
-/** `disconnectGoogle` for one tenant: only its own two token rows. */
+/** Drops the tenant's two token rows (never another tenant's). */
 export async function disconnectGoogleFor(
   env: GoogleEnv,
   tenantId: string,

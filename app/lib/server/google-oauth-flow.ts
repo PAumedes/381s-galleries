@@ -127,6 +127,7 @@ export async function handleCallback(
   fetchImpl?: FetchImpl,
 ): Promise<Response> {
   await requireAdmin(request, env);
+  assertTenantId(tenantId); // before the one-time code is spent
   const url = new URL(request.url);
   const redirectUri = redirectUriFor(env, request);
   if (!redirectUri) return bad();

@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import {
   afterEach,
@@ -23,7 +24,7 @@ import {
   sweepPage,
 } from "../app/lib/server/orphan-sweep";
 import type { SweepTotals } from "../app/lib/server/orphan-sweep";
-import { putSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
+import { putTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { fakeBucket, uuid } from "./support/fake-r2";
@@ -180,8 +181,9 @@ describe("T6.59 scan decides what is an orphan", () => {
     await put(uuid(1));
     await put(uuid(2), "/v2");
     await put(uuid(3));
-    await putSetting(
+    await putTenantSetting(
       env,
+      TENANT_1_ID,
       SETTINGS_KEYS.r2PendingDeletes,
       JSON.stringify([uuid(1), `${uuid(2)}/v2`]),
     );

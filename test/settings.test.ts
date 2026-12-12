@@ -1,11 +1,12 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   SETTINGS_KEYS,
-  deleteSetting,
-  getSetting,
-  putSetting,
+  deleteTenantSetting,
+  getTenantSetting,
+  putTenantSetting,
 } from "../app/lib/server/settings";
 
 beforeAll(async () => {
@@ -14,12 +15,12 @@ beforeAll(async () => {
 
 describe("settings helpers", () => {
   it("get/put/delete roundtrip with upsert", async () => {
-    expect(await getSetting(env, "t_key")).toBeUndefined();
-    await putSetting(env, "t_key", "a");
-    await putSetting(env, "t_key", "b");
-    expect(await getSetting(env, "t_key")).toBe("b");
-    await deleteSetting(env, "t_key");
-    expect(await getSetting(env, "t_key")).toBeUndefined();
+    expect(await getTenantSetting(env, TENANT_1_ID, "t_key")).toBeUndefined();
+    await putTenantSetting(env, TENANT_1_ID, "t_key", "a");
+    await putTenantSetting(env, TENANT_1_ID, "t_key", "b");
+    expect(await getTenantSetting(env, TENANT_1_ID, "t_key")).toBe("b");
+    await deleteTenantSetting(env, TENANT_1_ID, "t_key");
+    expect(await getTenantSetting(env, TENANT_1_ID, "t_key")).toBeUndefined();
   });
   it("exposes the documented keys", () => {
     expect(SETTINGS_KEYS).toMatchObject({
