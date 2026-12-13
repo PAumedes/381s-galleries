@@ -98,7 +98,12 @@ describe("activity CSV follows the admin language", () => {
     ["wrong case", "admin_lang=EN"],
     ["es cookie", "admin_lang=es"],
   ])("Spanish for %s", async (_n, cookie) => {
-    const res = await csvResponse(adminReq("activity.csv", cookie), e, G);
+    const res = await csvResponse(
+      adminReq("activity.csv", cookie),
+      e,
+      G,
+      TENANT_1_ID,
+    );
     expect(res.headers.get("Content-Disposition")).toContain(
       'filename="boda-ana-actividad.csv"',
     );
@@ -117,6 +122,7 @@ describe("activity CSV follows the admin language", () => {
       adminReq("activity.csv", "theme=x; admin_lang=en"),
       e,
       G,
+      TENANT_1_ID,
     );
     expect(res.headers.get("Content-Disposition")).toContain(
       'filename="boda-ana-activity.csv"',
@@ -151,7 +157,7 @@ describe("activity CSV follows the admin language", () => {
     });
     for (const c of ["admin_lang=es", "admin_lang=en"]) {
       const t = await text(
-        await csvResponse(adminReq("activity.csv", c), e, G),
+        await csvResponse(adminReq("activity.csv", c), e, G, TENANT_1_ID),
       );
       expect(t.split("\r\n")[1]).toContain(",'=1+1,'@set,");
     }
@@ -161,7 +167,12 @@ describe("activity CSV follows the admin language", () => {
 describe("favorites .txt follows the admin language", () => {
   it("Spanish by default and for an invalid cookie, same body", async () => {
     for (const c of [undefined, "admin_lang=zz"]) {
-      const res = await txtResponse(adminReq("favorites.txt", c), e, G);
+      const res = await txtResponse(
+        adminReq("favorites.txt", c),
+        e,
+        G,
+        TENANT_1_ID,
+      );
       expect(res.headers.get("Content-Disposition")).toContain(
         'filename="boda-ana-favoritos.txt"',
       );
@@ -173,6 +184,7 @@ describe("favorites .txt follows the admin language", () => {
       adminReq("favorites.txt", "admin_lang=en"),
       e,
       G,
+      TENANT_1_ID,
     );
     expect(res.headers.get("Content-Disposition")).toContain(
       'filename="boda-ana-favorites.txt"',
@@ -181,6 +193,7 @@ describe("favorites .txt follows the admin language", () => {
       adminReq("favorites.txt?visitor=v1", "admin_lang=en"),
       e,
       G,
+      TENANT_1_ID,
     );
     expect(v.headers.get("Content-Disposition")).toContain(
       'filename="boda-ana-favorites-v1.txt"',

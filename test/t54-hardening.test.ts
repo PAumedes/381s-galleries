@@ -350,11 +350,11 @@ describe("per-device visitors", () => {
       new Request(`http://localhost:5173/admin/g/gV/${p}`);
 
     it("summary counts one visitor per email", async () => {
-      const d = await activityData(req("activity"), e, "gV");
+      const d = await activityData(req("activity"), e, "gV", TENANT_1_ID);
       expect(d.summary.visitors).toBe(2);
     });
     it("visitor filter options list each email once", async () => {
-      const d = await activityData(req("activity"), e, "gV");
+      const d = await activityData(req("activity"), e, "gV", TENANT_1_ID);
       expect(d.visitorOptions).toEqual(["ana@x.com"]);
     });
     it("filtering by email returns the rows of every device", async () => {
@@ -364,11 +364,12 @@ describe("per-device visitors", () => {
         ),
         e,
         "gV",
+        TENANT_1_ID,
       );
       expect(d.rows.length).toBe(3);
     });
     it("favourites: one person per email, picks count people not devices", async () => {
-      const d = (await favoritesData(req("favorites"), e, "gV"))!;
+      const d = (await favoritesData(req("favorites"), e, "gV", TENANT_1_ID))!;
       expect(d.visitors.map((v) => v.label)).toEqual([
         "ana@x.com",
         "bob@x.com",
@@ -387,6 +388,7 @@ describe("per-device visitors", () => {
         ),
         e,
         "gV",
+        TENANT_1_ID,
       );
       expect((await res.text()).trim().split("\n").sort()).toEqual(["A", "B"]);
     });
