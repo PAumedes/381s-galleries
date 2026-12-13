@@ -1,8 +1,10 @@
 /** The cron's per-photo warm marker: expected key and "this photo is warmed". */
 import { and, eq, isNull, or } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { schema } from "../../db";
 import { resolveSource } from "./images";
 import type { SourcePhoto, Variant } from "./images";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 export const WARM_VARIANTS: readonly Variant[] = ["thumb", "view-sm"];
 /** Hash of what a fully warmed `photo` looks like (16 hex chars). */
@@ -34,12 +36,13 @@ const P = schema.photos;
  */
 export async function markWarmed(
   env: Env,
+  tenantId: string,
   photo: SourcePhoto,
   proofing: boolean,
 ): Promise<void> {
   const key = await expectedWarmKey(photo, proofing);
-  await getDb(env)
-    .update(P)
+  await forTenant(env, tenantId)
+    .db.update(P)
     .set({
       cacheExpectedKey: key,
       cacheWarmKey: key,
@@ -49,6 +52,7 @@ export async function markWarmed(
     .where(
       and(
         eq(P.id, photo.id),
+        inTenant(P, tenantId),
         or(isNull(P.cacheExpectedKey), eq(P.cacheExpectedKey, key)),
       ),
     );

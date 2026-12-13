@@ -83,6 +83,7 @@ export async function changeStatus(
     .returning({ id: schema.galleries.id });
   if (!res.length) return stale();
   // Now visible to clients: fill R2 (cover first) before the first visitor.
-  if (set.status === "published") scheduleWarmAtPublish(env, deps, g.id);
+  if (set.status === "published")
+    scheduleWarmAtPublish(env, tenantId, deps, g.id);
   return done(intent, message);
 }

@@ -35,7 +35,7 @@ beforeEach(async () => {
 
 describe("T7.2e adversary: the stale scan of a versioned album of tenant B", () => {
   it("computes B's expected warm key from B's version rows (the scan reads them as tenant #1: none)", async () => {
-    const r = await staleRows(env as Env);
+    const r = await staleRows(env as Env, T2);
     const row = r.rows.find((x) => x.photo.id === B.versP);
     expect(row).toBeDefined();
     const [stored] = (

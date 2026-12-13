@@ -90,7 +90,7 @@ describe("T6.47 warm guards (survived mutations)", () => {
       .set({ status: "draft" })
       .where(eq(schema.galleries.id, G));
     const { drive, calls } = fakeDrive();
-    const r = await warmGalleryPending(e, drive, stale, {
+    const r = await warmGalleryPending(e, TENANT_1_ID, drive, stale, {
       start: 0,
       budget: 36,
     });

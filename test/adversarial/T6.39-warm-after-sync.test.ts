@@ -106,7 +106,7 @@ describe("T6.39 adversarial", () => {
     }
     const c = counting();
     const { drive } = fakeDrive();
-    await runWarmCron(c.e, drive);
+    await runWarmCron(c.e, TENANT_1_ID, drive);
     expect(c.count()).toBeLessThanOrEqual(50);
   });
 

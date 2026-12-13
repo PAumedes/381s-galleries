@@ -57,7 +57,8 @@ it("permanently failing photos in the newest gallery must not starve healthy pho
   await mk("g-old", 1, ["good"]);
   await mk("g-new", 2, bad);
   const d = drive((id) => id.includes("bad"));
-  for (let run = 0; run < 5; run++) await warmBatch(e, { drive: d });
+  for (let run = 0; run < 5; run++)
+    await warmBatch(e, TENANT_1_ID, { drive: d });
   const [g] = await db
     .select()
     .from(schema.photos)
@@ -68,7 +69,7 @@ it("permanently failing photos in the newest gallery must not starve healthy pho
 it("a photo whose Drive response lacks Content-Length is counted as cached although nothing is in R2", async () => {
   await db.delete(schema.galleries);
   await mk("g-nl", 3, ["nolen"]);
-  const r = await warmBatch(e, { drive: drive(() => false, {}) });
+  const r = await warmBatch(e, TENANT_1_ID, { drive: drive(() => false, {}) });
   expect(await env.CACHE.head("nolen/thumb")).toBeNull();
   const prog = await warmProgress(e, TENANT_1_ID);
   // counter claims cached while R2 is empty

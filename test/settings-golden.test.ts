@@ -75,7 +75,7 @@ describe("T7.2h settings of tenant #1 (golden)", () => {
     out.push(await getTenantSetting(e, T1, "wizard_dismissed"));
     const warm = recordingEnv({ ...env, DRIVE_MODE: "google" } as Env);
     out.push(
-      await runScheduledWarm(warm.e, {
+      await runScheduledWarm(warm.e, T1, {
         subrequests: () => 0,
       } as unknown as DriveClient),
     );

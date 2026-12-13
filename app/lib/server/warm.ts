@@ -10,11 +10,12 @@
  * retried on the next run.
  */
 import { and, eq } from "drizzle-orm";
-import { getDb, nowIso, schema } from "../../db";
-import { TENANT_1_ID } from "../constants";
+import { nowIso, schema } from "../../db";
 import type { D1Allowance } from "./d1-meter";
 import type { DriveClient } from "./drive-types";
 import { fillCache } from "./images";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import type { SourcePhoto } from "./images";
 import { GalleryGone, gated } from "./warm-gate";
 import { WARM_VARIANTS } from "./warm-key";
@@ -60,11 +61,12 @@ export { WARM_SELECT_LIMIT, warmProgress } from "./warm-stale";
 
 const empty = (): WarmResult => ({ stale: 0, warmed: 0, failed: 0 });
 
-type Db = ReturnType<typeof getDb>;
+type Db = ReturnType<typeof forTenant>["db"];
 
 /** Moves (success) or backs off (failure) the photo's warm marker; a D1 error counts as failed. */
 async function recordOutcome(
   db: Db,
+  tenantId: string,
   photoId: string,
   ok: boolean,
   key: string,
@@ -79,7 +81,7 @@ async function recordOutcome(
           cacheWarmFailCount: 0,
           cacheWarmRetryAt: null,
         })
-        .where(eq(P.id, photoId));
+        .where(and(eq(P.id, photoId), inTenant(P, tenantId)));
       return "warmed";
     }
     await db
@@ -90,7 +92,7 @@ async function recordOutcome(
           new Date(Date.now() + WARM_BACKOFF_MS[Math.min(fails, 3)]),
         ),
       })
-      .where(eq(P.id, photoId));
+      .where(and(eq(P.id, photoId), inTenant(P, tenantId)));
     return "failed";
   } catch {
     return "failed";
@@ -106,6 +108,7 @@ async function recordOutcome(
  */
 async function fillVariants(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   photo: SourcePhoto & { proofing: boolean },
   galleryId: string,
@@ -113,7 +116,7 @@ async function fillVariants(
   spent: () => void,
 ): Promise<"ok" | "failed" | "budget" | "gone"> {
   // Every Drive fetch re-checks gallery status and mode (Entrega -> Prueba mid-photo).
-  const gate = gated(env, drive, galleryId, photo.proofing);
+  const gate = gated(env, tenantId, drive, galleryId, photo.proofing);
   for (const variant of WARM_VARIANTS) {
     if (left() < 1) return "budget";
     try {
@@ -150,6 +153,7 @@ function maxStaleRows(d1: D1Allowance | undefined) {
 
 export async function warmBatch(
   env: Env,
+  tenantId: string,
   opts: { drive: DriveClient; budget?: number; d1?: D1Allowance },
 ): Promise<WarmResult> {
   const { drive, budget = WARM_DRIVE_BUDGET, d1 } = opts;
@@ -158,14 +162,14 @@ export async function warmBatch(
   let cf = 0;
 
   const maxRows = maxStaleRows(d1);
-  const { rows: stale, writes, more } = await staleRows(env, maxRows);
+  const { rows: stale, writes, more } = await staleRows(env, tenantId, maxRows);
   cf += 1 + writes;
   // `more`: photos were left unexamined, so the library is not idle yet.
   const result: WarmResult = {
     ...empty(),
     stale: stale.length || (more ? 1 : 0),
   };
-  const db = getDb(env);
+  const { db } = forTenant(env, tenantId);
 
   for (const { photo, wm, key, fails } of stale) {
     if (cf + 8 > CF_CAP) {
@@ -178,12 +182,20 @@ export async function warmBatch(
       .select({ mode: G.mode, galleryId: G.id })
       .from(P)
       .innerJoin(G, eq(G.id, P.galleryId))
-      .where(and(eq(P.id, photo.id), eligible))
+      .where(
+        and(
+          eq(P.id, photo.id),
+          inTenant(P, tenantId),
+          inTenant(G, tenantId),
+          eligible,
+        ),
+      )
       .limit(1);
     if (!now || (now.mode === "proofing") !== wm) continue;
 
     const filled = await fillVariants(
       env,
+      tenantId,
       drive,
       { ...photo, proofing: wm },
       now.galleryId,
@@ -197,7 +209,7 @@ export async function warmBatch(
     if (filled === "gone") continue;
     const ok = filled === "ok";
     cf += 1;
-    result[await recordOutcome(db, photo.id, ok, key, fails)]++;
+    result[await recordOutcome(db, tenantId, photo.id, ok, key, fails)]++;
     if (used() > budget) {
       result.stopped = "budget";
       break;
@@ -214,58 +226,55 @@ const lockHeld = (value: string | undefined) =>
  * based) and never runs while a sync holds `sync_lock`. When a full scan finds
  * nothing to warm it backs off for a few minutes (`warm_idle`), so idle
  * minutes cost one tiny settings read and no subrequests; a sync that changed
- * anything clears the back-off.
+ * anything clears the back-off. Everything is one tenant's: its `drive`, its
+ * `sync_lock`/`warm_lock`/`warm_idle`/`warm_stamp` rows and its photos (the
+ * minute cron calls it for tenant #1 only until T7.6 fans it out).
  */
 export async function runScheduledWarm(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   opts: { d1?: D1Allowance } = {},
 ): Promise<WarmResult> {
+  const tenantDb = forTenant(env, tenantId);
   if (env.DRIVE_MODE === "mock") return { ...empty(), skipped: "mock" };
-  // The minute cron serves tenant #1 only until T7.2i/T7.6 (explicit, not implied).
-  if (
-    lockHeld(await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.syncLock))
-  )
+  const setting = (key: string) => getTenantSetting(env, tenantId, key);
+  if (lockHeld(await setting(SETTINGS_KEYS.syncLock)))
     return { ...empty(), skipped: "sync_running" };
-  const idle = await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.warmIdle);
+  const idle = await setting(SETTINGS_KEYS.warmIdle);
   if (idle && idle > nowIso()) return { ...empty(), skipped: "idle" };
 
   const lockValue = `${nowIso(new Date(Date.now() + LOCK_MS))}|${crypto.randomUUID()}`;
-  const got = await env.DB.prepare(
-    "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
-  )
-    .bind(SETTINGS_KEYS.warmLock, lockValue, nowIso())
+  const got = await tenantDb
+    .prepare(
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
+    )
+    .bind(tenantId, SETTINGS_KEYS.warmLock, lockValue, nowIso())
     .run();
   if (!got.meta.changes) return { ...empty(), skipped: "locked" };
   try {
     // A sync may have started between the check and taking our lock.
-    if (
-      lockHeld(await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.syncLock))
-    )
+    if (lockHeld(await setting(SETTINGS_KEYS.syncLock)))
       return { ...empty(), skipped: "sync_running" };
-    const stamp = await getTenantSetting(
-      env,
-      TENANT_1_ID,
-      SETTINGS_KEYS.warmStamp,
-    );
-    const r = await warmBatch(env, { drive, d1: opts.d1 });
+    const stamp = await setting(SETTINGS_KEYS.warmStamp);
+    const r = await warmBatch(env, tenantId, { drive, d1: opts.d1 });
     // Idle only if nothing (sync, watermark toggle) touched photos meanwhile.
     if (r.stale === 0) {
-      if (
-        (await getTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.warmStamp)) ===
-        stamp
-      )
+      if ((await setting(SETTINGS_KEYS.warmStamp)) === stamp)
         await putTenantSetting(
           env,
-          TENANT_1_ID,
+          tenantId,
           SETTINGS_KEYS.warmIdle,
           nowIso(new Date(Date.now() + WARM_IDLE_MS)),
         );
-    } else await deleteTenantSetting(env, TENANT_1_ID, SETTINGS_KEYS.warmIdle);
+    } else await deleteTenantSetting(env, tenantId, SETTINGS_KEYS.warmIdle);
     return r;
   } finally {
-    await env.DB.prepare("DELETE FROM settings WHERE key = ?1 AND value = ?2")
-      .bind(SETTINGS_KEYS.warmLock, lockValue)
+    await tenantDb
+      .prepare(
+        "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
+      )
+      .bind(tenantId, SETTINGS_KEYS.warmLock, lockValue)
       .run();
   }
 }

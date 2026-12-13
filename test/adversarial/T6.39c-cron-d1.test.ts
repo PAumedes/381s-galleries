@@ -49,10 +49,10 @@ describe("T6.39c cron D1", () => {
           }
           if (marked)
             // make the stale scan empty first
-            await runWarmCron(base, fakeWarmDrive().drive);
+            await runWarmCron(base, TENANT_1_ID, fakeWarmDrive().drive);
           await resetTables("rate_limits");
           const { e, count } = countingEnv(base);
-          await runWarmCron(e, fakeWarmDrive({ fail }).drive);
+          await runWarmCron(e, TENANT_1_ID, fakeWarmDrive({ fail }).drive);
           expect(count()).toBeLessThanOrEqual(45);
         });
 });

@@ -120,7 +120,7 @@ describe("T6.53c the cron warm and the cover warm are version-aware", () => {
   it("warmBatch fetches the latest version into the v2 keys and moves the marker", async () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     const { drive, calls } = fakeWarmDrive();
-    const r = await warmBatch(e, { drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive });
     expect(r.warmed).toBe(1);
     expect(calls.sort()).toEqual(["TH-A-v2", "WEB-A-v2"]);
     expect(await keys()).toEqual(["A/v2/thumb", "A/v2/view-sm"]);
@@ -130,14 +130,14 @@ describe("T6.53c the cron warm and the cover warm are version-aware", () => {
       .where(eq(schema.photos.id, "A"));
     expect(row.cacheWarmKey).toBe(row.cacheExpectedKey);
     // Nothing stale on the next run.
-    expect((await warmBatch(e, { drive })).stale).toBe(0);
+    expect((await warmBatch(e, TENANT_1_ID, { drive })).stale).toBe(0);
   });
 
   it("warmBatch on a versioning-off album: query shape unchanged (plain keys, mirror files)", async () => {
     await db.update(schema.galleries).set({ versioning: false });
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     const { drive, calls } = fakeWarmDrive();
-    await warmBatch(e, { drive });
+    await warmBatch(e, TENANT_1_ID, { drive });
     expect(calls.sort()).toEqual(["TH-A-v2", "WEB-A-v2"]);
     expect(await keys()).toEqual(["A/thumb", "A/view-sm"]);
   });
@@ -145,7 +145,7 @@ describe("T6.53c the cron warm and the cover warm are version-aware", () => {
   it("warmCoverPhoto warms the cover's latest version", async () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     const { drive, calls } = fakeWarmDrive();
-    await warmCoverPhoto(e, drive, G, "A");
+    await warmCoverPhoto(e, TENANT_1_ID, drive, G, "A");
     expect(calls.sort()).toEqual(["TH-A-v2", "WEB-A-v2"]);
     expect(await keys()).toEqual(["A/v2/thumb", "A/v2/view-sm"]);
   });
@@ -155,8 +155,8 @@ describe("T6.53c stale scan version lookups", () => {
   it("no allowance, no version lookup; a minimal one still returns a row", async () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
     const none = countingEnv(e);
-    expect((await staleRows(none.e, 0)).rows).toEqual([]);
+    expect((await staleRows(none.e, TENANT_1_ID, 0)).rows).toEqual([]);
     expect(none.count()).toBe(1); // the select only
-    expect((await staleRows(e, 1)).rows).toHaveLength(1);
+    expect((await staleRows(e, TENANT_1_ID, 1)).rows).toHaveLength(1);
   });
 });

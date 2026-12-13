@@ -1,9 +1,11 @@
 /** Which photos the cron still has to warm (stale marker, retry-eligible) and how many are done. */
 import { and, asc, desc, eq, isNull, lte, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import { getDb, nowIso, photoVisible, schema } from "../../db";
+import { nowIso, photoVisible, schema } from "../../db";
 import type { SourcePhoto } from "./images";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
+import type { TenantDb } from "./tenant-db";
 import { D1_IN_CHUNK } from "./d1-limits";
 import { atLatestVersion, loadVersionsOf } from "./photo-versions";
 import { expectedWarmKey } from "./warm-key";
@@ -37,7 +39,7 @@ const shownMayDiffer = and(
 )!;
 
 /** The stale, retry-eligible photos (newest gallery first, never-failed first), with only the columns warming needs. */
-function selectStale(db: ReturnType<typeof getDb>) {
+function selectStale(db: TenantDb["db"], tenantId: string) {
   return db
     .select({
       photo: {
@@ -56,12 +58,13 @@ function selectStale(db: ReturnType<typeof getDb>) {
       fails: P.cacheWarmFailCount,
       mode: G.mode,
       versioning: G.versioning,
-      tenantId: G.tenantId,
     })
     .from(P)
     .innerJoin(G, eq(G.id, P.galleryId))
     .where(
       and(
+        inTenant(G, tenantId),
+        inTenant(P, tenantId),
         eligible,
         or(isMarkedStale, shownMayDiffer),
         or(isNull(P.cacheWarmRetryAt), lte(P.cacheWarmRetryAt, nowIso())),
@@ -88,6 +91,7 @@ function selectStale(db: ReturnType<typeof getDb>) {
  */
 export async function staleRows(
   env: Env,
+  tenantId: string,
   maxRows = Infinity,
 ): Promise<{
   rows: StaleRow[];
@@ -96,22 +100,16 @@ export async function staleRows(
   /** Stopped at `maxRows` with rows left unexamined (the next run continues). */
   more: boolean;
 }> {
-  const db = getDb(env);
-  const found = await selectStale(db);
+  const { db } = forTenant(env, tenantId);
+  const found = await selectStale(db, tenantId);
   // Versioned albums: the photo is warmed at the version its gallery shows
   // (T6.53c). Their version rows cost D1 queries (one per D1_IN_CHUNK photos,
   // only for rows this run can reach), charged against `maxRows` but never
   // below one row, so a tiny allowance still makes progress (none: no lookup).
   const reachable = found.slice(0, Math.min(found.length, maxRows * 2));
-  // Version rows are read with each photo's OWN tenant (the scan itself has no
-  // tenant filter yet and the cron warms with tenant #1's Drive: T7.2i).
-  const idsByTenant = new Map<string, string[]>();
-  for (const r of reachable)
-    if (r.versioning)
-      idsByTenant.set(r.tenantId, [
-        ...(idsByTenant.get(r.tenantId) ?? []),
-        r.photo.id,
-      ]);
+  const versionedIds = reachable
+    .filter((r) => r.versioning)
+    .map((r) => r.photo.id);
   let lookups = 0;
   const live = new Map<
     string,
@@ -119,9 +117,9 @@ export async function staleRows(
       ? V
       : never
   >();
-  for (const [tenantId, ids] of idsByTenant) {
-    lookups += Math.ceil(ids.length / D1_IN_CHUNK);
-    for (const [id, rows] of await loadVersionsOf(env, tenantId, ids))
+  if (versionedIds.length) {
+    lookups += Math.ceil(versionedIds.length / D1_IN_CHUNK);
+    for (const [id, rows] of await loadVersionsOf(env, tenantId, versionedIds))
       live.set(id, rows);
   }
   const limit = maxRows < 1 ? 0 : Math.max(1, maxRows - lookups);
@@ -150,6 +148,7 @@ export async function staleRows(
           .where(
             and(
               eq(P.id, r.photo.id),
+              inTenant(P, tenantId),
               key === null
                 ? isNull(P.cacheExpectedKey)
                 : eq(P.cacheExpectedKey, key),
@@ -181,7 +180,7 @@ export async function warmProgress(
       .innerJoin(G, eq(G.id, P.galleryId))
       .where(
         and(
-          eq(G.tenantId, tenantId),
+          inTenant(G, tenantId),
           eligible,
           galleryId ? eq(P.galleryId, galleryId) : undefined,
           extra,

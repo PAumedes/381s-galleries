@@ -27,7 +27,8 @@ export async function dispatchScheduled(
     // T7.6 (cron fan-out) replaces this single call by one `syncTenant` per
     // tenant with changes; until then the cron syncs tenant #1, as before.
     sync: () => syncTenant(env, TENANT_1_ID, d()),
-    warm: () => runWarmCron(env, d()),
+    // T7.6 fans the minute cron out over the tenants (each with its own Drive).
+    warm: () => runWarmCron(env, TENANT_1_ID, d()),
   };
   if (cron.trim() === WARM_CRON) await h.warm();
   else await h.sync();

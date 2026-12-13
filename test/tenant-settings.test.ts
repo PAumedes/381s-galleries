@@ -204,19 +204,21 @@ describe("T7.2h warm cron reads tenant #1's settings explicitly", () => {
 
   it("another tenant's held sync lock does not stop tenant #1", async () => {
     await putTenantSetting(base, T2, SETTINGS_KEYS.syncLock, `${future()}|x`);
-    const r = await runScheduledWarm(wenv, noDrive);
+    const r = await runScheduledWarm(wenv, TENANT_1_ID, noDrive);
     expect(r.skipped).toBeUndefined();
   });
 
   it("tenant #1's held sync lock stops it even when tenant 2 has none", async () => {
     await putTenantSetting(base, T1, SETTINGS_KEYS.syncLock, `${future()}|x`);
-    expect((await runScheduledWarm(wenv, noDrive)).skipped).toBe(
+    expect((await runScheduledWarm(wenv, TENANT_1_ID, noDrive)).skipped).toBe(
       "sync_running",
     );
   });
 
   it("another tenant's warm_idle does not skip tenant #1", async () => {
     await putTenantSetting(base, T2, SETTINGS_KEYS.warmIdle, future());
-    expect((await runScheduledWarm(wenv, noDrive)).skipped).toBeUndefined();
+    expect(
+      (await runScheduledWarm(wenv, TENANT_1_ID, noDrive)).skipped,
+    ).toBeUndefined();
   });
 });

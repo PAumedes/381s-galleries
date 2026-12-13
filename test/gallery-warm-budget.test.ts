@@ -80,7 +80,7 @@ describe("T6.47 publish warm: which variants a cover requests", () => {
     await seedGallery(g, over);
     await seedPhotos(g, 1);
     const { drive, calls } = fakeWarmDrive();
-    await warmGalleryAtPublish(base, drive, g);
+    await warmGalleryAtPublish(base, TENANT_1_ID, drive, g);
     const id = `${g.slice(-3)}p000`;
     return { calls, id };
   };
@@ -101,7 +101,7 @@ describe("T6.47 publish warm: which variants a cover requests", () => {
       .set({ coverPhotoId: photoId(g, 1) })
       .where(eq(schema.galleries.id, g));
     const { drive, calls } = fakeWarmDrive();
-    await warmGalleryAtPublish(base, drive, g);
+    await warmGalleryAtPublish(base, TENANT_1_ID, drive, g);
     const [a, b] = [photoId(g, 0), photoId(g, 1)];
     expect(calls).toEqual([`TWM-${b}`, `WM-${b}`, `TWM-${a}`, `WM-${a}`]);
   });
@@ -115,7 +115,7 @@ describe("T6.47 publish warm: which variants a cover requests", () => {
       .set({ coverPhotoId: photoId(g, 1) })
       .where(eq(schema.galleries.id, g));
     const { drive, calls } = fakeWarmDrive();
-    await warmGalleryAtPublish(base, drive, g);
+    await warmGalleryAtPublish(base, TENANT_1_ID, drive, g);
     const [a, b] = [photoId(g, 0), photoId(g, 1)];
     expect(calls).toEqual([
       `TH-${b}`,
@@ -132,7 +132,7 @@ describe("T6.47 publish warm: which variants a cover requests", () => {
     await seedPhotos(g, 1);
     const { e, count } = countingEnv(base);
     const { drive } = fakeWarmDrive();
-    await warmGalleryAtPublish(e, drive, g);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, g);
     // A third cover variant would add a marker/gate query (21 instead of 20).
     expect(count()).toBe(20);
   });

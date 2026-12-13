@@ -74,6 +74,7 @@ async function run(
         ...env,
         ...(opts.bucket ? { CACHE: opts.bucket as R2Bucket } : {}),
       } as Env,
+      TENANT_1_ID,
       {
         mode,
         cursor,
@@ -305,6 +306,7 @@ describe("T6.59 pages, budgets and resuming (fake bucket of 5400 keys)", () => {
       const listed = f.calls.list;
       const page: Awaited<ReturnType<typeof sweepPage>> = await sweepPage(
         { ...env, CACHE: f.bucket as R2Bucket } as Env,
+        TENANT_1_ID,
         { mode: "scan", cursor, totals, now: LATER },
       );
       expect(f.calls.list - listed).toBe(1);
@@ -337,7 +339,7 @@ describe("T6.59 pages, budgets and resuming (fake bucket of 5400 keys)", () => {
   it("delete resumes from a cursor and never repeats work; the pass ends with everything gone", async () => {
     const f = fakeBucket(5400);
     const e = { ...env, CACHE: f.bucket as R2Bucket } as Env;
-    const page = await sweepPage(e, {
+    const page = await sweepPage(e, TENANT_1_ID, {
       mode: "delete",
       cursor: null,
       totals: emptySweepTotals(),
@@ -347,7 +349,7 @@ describe("T6.59 pages, budgets and resuming (fake bucket of 5400 keys)", () => {
     expect(page.totals.deleted).toBe(1000);
     expect(f.live.size).toBe(4400);
     // a retry of the same request (cursor lost the first response) is harmless
-    const resumed = await sweepPage(e, {
+    const resumed = await sweepPage(e, TENANT_1_ID, {
       mode: "delete",
       cursor: page.cursor,
       totals: page.totals,
@@ -357,7 +359,7 @@ describe("T6.59 pages, budgets and resuming (fake bucket of 5400 keys)", () => {
     let cursor = resumed.cursor;
     let totals = resumed.totals;
     while (cursor) {
-      const p = await sweepPage(e, {
+      const p = await sweepPage(e, TENANT_1_ID, {
         mode: "delete",
         cursor,
         totals,
@@ -377,6 +379,7 @@ describe("T6.59 pages, budgets and resuming (fake bucket of 5400 keys)", () => {
     const prepare = vi.spyOn(env.DB, "prepare");
     const page = await sweepPage(
       { ...env, CACHE: f.bucket as R2Bucket } as Env,
+      TENANT_1_ID,
       {
         mode: "scan",
         cursor: null,

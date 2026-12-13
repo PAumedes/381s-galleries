@@ -14,7 +14,7 @@
  * fetches and stores watermarked files.
  */
 import { and, asc, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import { OPEN_WARM_D1_BUDGET, PUBLISH_WARM_D1_BUDGET } from "./d1-limits";
 import { isAvailable } from "./access";
 import type { DriveClient } from "./drive-types";
@@ -22,6 +22,9 @@ import type { Variant } from "./images";
 import { latestOf } from "./photo-versions";
 import { hit, type RateRule } from "./rate-limit";
 import { SETTINGS_KEYS, getTenantSetting } from "./settings";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
+import { assertGalleryOf } from "./warm-gate";
 import {
   OPEN_WARM_BUDGET,
   d1Exhausted,
@@ -62,9 +65,11 @@ type Skip = NonNullable<OpenWarmResult["skipped"]>;
  */
 async function guarded(
   env: Env,
+  tenantId: string,
   g: GalleryRow,
   body: () => Promise<OpenWarmResult>,
 ): Promise<OpenWarmResult> {
+  assertGalleryOf(tenantId, g);
   const skip = (skipped: Skip): OpenWarmResult => ({
     warmed: 0,
     failed: 0,
@@ -72,14 +77,13 @@ async function guarded(
   });
   const syncLock = await getTenantSetting(
     env,
-    g.tenantId,
+    tenantId,
     SETTINGS_KEYS.syncLock,
   );
   if (syncLock && syncLock.split("|")[0] > new Date().toISOString())
     return skip("sync_running");
   if (running.has(g.id)) return skip("running");
-  if (!(await hit(env, g.tenantId, OPEN_WARM_RATE, g.id)))
-    return skip("limited");
+  if (!(await hit(env, tenantId, OPEN_WARM_RATE, g.id))) return skip("limited");
   running.add(g.id);
   try {
     return await body();
@@ -102,12 +106,14 @@ export async function warmGalleryOnOpen(
   if (baseEnv.DRIVE_MODE === "mock")
     return { warmed: 0, failed: 0, skipped: "mock" };
   const { env, span } = metered(baseEnv, drive, OPEN_WARM_BUDGET, d1Budget);
-  const [g] = await getDb(env)
-    .select()
+  const [g] = await forTenant(env, tenantId)
+    .db.select()
     .from(G)
-    .where(and(eq(G.tenantId, tenantId), eq(G.slug, slug)));
+    .where(and(inTenant(G, tenantId), eq(G.slug, slug)));
   if (!isAvailable(g)) return { warmed: 0, failed: 0, skipped: "unavailable" };
-  return guarded(env, g, () => walkGrid(env, drive, g, span));
+  return guarded(env, tenantId, g, () =>
+    walkGrid(env, tenantId, drive, g, span),
+  );
 }
 
 /**
@@ -117,11 +123,14 @@ export async function warmGalleryOnOpen(
  */
 export function warmGalleryPending(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   g: GalleryRow,
   span: Allowance,
 ): Promise<OpenWarmResult> {
-  return guarded(env, g, () => walkGrid(env, drive, g, span));
+  return guarded(env, tenantId, g, () =>
+    walkGrid(env, tenantId, drive, g, span),
+  );
 }
 
 /**
@@ -138,17 +147,18 @@ const coverVariants = (proofing: boolean): readonly Variant[] =>
  */
 async function warmCovers(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   g: GalleryRow,
   span: Allowance,
   result: OpenWarmResult,
 ): Promise<boolean> {
-  const db = getDb(env);
+  const { db } = forTenant(env, tenantId);
   const proofing = g.mode === "proofing";
   const [first] = await db
     .select(ROW_COLUMNS)
     .from(P)
-    .where(and(eq(P.galleryId, g.id), photoVisible))
+    .where(and(inTenant(P, tenantId), eq(P.galleryId, g.id), photoVisible))
     .orderBy(asc(P.setName), asc(P.sort), asc(P.baseName))
     .limit(1);
   const ids = [g.coverPhotoId ?? first?.id, g.coverPhotoIdMobile].filter(
@@ -162,11 +172,19 @@ async function warmCovers(
     const [stored] = await db
       .select(ROW_COLUMNS)
       .from(P)
-      .where(and(eq(P.id, id), eq(P.galleryId, g.id), photoVisible));
+      .where(
+        and(
+          inTenant(P, tenantId),
+          eq(P.id, id),
+          eq(P.galleryId, g.id),
+          photoVisible,
+        ),
+      );
     if (!stored) continue;
-    const [row] = await latestOf(env, g.tenantId, g, [stored]);
+    const [row] = await latestOf(env, tenantId, g, [stored]);
     const step = await fillRow(
       env,
+      tenantId,
       drive,
       { ...row, proofing },
       g.id,
@@ -189,6 +207,7 @@ async function warmCovers(
  */
 export async function warmGalleryAtPublish(
   baseEnv: Env,
+  tenantId: string,
   drive: DriveClient,
   galleryId: string,
   d1Budget = PUBLISH_WARM_D1_BUDGET,
@@ -196,13 +215,17 @@ export async function warmGalleryAtPublish(
   const result: OpenWarmResult = { warmed: 0, failed: 0 };
   const { env, span } = metered(baseEnv, drive, OPEN_WARM_BUDGET, d1Budget);
   try {
-    const [g] = await getDb(env).select().from(G).where(eq(G.id, galleryId));
+    const [g] = await forTenant(env, tenantId)
+      .db.select()
+      .from(G)
+      .where(and(inTenant(G, tenantId), eq(G.id, galleryId)));
     if (!isAvailable(g))
       return { warmed: 0, failed: 0, skipped: "unavailable" };
-    return await guarded(env, g, async () => {
-      if (!(await warmCovers(env, drive, g, span, result))) return result;
+    return await guarded(env, tenantId, g, async () => {
+      if (!(await warmCovers(env, tenantId, drive, g, span, result)))
+        return result;
       // walkGrid opens with its own availability check.
-      const rest = await walkGrid(env, drive, g, span);
+      const rest = await walkGrid(env, tenantId, drive, g, span);
       return {
         ...rest,
         warmed: rest.warmed + result.warmed,
@@ -221,11 +244,14 @@ export async function warmGalleryAtPublish(
 /** Hands the publish warm to `waitUntil`; nothing without ctx/drive (mock mode). */
 export function scheduleWarmAtPublish(
   env: Env,
+  tenantId: string,
   deps:
     | { ctx?: Pick<ExecutionContext, "waitUntil">; drive?: DriveClient }
     | undefined,
   galleryId: string,
 ): void {
   if (!deps?.ctx || !deps.drive) return;
-  deps.ctx.waitUntil(warmGalleryAtPublish(env, deps.drive, galleryId));
+  deps.ctx.waitUntil(
+    warmGalleryAtPublish(env, tenantId, deps.drive, galleryId),
+  );
 }

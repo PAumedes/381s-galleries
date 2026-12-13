@@ -48,7 +48,7 @@ describe("T6.39b D1 budget of the un-metered warms", () => {
     await seedPhotos(g, 40);
     const { e, count } = countingEnv(base);
     const { drive } = fakeWarmDrive();
-    await warmGalleryAtPublish(e, drive, g);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, g);
     expect(count()).toBeLessThanOrEqual(50 - LOADER_RESERVE);
   });
 });

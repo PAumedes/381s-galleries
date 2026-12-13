@@ -1,9 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import type { DriveClient } from "./drive-types";
 import { latestOf } from "./photo-versions";
 import { fillCacheShared } from "./image-cache";
 import type { Variant } from "./images";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 const P = schema.photos;
 const G = schema.galleries;
@@ -31,12 +33,13 @@ const COVER_CALL_RESERVE = 3 + 2;
  */
 export async function warmCoverPhoto(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   galleryId: string,
   photoId: string,
 ): Promise<void> {
-  const [row] = await getDb(env)
-    .select({
+  const [row] = await forTenant(env, tenantId)
+    .db.select({
       photo: {
         id: P.id,
         driveHighresId: P.driveHighresId,
@@ -50,13 +53,20 @@ export async function warmCoverPhoto(
       },
       mode: G.mode,
       versioning: G.versioning,
-      tenantId: G.tenantId,
     })
     .from(P)
     .innerJoin(G, eq(G.id, P.galleryId))
-    .where(and(eq(P.id, photoId), eq(P.galleryId, galleryId), photoVisible));
+    .where(
+      and(
+        inTenant(G, tenantId),
+        inTenant(P, tenantId),
+        eq(P.id, photoId),
+        eq(P.galleryId, galleryId),
+        photoVisible,
+      ),
+    );
   if (!row) return;
-  const [latest] = await latestOf(env, row.tenantId, row, [row.photo]);
+  const [latest] = await latestOf(env, tenantId, row, [row.photo]);
   const photo = { ...latest, proofing: row.mode === "proofing" };
   const start = drive.subrequests();
   for (const variant of COVER_WARM_VARIANTS) {

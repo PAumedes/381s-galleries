@@ -95,7 +95,7 @@ describe("warmBatch", () => {
     await gallery("g1");
     await photo("p1", "g1");
     const { drive, calls } = fakeDrive();
-    const r = await warmBatch(e, { drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive });
     expect(r.warmed).toBe(1);
     expect(calls.sort()).toEqual(["TH-p1", "WEB-p1"]);
     expect(await env.CACHE.head("p1/view-lg")).toBeNull();
@@ -119,10 +119,10 @@ describe("warmBatch", () => {
     await photo("p1", "g1");
     await photo("p2", "g1");
     const a = fakeDrive();
-    await warmBatch(e, { drive: a.drive });
+    await warmBatch(e, TENANT_1_ID, { drive: a.drive });
     expect(a.calls).toHaveLength(4);
     const b = fakeDrive();
-    const r = await warmBatch(e, { drive: b.drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive: b.drive });
     expect(b.calls).toHaveLength(0);
     expect(r.warmed).toBe(0);
     expect(r.stale).toBe(0);
@@ -132,7 +132,7 @@ describe("warmBatch", () => {
     await gallery("g1");
     await photo("p1", "g1");
     await photo("p2", "g1");
-    await warmBatch(e, { drive: fakeDrive().drive });
+    await warmBatch(e, TENANT_1_ID, { drive: fakeDrive().drive });
     await db
       .update(schema.photos)
       .set({
@@ -143,7 +143,7 @@ describe("warmBatch", () => {
       })
       .where(eq(schema.photos.id, "p2"));
     const b = fakeDrive();
-    await warmBatch(e, { drive: b.drive });
+    await warmBatch(e, TENANT_1_ID, { drive: b.drive });
     // thumb still valid in R2 (no Drive call); only view-sm re-fetched.
     expect(b.calls).toEqual(["WEB-p2"]);
   });
@@ -157,7 +157,7 @@ describe("warmBatch", () => {
     await photo("pa", "arch");
     await photo("pm", "new", { missingSince: "2026-01-01T00:00:00Z" });
     const { drive, calls } = fakeDrive();
-    await warmBatch(e, { drive });
+    await warmBatch(e, TENANT_1_ID, { drive });
     expect(calls).toEqual(["TH-pn", "WEB-pn", "TH-po", "WEB-po"]);
     expect((await row("pa")).cacheWarmKey).toBeNull();
     expect((await row("pm")).cacheWarmKey).toBeNull();
@@ -168,7 +168,7 @@ describe("warmBatch", () => {
     for (let i = 0; i < 30; i++)
       await photo("p" + String(i).padStart(2, "0"), "g1");
     const { drive, calls } = fakeDrive();
-    const r = await warmBatch(e, { drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive });
     expect(calls).toHaveLength(40);
     expect(r.warmed).toBe(20);
     expect(r.stopped).toBe("budget");
@@ -182,7 +182,7 @@ describe("warmBatch", () => {
     await gallery("g1");
     for (let i = 0; i < 10; i++) await photo("p" + i, "g1");
     const { drive, calls } = fakeDrive({ cost: () => 3 });
-    await warmBatch(e, { drive, budget: 10 });
+    await warmBatch(e, TENANT_1_ID, { drive, budget: 10 });
     // before each call used+1 must fit: calls at used 0,3,6,9 -> 4 calls.
     expect(calls).toHaveLength(4);
     expect(drive.subrequests()).toBeLessThanOrEqual(12);
@@ -204,7 +204,7 @@ describe("warmBatch", () => {
       }),
     });
     const { drive, calls } = fakeDrive();
-    await warmBatch(e, { drive });
+    await warmBatch(e, TENANT_1_ID, { drive });
     expect(calls.sort()).toEqual([
       "TWM-d",
       "WM-a", // thumb and view-sm are one file: fetched once, copied in R2
@@ -232,10 +232,10 @@ describe("warmBatch", () => {
   it("toggling the watermark makes photos stale (different key)", async () => {
     await gallery("g1");
     await photo("p1", "g1");
-    await warmBatch(e, { drive: fakeDrive().drive });
+    await warmBatch(e, TENANT_1_ID, { drive: fakeDrive().drive });
     await db.update(schema.galleries).set({ mode: "proofing" });
     const b = fakeDrive();
-    await warmBatch(e, { drive: b.drive });
+    await warmBatch(e, TENANT_1_ID, { drive: b.drive });
     expect(b.calls).toContain("WM-p1");
   });
 
@@ -244,7 +244,7 @@ describe("warmBatch", () => {
     await photo("p1", "g1");
     await photo("p2", "g1");
     const bad = fakeDrive({ fail: new Set(["WEB-p1"]) });
-    const r = await warmBatch(e, { drive: bad.drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive: bad.drive });
     expect(r.failed).toBe(1);
     expect(r.warmed).toBe(1);
     expect((await row("p1")).cacheWarmKey).toBeNull();
@@ -254,7 +254,7 @@ describe("warmBatch", () => {
       .update(schema.photos)
       .set({ cacheWarmRetryAt: "2020-01-01T00:00:00.000Z" });
     const ok = fakeDrive();
-    await warmBatch(e, { drive: ok.drive });
+    await warmBatch(e, TENANT_1_ID, { drive: ok.drive });
     expect(ok.calls).toEqual(["WEB-p1"]); // thumb was already cached
     expect((await row("p1")).cacheWarmKey).not.toBeNull();
   });
@@ -262,7 +262,7 @@ describe("warmBatch", () => {
   it("does not leak Drive ids in logs-free result", async () => {
     await gallery("g1");
     await photo("p1", "g1");
-    const r = await warmBatch(e, { drive: fakeDrive().drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive: fakeDrive().drive });
     expect(JSON.stringify(r)).not.toContain("TH-p1");
   });
 });
@@ -274,7 +274,7 @@ describe("warmProgress + admin counter", () => {
     await photo("p2", "g1");
     await photo("p3", "g1", { missingSince: "2026-01-01T00:00:00Z" });
     expect(await warmProgress(e, TENANT_1_ID)).toEqual({ warmed: 0, total: 2 });
-    await warmBatch(e, { drive: fakeDrive().drive, budget: 2 });
+    await warmBatch(e, TENANT_1_ID, { drive: fakeDrive().drive, budget: 2 });
     expect(await warmProgress(e, TENANT_1_ID)).toEqual({ warmed: 1, total: 2 });
     await db
       .update(schema.photos)
@@ -310,7 +310,7 @@ describe("runScheduledWarm", () => {
       `${nowIso(new Date(Date.now() + 60_000))}|abc`,
     );
     const { drive, calls } = fakeDrive();
-    const r = await runScheduledWarm(e, drive);
+    const r = await runScheduledWarm(e, TENANT_1_ID, drive);
     expect(r.skipped).toBe("sync_running");
     expect(calls).toHaveLength(0);
   });
@@ -322,7 +322,7 @@ describe("runScheduledWarm", () => {
       "sync_lock",
       `${nowIso(new Date(Date.now() - 60_000))}|abc`,
     );
-    const r = await runScheduledWarm(e, fakeDrive().drive);
+    const r = await runScheduledWarm(e, TENANT_1_ID, fakeDrive().drive);
     expect(r.skipped).toBeUndefined();
     expect(r.warmed).toBe(1);
   });
@@ -336,16 +336,16 @@ describe("runScheduledWarm", () => {
       await gate;
       return orig(id, o);
     };
-    const first = runScheduledWarm(e, slow.drive);
+    const first = runScheduledWarm(e, TENANT_1_ID, slow.drive);
     await new Promise((r) => setTimeout(r, 50));
     const other = fakeDrive();
-    const second = await runScheduledWarm(e, other.drive);
+    const second = await runScheduledWarm(e, TENANT_1_ID, other.drive);
     expect(second.skipped).toBe("locked");
     expect(other.calls).toHaveLength(0);
     release();
     expect((await first).warmed).toBe(1);
     expect(await getTenantSetting(e, TENANT_1_ID, "warm_lock")).toBeUndefined();
-    const third = await runScheduledWarm(e, fakeDrive().drive);
+    const third = await runScheduledWarm(e, TENANT_1_ID, fakeDrive().drive);
     expect(third.skipped).not.toBe("locked");
   });
 
@@ -356,13 +356,15 @@ describe("runScheduledWarm", () => {
       "warm_lock",
       `${nowIso(new Date(Date.now() - 1000))}|dead`,
     );
-    expect((await runScheduledWarm(e, fakeDrive().drive)).warmed).toBe(1);
+    expect(
+      (await runScheduledWarm(e, TENANT_1_ID, fakeDrive().drive)).warmed,
+    ).toBe(1);
   });
 
   it("when nothing needs warming it makes zero Drive calls", async () => {
-    await runScheduledWarm(e, fakeDrive().drive);
+    await runScheduledWarm(e, TENANT_1_ID, fakeDrive().drive);
     const f = fakeDrive();
-    const r = await runScheduledWarm(e, f.drive);
+    const r = await runScheduledWarm(e, TENANT_1_ID, f.drive);
     expect(f.calls).toHaveLength(0);
     expect(f.drive.subrequests()).toBe(0);
     expect(r.warmed ?? 0).toBe(0);
@@ -372,6 +374,7 @@ describe("runScheduledWarm", () => {
     const f = fakeDrive();
     const r = await runScheduledWarm(
       { ...e, DRIVE_MODE: "mock" } as Env,
+      TENANT_1_ID,
       f.drive,
     );
     expect(r.skipped).toBe("mock");
@@ -424,14 +427,14 @@ describe("per-photo back-off (T6.2 fixes)", () => {
     await photo("p1", "g1");
     const bad = fakeDrive({ fail: new Set(["TH-p1"]) });
     const before = Date.now();
-    await warmBatch(e, { drive: bad.drive });
+    await warmBatch(e, TENANT_1_ID, { drive: bad.drive });
     let r = await row("p1");
     expect(r.cacheWarmFailCount).toBe(1);
     const at = Date.parse(r.cacheWarmRetryAt!);
     expect(at).toBeGreaterThanOrEqual(before + 60_000 - 1000);
     expect(at).toBeLessThanOrEqual(Date.now() + 60_000 + 1000);
     const again = fakeDrive({ fail: new Set(["TH-p1"]) });
-    await warmBatch(e, { drive: again.drive });
+    await warmBatch(e, TENANT_1_ID, { drive: again.drive });
     expect(again.calls).toHaveLength(0);
     for (const [count, ms] of [
       [2, 5 * 60_000],
@@ -444,7 +447,7 @@ describe("per-photo back-off (T6.2 fixes)", () => {
         .set({ cacheWarmRetryAt: nowIso(new Date(Date.now() - 1000)) })
         .where(eq(schema.photos.id, "p1"));
       const t0 = Date.now();
-      await warmBatch(e, { drive: bad.drive });
+      await warmBatch(e, TENANT_1_ID, { drive: bad.drive });
       r = await row("p1");
       expect(r.cacheWarmFailCount).toBe(count);
       expect(Date.parse(r.cacheWarmRetryAt!) - t0).toBeGreaterThanOrEqual(
@@ -464,7 +467,7 @@ describe("per-photo back-off (T6.2 fixes)", () => {
     });
     await photo("b", "g1");
     const d = fakeDrive();
-    await warmBatch(e, { drive: d.drive });
+    await warmBatch(e, TENANT_1_ID, { drive: d.drive });
     expect(d.calls.slice(0, 2).sort()).toEqual(["TH-b", "WEB-b"]);
     const a = await row("a");
     expect(a.cacheWarmFailCount).toBe(0);
@@ -475,7 +478,7 @@ describe("per-photo back-off (T6.2 fixes)", () => {
   it("a skipped fill (no Content-Length) is a failure and never sets the marker", async () => {
     await gallery("g1");
     await photo("p1", "g1");
-    const r = await warmBatch(e, { drive: noLen().drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive: noLen().drive });
     expect(r.warmed).toBe(0);
     expect(r.failed).toBe(1);
     const p = await row("p1");
@@ -541,7 +544,10 @@ describe("bounded selection", () => {
           variantVersions: JSON.stringify({ web: "w", thumb: "t" }),
         })),
       );
-    const r = await warmBatch(e, { drive: fakeDrive().drive, budget: 2 });
+    const r = await warmBatch(e, TENANT_1_ID, {
+      drive: fakeDrive().drive,
+      budget: 2,
+    });
     expect(r.stale).toBeLessThanOrEqual(200);
     expect(r.stale).toBeGreaterThan(0);
     expect(await warmProgress(e, TENANT_1_ID)).toEqual({
@@ -575,7 +581,7 @@ describe("re-check before each fill", () => {
       }
       return orig(id, o);
     };
-    const r = await warmBatch(e, { drive: d.drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive: d.drive });
     expect(d.calls.sort()).toEqual(["TH-a", "WEB-a"]);
     expect(r.warmed).toBe(1);
     expect((await row("b")).cacheWarmKey).toBeNull();
@@ -607,7 +613,7 @@ describe("warm_idle invalidation", () => {
   it("idle is not set when a toggle lands during the run", async () => {
     await gallery("g1");
     await photo("p1", "g1");
-    await warmBatch(e, { drive: fakeDrive().drive });
+    await warmBatch(e, TENANT_1_ID, { drive: fakeDrive().drive });
     let armed = true;
     const wrap = (stmt: D1PreparedStatement, q: string): D1PreparedStatement =>
       new Proxy(stmt, {
@@ -643,7 +649,7 @@ describe("warm_idle invalidation", () => {
       },
     });
     const pe = { ...e, DB: proxied } as Env;
-    const r = await runScheduledWarm(pe, fakeDrive().drive);
+    const r = await runScheduledWarm(pe, TENANT_1_ID, fakeDrive().drive);
     expect(armed).toBe(false);
     expect(r.stale).toBe(0);
     expect(await getTenantSetting(e, TENANT_1_ID, "warm_idle")).toBeUndefined();

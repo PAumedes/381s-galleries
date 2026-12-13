@@ -66,7 +66,7 @@ describe("T6.39c D1 matrix", () => {
             });
           const { e, count } = countingEnv(base);
           const { drive } = fakeWarmDrive({ fail });
-          await warmGalleryAtPublish(e, drive, g);
+          await warmGalleryAtPublish(e, TENANT_1_ID, drive, g);
           expect(count()).toBeLessThanOrEqual(PUBLISH_WARM_D1_BUDGET);
         });
         it(`pending ${mode} ${fname} n=${n} x4`, async () => {

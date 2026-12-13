@@ -3,11 +3,13 @@
  * thumb + view-sm of every photo, then view-lg, within the run's allowance.
  */
 import { and, asc, eq, ne, sql } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../db";
+import { photoVisible, schema } from "../../db";
 import type { DriveClient } from "./drive-types";
 import { fillCacheShared } from "./images";
 import type { Variant } from "./images";
 import { SETTINGS_KEYS, getTenantSetting } from "./settings";
+import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import {
   START,
   parseCursor,
@@ -25,7 +27,12 @@ import {
 import { latestOf } from "./photo-versions";
 import type { Allowance } from "./gallery-warm-budget";
 import { markWarmed } from "./warm";
-import { GalleryGone, gated, stillAvailable } from "./warm-gate";
+import {
+  GalleryGone,
+  assertGalleryOf,
+  gated,
+  stillAvailable,
+} from "./warm-gate";
 
 /** Photos looked at per run (bounds D1 rows and R2 head calls). */
 export const OPEN_WARM_SCAN = 40;
@@ -74,6 +81,7 @@ export type GalleryRow = typeof G.$inferSelect;
  */
 export async function fillRow(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   photo: WarmRow & { proofing: boolean },
   galleryId: string,
@@ -82,7 +90,7 @@ export async function fillRow(
   result: OpenWarmResult,
 ): Promise<"ok" | "budget" | "failed" | "gone"> {
   const done = new Set<Variant>();
-  const gate = gated(env, drive, galleryId, photo.proofing);
+  const gate = gated(env, tenantId, drive, galleryId, photo.proofing);
   for (const variant of variants) {
     if (drive.subrequests() - span.start + CALL_RESERVE > span.budget) {
       result.stopped = "budget";
@@ -103,20 +111,29 @@ export async function fillRow(
       return "failed";
     }
     if (done.has("thumb") && done.has("view-sm") && variant !== "thumb") {
-      await markWarmed(env, photo, photo.proofing).catch(() => undefined);
+      await markWarmed(env, tenantId, photo, photo.proofing).catch(
+        () => undefined,
+      );
     }
   }
   return "ok";
 }
 
 /** One page of visible photos after `after`, in grid order. */
-function gridPage(env: Env, galleryId: string, after: GridKey | null) {
-  return getDb(env)
-    .select(ROW_COLUMNS)
+function gridPage(
+  env: Env,
+  tenantId: string,
+  galleryId: string,
+  after: GridKey | null,
+) {
+  return forTenant(env, tenantId)
+    .db.select(ROW_COLUMNS)
     .from(P)
     .innerJoin(G, and(eq(G.id, P.galleryId), ne(G.status, "archived")))
     .where(
       and(
+        inTenant(P, tenantId),
+        inTenant(G, tenantId),
         eq(P.galleryId, galleryId),
         photoVisible,
         after
@@ -148,6 +165,7 @@ interface WalkState extends Cursor {
  */
 async function fillPage(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   g: GalleryRow,
   rows: WarmRow[],
@@ -167,6 +185,7 @@ async function fillPage(
     }
     const step = await fillRow(
       env,
+      tenantId,
       drive,
       { ...row, proofing },
       g.id,
@@ -192,14 +211,15 @@ async function fillPage(
 /** The cursor-driven walk of the grid; the caller holds the guards. */
 export async function walkGrid(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   g: GalleryRow,
   span: Allowance = { start: drive.subrequests(), budget: OPEN_WARM_BUDGET },
 ): Promise<OpenWarmResult> {
   const result: OpenWarmResult = { warmed: 0, failed: 0 };
   const cursorKey = SETTINGS_KEYS.warmCursorPrefix + g.id;
-  // The gallery's own tenant: the stamp and the cursor are per tenant (T7.2d).
-  const tenantId = g.tenantId;
+  // The stamp and the cursor are per tenant; a gallery of another tenant is never walked.
+  assertGalleryOf(tenantId, g);
   const stamp =
     (await getTenantSetting(env, tenantId, SETTINGS_KEYS.warmStamp)) ?? "";
   const cursor = parseCursor(
@@ -214,22 +234,31 @@ export async function walkGrid(
       result.stopped = "budget";
       break;
     }
-    if (!(await stillAvailable(env, g.id, g.mode === "proofing"))) {
+    if (!(await stillAvailable(env, tenantId, g.id, g.mode === "proofing"))) {
       result.stopped = "error";
       return result;
     }
     const rows: WarmRow[] = await latestOf(
       env,
-      g.tenantId,
+      tenantId,
       g,
-      await gridPage(env, g.id, st.after),
+      await gridPage(env, tenantId, g.id, st.after),
     );
     if (rows.length === 0) {
       st.phase++;
       st.after = null;
       continue;
     }
-    const outcome = await fillPage(env, drive, g, rows, st, span, result);
+    const outcome = await fillPage(
+      env,
+      tenantId,
+      drive,
+      g,
+      rows,
+      st,
+      span,
+      result,
+    );
     if (outcome === "gone") return result;
     if (outcome === "stop") break;
   }
