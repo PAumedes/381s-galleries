@@ -5,6 +5,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EXEMPT_TABLES,
+  DELETE_STATEMENTS,
   GALLERY_TABLES,
   deleteGallery,
   ignoredFolders,
@@ -198,6 +199,19 @@ describe("schema guard: every table tied to a gallery is deleted or exempt", () 
     expect(found.length).toBeGreaterThanOrEqual(6);
     const known = new Set([...GALLERY_TABLES, ...Object.keys(EXEMPT_TABLES)]);
     expect(found.filter((t) => !known.has(t))).toEqual([]);
+  });
+
+  it("T7.2j: every DELETE statement names tenant_id = ?2 (and the gallery by ?1)", () => {
+    expect(Object.keys(DELETE_STATEMENTS)).toEqual(GALLERY_TABLES);
+    for (const [table, stmt] of Object.entries(DELETE_STATEMENTS)) {
+      expect(stmt, table).toMatch(/\btenant_id = \?2\b/);
+      expect(stmt, table).toMatch(/\?1/);
+      // every subquery on a tenant table names the tenant too
+      const froms = stmt.match(/\bFROM\s+\w+/gi)!.length;
+      expect(stmt.match(/tenant_id = \?2/g)!.length, table).toBeGreaterThanOrEqual(
+        froms,
+      );
+    }
   });
 
   it("T6.53a: versions and rounds are deleted by explicit statements, not only by FK cascade", () => {

@@ -58,7 +58,7 @@ const LOCK_MS = 5 * 60_000;
  * and fails if a table with a gallery/photo/visitor reference is missing here
  * or in EXEMPT_TABLES. Order: children before parents.
  */
-const DELETE_STATEMENTS = {
+export const DELETE_STATEMENTS = {
   // Keys embed the gallery id (`pin:<ip>:<id>`, `pinG:<id>`, `dl:`, `img:`...);
   // `dlj:<jti>` counters carry no gallery id: found through the download rows,
   // so this must run before `downloads` is deleted.
