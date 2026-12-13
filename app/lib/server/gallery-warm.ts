@@ -23,6 +23,7 @@ import { latestOf } from "./photo-versions";
 import { hit, type RateRule } from "./rate-limit";
 import { SETTINGS_KEYS, getTenantSetting } from "./settings";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { assertGalleryOf } from "./warm-gate";
 import {
   OPEN_WARM_BUDGET,
@@ -108,7 +109,7 @@ export async function warmGalleryOnOpen(
   const [g] = await forTenant(env, tenantId)
     .db.select()
     .from(G)
-    .where(and(eq(G.tenantId, tenantId), eq(G.slug, slug)));
+    .where(and(inTenant(G, tenantId), eq(G.slug, slug)));
   if (!isAvailable(g)) return { warmed: 0, failed: 0, skipped: "unavailable" };
   return guarded(env, tenantId, g, () =>
     walkGrid(env, tenantId, drive, g, span),
@@ -157,7 +158,7 @@ async function warmCovers(
   const [first] = await db
     .select(ROW_COLUMNS)
     .from(P)
-    .where(and(eq(P.tenantId, tenantId), eq(P.galleryId, g.id), photoVisible))
+    .where(and(inTenant(P, tenantId), eq(P.galleryId, g.id), photoVisible))
     .orderBy(asc(P.setName), asc(P.sort), asc(P.baseName))
     .limit(1);
   const ids = [g.coverPhotoId ?? first?.id, g.coverPhotoIdMobile].filter(
@@ -173,7 +174,7 @@ async function warmCovers(
       .from(P)
       .where(
         and(
-          eq(P.tenantId, tenantId),
+          inTenant(P, tenantId),
           eq(P.id, id),
           eq(P.galleryId, g.id),
           photoVisible,
@@ -217,7 +218,7 @@ export async function warmGalleryAtPublish(
     const [g] = await forTenant(env, tenantId)
       .db.select()
       .from(G)
-      .where(and(eq(G.tenantId, tenantId), eq(G.id, galleryId)));
+      .where(and(inTenant(G, tenantId), eq(G.id, galleryId)));
     if (!isAvailable(g))
       return { warmed: 0, failed: 0, skipped: "unavailable" };
     return await guarded(env, tenantId, g, async () => {

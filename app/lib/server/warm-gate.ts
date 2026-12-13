@@ -6,6 +6,7 @@ import { schema } from "../../db";
 import { isAvailable } from "./access";
 import type { DriveClient } from "./drive-types";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 const G = schema.galleries;
 
@@ -38,7 +39,7 @@ export async function stillAvailable(
   const [g] = await forTenant(env, tenantId)
     .db.select()
     .from(G)
-    .where(and(eq(G.tenantId, tenantId), eq(G.id, galleryId)));
+    .where(and(inTenant(G, tenantId), eq(G.id, galleryId)));
   return isAvailable(g) && (g.mode === "proofing") === proofing;
 }
 

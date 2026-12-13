@@ -9,6 +9,7 @@ import { fillCacheShared } from "./images";
 import type { Variant } from "./images";
 import { SETTINGS_KEYS, getTenantSetting } from "./settings";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import {
   START,
   parseCursor,
@@ -131,8 +132,8 @@ function gridPage(
     .innerJoin(G, and(eq(G.id, P.galleryId), ne(G.status, "archived")))
     .where(
       and(
-        eq(P.tenantId, tenantId),
-        eq(G.tenantId, tenantId),
+        inTenant(P, tenantId),
+        inTenant(G, tenantId),
         eq(P.galleryId, galleryId),
         photoVisible,
         after

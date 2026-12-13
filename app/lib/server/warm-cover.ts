@@ -5,6 +5,7 @@ import { latestOf } from "./photo-versions";
 import { fillCacheShared } from "./image-cache";
 import type { Variant } from "./images";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 const P = schema.photos;
 const G = schema.galleries;
@@ -57,8 +58,8 @@ export async function warmCoverPhoto(
     .innerJoin(G, eq(G.id, P.galleryId))
     .where(
       and(
-        eq(G.tenantId, tenantId),
-        eq(P.tenantId, tenantId),
+        inTenant(G, tenantId),
+        inTenant(P, tenantId),
         eq(P.id, photoId),
         eq(P.galleryId, galleryId),
         photoVisible,

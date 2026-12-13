@@ -4,6 +4,7 @@ import type { SQL } from "drizzle-orm";
 import { nowIso, photoVisible, schema } from "../../db";
 import type { SourcePhoto } from "./images";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import type { TenantDb } from "./tenant-db";
 import { D1_IN_CHUNK } from "./d1-limits";
 import { atLatestVersion, loadVersionsOf } from "./photo-versions";
@@ -62,8 +63,8 @@ function selectStale(db: TenantDb["db"], tenantId: string) {
     .innerJoin(G, eq(G.id, P.galleryId))
     .where(
       and(
-        eq(G.tenantId, tenantId),
-        eq(P.tenantId, tenantId),
+        inTenant(G, tenantId),
+        inTenant(P, tenantId),
         eligible,
         or(isMarkedStale, shownMayDiffer),
         or(isNull(P.cacheWarmRetryAt), lte(P.cacheWarmRetryAt, nowIso())),
@@ -147,7 +148,7 @@ export async function staleRows(
           .where(
             and(
               eq(P.id, r.photo.id),
-              eq(P.tenantId, tenantId),
+              inTenant(P, tenantId),
               key === null
                 ? isNull(P.cacheExpectedKey)
                 : eq(P.cacheExpectedKey, key),
@@ -179,7 +180,7 @@ export async function warmProgress(
       .innerJoin(G, eq(G.id, P.galleryId))
       .where(
         and(
-          eq(G.tenantId, tenantId),
+          inTenant(G, tenantId),
           eligible,
           galleryId ? eq(P.galleryId, galleryId) : undefined,
           extra,

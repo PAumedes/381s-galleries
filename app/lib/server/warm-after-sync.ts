@@ -38,6 +38,7 @@ import type { Allowance, OpenWarmResult } from "./gallery-warm";
 import { SETTINGS_KEYS } from "./settings";
 import type { SyncResult } from "./sync-types";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import { runScheduledWarm } from "./warm";
 
 /** Drive subrequests the after-sync warm may spend (also bounds its D1 queries). */
@@ -65,7 +66,7 @@ async function clearMarker(
 ) {
   await forTenant(env, tenantId)
     .db.delete(S)
-    .where(and(eq(S.tenantId, tenantId), eq(S.key, key), eq(S.value, value)));
+    .where(and(inTenant(S, tenantId), eq(S.key, key), eq(S.value, value)));
 }
 
 /**
@@ -82,7 +83,7 @@ async function rotateMarker(
   await forTenant(env, tenantId)
     .db.update(S)
     .set({ value: new Date().toISOString() })
-    .where(and(eq(S.tenantId, tenantId), eq(S.key, key), eq(S.value, value)));
+    .where(and(inTenant(S, tenantId), eq(S.key, key), eq(S.value, value)));
 }
 
 /**
@@ -117,7 +118,7 @@ export async function warmPendingGalleries(
     .from(S)
     .where(
       and(
-        eq(S.tenantId, tenantId),
+        inTenant(S, tenantId),
         like(S.key, SETTINGS_KEYS.warmPendingPrefix + "%"),
       ),
     )

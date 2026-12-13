@@ -4,6 +4,7 @@ import { schema } from "../../db";
 import { resolveSource } from "./images";
 import type { SourcePhoto, Variant } from "./images";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 export const WARM_VARIANTS: readonly Variant[] = ["thumb", "view-sm"];
 /** Hash of what a fully warmed `photo` looks like (16 hex chars). */
@@ -51,7 +52,7 @@ export async function markWarmed(
     .where(
       and(
         eq(P.id, photo.id),
-        eq(P.tenantId, tenantId),
+        inTenant(P, tenantId),
         or(isNull(P.cacheExpectedKey), eq(P.cacheExpectedKey, key)),
       ),
     );

@@ -15,6 +15,7 @@ import type { D1Allowance } from "./d1-meter";
 import type { DriveClient } from "./drive-types";
 import { fillCache } from "./images";
 import { forTenant } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 import type { SourcePhoto } from "./images";
 import { GalleryGone, gated } from "./warm-gate";
 import { WARM_VARIANTS } from "./warm-key";
@@ -80,7 +81,7 @@ async function recordOutcome(
           cacheWarmFailCount: 0,
           cacheWarmRetryAt: null,
         })
-        .where(and(eq(P.id, photoId), eq(P.tenantId, tenantId)));
+        .where(and(eq(P.id, photoId), inTenant(P, tenantId)));
       return "warmed";
     }
     await db
@@ -91,7 +92,7 @@ async function recordOutcome(
           new Date(Date.now() + WARM_BACKOFF_MS[Math.min(fails, 3)]),
         ),
       })
-      .where(and(eq(P.id, photoId), eq(P.tenantId, tenantId)));
+      .where(and(eq(P.id, photoId), inTenant(P, tenantId)));
     return "failed";
   } catch {
     return "failed";
@@ -184,8 +185,8 @@ export async function warmBatch(
       .where(
         and(
           eq(P.id, photo.id),
-          eq(P.tenantId, tenantId),
-          eq(G.tenantId, tenantId),
+          inTenant(P, tenantId),
+          inTenant(G, tenantId),
           eligible,
         ),
       )
