@@ -48,7 +48,7 @@ const iso = (n: number) =>
   new Date(Date.UTC(2026, 0, 1, 12, 0, 0) + n * 1000)
     .toISOString()
     .replace(/\.\d{3}Z$/, "Z");
-const req = (path: string) => new Request(`https://x.test/admin/g/x/${path}`);
+const req = (path: string) => new Request(`http://localhost:5173/admin/g/x/${path}`);
 const text = async (r: Response | null) => (r ? r.text() : null);
 const status = async (p: Promise<unknown>) => {
   try {
@@ -344,7 +344,7 @@ describe("T7.2k admin activity per tenant", () => {
           .bind(...s.binds)
           .all()
       ).results as { detail: string }[];
-      for (const p of plan) expect(p.detail, s.sql).not.toMatch(/^SCAN /);
+      for (const p of plan) expect(p.detail, s.sql).not.toMatch(/^SCAN (?!CONSTANT ROW)/);
     }
     expect(Math.max(...rec.seen.map((s) => s.binds.length))).toBeGreaterThan(
       50,

@@ -2,6 +2,7 @@ import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
+import { TENANT_1_ID as T1 } from "../app/lib/constants";
 import { activityQuery } from "../app/lib/server/activity";
 
 const db = getDb(env);
@@ -64,7 +65,7 @@ describe("activityQuery", () => {
         row("d3", null, "v2", "bulk"),
         row("d4", "p-" + G2, "v3", "single", G2),
       ]);
-    const rows = await activityQuery(db, G);
+    const rows = await activityQuery(db, T1, G);
     expect(rows.map((r) => r.id).sort()).toEqual(["d1", "d2", "d3"]);
     const by = Object.fromEntries(rows.map((r) => [r.id, r]));
     expect(by.d1).toMatchObject({ email: "ana@example.com", kind: "single" });

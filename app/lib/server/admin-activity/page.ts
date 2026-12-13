@@ -1,8 +1,10 @@
 import { DOWNLOAD_SIZES, type DownloadSize } from "../../constants";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { getDb, schema } from "../../../db";
+import { schema } from "../../../db";
 import { visitorDisplay, type VisitorDisplay } from "../../admin-activity";
 import { activityQuery, visitorFields } from "../activity";
+import { forTenant } from "../tenant-db";
+import { inTenant } from "../tenant-scope";
 import { loadGallery, photoMap } from "./shared";
 
 export const ACTIVITY_PAGE = 50;
@@ -44,16 +46,17 @@ type TopRow = QRow;
 /** Children (per-photo rows) and photo counts of the bulk headers on this page. */
 async function loadBulkChildren(
   env: Env,
+  tenantId: string,
   id: string,
   pageRows: TopRow[],
   toRow: (r: QRow) => ActivityRow,
 ) {
-  const db = getDb(env);
+  const { db } = forTenant(env, tenantId);
   const headerIds = pageRows.filter((r) => r.photoId === null).map((r) => r.id);
   const children = new Map<string, ActivityRow[]>();
   const counts = new Map<string, number>();
   if (headerIds.length) {
-    const kids = await activityQuery(db, id, {
+    const kids = await activityQuery(db, tenantId, id, {
       bulkIds: headerIds,
       limit: CHILD_CAP,
     });
@@ -67,6 +70,7 @@ async function loadBulkChildren(
       .from(schema.downloads)
       .where(
         and(
+          inTenant(schema.downloads, tenantId),
           eq(schema.downloads.galleryId, id),
           inArray(schema.downloads.bulkId, headerIds),
         ),
@@ -77,36 +81,38 @@ async function loadBulkChildren(
   return { children, counts };
 }
 
-async function loadSummary(env: Env, id: string) {
+async function loadSummary(env: Env, tenantId: string, id: string) {
   const [sum] = (
-    await env.DB.prepare(
-      `SELECT
-        (SELECT COUNT(*) FROM gallery_views WHERE gallery_id = ?1) AS views,
-        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,
-        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,
-        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks`,
-    )
-      .bind(id)
+    await forTenant(env, tenantId)
+      .prepare(
+        `SELECT
+        (SELECT COUNT(*) FROM gallery_views WHERE tenant_id = ?2 AND gallery_id = ?1) AS views,
+        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE tenant_id = ?2 AND gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,
+        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,
+        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks`,
+      )
+      .bind(id, tenantId)
       .all<{ views: number; visitors: number; photos: number; bulks: number }>()
   ).results;
   return sum;
 }
 
-async function loadVisitorOptions(env: Env, id: string) {
-  const opts = await env.DB.prepare(
-    `SELECT lower(v.email) AS email FROM visitors v
-      WHERE v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'
-        AND EXISTS (SELECT 1 FROM downloads d WHERE d.visitor_id = v.id AND d.gallery_id = ?1)
+async function loadVisitorOptions(env: Env, tenantId: string, id: string) {
+  const opts = await forTenant(env, tenantId)
+    .prepare(
+      `SELECT lower(v.email) AS email FROM visitors v
+      WHERE v.tenant_id = ?2 AND v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'
+        AND EXISTS (SELECT 1 FROM downloads d WHERE d.tenant_id = ?2 AND d.visitor_id = v.id AND d.gallery_id = ?1)
       GROUP BY lower(v.email)
       ORDER BY lower(v.email)`,
-  )
-    .bind(id)
+    )
+    .bind(id, tenantId)
     .all<{ email: string }>();
   return opts;
 }
 
-async function loadRecentViews(env: Env, id: string) {
-  const db = getDb(env);
+async function loadRecentViews(env: Env, tenantId: string, id: string) {
+  const { db } = forTenant(env, tenantId);
   const views = await db
     .select({
       createdAt: schema.galleryViews.createdAt,
@@ -119,11 +125,17 @@ async function loadRecentViews(env: Env, id: string) {
     .leftJoin(
       schema.visitors,
       and(
+        inTenant(schema.visitors, tenantId),
         eq(schema.visitors.id, schema.galleryViews.visitorId),
         eq(schema.visitors.galleryId, schema.galleryViews.galleryId),
       ),
     )
-    .where(eq(schema.galleryViews.galleryId, id))
+    .where(
+      and(
+        inTenant(schema.galleryViews, tenantId),
+        eq(schema.galleryViews.galleryId, id),
+      ),
+    )
     .orderBy(desc(schema.galleryViews.createdAt))
     .limit(VIEWS_CAP);
   return views;
@@ -142,10 +154,11 @@ function parseFilters(q: URLSearchParams) {
 /** One page of top-level rows plus the cursor of the next page (null at the end). */
 async function loadTopPage(
   env: Env,
+  tenantId: string,
   id: string,
   f: ReturnType<typeof parseFilters>,
 ) {
-  const top = await activityQuery(getDb(env), id, {
+  const top = await activityQuery(forTenant(env, tenantId).db, tenantId, id, {
     visitor: f.visitor || undefined,
     variant: f.variant,
     before: f.before,
@@ -159,8 +172,8 @@ async function loadTopPage(
   return { pageRows, next };
 }
 
-async function rowMapper(env: Env, id: string) {
-  const photos = await photoMap(env, id);
+async function rowMapper(env: Env, tenantId: string, id: string) {
+  const photos = await photoMap(env, tenantId, id);
   return (r: QRow): ActivityRow => {
     const p = r.photoId ? photos.get(r.photoId) : undefined;
     return {
@@ -177,9 +190,20 @@ async function rowMapper(env: Env, id: string) {
 }
 
 /** Page rows as view rows; bulk headers carry their scope, count and children. */
-async function loadPageRows(env: Env, id: string, pageRows: TopRow[]) {
-  const toRow = await rowMapper(env, id);
-  const { children, counts } = await loadBulkChildren(env, id, pageRows, toRow);
+async function loadPageRows(
+  env: Env,
+  tenantId: string,
+  id: string,
+  pageRows: TopRow[],
+) {
+  const toRow = await rowMapper(env, tenantId, id);
+  const { children, counts } = await loadBulkChildren(
+    env,
+    tenantId,
+    id,
+    pageRows,
+    toRow,
+  );
   return pageRows.map((r) => {
     const row = toRow(r);
     if (r.photoId === null) {
@@ -193,16 +217,21 @@ async function loadPageRows(env: Env, id: string, pageRows: TopRow[]) {
   });
 }
 
-export async function loadActivity(env: Env, id: string, q: URLSearchParams) {
-  const g = await loadGallery(env, id);
+export async function loadActivity(
+  env: Env,
+  tenantId: string,
+  id: string,
+  q: URLSearchParams,
+) {
+  const g = await loadGallery(env, tenantId, id);
   if (!g) return null;
   const f = parseFilters(q);
-  const { pageRows, next } = await loadTopPage(env, id, f);
-  const rows = await loadPageRows(env, id, pageRows);
-  const sum = await loadSummary(env, id);
-  const opts = await loadVisitorOptions(env, id);
-  const views = await loadRecentViews(env, id);
-  const breakdown = await visitBreakdown(env, id);
+  const { pageRows, next } = await loadTopPage(env, tenantId, id, f);
+  const rows = await loadPageRows(env, tenantId, id, pageRows);
+  const sum = await loadSummary(env, tenantId, id);
+  const opts = await loadVisitorOptions(env, tenantId, id);
+  const views = await loadRecentViews(env, tenantId, id);
+  const breakdown = await visitBreakdown(env, tenantId, id);
 
   return {
     gallery: g,
@@ -227,15 +256,18 @@ export interface BreakdownEntry {
 }
 
 /** Top values of each visit dimension for one gallery (nulls skipped). */
-async function visitBreakdown(env: Env, galleryId: string) {
+async function visitBreakdown(env: Env, tenantId: string, galleryId: string) {
+  const td = forTenant(env, tenantId);
   const entries = Object.entries(BREAKDOWN_COLUMNS);
-  const results = await env.DB.batch<BreakdownEntry>(
+  const results = await td.batch<BreakdownEntry>(
     entries.map(([, col]) =>
-      env.DB.prepare(
-        `SELECT ${col} AS value, COUNT(*) AS count FROM gallery_views
-          WHERE gallery_id = ?1 AND ${col} IS NOT NULL
+      td
+        .prepare(
+          `SELECT ${col} AS value, COUNT(*) AS count FROM gallery_views
+          WHERE tenant_id = ?2 AND gallery_id = ?1 AND ${col} IS NOT NULL
           GROUP BY ${col} ORDER BY count DESC, value LIMIT ${BREAKDOWN_CAP}`,
-      ).bind(galleryId),
+        )
+        .bind(galleryId, tenantId),
     ),
   );
   return Object.fromEntries(

@@ -100,27 +100,29 @@ describe("T7.2k admin activity of tenant #1 (golden)", () => {
   it("page, filters, CSV, favorites page and txt", async () => {
     const { e, seen } = recordingEnv({ ...env } as Env);
     const out: unknown = {
-      none: await loadActivity(e, "nope", new URLSearchParams()),
-      page: await loadActivity(e, G, new URLSearchParams()),
+      none: await loadActivity(e, T1, "nope", new URLSearchParams()),
+      page: await loadActivity(e, T1, G, new URLSearchParams()),
       filtered: await loadActivity(
         e,
+        T1,
         G,
         new URLSearchParams("visitor=ana@example.com&size=web"),
       ),
-      anon: await loadActivity(e, G, new URLSearchParams("visitor=anon")),
+      anon: await loadActivity(e, T1, G, new URLSearchParams("visitor=anon")),
       cursor: await loadActivity(
         e,
+        T1,
         G,
         new URLSearchParams(`cursor=${iso(100)}|d050`),
       ),
-      csvNone: await readAll(await activityCsv(e, "nope")),
-      csv: await readAll(await activityCsv(e, G)),
-      favNone: await loadFavoritesAdmin(e, "nope"),
-      fav: await loadFavoritesAdmin(e, G),
-      txtNone: await readAll(await favoritesTxt(e, "nope", null)),
-      txtAll: await readAll(await favoritesTxt(e, G, null)),
-      txtV1: await readAll(await favoritesTxt(e, G, "ana@example.com")),
-      txtMissing: await readAll(await favoritesTxt(e, G, "ghost")),
+      csvNone: await readAll(await activityCsv(e, T1, "nope")),
+      csv: await readAll(await activityCsv(e, T1, G)),
+      favNone: await loadFavoritesAdmin(e, T1, "nope"),
+      fav: await loadFavoritesAdmin(e, T1, G),
+      txtNone: await readAll(await favoritesTxt(e, T1, "nope", null)),
+      txtAll: await readAll(await favoritesTxt(e, T1, G, null)),
+      txtV1: await readAll(await favoritesTxt(e, T1, G, "ana@example.com")),
+      txtMissing: await readAll(await favoritesTxt(e, T1, G, "ghost")),
     };
     const doc = {
       out,

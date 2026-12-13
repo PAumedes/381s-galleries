@@ -4169,296 +4169,356 @@
   },
   "sql": [
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "nope"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"gallery_id\" = ? and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
+      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"tenant_id\" = ? and \"downloads\".\"gallery_id\" = ? and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.tenant_id = ? AND h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         51
       ]
     },
     {
-      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where \"photos\".\"gallery_id\" = ?",
+      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
+      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE tenant_id = ?2 AND gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE tenant_id = ?2 AND gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
+      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.tenant_id = ?2 AND v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.tenant_id = ?2 AND d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where \"gallery_views\".\"gallery_id\" = ? order by \"gallery_views\".\"created_at\" desc limit ?",
+      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where (\"gallery_views\".\"tenant_id\" = ? and \"gallery_views\".\"gallery_id\" = ?) order by \"gallery_views\".\"created_at\" desc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         50
       ]
     },
     {
-      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
+      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
       "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
+      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"tenant_id\" = ? and \"downloads\".\"gallery_id\" = ? and \"visitors\".\"email\" = ? COLLATE NOCASE and \"downloads\".\"variant\" = ? and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.tenant_id = ? AND h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"gallery_id\" = ? and \"visitors\".\"email\" = ? COLLATE NOCASE and \"downloads\".\"variant\" = ? and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
-      "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         "ana@example.com",
         "web",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         51
       ]
     },
     {
-      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where \"photos\".\"gallery_id\" = ?",
+      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
+      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE tenant_id = ?2 AND gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE tenant_id = ?2 AND gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
+      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.tenant_id = ?2 AND v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.tenant_id = ?2 AND d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where \"gallery_views\".\"gallery_id\" = ? order by \"gallery_views\".\"created_at\" desc limit ?",
+      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where (\"gallery_views\".\"tenant_id\" = ? and \"gallery_views\".\"gallery_id\" = ?) order by \"gallery_views\".\"created_at\" desc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         50
       ]
     },
     {
-      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"gallery_id\" = ? and (\"visitors\".\"email\" IS NULL OR \"visitors\".\"email\" LIKE '%@anon.invalid') and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
+      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
       "binds": [
         "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "aaaaaaaa-0000-4000-8000-00000000000a"
+      ]
+    },
+    {
+      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"tenant_id\" = ? and \"downloads\".\"gallery_id\" = ? and (\"visitors\".\"email\" IS NULL OR \"visitors\".\"email\" LIKE '%@anon.invalid') and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.tenant_id = ? AND h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
+      "binds": [
+        "<tenant1>",
+        "<tenant1>",
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         51
       ]
     },
     {
-      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where \"photos\".\"gallery_id\" = ?",
+      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
+      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE tenant_id = ?2 AND gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE tenant_id = ?2 AND gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
+      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.tenant_id = ?2 AND v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.tenant_id = ?2 AND d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where \"gallery_views\".\"gallery_id\" = ? order by \"gallery_views\".\"created_at\" desc limit ?",
+      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where (\"gallery_views\".\"tenant_id\" = ? and \"gallery_views\".\"gallery_id\" = ?) order by \"gallery_views\".\"created_at\" desc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         50
       ]
     },
     {
-      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
+      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
       "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
+      "binds": [
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
+      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"tenant_id\" = ? and \"downloads\".\"gallery_id\" = ? and (\"downloads\".\"created_at\" < ? OR (\"downloads\".\"created_at\" = ? AND \"downloads\".\"id\" < ?)) and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.tenant_id = ? AND h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
-      "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
-      ]
-    },
-    {
-      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"gallery_id\" = ? and (\"downloads\".\"created_at\" < ? OR (\"downloads\".\"created_at\" = ? AND \"downloads\".\"id\" < ?)) and (\"downloads\".\"photo_id\" IS NULL OR \"downloads\".\"bulk_id\" IS NULL OR \"downloads\".\"bulk_id\" NOT IN (SELECT h.id FROM downloads h WHERE h.gallery_id = ? AND h.photo_id IS NULL))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
-      "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         "2026-01-01T12:01:40Z",
         "2026-01-01T12:01:40Z",
         "d050",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         51
       ]
     },
     {
-      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where \"photos\".\"gallery_id\" = ?",
+      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
+      "sql": "SELECT\n        (SELECT COUNT(*) FROM gallery_views WHERE tenant_id = ?2 AND gallery_id = ?1) AS views,\n        (SELECT COUNT(DISTINCT lower(email)) FROM visitors WHERE tenant_id = ?2 AND gallery_id = ?1 AND email NOT LIKE '%@anon.invalid') AS visitors,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NOT NULL) AS photos,\n        (SELECT COUNT(*) FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND photo_id IS NULL AND kind = 'bulk') AS bulks",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
+      "sql": "SELECT lower(v.email) AS email FROM visitors v\n      WHERE v.tenant_id = ?2 AND v.gallery_id = ?1 AND v.email NOT LIKE '%@anon.invalid'\n        AND EXISTS (SELECT 1 FROM downloads d WHERE d.tenant_id = ?2 AND d.visitor_id = v.id AND d.gallery_id = ?1)\n      GROUP BY lower(v.email)\n      ORDER BY lower(v.email)",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where \"gallery_views\".\"gallery_id\" = ? order by \"gallery_views\".\"created_at\" desc limit ?",
+      "sql": "select \"gallery_views\".\"created_at\", \"gallery_views\".\"country\", \"gallery_views\".\"region\", \"gallery_views\".\"city\", \"gallery_views\".\"continent\", \"gallery_views\".\"timezone\", \"gallery_views\".\"asn\", \"gallery_views\".\"as_org\", \"gallery_views\".\"lang\", \"gallery_views\".\"referrer_host\", \"gallery_views\".\"browser\", \"gallery_views\".\"browser_version\", \"gallery_views\".\"os\", \"gallery_views\".\"device\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"gallery_views\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"gallery_views\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"gallery_views\".\"gallery_id\") where (\"gallery_views\".\"tenant_id\" = ? and \"gallery_views\".\"gallery_id\" = ?) order by \"gallery_views\".\"created_at\" desc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         50
       ]
     },
     {
-      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
+      "sql": "SELECT country AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND country IS NOT NULL\n          GROUP BY country ORDER BY count DESC, value LIMIT 5",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
+      "sql": "SELECT device AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND device IS NOT NULL\n          GROUP BY device ORDER BY count DESC, value LIMIT 5",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
+      "sql": "SELECT browser AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND browser IS NOT NULL\n          GROUP BY browser ORDER BY count DESC, value LIMIT 5",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
+      "sql": "SELECT referrer_host AS value, COUNT(*) AS count FROM gallery_views\n          WHERE tenant_id = ?2 AND gallery_id = ?1 AND referrer_host IS NOT NULL\n          GROUP BY referrer_host ORDER BY count DESC, value LIMIT 5",
       "binds": [
-        "aaaaaaaa-0000-4000-8000-00000000000a"
+        "aaaaaaaa-0000-4000-8000-00000000000a",
+        "<tenant1>"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "nope"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where \"photos\".\"gallery_id\" = ?",
+      "sql": "select \"id\", \"base_name\", \"set_name\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where \"downloads\".\"gallery_id\" = ? order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
+      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"tenant_id\" = ? and \"downloads\".\"gallery_id\" = ?) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         200
       ]
     },
     {
-      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"gallery_id\" = ? and (\"downloads\".\"created_at\" < ? OR (\"downloads\".\"created_at\" = ? AND \"downloads\".\"id\" < ?))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
+      "sql": "select \"downloads\".\"id\", \"downloads\".\"photo_id\", \"downloads\".\"visitor_id\", \"downloads\".\"variant\", \"downloads\".\"kind\", \"downloads\".\"bulk_id\", \"downloads\".\"bulk_scope\", \"downloads\".\"country\", \"downloads\".\"region\", \"downloads\".\"city\", \"downloads\".\"continent\", \"downloads\".\"timezone\", \"downloads\".\"asn\", \"downloads\".\"as_org\", \"downloads\".\"lang\", \"downloads\".\"referrer_host\", \"downloads\".\"browser\", \"downloads\".\"browser_version\", \"downloads\".\"os\", \"downloads\".\"device\", \"downloads\".\"created_at\", CASE WHEN \"visitors\".\"email\" LIKE '%@anon.invalid' THEN NULL ELSE \"visitors\".\"email\" END from \"downloads\" left join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"downloads\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"downloads\".\"gallery_id\") where (\"downloads\".\"tenant_id\" = ? and \"downloads\".\"gallery_id\" = ? and (\"downloads\".\"created_at\" < ? OR (\"downloads\".\"created_at\" = ? AND \"downloads\".\"id\" < ?))) order by \"downloads\".\"created_at\" desc, \"downloads\".\"id\" desc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a",
         "2026-01-01T12:00:23Z",
         "2026-01-01T12:00:23Z",
@@ -4467,62 +4527,80 @@
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "nope"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where \"favorites\".\"gallery_id\" = ? order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
+      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"tenant_id\" = ? and \"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where (\"favorites\".\"tenant_id\" = ? and \"favorites\".\"gallery_id\" = ?) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "nope"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where \"favorites\".\"gallery_id\" = ? order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
+      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"tenant_id\" = ? and \"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where (\"favorites\".\"tenant_id\" = ? and \"favorites\".\"gallery_id\" = ?) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where \"favorites\".\"gallery_id\" = ? order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
+      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"tenant_id\" = ? and \"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where (\"favorites\".\"tenant_id\" = ? and \"favorites\".\"gallery_id\" = ?) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where \"galleries\".\"id\" = ?",
+      "sql": "select \"id\", \"title\", \"slug\" from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     },
     {
-      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where \"favorites\".\"gallery_id\" = ? order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
+      "sql": "select \"favorites\".\"visitor_id\", \"visitors\".\"email\", \"favorites\".\"list_name\", \"favorites\".\"created_at\", \"photos\".\"id\", \"photos\".\"base_name\", \"photos\".\"set_name\", (\"photos\".\"missing_since\" is null) from \"favorites\" inner join \"visitors\" on (\"visitors\".\"tenant_id\" = ? and \"visitors\".\"id\" = \"favorites\".\"visitor_id\" and \"visitors\".\"gallery_id\" = \"favorites\".\"gallery_id\") inner join \"photos\" on (\"photos\".\"tenant_id\" = ? and \"photos\".\"id\" = \"favorites\".\"photo_id\" and \"photos\".\"gallery_id\" = \"favorites\".\"gallery_id\") where (\"favorites\".\"tenant_id\" = ? and \"favorites\".\"gallery_id\" = ?) order by \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
+        "<tenant1>",
         "aaaaaaaa-0000-4000-8000-00000000000a"
       ]
     }

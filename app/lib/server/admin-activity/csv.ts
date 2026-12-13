@@ -1,11 +1,11 @@
 import { allMessages } from "../../../i18n/dictionaries";
 import { DEFAULT_LANG, type Lang } from "../../../i18n/lang";
 import { makeT, type TFunction, type TKey } from "../../../i18n/t";
-import { getDb } from "../../../db";
 import { CSV_BOM, csvLine, fmtStudioSeconds } from "../../admin-activity";
 import { validTimezone } from "../../studio-time";
 import { activityQuery } from "../activity";
 import { adminHeaders } from "../admin";
+import { forTenant } from "../tenant-db";
 import { loadGallery, photoMap } from "./shared";
 
 const CSV_CHUNK = 200;
@@ -86,11 +86,12 @@ function csvLabels(t: TFunction) {
 /** BOM + header, then the download rows in keyset pages of CSV_CHUNK, pulled on demand. */
 function csvStream(
   env: Env,
+  tenantId: string,
   id: string,
   t: TFunction,
   photos: Awaited<ReturnType<typeof photoMap>>,
 ) {
-  const db = getDb(env);
+  const { db } = forTenant(env, tenantId);
   const tz = validTimezone(env.TIMEZONE);
   const labels = csvLabels(t);
   const enc = new TextEncoder();
@@ -107,7 +108,7 @@ function csvStream(
         return;
       }
       if (done) return ctrl.close();
-      const rows = await activityQuery(db, id, {
+      const rows = await activityQuery(db, tenantId, id, {
         before: cursor,
         limit: CSV_CHUNK,
       });
@@ -130,13 +131,20 @@ function csvStream(
 /** CSV of every download row, newest first, streamed in keyset pages. */
 export async function activityCsv(
   env: Env,
+  tenantId: string,
   id: string,
   lang: Lang = DEFAULT_LANG,
 ): Promise<Response | null> {
-  const g = await loadGallery(env, id);
+  const g = await loadGallery(env, tenantId, id);
   if (!g) return null;
   const t = makeT(lang, allMessages(lang));
-  const body = csvStream(env, id, t, await photoMap(env, id));
+  const body = csvStream(
+    env,
+    tenantId,
+    id,
+    t,
+    await photoMap(env, tenantId, id),
+  );
   return new Response(body, {
     headers: {
       ...adminHeaders(),

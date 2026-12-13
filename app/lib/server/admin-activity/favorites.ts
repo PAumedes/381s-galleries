@@ -1,11 +1,13 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { getDb, photoVisible, schema } from "../../../db";
+import { photoVisible, schema } from "../../../db";
 import { anonLabel, namesTxt } from "../../admin-activity";
 import { allMessages } from "../../../i18n/dictionaries";
 import { DEFAULT_LANG, type Lang } from "../../../i18n/lang";
 import { makeT } from "../../../i18n/t";
 import { isAnon } from "../access";
 import { adminHeaders } from "../admin";
+import { forTenant } from "../tenant-db";
+import { inTenant } from "../tenant-scope";
 import { loadGallery } from "./shared";
 
 export interface FavPhoto {
@@ -16,9 +18,9 @@ export interface FavPhoto {
   hidden: boolean;
 }
 
-async function favoriteRows(env: Env, galleryId: string) {
-  return getDb(env)
-    .select({
+async function favoriteRows(env: Env, tenantId: string, galleryId: string) {
+  return forTenant(env, tenantId)
+    .db.select({
       visitorId: schema.favorites.visitorId,
       email: schema.visitors.email,
       listName: schema.favorites.listName,
@@ -32,6 +34,7 @@ async function favoriteRows(env: Env, galleryId: string) {
     .innerJoin(
       schema.visitors,
       and(
+        inTenant(schema.visitors, tenantId),
         eq(schema.visitors.id, schema.favorites.visitorId),
         eq(schema.visitors.galleryId, schema.favorites.galleryId),
       ),
@@ -39,11 +42,17 @@ async function favoriteRows(env: Env, galleryId: string) {
     .innerJoin(
       schema.photos,
       and(
+        inTenant(schema.photos, tenantId),
         eq(schema.photos.id, schema.favorites.photoId),
         eq(schema.photos.galleryId, schema.favorites.galleryId),
       ),
     )
-    .where(eq(schema.favorites.galleryId, galleryId))
+    .where(
+      and(
+        inTenant(schema.favorites, tenantId),
+        eq(schema.favorites.galleryId, galleryId),
+      ),
+    )
     .orderBy(
       asc(schema.photos.setName),
       asc(schema.photos.sort),
@@ -127,24 +136,31 @@ function picksView(
     .sort((a, b) => b.picks - a.picks || a.name.localeCompare(b.name, "es"));
 }
 
-export async function loadFavoritesAdmin(env: Env, id: string) {
-  const g = await loadGallery(env, id);
+export async function loadFavoritesAdmin(
+  env: Env,
+  tenantId: string,
+  id: string,
+) {
+  const g = await loadGallery(env, tenantId, id);
   if (!g) return null;
-  const { by, picks } = groupFavoriteRows(await favoriteRows(env, id));
+  const { by, picks } = groupFavoriteRows(
+    await favoriteRows(env, tenantId, id),
+  );
   return { gallery: g, visitors: visitorsView(by), all: picksView(picks) };
 }
 
 /** `.txt` for Capture One: one base name per line, existing photos only. Null = unknown gallery/visitor. */
 export async function favoritesTxt(
   env: Env,
+  tenantId: string,
   id: string,
   visitorId: string | null,
   lang: Lang = DEFAULT_LANG,
 ): Promise<Response | null> {
-  const g = await loadGallery(env, id);
+  const g = await loadGallery(env, tenantId, id);
   if (!g) return null;
   const t = makeT(lang, allMessages(lang));
-  let rows = await favoriteRows(env, id);
+  let rows = await favoriteRows(env, tenantId, id);
   if (visitorId) {
     // `visitorId` is a person key: an anonymous visitor id or a (lowercased) email.
     const key = visitorId.toLowerCase();

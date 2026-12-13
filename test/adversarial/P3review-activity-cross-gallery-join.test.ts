@@ -2,6 +2,7 @@ import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
+import { TENANT_1_ID as T1 } from "../../app/lib/constants";
 import { activityQuery } from "../../app/lib/server/activity";
 
 const db = getDb(env);
@@ -32,7 +33,7 @@ it("activity of gallery A never shows an email of a visitor that belongs to gall
     variant: "web",
     kind: "single",
   });
-  const rows = await activityQuery(db, "gA");
+  const rows = await activityQuery(db, T1, "gA");
   expect(rows).toHaveLength(1);
   expect(rows[0].email).toBeNull();
 });
