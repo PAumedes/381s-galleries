@@ -1,0 +1,342 @@
+{
+  "results": [
+    "not_found",
+    "continue",
+    [
+      "folder-a"
+    ],
+    true,
+    [],
+    "deleted",
+    1,
+    true,
+    false,
+    true,
+    false
+  ],
+  "r2": [
+    [
+      "old1/thumb",
+      "old1/view-sm",
+      "old1/view-lg"
+    ],
+    [
+      "p1/v2/thumb",
+      "p1/v2/view-sm",
+      "p1/v2/view-lg"
+    ],
+    [
+      "p1/thumb",
+      "p1/view-sm",
+      "p1/view-lg",
+      "p2/thumb",
+      "p2/view-sm",
+      "p2/view-lg"
+    ]
+  ],
+  "sql": [
+    {
+      "sql": "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
+      "binds": [
+        "<tenant1>",
+        "sync_lock",
+        "<time>|<uuid>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = \"tenant_id\" and pv.gallery_id = \"id\" and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "no-such-gallery"
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
+      "binds": [
+        "<tenant1>",
+        "sync_lock",
+        "<time>|<uuid>"
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
+      "binds": [
+        "<tenant1>",
+        "sync_lock",
+        "<time>|<uuid>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = \"tenant_id\" and pv.gallery_id = \"id\" and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "<uuid>"
+      ]
+    },
+    {
+      "sql": "UPDATE galleries SET status = 'archived', show_on_home = 0, archived_by_sync = 0, archived_prev_status = NULL WHERE tenant_id = ?2 AND id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "INSERT OR IGNORE INTO ignored_folders (tenant_id, drive_folder_id, deleted_at) VALUES (?1, ?2, ?3)",
+      "binds": [
+        "<tenant1>",
+        "folder-a",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "r2_pending_deletes"
+      ]
+    },
+    {
+      "sql": "delete from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "r2_pending_deletes"
+      ]
+    },
+    {
+      "sql": "select \"photo_id\", \"version\" from \"photo_versions\" where (\"photo_versions\".\"tenant_id\" = ? and \"photo_versions\".\"gallery_id\" = ? and \"photo_versions\".\"version\" >= ?) order by \"photo_versions\".\"photo_id\", \"photo_versions\".\"version\"",
+      "binds": [
+        "<tenant1>",
+        "<uuid>",
+        2
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
+      "binds": [
+        "<tenant1>",
+        "sync_lock",
+        "<time>|<uuid>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\" from \"ignored_folders\" where \"ignored_folders\".\"tenant_id\" = ?",
+      "binds": [
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\" from \"ignored_folders\" where (\"ignored_folders\".\"tenant_id\" = ? and \"ignored_folders\".\"drive_folder_id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "folder-a"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\", \"deleted_at\" from \"ignored_folders\" where (\"ignored_folders\".\"tenant_id\" = ? and NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = \"ignored_folders\".\"tenant_id\" AND galleries.drive_folder_id = \"ignored_folders\".\"drive_folder_id\")) order by \"ignored_folders\".\"deleted_at\" DESC, \"ignored_folders\".\"drive_folder_id\"",
+      "binds": [
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
+      "binds": [
+        "<tenant1>",
+        "sync_lock",
+        "<time>|<uuid>",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = \"tenant_id\" and pv.gallery_id = \"id\" and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "<uuid>"
+      ]
+    },
+    {
+      "sql": "UPDATE galleries SET status = 'archived', show_on_home = 0, archived_by_sync = 0, archived_prev_status = NULL WHERE tenant_id = ?2 AND id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "INSERT OR IGNORE INTO ignored_folders (tenant_id, drive_folder_id, deleted_at) VALUES (?1, ?2, ?3)",
+      "binds": [
+        "<tenant1>",
+        "folder-a",
+        "<time>"
+      ]
+    },
+    {
+      "sql": "select \"key\", \"value\", \"tenant_id\" from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "r2_pending_deletes"
+      ]
+    },
+    {
+      "sql": "select \"photo_id\", \"version\" from \"photo_versions\" where (\"photo_versions\".\"tenant_id\" = ? and \"photo_versions\".\"gallery_id\" = ? and \"photo_versions\".\"version\" >= ?) order by \"photo_versions\".\"photo_id\", \"photo_versions\".\"version\"",
+      "binds": [
+        "<tenant1>",
+        "<uuid>",
+        2
+      ]
+    },
+    {
+      "sql": "DELETE FROM photo_versions WHERE rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
+      "binds": [
+        "<uuid>",
+        1,
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"id\" from \"photos\" where (\"photos\".\"tenant_id\" = ? and \"photos\".\"gallery_id\" = ?) order by \"photos\".\"id\"",
+      "binds": [
+        "<tenant1>",
+        "<uuid>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM rate_limits WHERE tenant_id = ?2 AND (instr(key, ?1) > 0\n    OR key IN (SELECT 'dlj:' || token_id FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1 AND token_id IS NOT NULL))",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM favorites WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM photo_approvals WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM gallery_views WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM visitors WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM photo_versions WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM delivery_rounds WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM photos WHERE tenant_id = ?2 AND gallery_id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM galleries WHERE tenant_id = ?2 AND id = ?1",
+      "binds": [
+        "<uuid>",
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2",
+      "binds": [
+        "<tenant1>",
+        "warm_cursor:<uuid>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2",
+      "binds": [
+        "<tenant1>",
+        "warm_pending:<uuid>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
+      "binds": [
+        "<tenant1>",
+        "sync_lock",
+        "<time>|<uuid>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\", \"deleted_at\" from \"ignored_folders\" where (\"ignored_folders\".\"tenant_id\" = ? and NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = \"ignored_folders\".\"tenant_id\" AND galleries.drive_folder_id = \"ignored_folders\".\"drive_folder_id\")) order by \"ignored_folders\".\"deleted_at\" DESC, \"ignored_folders\".\"drive_folder_id\"",
+      "binds": [
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\" from \"ignored_folders\" where (\"ignored_folders\".\"tenant_id\" = ? and \"ignored_folders\".\"drive_folder_id\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "folder-a"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\", \"deleted_at\" from \"ignored_folders\" where (\"ignored_folders\".\"tenant_id\" = ? and NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = \"ignored_folders\".\"tenant_id\" AND galleries.drive_folder_id = \"ignored_folders\".\"drive_folder_id\")) order by \"ignored_folders\".\"deleted_at\" DESC, \"ignored_folders\".\"drive_folder_id\"",
+      "binds": [
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "select \"drive_folder_id\", \"deleted_at\" from \"ignored_folders\" where (\"ignored_folders\".\"tenant_id\" = ? and NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = \"ignored_folders\".\"tenant_id\" AND galleries.drive_folder_id = \"ignored_folders\".\"drive_folder_id\")) order by \"ignored_folders\".\"deleted_at\" DESC, \"ignored_folders\".\"drive_folder_id\"",
+      "binds": [
+        "<tenant1>"
+      ]
+    },
+    {
+      "sql": "DELETE FROM ignored_folders WHERE tenant_id = ?1 AND drive_folder_id = ?2 AND NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = ignored_folders.tenant_id AND galleries.drive_folder_id = ignored_folders.drive_folder_id)",
+      "binds": [
+        "<tenant1>",
+        "folder-a"
+      ]
+    },
+    {
+      "sql": "delete from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "binds": [
+        "<tenant1>",
+        "drive_changes_token"
+      ]
+    },
+    {
+      "sql": "DELETE FROM ignored_folders WHERE tenant_id = ?1 AND drive_folder_id = ?2 AND NOT EXISTS (SELECT 1 FROM galleries WHERE galleries.tenant_id = ignored_folders.tenant_id AND galleries.drive_folder_id = ignored_folders.drive_folder_id)",
+      "binds": [
+        "<tenant1>",
+        "folder-a"
+      ]
+    }
+  ]
+}

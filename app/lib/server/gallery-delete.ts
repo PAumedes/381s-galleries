@@ -30,7 +30,7 @@
  */
 import { IMAGE_VARIANTS } from "../constants";
 import { and, eq, gte, sql } from "drizzle-orm";
-import { getDb, nowIso, schema } from "../../db";
+import { nowIso, schema } from "../../db";
 import { safeEqual } from "./auth";
 import { cacheEntry } from "./image-source";
 import { shortMac } from "./crypto";
@@ -58,7 +58,7 @@ const LOCK_MS = 5 * 60_000;
  * and fails if a table with a gallery/photo/visitor reference is missing here
  * or in EXEMPT_TABLES. Order: children before parents.
  */
-const DELETE_STATEMENTS = {
+export const DELETE_STATEMENTS = {
   // Keys embed the gallery id (`pin:<ip>:<id>`, `pinG:<id>`, `dl:`, `img:`...);
   // `dlj:<jti>` counters carry no gallery id: found through the download rows,
   // so this must run before `downloads` is deleted.
@@ -103,19 +103,23 @@ async function takeSyncLock(
   env: Env,
   tenantId: string,
 ): Promise<string | null> {
+  const tdb = forTenant(env, tenantId);
   const value = `${nowIso(new Date(Date.now() + LOCK_MS))}|${crypto.randomUUID()}`;
-  const got = await env.DB.prepare(
-    "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
-  )
+  const got = await tdb
+    .prepare(
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
+    )
     .bind(tenantId, SETTINGS_KEYS.syncLock, value, nowIso())
     .run();
   return got.meta.changes ? value : null;
 }
 
 async function releaseSyncLock(env: Env, tenantId: string, value: string) {
-  await env.DB.prepare(
-    "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
-  )
+  const tdb = forTenant(env, tenantId);
+  await tdb
+    .prepare(
+      "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
+    )
     .bind(tenantId, SETTINGS_KEYS.syncLock, value)
     .run();
 }
@@ -168,13 +172,18 @@ async function archiveAndTombstone(
   galleryId: string,
   folder: string,
 ) {
-  await env.DB.batch([
-    env.DB.prepare(
-      "UPDATE galleries SET status = 'archived', show_on_home = 0, archived_by_sync = 0, archived_prev_status = NULL WHERE tenant_id = ?2 AND id = ?1",
-    ).bind(galleryId, tenantId),
-    env.DB.prepare(
-      "INSERT OR IGNORE INTO ignored_folders (tenant_id, drive_folder_id, deleted_at) VALUES (?1, ?2, ?3)",
-    ).bind(tenantId, folder, nowIso()),
+  const tdb = forTenant(env, tenantId);
+  await tdb.batch([
+    tdb
+      .prepare(
+        "UPDATE galleries SET status = 'archived', show_on_home = 0, archived_by_sync = 0, archived_prev_status = NULL WHERE tenant_id = ?2 AND id = ?1",
+      )
+      .bind(galleryId, tenantId),
+    tdb
+      .prepare(
+        "INSERT OR IGNORE INTO ignored_folders (tenant_id, drive_folder_id, deleted_at) VALUES (?1, ?2, ?3)",
+      )
+      .bind(tenantId, folder, nowIso()),
   ]);
 }
 
@@ -218,9 +227,10 @@ async function purgeVersionCaches(
   galleryId: string,
   calls: number,
 ): Promise<number | null> {
+  const tdb = forTenant(env, tenantId);
   const V = schema.photoVersions;
   const entries = (
-    await getDb(env)
+    await tdb.db
       .select({ id: V.photoId, version: V.version })
       .from(V)
       .where(
@@ -237,9 +247,10 @@ async function purgeVersionCaches(
   for (const part of now) await env.CACHE.delete(r2Keys(part));
   const cleaned = now.reduce((n, p) => n + p.length, 0);
   if (cleaned > 0)
-    await env.DB.prepare(
-      "DELETE FROM photo_versions WHERE rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
-    )
+    await tdb
+      .prepare(
+        "DELETE FROM photo_versions WHERE rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
+      )
       .bind(galleryId, cleaned, tenantId)
       .run();
   return now.length < parts.length ? null : calls - now.length;
@@ -255,8 +266,9 @@ async function purgePhotoCaches(
   galleryId: string,
   calls: number,
 ): Promise<boolean> {
+  const tdb = forTenant(env, tenantId);
   const ids = (
-    await getDb(env)
+    await tdb.db
       .select({ id: schema.photos.id })
       .from(schema.photos)
       .where(
@@ -274,9 +286,10 @@ async function purgePhotoCaches(
   // Progress: drop the photo rows whose cache is already gone (same order as `ids`).
   const cleaned = now.reduce((n, p) => n + p.length, 0);
   if (cleaned > 0)
-    await env.DB.prepare(
-      "DELETE FROM photos WHERE tenant_id = ?3 AND id IN (SELECT id FROM photos WHERE tenant_id = ?3 AND gallery_id = ?1 ORDER BY id LIMIT ?2)",
-    )
+    await tdb
+      .prepare(
+        "DELETE FROM photos WHERE tenant_id = ?3 AND id IN (SELECT id FROM photos WHERE tenant_id = ?3 AND gallery_id = ?1 ORDER BY id LIMIT ?2)",
+      )
       .bind(galleryId, cleaned, tenantId)
       .run();
   return false;
@@ -288,13 +301,14 @@ async function deleteGalleryRows(
   tenantId: string,
   galleryId: string,
 ) {
+  const tdb = forTenant(env, tenantId);
   const settingsRow = (key: string) =>
-    env.DB.prepare(
-      "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2",
-    ).bind(tenantId, key);
-  await env.DB.batch([
+    tdb
+      .prepare("DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2")
+      .bind(tenantId, key);
+  await tdb.batch([
     ...Object.values(DELETE_STATEMENTS).map((s) =>
-      env.DB.prepare(s).bind(galleryId, tenantId),
+      tdb.prepare(s).bind(galleryId, tenantId),
     ),
     settingsRow(SETTINGS_KEYS.warmCursorPrefix + galleryId),
     settingsRow(SETTINGS_KEYS.warmPendingPrefix + galleryId),
@@ -307,7 +321,8 @@ async function deleteLocked(
   galleryId: string,
   { r2CallsMax = R2_CALLS_PER_REQUEST }: DeleteOptions,
 ): Promise<DeleteOutcome> {
-  const [g] = await getDb(env)
+  const tdb = forTenant(env, tenantId);
+  const [g] = await tdb.db
     .select({
       folder: schema.galleries.driveFolderId,
       // Whatever the flag says now: rows of versions >= 2 outlive a switch-off.
@@ -430,7 +445,8 @@ export async function isDeleting(
   tenantId: string,
   driveFolderId: string,
 ): Promise<boolean> {
-  const [r] = await getDb(env)
+  const tdb = forTenant(env, tenantId);
+  const [r] = await tdb.db
     .select({ id: schema.ignoredFolders.driveFolderId })
     .from(schema.ignoredFolders)
     .where(
