@@ -185,6 +185,47 @@ describe("T7.2j deleteGallery is tenant-scoped", () => {
     expect(await count("ignored_folders", T1)).toBe(1);
   });
 
+  it("B's rate-limit rows naming A's gallery id or A's download token survive; B's own tombstone of the same folder too", async () => {
+    await run(
+      "INSERT INTO rate_limits (key, count, window_start, tenant_id) VALUES (?1, 1, 0, ?3), (?2, 1, 0, ?3), ('dlj:jti-a', 1, 0, ?3)",
+      `pinG:${GA}`,
+      `pin:1.2.3.4:${GA}`,
+      T2,
+    );
+    await run(
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, 'x'), (?1, ?3, 'x')",
+      T2,
+      `warm_cursor:${GA}`,
+      `warm_pending:${GA}`,
+    );
+    await run(
+      "INSERT INTO ignored_folders (tenant_id, drive_folder_id, deleted_at) VALUES (?1, 'folder-a', '2026-01-01T00:00:00.000Z')",
+      T2,
+    );
+    expect(await deleteGallery(env as Env, T1, GA)).toBe("deleted");
+    const keys = async (table: string, t: string) =>
+      (
+        await env.DB.prepare(`SELECT key FROM ${table} WHERE tenant_id = ?1`)
+          .bind(t)
+          .all<{ key: string }>()
+      ).results.map((r) => r.key);
+    const rl = await keys("rate_limits", T2);
+    expect(rl).toEqual(
+      expect.arrayContaining([
+        `pinG:${GA}`,
+        `pin:1.2.3.4:${GA}`,
+        "dlj:jti-a",
+        `pinG:${GB}`,
+        "dlj:jti-b",
+      ]),
+    );
+    expect(await keys("settings", T2)).toEqual(
+      expect.arrayContaining([`warm_cursor:${GA}`, `warm_pending:${GA}`]),
+    );
+    expect(await count("ignored_folders", T2)).toBe(1);
+    expect(await keys("rate_limits", T1)).toEqual([]);
+  });
+
   it("a gallery id of another tenant is not_found before any R2 delete or write", async () => {
     const { e, r2 } = spyR2();
     const rows = (await env.DB.prepare(

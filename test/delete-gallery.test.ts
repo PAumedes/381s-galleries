@@ -42,6 +42,12 @@ beforeEach(async () => {
   await clearCache();
 });
 
+/** Tables named after a FROM that are NOT immediately `WHERE tenant_id = ?2 AND` filtered. */
+const unfilteredFroms = (stmt: string): string[] =>
+  [...stmt.matchAll(/\bFROM\s+(\w+)(\s+WHERE\s+tenant_id = \?2 AND\b)?/gi)]
+    .filter((m) => !m[2])
+    .map((m) => m[1]!);
+
 const sql = (s: string, ...b: unknown[]) => env.DB.prepare(s).bind(...b);
 const count = async (table: string, where = "1=1", ...b: unknown[]) =>
   (await sql(`SELECT COUNT(*) AS n FROM ${table} WHERE ${where}`, ...b).first<{
@@ -201,18 +207,27 @@ describe("schema guard: every table tied to a gallery is deleted or exempt", () 
     expect(found.filter((t) => !known.has(t))).toEqual([]);
   });
 
-  it("T7.2j: every DELETE statement names tenant_id = ?2 (and the gallery by ?1)", () => {
+  it("T7.2j: every DELETE statement filters the tenant right after each FROM", () => {
     expect(Object.keys(DELETE_STATEMENTS)).toEqual(GALLERY_TABLES);
     for (const [table, stmt] of Object.entries(DELETE_STATEMENTS)) {
-      expect(stmt, table).toMatch(/\btenant_id = \?2\b/);
       expect(stmt, table).toMatch(/\?1/);
-      // every subquery on a tenant table names the tenant too
-      const froms = stmt.match(/\bFROM\s+\w+/gi)!.length;
-      expect(
-        stmt.match(/tenant_id = \?2/g)!.length,
-        table,
-      ).toBeGreaterThanOrEqual(froms);
+      expect(unfilteredFroms(stmt), table).toEqual([]);
     }
+  });
+
+  it("T7.2j: the guard rejects an OR-able predicate and an unfiltered outer DELETE", () => {
+    const orMutant =
+      "DELETE FROM favorites WHERE gallery_id = ?1 OR tenant_id = ?2";
+    const outerMutant =
+      "DELETE FROM rate_limits WHERE instr(key, ?1) > 0 OR key IN (SELECT key FROM downloads WHERE tenant_id = ?2 AND gallery_id = ?1)";
+    const innerMutant =
+      "DELETE FROM rate_limits WHERE tenant_id = ?2 AND key IN (SELECT key FROM downloads WHERE gallery_id = ?1)";
+    expect(unfilteredFroms(orMutant)).toEqual(["favorites"]);
+    expect(unfilteredFroms(outerMutant)).toEqual(["rate_limits"]);
+    expect(unfilteredFroms(innerMutant)).toEqual(["downloads"]);
+    expect(
+      unfilteredFroms("DELETE FROM photos WHERE tenant_id = ?2 AND id = ?1"),
+    ).toEqual([]);
   });
 
   it("T6.53a: versions and rounds are deleted by explicit statements, not only by FK cascade", () => {
