@@ -52,11 +52,11 @@ describe("T6.39c Prueba never fetches clean files", () => {
       const a = fakeWarmDrive();
       await warmGalleryOnOpen(base, TENANT_1_ID, a.drive, "s-" + g.slice(-3));
       await resetTables("rate_limits");
-      await warmGalleryAtPublish(base, a.drive, g);
+      await warmGalleryAtPublish(base, TENANT_1_ID, a.drive, g);
       await resetTables("rate_limits");
       await warmPendingGalleries(base, TENANT_1_ID, a.drive);
       await resetTables("rate_limits");
-      await runWarmCron(base, a.drive);
+      await runWarmCron(base, TENANT_1_ID, a.drive);
       expect(a.calls.filter(clean)).toEqual([]);
     });
   }
@@ -76,12 +76,13 @@ describe("T6.39c Prueba never fetches clean files", () => {
             await db.update(schema.galleries).set({ mode: "proofing" });
         },
       });
-      if (path === "publish") await warmGalleryAtPublish(base, drive, g);
+      if (path === "publish")
+        await warmGalleryAtPublish(base, TENANT_1_ID, drive, g);
       if (path === "pending")
         await warmPendingGalleries(base, TENANT_1_ID, drive);
       if (path === "open")
         await warmGalleryOnOpen(base, TENANT_1_ID, drive, "s-" + g.slice(-3));
-      if (path === "cron") await runWarmCron(base, drive);
+      if (path === "cron") await runWarmCron(base, TENANT_1_ID, drive);
       // call 1 was in flight when the switch happened; nothing after it may be clean
       expect(calls.slice(1).filter(clean)).toEqual([]);
     });

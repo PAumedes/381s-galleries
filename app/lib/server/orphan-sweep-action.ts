@@ -87,7 +87,11 @@ export async function sweepIntent(
     }
     const chained =
       phase === "scan" && (await scanContinues(env, tenantId, cursor));
-    const page = await sweepPage(env, { mode: phase, cursor, totals });
+    const page = await sweepPage(env, tenantId, {
+      mode: phase,
+      cursor,
+      totals,
+    });
     const done = page.cursor === null;
     if (phase === "delete") {
       if (done)

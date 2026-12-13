@@ -315,7 +315,7 @@ describe("T6.39 runWarmCron", () => {
       new Date(Date.now() + 60_000).toISOString(),
     );
     const { drive, calls } = fakeDrive();
-    await runWarmCron(e, drive);
+    await runWarmCron(e, TENANT_1_ID, drive);
     expect(calls.some((c) => c.startsWith("HI-"))).toBe(true);
   });
   it("does not add a pending warm on top of a cron run that found stale photos", async () => {
@@ -323,7 +323,7 @@ describe("T6.39 runWarmCron", () => {
     await photos(3);
     await mark();
     const { drive, calls } = fakeDrive();
-    await runWarmCron(e, drive);
+    await runWarmCron(e, TENANT_1_ID, drive);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.some((c) => c.startsWith("HI-"))).toBe(false);
     expect(await marker()).toBeDefined();
@@ -332,9 +332,9 @@ describe("T6.39 runWarmCron", () => {
     await gallery();
     await photos(2);
     await mark();
-    await runWarmCron(e, fakeDrive().drive); // warms thumb/view-sm via the stale scan
+    await runWarmCron(e, TENANT_1_ID, fakeDrive().drive); // warms thumb/view-sm via the stale scan
     const { drive, calls } = fakeDrive();
-    await runWarmCron(e, drive); // nothing stale now: pending continues
+    await runWarmCron(e, TENANT_1_ID, drive); // nothing stale now: pending continues
     expect(calls.some((c) => c.startsWith("HI-"))).toBe(true);
   });
 });
@@ -469,7 +469,7 @@ describe("T6.39 findings: Prueba switch, D1 budget, real totals", () => {
       SETTINGS_KEYS.warmIdle,
       new Date(Date.now() + 60_000).toISOString(),
     );
-    await runWarmCron(m.e, drive);
+    await runWarmCron(m.e, TENANT_1_ID, drive);
     expect(m.count()).toBeLessThanOrEqual(D1_FREE_QUERIES_PER_INVOCATION);
     expect(drive.subrequests()).toBeLessThanOrEqual(
       FREE_SUBREQUESTS_PER_INVOCATION,

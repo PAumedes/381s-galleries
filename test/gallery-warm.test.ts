@@ -297,7 +297,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     const gate = new Promise<void>((r) => (open = r));
     const { drive, calls } = fakeDrive({ gate });
     const warm = warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
-    const cover = warmCoverPhoto(e, drive, G, "p000");
+    const cover = warmCoverPhoto(e, TENANT_1_ID, drive, G, "p000");
     await new Promise((r) => setTimeout(r, 50));
     const pending: Promise<unknown>[] = [];
     const visitor = serveImage(

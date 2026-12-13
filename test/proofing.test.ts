@@ -384,7 +384,7 @@ describe("warm keys per mode", () => {
       "b",
     );
     const { drive, calls } = fakeDrive();
-    const r = await warmBatch(e, { drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive });
     expect(r.warmed).toBe(2);
     expect(calls.sort()).toEqual(["TWM", "WM", "WM-b"]); // b: thumb = view-sm file, copied in R2
     expect(await env.CACHE.head("a/view-lg")).toBeNull();
@@ -395,7 +395,7 @@ describe("warm keys per mode", () => {
     await addGallery({ mode: "proofing" });
     await addPhoto({ driveWmId: null, driveThumbWmId: null });
     const { drive, calls } = fakeDrive();
-    const r = await warmBatch(e, { drive });
+    const r = await warmBatch(e, TENANT_1_ID, { drive });
     expect(r.warmed).toBe(0);
     expect(calls).toEqual([]);
   });

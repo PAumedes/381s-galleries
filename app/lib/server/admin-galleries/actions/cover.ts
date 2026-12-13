@@ -68,7 +68,7 @@ export async function saveCover(
   // that photo in the background so nobody waits for a cold Drive fetch.
   if (deps?.ctx && deps.drive)
     deps.ctx.waitUntil(
-      warmCoverPhoto(env, deps.drive, g.id, p.id).catch(() => {
+      warmCoverPhoto(env, tenantId, deps.drive, g.id, p.id).catch(() => {
         // Best effort: the first view just streams from Drive as before.
       }),
     );

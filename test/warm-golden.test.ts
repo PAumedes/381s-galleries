@@ -76,7 +76,7 @@ describe("T7.2i warm and sweep of tenant #1 (golden)", () => {
     const rec = recordingEnv(base);
     const out: unknown[] = [];
 
-    out.push(await runScheduledWarm(rec.e, fakeWarmDrive().drive));
+    out.push(await runScheduledWarm(rec.e, T1, fakeWarmDrive().drive));
     out.push(
       await warmGalleryOnOpen(
         rec.e,
@@ -85,9 +85,15 @@ describe("T7.2i warm and sweep of tenant #1 (golden)", () => {
         "s-" + g2.slice(-3),
       ),
     );
-    out.push(await warmGalleryAtPublish(rec.e, fakeWarmDrive().drive, g3));
+    out.push(await warmGalleryAtPublish(rec.e, T1, fakeWarmDrive().drive, g3));
     out.push(
-      await warmCoverPhoto(rec.e, fakeWarmDrive().drive, g1, photoId(g1, 0)),
+      await warmCoverPhoto(
+        rec.e,
+        T1,
+        fakeWarmDrive().drive,
+        g1,
+        photoId(g1, 0),
+      ),
     );
     await putTenantSetting(
       rec.e,
@@ -95,20 +101,20 @@ describe("T7.2i warm and sweep of tenant #1 (golden)", () => {
       SETTINGS_KEYS.warmPendingPrefix + g1,
       "2026-01-01T00:00:00Z",
     );
-    out.push(await runWarmCron(rec.e, fakeWarmDrive().drive));
+    out.push(await runWarmCron(rec.e, T1, fakeWarmDrive().drive));
     out.push(await warmProgress(rec.e, T1));
     out.push(await warmProgress(rec.e, T1, g1));
 
     await env.CACHE.put(`${uuid(900)}/thumb`, "xxxx");
     await env.CACHE.put(`${uuid(901)}/view-sm`, "xxxx");
     const later = new Date(Date.now() + 2 * SWEEP_MIN_AGE_MS);
-    const scan = await sweepPage(rec.e, {
+    const scan = await sweepPage(rec.e, T1, {
       mode: "scan",
       cursor: null,
       totals: emptySweepTotals(),
       now: later,
     });
-    const del = await sweepPage(rec.e, {
+    const del = await sweepPage(rec.e, T1, {
       mode: "delete",
       cursor: null,
       totals: emptySweepTotals(),

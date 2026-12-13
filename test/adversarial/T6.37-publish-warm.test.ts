@@ -74,19 +74,20 @@ describe("T6.37 adversarial", () => {
       value: new Date(Date.now() + 60_000).toISOString() + "|x",
     });
     const { d, calls } = drive();
-    await warmGalleryAtPublish(e, d, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, d, G);
     expect(calls).toHaveLength(0);
   });
 
   it("repeated publish with a failing Drive is bounded by the warm rate rule", async () => {
     const { d, calls } = drive({ fail: true });
-    for (let i = 0; i < 20; i++) await warmGalleryAtPublish(e, d, G);
+    for (let i = 0; i < 20; i++)
+      await warmGalleryAtPublish(e, TENANT_1_ID, d, G);
     expect(calls.length).toBeLessThanOrEqual(OPEN_WARM_RATE.max);
   });
 
   it("a failing cover stops the run (Drive is unhappy) instead of going on to the grid", async () => {
     const { d, calls } = drive({ fail: true });
-    await warmGalleryAtPublish(e, d, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, d, G);
     expect(calls).toHaveLength(1);
   });
 
@@ -100,13 +101,13 @@ describe("T6.37 adversarial", () => {
             .where(eq(schema.galleries.id, G));
       },
     });
-    await warmGalleryAtPublish(e, d, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, d, G);
     expect(calls.length).toBeLessThanOrEqual(1);
   });
 
   it("indicator reflects photos the publish warm already put in R2", async () => {
     const { d } = drive();
-    await warmGalleryAtPublish(e, d, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, d, G);
     expect((await env.CACHE.head("a0/thumb")) !== null).toBe(true);
     const p = await warmProgress(e, TENANT_1_ID, G);
     expect(p.warmed).toBeGreaterThan(0);

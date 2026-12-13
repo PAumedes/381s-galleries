@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../../app/db";
@@ -31,7 +32,7 @@ beforeEach(async () => {
 describe("T6.53c stale scan with a tiny D1 allowance", () => {
   it("maxRows=1 still makes progress on a versioned stale photo (version lookup must not eat the whole allowance)", async () => {
     await seedVersioned(G, "A", [{ n: 1 }, { n: 2 }]);
-    const r = await staleRows(env, 1);
+    const r = await staleRows(env, TENANT_1_ID, 1);
     expect(r.rows.length).toBeGreaterThan(0);
   });
 });

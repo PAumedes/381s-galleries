@@ -1,12 +1,25 @@
 /**
  * Drive client gate shared by every warm path (open, publish, pending, cron).
  */
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "../../db";
+import { and, eq } from "drizzle-orm";
+import { schema } from "../../db";
 import { isAvailable } from "./access";
 import type { DriveClient } from "./drive-types";
+import { forTenant } from "./tenant-db";
 
 const G = schema.galleries;
+
+/**
+ * Fail closed: a warm of tenant A never works on a gallery row of tenant B
+ * (the row would carry B's settings, cursor and Drive files). Message without ids.
+ */
+export function assertGalleryOf(
+  tenantId: string,
+  g: { tenantId: string },
+): void {
+  if (g.tenantId !== tenantId)
+    throw new Error("warm: gallery belongs to another tenant");
+}
 
 /** Thrown by the gated Drive client when the gallery stopped being warmable. */
 export class GalleryGone extends Error {}
@@ -18,10 +31,14 @@ export class GalleryGone extends Error {}
  */
 export async function stillAvailable(
   env: Env,
+  tenantId: string,
   galleryId: string,
   proofing: boolean,
 ): Promise<boolean> {
-  const [g] = await getDb(env).select().from(G).where(eq(G.id, galleryId));
+  const [g] = await forTenant(env, tenantId)
+    .db.select()
+    .from(G)
+    .where(and(eq(G.tenantId, tenantId), eq(G.id, galleryId)));
   return isAvailable(g) && (g.mode === "proofing") === proofing;
 }
 
@@ -33,6 +50,7 @@ export async function stillAvailable(
  */
 export function gated(
   env: Env,
+  tenantId: string,
   drive: DriveClient,
   galleryId: string,
   proofing: boolean,
@@ -40,7 +58,7 @@ export function gated(
   return {
     subrequests: () => drive.subrequests(),
     async streamFile(id, opts) {
-      if (!(await stillAvailable(env, galleryId, proofing)))
+      if (!(await stillAvailable(env, tenantId, galleryId, proofing)))
         throw new GalleryGone();
       return drive.streamFile(id, opts);
     },

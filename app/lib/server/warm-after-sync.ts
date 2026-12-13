@@ -20,7 +20,6 @@
  */
 import { and, asc, eq, like } from "drizzle-orm";
 import { schema } from "../../db";
-import { TENANT_1_ID } from "../constants";
 import { isAvailable } from "./access";
 import type { DriveClient } from "./drive-types";
 import { meterD1 } from "./d1-meter";
@@ -141,7 +140,7 @@ export async function warmPendingGalleries(
       await clearMarker(env, tenantId, m.key, m.value);
       continue;
     }
-    const r = await warmGalleryPending(env, drive, g, span);
+    const r = await warmGalleryPending(env, tenantId, drive, g, span);
     total.warmed += r.warmed;
     total.failed += r.failed;
     if (r.skipped === "sync_running")
@@ -196,21 +195,22 @@ export function scheduleWarmAfterSync(
 /**
  * Minute cron: the thumb/view-sm scan first; when it had nothing to do (idle
  * or nothing stale) its Drive budget is free, so marked galleries continue
- * (view-lg and any rest of a big gallery).
+ * (view-lg and any rest of a big gallery). One tenant's run: `drive` is that
+ * tenant's Drive client (the cron fan-out over tenants is T7.6).
  */
 export async function runWarmCron(
   baseEnv: Env,
+  tenantId: string,
   drive: DriveClient,
 ): Promise<void> {
   const meter = meterD1(baseEnv);
   const cronD1Budget = D1_FREE_QUERIES_PER_INVOCATION - INVOCATION_SAFETY;
-  const r = await runScheduledWarm(meter.env, drive, {
+  const r = await runScheduledWarm(meter.env, tenantId, drive, {
     d1: { used: meter.used, budget: cronD1Budget },
   });
   const free = r.skipped === "idle" || (!r.skipped && r.stale === 0);
   if (free)
-    // T7.2i/T7.6: the minute cron walks every tenant; until then tenant #1.
-    await warmPendingGalleries(meter.env, TENANT_1_ID, drive, {
+    await warmPendingGalleries(meter.env, tenantId, drive, {
       d1Budget: cronD1Budget - meter.used(),
     });
 }

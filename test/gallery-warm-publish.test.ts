@@ -152,7 +152,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
     await photos(30);
     await setCovers({ coverPhotoId: pid(10) });
     const { drive, calls } = fakeDrive();
-    await warmGalleryAtPublish(e, drive, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
     expect(calls.slice(0, 3)).toEqual(["TH-p010", "WEB-p010", "HI-p010"]);
     expect(calls.slice(3, 5)).toEqual(["TH-p000", "WEB-p000"]);
     expect(calls.length).toBeLessThanOrEqual(OPEN_WARM_BUDGET);
@@ -165,7 +165,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
     await gallery();
     await photos(5);
     const { drive, calls } = fakeDrive();
-    await warmGalleryAtPublish(e, drive, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
     expect(calls.slice(0, 3)).toEqual(["TH-p000", "WEB-p000", "HI-p000"]);
     expect(await cached("p000", "view-lg")).toBe(true);
   });
@@ -175,7 +175,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
     await photos(10);
     await setCovers({ coverPhotoId: pid(4), coverPhotoIdMobile: pid(7) });
     const { drive, calls } = fakeDrive();
-    await warmGalleryAtPublish(e, drive, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
     expect(calls.slice(0, 6)).toEqual([
       "TH-p004",
       "WEB-p004",
@@ -192,7 +192,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
       await gallery({ status });
       await photos(3);
       const { drive, calls } = fakeDrive();
-      const r = await warmGalleryAtPublish(e, drive, G);
+      const r = await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
       expect(r.skipped).toBe("unavailable");
       expect(calls).toHaveLength(0);
     }
@@ -204,7 +204,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
     await setCovers({ coverPhotoId: pid(3) });
     const all: string[] = [];
     const a = fakeDrive();
-    await warmGalleryAtPublish(e, a.drive, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, a.drive, G);
     all.push(...a.calls);
     for (let i = 0; i < 10; i++) {
       const b = fakeDrive();
@@ -221,7 +221,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
     await photos(3);
     await setCovers({ coverPhotoId: pid(1) });
     const { drive, calls } = fakeDrive();
-    await warmGalleryAtPublish(e, drive, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every((c) => c.startsWith("WM-"))).toBe(true);
     const h = await env.CACHE.head("p001/view-lg");
@@ -236,7 +236,9 @@ describe("T6.37 warmGalleryAtPublish", () => {
       subrequests: () => 0,
       streamFile: () => Promise.reject(new Error("boom")),
     } as unknown as DriveClient;
-    await expect(warmGalleryAtPublish(e, drive, G)).resolves.toBeDefined();
+    await expect(
+      warmGalleryAtPublish(e, TENANT_1_ID, drive, G),
+    ).resolves.toBeDefined();
   });
 });
 
@@ -355,7 +357,7 @@ describe("T6.37 publish warm: marker and Prueba cover", () => {
     await gallery();
     await photos(3);
     const { drive } = fakeDrive();
-    await warmGalleryAtPublish(e, drive, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
     const p = await warmProgress(e, TENANT_1_ID, G);
     expect(p.total).toBe(3);
     expect(p.warmed).toBe(3);
@@ -365,7 +367,7 @@ describe("T6.37 publish warm: marker and Prueba cover", () => {
     await gallery({ mode: "proofing" });
     await photos(2);
     const { drive, calls } = fakeDrive();
-    await warmGalleryAtPublish(e, drive, G);
+    await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
     // thumb + view-sm of the cover, then straight on to the next photo.
     expect(calls.slice(0, 3)).toEqual(["WM-p000", "WM-p001"]);
   });

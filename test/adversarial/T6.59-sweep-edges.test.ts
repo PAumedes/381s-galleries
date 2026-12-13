@@ -64,7 +64,7 @@ describe("T6.59 adversarial", () => {
       }),
       delete: async (k: string[]) => void deleted.push(...k),
     } as unknown as R2Bucket;
-    await sweepPage({ ...env, CACHE: bucket } as Env, {
+    await sweepPage({ ...env, CACHE: bucket } as Env, TENANT_1_ID, {
       mode: "delete",
       cursor: null,
       totals: emptySweepTotals(),
@@ -82,7 +82,7 @@ describe("T6.59 adversarial", () => {
       delete: async () => {},
     } as unknown as R2Bucket;
     await expect(
-      sweepPage({ ...env, CACHE: bucket } as Env, {
+      sweepPage({ ...env, CACHE: bucket } as Env, TENANT_1_ID, {
         mode: "scan",
         cursor: "c",
         totals: emptySweepTotals(),

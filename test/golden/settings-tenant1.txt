@@ -179,8 +179,9 @@
       ]
     },
     {
-      "sql": "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?3",
+      "sql": "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
       "binds": [
+        "<tenant1>",
         "warm_lock",
         "<time>|<uuid>",
         "<time>"
@@ -201,8 +202,10 @@
       ]
     },
     {
-      "sql": "select \"photos\".\"id\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\", \"photos\".\"cache_warm_key\", \"photos\".\"cache_expected_key\", \"photos\".\"cache_warm_fail_count\", \"galleries\".\"mode\", \"galleries\".\"versioning\", \"galleries\".\"tenant_id\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where ((\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and ((\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") or (\"galleries\".\"versioning\" = ? and \"galleries\".\"mode\" = ? and NULLIF(\"photos\".\"drive_wm_id\", '') IS NULL)) and (\"photos\".\"cache_warm_retry_at\" is null or \"photos\".\"cache_warm_retry_at\" <= ?)) order by CASE WHEN (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") THEN 0 ELSE 1 END, \"photos\".\"cache_warm_fail_count\" > 0, \"galleries\".\"created_at\" desc, \"galleries\".\"id\" asc, \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
+      "sql": "select \"photos\".\"id\", \"photos\".\"drive_highres_id\", \"photos\".\"drive_tiff_id\", \"photos\".\"drive_web_id\", \"photos\".\"drive_ig_id\", \"photos\".\"drive_thumb_id\", \"photos\".\"drive_wm_id\", \"photos\".\"drive_thumb_wm_id\", \"photos\".\"variant_versions\", \"photos\".\"cache_warm_key\", \"photos\".\"cache_expected_key\", \"photos\".\"cache_warm_fail_count\", \"galleries\".\"mode\", \"galleries\".\"versioning\" from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and \"photos\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and ((\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") or (\"galleries\".\"versioning\" = ? and \"galleries\".\"mode\" = ? and NULLIF(\"photos\".\"drive_wm_id\", '') IS NULL)) and (\"photos\".\"cache_warm_retry_at\" is null or \"photos\".\"cache_warm_retry_at\" <= ?)) order by CASE WHEN (\"photos\".\"cache_expected_key\" is null or \"photos\".\"cache_warm_key\" IS NOT \"photos\".\"cache_expected_key\") THEN 0 ELSE 1 END, \"photos\".\"cache_warm_fail_count\" > 0, \"galleries\".\"created_at\" desc, \"galleries\".\"id\" asc, \"photos\".\"set_name\" asc, \"photos\".\"sort\" asc, \"photos\".\"base_name\" asc limit ?",
       "binds": [
+        "<tenant1>",
+        "<tenant1>",
         "archived",
         1,
         "proofing",
@@ -227,8 +230,9 @@
       ]
     },
     {
-      "sql": "DELETE FROM settings WHERE key = ?1 AND value = ?2",
+      "sql": "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2 AND value = ?3",
       "binds": [
+        "<tenant1>",
         "warm_lock",
         "<time>|<uuid>"
       ]

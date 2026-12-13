@@ -50,8 +50,8 @@ describe("T6.53c cron stale scan follows the SHOWN version, not the mirror", () 
       .where(eq(schema.photos.id, "A"));
     const shown = atLatestVersion(p, live.get("A"), true);
     expect(shown.version).toBe(1);
-    await markWarmed(env, shown, true);
-    expect((await staleRows(env)).rows).toHaveLength(0);
+    await markWarmed(env, TENANT_1_ID, shown, true);
+    expect((await staleRows(env, TENANT_1_ID)).rows).toHaveLength(0);
     // The designer re-exports v1's preview-wm: its Drive modified time changes.
     await db
       .update(schema.photoVersions)
@@ -63,7 +63,7 @@ describe("T6.53c cron stale scan follows the SHOWN version, not the mirror", () 
       })
       .where(eq(schema.photoVersions.photoId, "A"));
     // (the photos row is untouched: it mirrors v2, so no trigger resets the key)
-    const stale = await staleRows(env);
+    const stale = await staleRows(env, TENANT_1_ID);
     expect(stale.rows.map((r) => r.photo.id)).toEqual(["A"]);
   });
 });

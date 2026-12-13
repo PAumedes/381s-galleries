@@ -118,7 +118,7 @@ describe("T6.39b D1 allowance of warm-on-open and warm-at-publish", () => {
     await seedPhotos(g, 40);
     const { e, count } = countingEnv(base);
     const { drive } = fakeWarmDrive();
-    const r = await warmGalleryAtPublish(e, drive, g);
+    const r = await warmGalleryAtPublish(e, TENANT_1_ID, drive, g);
     expect(r.stopped).toBe("budget");
     expect(count()).toBeLessThanOrEqual(PUBLISH_WARM_D1_BUDGET);
   });

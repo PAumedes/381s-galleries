@@ -89,6 +89,9 @@ export function resolveCover(
   };
 }
 
+/** The correlated photo belongs to the outer gallery's tenant (also implied by the composite FK; named so no subquery reads across tenants). */
+const SAME_TENANT = "p.tenant_id = galleries.tenant_id";
+
 const PHOTO_ORDER = "p.set_name, p.sort, p.base_name";
 
 /** A preview-wm exists: NULL and '' both mean none (same as `!!driveWmId`). */
@@ -103,8 +106,8 @@ const SERVABLE = `p.missing_since IS NULL AND (galleries.mode = 'delivery' AND N
 function coverSql(ok: string): SQL<string | null> {
   const cond = sql.raw(ok);
   return sql<string | null>`COALESCE(
-    (SELECT p.id FROM photos p WHERE p.id = galleries.cover_photo_id AND p.gallery_id = galleries.id AND ${cond}),
-    (SELECT p.id FROM photos p WHERE p.gallery_id = galleries.id AND ${cond} ORDER BY ${sql.raw(PHOTO_ORDER)} LIMIT 1))`;
+    (SELECT p.id FROM photos p WHERE p.id = galleries.cover_photo_id AND p.gallery_id = galleries.id AND ${sql.raw(SAME_TENANT)} AND ${cond}),
+    (SELECT p.id FROM photos p WHERE p.gallery_id = galleries.id AND ${sql.raw(SAME_TENANT)} AND ${cond} ORDER BY ${sql.raw(PHOTO_ORDER)} LIMIT 1))`;
 }
 
 /**
@@ -128,7 +131,7 @@ export const tiffTileApplies = (g: {
  * photo.
  */
 export const allTiffNoPreviewSql = (): SQL<number> => {
-  const visible = `p.gallery_id = galleries.id AND p.missing_since IS NULL`;
+  const visible = `p.gallery_id = galleries.id AND ${SAME_TENANT} AND p.missing_since IS NULL`;
   const noImage = `COALESCE(p.drive_tiff_id = p.drive_highres_id, 0) AND NULLIF(CASE WHEN galleries.mode = 'delivery' THEN p.drive_web_id ELSE p.drive_wm_id END, '') IS NULL`;
   return sql<number>`(CASE WHEN galleries.pin_hash IS NULL AND NOT (galleries.versioning = 1 AND galleries.mode <> 'delivery') THEN (NOT EXISTS (SELECT 1 FROM photos p WHERE ${sql.raw(visible)} AND NOT (${sql.raw(noImage)})) AND EXISTS (SELECT 1 FROM photos p WHERE ${sql.raw(visible)})) ELSE 0 END)`;
 };
