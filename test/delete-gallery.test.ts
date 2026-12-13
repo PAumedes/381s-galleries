@@ -208,9 +208,10 @@ describe("schema guard: every table tied to a gallery is deleted or exempt", () 
       expect(stmt, table).toMatch(/\?1/);
       // every subquery on a tenant table names the tenant too
       const froms = stmt.match(/\bFROM\s+\w+/gi)!.length;
-      expect(stmt.match(/tenant_id = \?2/g)!.length, table).toBeGreaterThanOrEqual(
-        froms,
-      );
+      expect(
+        stmt.match(/tenant_id = \?2/g)!.length,
+        table,
+      ).toBeGreaterThanOrEqual(froms);
     }
   });
 

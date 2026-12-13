@@ -37,7 +37,9 @@ const run = (sql: string, ...b: unknown[]) =>
     .bind(...b)
     .run();
 const count = async (table: string, tenant: string) =>
-  (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE tenant_id = ?1`)
+  (await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM ${table} WHERE tenant_id = ?1`,
+  )
     .bind(tenant)
     .first<{ n: number }>())!.n;
 
@@ -185,7 +187,9 @@ describe("T7.2j deleteGallery is tenant-scoped", () => {
 
   it("a gallery id of another tenant is not_found before any R2 delete or write", async () => {
     const { e, r2 } = spyR2();
-    const rows = (await env.DB.prepare("SELECT COUNT(*) AS n FROM galleries").first<{ n: number }>())!.n;
+    const rows = (await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM galleries",
+    ).first<{ n: number }>())!.n;
     expect(await deleteGallery(e, T2, GA)).toBe("not_found");
     expect(await deleteGallery(e, T1, GB)).toBe("not_found");
     expect(r2).toEqual([]);
@@ -198,7 +202,9 @@ describe("T7.2j deleteGallery is tenant-scoped", () => {
       .all<{ status: string }>();
     expect(g.results.map((r) => r.status)).toEqual(["published", "published"]);
     expect(
-      (await env.DB.prepare("SELECT COUNT(*) AS n FROM galleries").first<{ n: number }>())!.n,
+      (await env.DB.prepare("SELECT COUNT(*) AS n FROM galleries").first<{
+        n: number;
+      }>())!.n,
     ).toBe(rows);
   });
 
@@ -242,16 +248,31 @@ describe("T7.2j deleteGallery is tenant-scoped", () => {
       T1,
       T2,
     );
-    expect([...(await ignoredFolderIds(env as Env, T1))].sort()).toEqual(["shared-name"]);
+    expect([...(await ignoredFolderIds(env as Env, T1))].sort()).toEqual([
+      "shared-name",
+    ]);
     await deleteGallery(env as Env, T1, GA);
-    expect([...(await ignoredFolderIds(env as Env, T1))].sort()).toEqual(["folder-a", "shared-name"]);
-    expect([...(await ignoredFolderIds(env as Env, T2))]).toEqual(["shared-name"]);
+    expect([...(await ignoredFolderIds(env as Env, T1))].sort()).toEqual([
+      "folder-a",
+      "shared-name",
+    ]);
+    expect([...(await ignoredFolderIds(env as Env, T2))]).toEqual([
+      "shared-name",
+    ]);
     expect(await isDeleting(env as Env, T2, "folder-a")).toBe(false);
     expect(await isDeleting(env as Env, T1, "folder-a")).toBe(true);
-    expect((await ignoredFolders(env as Env, T2)).map((f) => f.driveFolderId)).toEqual(["shared-name"]);
+    expect(
+      (await ignoredFolders(env as Env, T2)).map((f) => f.driveFolderId),
+    ).toEqual(["shared-name"]);
     // B cannot re-include A's folder (by id or by handle), A re-includes its own only.
     expect(await reincludeFolder(env as Env, T2, "folder-a")).toBe(false);
-    expect(await reincludeByHandle(env as Env, T2, await folderHandle(env as Env, "folder-a"))).toBe(false);
+    expect(
+      await reincludeByHandle(
+        env as Env,
+        T2,
+        await folderHandle(env as Env, "folder-a"),
+      ),
+    ).toBe(false);
     expect(await count("ignored_folders", T1)).toBe(2);
     expect(await reincludeFolder(env as Env, T1, "shared-name")).toBe(true);
     expect(await count("ignored_folders", T2)).toBe(1);

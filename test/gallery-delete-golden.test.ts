@@ -103,9 +103,7 @@ describe("T7.2j gallery deletion of tenant #1 (golden)", () => {
     out.push(await ignoredFolders(e, T1).then((l) => l.length));
     out.push(await isDeleting(e, T1, "folder-a"));
     out.push(await reincludeByHandle(e, T1, "nope"));
-    out.push(
-      await reincludeByHandle(e, T1, await folderHandle(e, "folder-a")),
-    );
+    out.push(await reincludeByHandle(e, T1, await folderHandle(e, "folder-a")));
     out.push(await reincludeFolder(e, T1, "folder-a"));
     const doc = {
       results: out,
