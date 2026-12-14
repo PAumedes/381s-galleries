@@ -1,5 +1,6 @@
 import { b64urlDecode, b64urlEncode, signToken, verifyToken } from "./crypto";
 import { assertTenantId, boundToTenant } from "./tenant";
+import { isTenantAdmin, normalizeEmail } from "./tenant-admin";
 
 export interface GallerySession {
   galleryId: string;
@@ -19,8 +20,16 @@ export interface GallerySession {
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 type SessionEnv = Pick<Env, "SESSION_SECRET">;
-type AdminEnv = Pick<Env, "ADMIN_EMAIL" | "DRIVE_MODE"> &
-  Partial<Pick<Env, "ALLOW_DEV_ADMIN" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD">>;
+type AdminEnv = Pick<Env, "ADMIN_EMAIL" | "DRIVE_MODE" | "DB"> &
+  Partial<
+    Pick<
+      Env,
+      | "ALLOW_DEV_ADMIN"
+      | "ACCESS_TEAM_DOMAIN"
+      | "ACCESS_AUD"
+      | "TENANT_BASE_DOMAIN"
+    >
+  >;
 
 /**
  * First 16 base64url chars of HMAC-SHA256(SESSION_SECRET, pinHash === null ? "pin:none" : "pin:h:" + pinHash).
@@ -257,79 +266,103 @@ async function verifyAccessJwt(
   const tokenAud = payload.aud;
   const auds = Array.isArray(tokenAud) ? tokenAud : [tokenAud];
   if (!auds.includes(aud)) return null;
-  return typeof email === "string" ? email.trim().toLowerCase() : null;
+  return normalizeEmail(email);
 }
 
 /**
  * Admin guard. Cloudflare Access sits in front of /admin* and /api/admin*.
  * The `Cf-Access-Authenticated-User-Email` header alone is never enough: the
  * `Cf-Access-Jwt-Assertion` JWT must verify (RS256 against the team JWKS, aud,
- * iss, exp/nbf) and its `email` claim, which is authoritative, must equal
- * ADMIN_EMAIL (case-insensitive). The header must match too. Without the JWT
- * header, the `CF_Authorization` cookie JWT is verified the same way.
+ * iss, exp/nbf) and its `email` claim, which is authoritative, must equal the
+ * header (both normalised: trimmed, lowercase). Without the JWT header, the
+ * `CF_Authorization` cookie JWT is verified the same way.
+ *
+ * The verified email is then admin only of the tenant of the request Host
+ * (`tenantId`, from the Worker's tenant gate, never from a header): see
+ * `isTenantAdmin` (T7.4). Everyone else, of any other tenant included, gets the
+ * same refusal as an anonymous visitor.
  *
  * LOCAL DEV EXCEPTION: nothing is required only when ALL hold:
  * DRIVE_MODE is "mock", ALLOW_DEV_ADMIN is "1" (set only in .dev.vars, never
  * in wrangler.jsonc), and the request host is localhost or 127.0.0.1.
  */
-async function checkAdmin(request: Request, env: AdminEnv): Promise<boolean> {
-  const admin = env.ADMIN_EMAIL?.trim().toLowerCase();
-  const header = request.headers
-    .get("Cf-Access-Authenticated-User-Email")
-    ?.trim()
-    .toLowerCase();
+async function verifiedEmails(
+  request: Request,
+  env: AdminEnv,
+): Promise<string[]> {
   const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
   if (jwt) {
     // Header path (preferred): the email header must match too.
-    if (admin && header === admin) {
-      const email = await verifyAccessJwt(jwt, env);
-      if (email === admin) return true;
-    }
-  } else if (admin) {
-    // Cookie path: single-fetch `.data` URLs (e.g. /admin.data) fall outside
-    // the Access paths, so Access does not add its headers. The
-    // `CF_Authorization` cookie holds the same signed JWT; it is verified
-    // identically and its email claim is authoritative (no email header
-    // exists on this path).
-    for (const token of getCookies(request, "CF_Authorization")) {
-      if (!token) continue;
-      if ((await verifyAccessJwt(token, env)) === admin) return true;
-    }
+    const header = normalizeEmail(
+      request.headers.get("Cf-Access-Authenticated-User-Email"),
+    );
+    if (!header) return [];
+    const email = await verifyAccessJwt(jwt, env);
+    return email === header ? [email] : [];
+  }
+  // Cookie path: single-fetch `.data` URLs (e.g. /admin.data) fall outside
+  // the Access paths, so Access does not add its headers. The
+  // `CF_Authorization` cookie holds the same signed JWT; it is verified
+  // identically and its email claim is authoritative (no email header
+  // exists on this path).
+  const out = new Set<string>();
+  for (const token of getCookies(request, "CF_Authorization")) {
+    if (!token) continue;
+    const email = await verifyAccessJwt(token, env);
+    if (email) out.add(email);
+  }
+  return [...out];
+}
+
+async function checkAdmin(
+  request: Request,
+  env: AdminEnv,
+  tenantId: string,
+): Promise<boolean> {
+  for (const email of await verifiedEmails(request, env)) {
+    if (await isTenantAdmin(env, tenantId, email)) return true;
   }
   const host = new URL(request.url).hostname;
-  if (
+  return (
     env.DRIVE_MODE === "mock" &&
     env.ALLOW_DEV_ADMIN === "1" &&
     (host === "localhost" || host === "127.0.0.1")
-  ) {
-    return true;
-  }
-  return false;
+  );
 }
 
 const verdicts = new WeakMap<
   Request,
-  { env: AdminEnv; ok: Promise<boolean> }
+  { env: AdminEnv; tenantId: string; ok: Promise<boolean> }[]
 >();
 
 /**
- * Whether the request is from the verified admin (same rules as
- * requireAdmin, never throws). The verdict is cached per Request/env so the
- * root loader and the admin route verify the Access JWT once per request.
+ * Whether the request is from a verified admin of `tenantId` (same rules as
+ * requireAdmin; rejects only with the 503 Response of a failed `tenant_admins`
+ * lookup, which is never read as "not admin"). The verdict is cached per Request/env/tenant so
+ * the root loader and the admin route verify the Access JWT, and read
+ * `tenant_admins`, once per request. Never cached across requests: removing an
+ * admin row takes effect on the next request.
  */
-export function isAdmin(request: Request, env: AdminEnv): Promise<boolean> {
-  const hit = verdicts.get(request);
-  if (hit && hit.env === env) return hit.ok;
-  const ok = checkAdmin(request, env);
-  verdicts.set(request, { env, ok });
+export function isAdmin(
+  request: Request,
+  env: AdminEnv,
+  tenantId: string,
+): Promise<boolean> {
+  const list = verdicts.get(request) ?? [];
+  const hit = list.find((v) => v.env === env && v.tenantId === tenantId);
+  if (hit) return hit.ok;
+  const ok = checkAdmin(request, env, tenantId);
+  list.push({ env, tenantId, ok });
+  verdicts.set(request, list);
   return ok;
 }
 
-/** Throws a 401 Response unless the request is from the verified admin. */
+/** Throws a 401 Response unless the request is from a verified admin of `tenantId`. */
 export async function requireAdmin(
   request: Request,
   env: AdminEnv,
+  tenantId: string,
 ): Promise<void> {
-  if (!(await isAdmin(request, env)))
+  if (!(await isAdmin(request, env, tenantId)))
     throw new Response("Unauthorized", { status: 401 });
 }

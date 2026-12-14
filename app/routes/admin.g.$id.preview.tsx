@@ -36,7 +36,7 @@ export async function previewData(
   id: string,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const [g] = await forTenant(e, tenantId)
     .db.select()
     .from(schema.galleries)

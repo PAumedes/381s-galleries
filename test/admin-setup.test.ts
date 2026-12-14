@@ -81,33 +81,47 @@ beforeEach(async () => {
 
 describe("adminAction", () => {
   it("401 for non-admin", async () => {
-    expect(await status(adminAction(post({}), nonAdmin))).toBe(401);
+    expect(await status(adminAction(post({}), nonAdmin, TENANT_1_ID))).toBe(
+      401,
+    );
   });
   it("403 for cross-site (Sec-Fetch-Site)", async () => {
     expect(
       await status(
-        adminAction(post({}, { "Sec-Fetch-Site": "cross-site" }), e),
+        adminAction(
+          post({}, { "Sec-Fetch-Site": "cross-site" }),
+          e,
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(403);
   });
   it("403 for foreign Origin", async () => {
     expect(
-      await status(adminAction(post({}, { Origin: "https://evil.test" }), e)),
+      await status(
+        adminAction(post({}, { Origin: "https://evil.test" }), e, TENANT_1_ID),
+      ),
     ).toBe(403);
   });
   it("401 wins over 403 for non-admin cross-site", async () => {
     expect(
       await status(
-        adminAction(post({}, { "Sec-Fetch-Site": "cross-site" }), nonAdmin),
+        adminAction(
+          post({}, { "Sec-Fetch-Site": "cross-site" }),
+          nonAdmin,
+          TENANT_1_ID,
+        ),
       ),
     ).toBe(401);
   });
-  it("returns the admin email when ok", async () => {
-    const r = await adminAction(
-      post({}, { "Sec-Fetch-Site": "same-origin" }),
-      e,
-    );
-    expect(r).toBe("admin@example.com");
+  it("resolves when admin and same-origin", async () => {
+    await expect(
+      adminAction(
+        post({}, { "Sec-Fetch-Site": "same-origin" }),
+        e,
+        TENANT_1_ID,
+      ),
+    ).resolves.toBeUndefined();
   });
 });
 

@@ -61,8 +61,8 @@ describe("isAdmin", () => {
   it("is cached per request (one verification for root loader + route)", async () => {
     const r = new Request("https://x.test/admin");
     const e = { ...env };
-    const a = isAdmin(r, e);
-    expect(isAdmin(r, e)).toBe(a);
+    const a = isAdmin(r, e, TENANT_1_ID);
+    expect(isAdmin(r, e, TENANT_1_ID)).toBe(a);
     expect(await a).toBe(false);
   });
 });

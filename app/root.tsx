@@ -34,7 +34,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   // Admin strings only for a verified admin (the verdict is cached per
   // request, so the admin route's own requireAdmin does not verify again).
   const verifiedAdmin =
-    isAdminPath(url.pathname) && (await isAdmin(request, env));
+    isAdminPath(url.pathname) &&
+    (await isAdmin(request, env, context.get(tenantContext).id));
   const { lang, messages } = messagesForRequest(request, verifiedAdmin);
   const payload = {
     lang,

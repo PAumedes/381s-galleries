@@ -34,7 +34,7 @@ export async function cardData(
   id: string,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const url = new URL(request.url);
   const [g] = await forTenant(e, tenantId)
     .db.select({

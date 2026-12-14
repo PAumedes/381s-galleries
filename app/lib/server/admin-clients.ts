@@ -26,7 +26,7 @@ export async function clientsListData(
   env: Env,
   tenantId: string,
 ) {
-  await requireAdmin(request, env);
+  await requireAdmin(request, env, tenantId);
   const t = requestT(request);
   const rows = await listClients(env, tenantId);
   return {
@@ -51,7 +51,7 @@ export async function clientEditData(
   tenantId: string,
   id: string,
 ) {
-  await requireAdmin(request, env);
+  await requireAdmin(request, env, tenantId);
   const c = await getClient(env, tenantId, id);
   if (!c) throw new Response("Not found", { status: 404 });
   const g = schema.galleries;
@@ -117,7 +117,7 @@ export async function createClientAction(
   env: Env,
   tenantId: string,
 ): Promise<ClientActionResult> {
-  await adminAction(request, env);
+  await adminAction(request, env, tenantId);
   const t = requestT(request);
   const form = await readLogoForm(request);
   if (!form) return fail("create", t("admin.msg.invalidRequest"));
@@ -131,7 +131,7 @@ export async function clientAction(
   tenantId: string,
   id: string,
 ): Promise<ClientActionResult> {
-  await adminAction(request, env);
+  await adminAction(request, env, tenantId);
   const t = requestT(request);
   // Body cap first: the logo upload is the one large body (same cap as
   // Ajustes), and the only multipart form; anything else over the cap is invalid.

@@ -18,7 +18,7 @@ export async function serveAdminImage(
   ctx: Pick<ExecutionContext, "waitUntil">,
   deps: ImageDeps,
 ): Promise<Response> {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, deps.tenantId);
   const res = await serveImage(request, params, e, ctx, deps, { admin: true });
   return adminImageResponse(res);
 }

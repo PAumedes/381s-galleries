@@ -99,7 +99,7 @@ export async function handleConnect(
   env: FlowEnv,
   tenantId: string,
 ): Promise<Response> {
-  await requireAdmin(request, env);
+  await requireAdmin(request, env, tenantId);
   assertTenantId(tenantId);
   const redirectUri = redirectUriFor(env, request);
   if (!redirectUri) return bad();
@@ -126,7 +126,7 @@ export async function handleCallback(
   tenantId: string,
   fetchImpl?: FetchImpl,
 ): Promise<Response> {
-  await requireAdmin(request, env);
+  await requireAdmin(request, env, tenantId);
   assertTenantId(tenantId); // before the one-time code is spent
   const url = new URL(request.url);
   const redirectUri = redirectUriFor(env, request);

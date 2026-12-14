@@ -258,7 +258,7 @@ describe("requireAdmin", () => {
   it("accepts a valid JWT + matching header, case-insensitive", async () => {
     const jwt = await makeJwt(pair.privateKey, { email: "ADMIN@example.com" });
     await expect(
-      requireAdmin(mk(url, "ADMIN@example.COM", jwt), google),
+      requireAdmin(mk(url, "ADMIN@example.COM", jwt), google, TENANT_1_ID),
     ).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith(
       `https://${TEAM}/cdn-cgi/access/certs`,
@@ -266,95 +266,131 @@ describe("requireAdmin", () => {
   });
   it("caches the JWKS between calls", async () => {
     const jwt = await makeJwt(pair.privateKey, {});
-    await requireAdmin(mk(url, "admin@example.com", jwt), google);
-    await requireAdmin(mk(url, "admin@example.com", jwt), google);
+    await requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID);
+    await requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it("401 on wrong aud", async () => {
     const jwt = await makeJwt(pair.privateKey, { aud: ["other"] });
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 when expired (beyond skew)", async () => {
     const jwt = await makeJwt(pair.privateKey, {
       exp: Math.floor(Date.now() / 1000) - 120,
     });
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 when not yet valid (nbf beyond skew)", async () => {
     const jwt = await makeJwt(pair.privateKey, {
       nbf: Math.floor(Date.now() / 1000) + 120,
     });
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 on wrong iss", async () => {
     const jwt = await makeJwt(pair.privateKey, { iss: "https://evil.test" });
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 on bad signature (signed by another key)", async () => {
     const jwt = await makeJwt(other.privateKey, {});
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 on non-RS256 alg", async () => {
     const jwt = await makeJwt(pair.privateKey, {}, { alg: "none", kid: KID });
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 when JWT email differs even if the header matches", async () => {
     const jwt = await makeJwt(pair.privateKey, { email: "evil@example.com" });
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 when the header differs even if the JWT matches", async () => {
     const jwt = await makeJwt(pair.privateKey, {});
-    await expect401(requireAdmin(mk(url, "evil@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "evil@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 with the header but no JWT", async () => {
-    await expect401(requireAdmin(mk(url, "admin@example.com"), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com"), google, TENANT_1_ID),
+    );
   });
   it("401 when ACCESS_AUD / ACCESS_TEAM_DOMAIN are not configured", async () => {
     const jwt = await makeJwt(pair.privateKey, {});
     await expect401(
-      requireAdmin(mk(url, "admin@example.com", jwt), {
-        ADMIN_EMAIL: "Admin@Example.com",
-        DRIVE_MODE: "google",
-      }),
+      requireAdmin(
+        mk(url, "admin@example.com", jwt),
+        {
+          ADMIN_EMAIL: "Admin@Example.com",
+          DRIVE_MODE: "google",
+        },
+        TENANT_1_ID,
+      ),
     );
   });
   it("401 when the JWKS fetch fails", async () => {
     fetchMock.mockRejectedValue(new Error("network"));
     const jwt = await makeJwt(pair.privateKey, {});
-    await expect401(requireAdmin(mk(url, "admin@example.com", jwt), google));
+    await expect401(
+      requireAdmin(mk(url, "admin@example.com", jwt), google, TENANT_1_ID),
+    );
   });
   it("401 on missing header in google mode, even on localhost", async () => {
     for (const u of ["https://s.test/admin", "http://localhost:5173/admin"]) {
-      await expect401(requireAdmin(mk(u), google));
+      await expect401(requireAdmin(mk(u), google, TENANT_1_ID));
     }
   });
   it("bypass ok only with mock + ALLOW_DEV_ADMIN=1 + localhost", async () => {
     await expect(
-      requireAdmin(mk("http://localhost:5173/admin"), mock),
+      requireAdmin(mk("http://localhost:5173/admin"), mock, TENANT_1_ID),
     ).resolves.toBeUndefined();
     await expect(
-      requireAdmin(mk("http://127.0.0.1:5173/admin"), mock),
+      requireAdmin(mk("http://127.0.0.1:5173/admin"), mock, TENANT_1_ID),
     ).resolves.toBeUndefined();
   });
   it("401 in mock mode when ALLOW_DEV_ADMIN is missing", async () => {
     await expect401(
-      requireAdmin(mk("http://localhost:5173/admin"), {
-        ADMIN_EMAIL: "Admin@Example.com",
-        DRIVE_MODE: "mock",
-      }),
+      requireAdmin(
+        mk("http://localhost:5173/admin"),
+        {
+          ADMIN_EMAIL: "Admin@Example.com",
+          DRIVE_MODE: "mock",
+        },
+        TENANT_1_ID,
+      ),
     );
   });
   it("401 on a wrong email header in mock+localhost without ALLOW_DEV_ADMIN", async () => {
     await expect401(
-      requireAdmin(mk("http://localhost:5173/admin", "evil@example.com"), {
-        ADMIN_EMAIL: "Admin@Example.com",
-        DRIVE_MODE: "mock",
-      }),
+      requireAdmin(
+        mk("http://localhost:5173/admin", "evil@example.com"),
+        {
+          ADMIN_EMAIL: "Admin@Example.com",
+          DRIVE_MODE: "mock",
+        },
+        TENANT_1_ID,
+      ),
     );
   });
   it("401 in mock mode on a non-localhost host", async () => {
     await expect401(
-      requireAdmin(mk("https://gallery.381studios.ar/admin"), mock),
+      requireAdmin(
+        mk("https://gallery.381studios.ar/admin"),
+        mock,
+        TENANT_1_ID,
+      ),
     );
   });
 });
@@ -390,13 +426,17 @@ describe("requireAdmin via CF_Authorization cookie", () => {
   it("cookie-only valid token is accepted (no email header)", async () => {
     const jwt = await makeJwt(pair.privateKey, {});
     await expect(
-      requireAdmin(withCookie(`CF_Authorization=${jwt}`), google),
+      requireAdmin(withCookie(`CF_Authorization=${jwt}`), google, TENANT_1_ID),
     ).resolves.toBeUndefined();
   });
   it("parses the cookie among other cookies", async () => {
     const jwt = await makeJwt(pair.privateKey, {});
     await expect(
-      requireAdmin(withCookie(`a=1; CF_Authorization=${jwt}; g_x=2`), google),
+      requireAdmin(
+        withCookie(`a=1; CF_Authorization=${jwt}; g_x=2`),
+        google,
+        TENANT_1_ID,
+      ),
     ).resolves.toBeUndefined();
   });
   it("401 on wrong aud / expired / bad signature / wrong email", async () => {
@@ -410,15 +450,21 @@ describe("requireAdmin via CF_Authorization cookie", () => {
     ];
     for (const jwt of bad) {
       await expect401(
-        requireAdmin(withCookie(`CF_Authorization=${jwt}`), google),
+        requireAdmin(
+          withCookie(`CF_Authorization=${jwt}`),
+          google,
+          TENANT_1_ID,
+        ),
       );
     }
   });
   it("401 on a forged non-JWT cookie or an empty one", async () => {
     await expect401(
-      requireAdmin(withCookie("CF_Authorization=forged"), google),
+      requireAdmin(withCookie("CF_Authorization=forged"), google, TENANT_1_ID),
     );
-    await expect401(requireAdmin(withCookie("CF_Authorization="), google));
+    await expect401(
+      requireAdmin(withCookie("CF_Authorization="), google, TENANT_1_ID),
+    );
   });
   it("header JWT is preferred: an invalid header is not rescued by a valid cookie", async () => {
     const good = await makeJwt(pair.privateKey, {});
@@ -430,6 +476,7 @@ describe("requireAdmin via CF_Authorization cookie", () => {
           "Cf-Access-Authenticated-User-Email": "admin@example.com",
         }),
         google,
+        TENANT_1_ID,
       ),
     );
     await expect(
@@ -439,6 +486,7 @@ describe("requireAdmin via CF_Authorization cookie", () => {
           "Cf-Access-Authenticated-User-Email": "admin@example.com",
         }),
         google,
+        TENANT_1_ID,
       ),
     ).resolves.toBeUndefined();
   });

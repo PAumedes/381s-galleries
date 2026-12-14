@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { shape } from "./support/http";
 import {
@@ -108,6 +109,7 @@ describe("adminAssetResponse", () => {
     const denied = await adminAssetResponse(
       new Request(`${ORIGIN}/admin-assets/a-1.js`),
       env,
+      TENANT_1_ID,
     );
     expect(await shape(denied!)).toEqual({
       status: 404,
@@ -117,6 +119,7 @@ describe("adminAssetResponse", () => {
     const res = await adminAssetResponse(
       await asAdmin("/admin-assets/a-1.js", "POST"),
       env,
+      TENANT_1_ID,
     );
     expect(await shape(res!)).toEqual({
       status: 405,
@@ -143,14 +146,18 @@ describe("adminAssetResponse", () => {
       "/x/admin-assets/a.js",
       "/img/1/thumb",
     ]) {
-      expect(await adminAssetResponse(get(p), env)).toBeNull();
+      expect(await adminAssetResponse(get(p), env, TENANT_1_ID)).toBeNull();
     }
     expect(assetsFetch).not.toHaveBeenCalled();
   });
 
   describe("non-admins get a bare 404", () => {
     it("no credentials", async () => {
-      const res = await adminAssetResponse(get("/admin-assets/a-1.js"), env);
+      const res = await adminAssetResponse(
+        get("/admin-assets/a-1.js"),
+        env,
+        TENANT_1_ID,
+      );
       expectDenied(res);
       expect(await res!.text()).toBe("Not found");
       expect(assetsFetch).not.toHaveBeenCalled();
@@ -162,6 +169,7 @@ describe("adminAssetResponse", () => {
           "Cf-Access-Authenticated-User-Email": "admin@example.com",
         }),
         env,
+        TENANT_1_ID,
       );
       expectDenied(res);
       expect(assetsFetch).not.toHaveBeenCalled();
@@ -175,6 +183,7 @@ describe("adminAssetResponse", () => {
             "Cf-Access-Authenticated-User-Email": "admin@example.com",
           }),
           env,
+          TENANT_1_ID,
         ),
       );
       expect(assetsFetch).not.toHaveBeenCalled();
@@ -188,6 +197,7 @@ describe("adminAssetResponse", () => {
             "Cf-Access-Authenticated-User-Email": "evil@example.com",
           }),
           env,
+          TENANT_1_ID,
         ),
       );
       expect(assetsFetch).not.toHaveBeenCalled();
@@ -199,6 +209,7 @@ describe("adminAssetResponse", () => {
             "Cf-Access-Authenticated-User-Email": "admin@example.com",
           }),
           env,
+          TENANT_1_ID,
         ),
       );
     });
@@ -207,22 +218,37 @@ describe("adminAssetResponse", () => {
         await adminAssetResponse(
           get("/admin-assets/a-1.js", { Cookie: "CF_Authorization=forged" }),
           env,
+          TENANT_1_ID,
         ),
       );
     });
     it("the local dev bypass does not apply off localhost", async () => {
       env = { ...env, DRIVE_MODE: "mock", ALLOW_DEV_ADMIN: "1" };
-      expectDenied(await adminAssetResponse(get("/admin-assets/a-1.js"), env));
+      expectDenied(
+        await adminAssetResponse(get("/admin-assets/a-1.js"), env, TENANT_1_ID),
+      );
     });
     it("the 404 reveals nothing about existence (same for missing files)", async () => {
-      const a = await adminAssetResponse(get("/admin-assets/a-1.js"), env);
-      const b = await adminAssetResponse(get("/admin-assets/nope.js"), env);
+      const a = await adminAssetResponse(
+        get("/admin-assets/a-1.js"),
+        env,
+        TENANT_1_ID,
+      );
+      const b = await adminAssetResponse(
+        get("/admin-assets/nope.js"),
+        env,
+        TENANT_1_ID,
+      );
       expect(await a!.text()).toBe(await b!.text());
     });
     it("non-admin non-GET methods are 404 too", async () => {
       for (const m of ["POST", "PUT", "DELETE", "OPTIONS", "HEAD"]) {
         expectDenied(
-          await adminAssetResponse(get("/admin-assets/a.js", {}, m), env),
+          await adminAssetResponse(
+            get("/admin-assets/a.js", {}, m),
+            env,
+            TENANT_1_ID,
+          ),
         );
       }
     });
@@ -233,6 +259,7 @@ describe("adminAssetResponse", () => {
       const res = await adminAssetResponse(
         await asAdmin("/admin-assets/admin.g._id-BxwF2k1_.js"),
         env,
+        TENANT_1_ID,
       );
       expect(res!.status).toBe(200);
       expect(await res!.text()).toBe("export default 1;");
@@ -254,6 +281,7 @@ describe("adminAssetResponse", () => {
       const res = await adminAssetResponse(
         get("/admin-assets/a-1.js", { Cookie: `x=1; CF_Authorization=${jwt}` }),
         env,
+        TENANT_1_ID,
       );
       expect(res!.status).toBe(200);
     });
@@ -263,6 +291,7 @@ describe("adminAssetResponse", () => {
       const res = await adminAssetResponse(
         new Request("http://localhost:5186/admin-assets/a-1.js"),
         env,
+        TENANT_1_ID,
       );
       expect(res!.status).toBe(200);
     });
@@ -274,6 +303,7 @@ describe("adminAssetResponse", () => {
       const res = await adminAssetResponse(
         await asAdmin("/admin-assets/a-1.js", "HEAD"),
         env,
+        TENANT_1_ID,
       );
       expect(res!.status).toBe(200);
       expect(res!.headers.get("Cache-Control")).toContain("immutable");
@@ -285,6 +315,7 @@ describe("adminAssetResponse", () => {
         const res = await adminAssetResponse(
           await asAdmin("/admin-assets/a-1.js", m),
           env,
+          TENANT_1_ID,
         );
         expect(res!.status).toBe(405);
         expect(res!.headers.get("Allow")).toBe("GET, HEAD");
@@ -298,6 +329,7 @@ describe("adminAssetResponse", () => {
       const res = await adminAssetResponse(
         await asAdmin("/admin-assets/gone-1.js"),
         env,
+        TENANT_1_ID,
       );
       expect(res!.status).toBe(404);
       expect(res!.headers.get("Cache-Control")).toBe("no-store");
@@ -309,7 +341,7 @@ describe("adminAssetResponse", () => {
       );
       const req = await asAdmin("/admin-assets/a-1.js");
       req.headers.set("If-None-Match", '"abc"');
-      const res = await adminAssetResponse(req, env);
+      const res = await adminAssetResponse(req, env, TENANT_1_ID);
       expect(res!.status).toBe(304);
       expect(res!.headers.get("Cache-Control")).toContain("private");
       const fwd = assetsFetch.mock.calls[0][0] as Request;
@@ -317,7 +349,11 @@ describe("adminAssetResponse", () => {
     });
 
     it("never forwards credentials to the assets binding", async () => {
-      await adminAssetResponse(await asAdmin("/admin-assets/a-1.js"), env);
+      await adminAssetResponse(
+        await asAdmin("/admin-assets/a-1.js"),
+        env,
+        TENANT_1_ID,
+      );
       const fwd = assetsFetch.mock.calls[0][0] as Request;
       expect(fwd.headers.get("Cf-Access-Jwt-Assertion")).toBeNull();
       expect(fwd.headers.get("Cookie")).toBeNull();
@@ -351,7 +387,11 @@ describe("adminAssetResponse", () => {
     ];
     for (const p of paths) {
       it(`${p} is refused and never reaches ASSETS`, async () => {
-        const res = await adminAssetResponse(await asAdmin(p), env);
+        const res = await adminAssetResponse(
+          await asAdmin(p),
+          env,
+          TENANT_1_ID,
+        );
         expect(res).not.toBeNull();
         expect(res!.status).toBe(404);
         expect(res!.headers.get("Cache-Control")).toBe("no-store");
@@ -364,6 +404,7 @@ describe("adminAssetResponse", () => {
       const res = await adminAssetResponse(
         await asAdmin("/admin-assets/../assets/x.js"),
         env,
+        TENANT_1_ID,
       );
       expect(res).toBeNull();
       expect(assetsFetch).not.toHaveBeenCalled();
@@ -373,6 +414,7 @@ describe("adminAssetResponse", () => {
       await adminAssetResponse(
         await asAdmin("/admin-assets/a-1.js?x=../y"),
         env,
+        TENANT_1_ID,
       );
       const fwd = assetsFetch.mock.calls[0][0] as Request;
       expect(new URL(fwd.url).pathname).toBe("/admin-assets/a-1.js");
@@ -383,6 +425,7 @@ describe("adminAssetResponse", () => {
       const res = await adminAssetResponse(
         await asAdmin("/admin-assets/a$b.js"),
         env,
+        TENANT_1_ID,
       );
       expect(res!.status).toBe(404);
     });
