@@ -249,7 +249,7 @@ async function purgeVersionCaches(
   if (cleaned > 0)
     await tdb
       .prepare(
-        "DELETE FROM photo_versions WHERE rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
+        "DELETE FROM photo_versions WHERE tenant_id = ?3 AND rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
       )
       .bind(galleryId, cleaned, tenantId)
       .run();
@@ -326,7 +326,7 @@ async function deleteLocked(
     .select({
       folder: schema.galleries.driveFolderId,
       // Whatever the flag says now: rows of versions >= 2 outlive a switch-off.
-      hasVersions: sql<number>`exists (select 1 from photo_versions pv where pv.tenant_id = ${schema.galleries.tenantId} and pv.gallery_id = ${schema.galleries.id} and pv.version >= 2)`,
+      hasVersions: sql<number>`exists (select 1 from photo_versions pv where pv.tenant_id = galleries.tenant_id and pv.gallery_id = galleries.id and pv.version >= 2)`,
     })
     .from(schema.galleries)
     .where(

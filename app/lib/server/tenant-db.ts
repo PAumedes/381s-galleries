@@ -1,4 +1,5 @@
 import { getDb } from "../../db";
+import { tenantScopeViolation } from "./tenant-sql-guard";
 
 /**
  * The ONLY allowed entry to the database (T7.1). A test
@@ -7,12 +8,12 @@ import { getDb } from "../../db";
  * files is empty (T7.2z).
  *
  * Every statement prepared here (also the ones drizzle builds through `db`) is
- * checked by `tenantScopeViolation` when the SQL guard is on (tests turn it on
- * for every file: test/support/tenant-sql-guard-setup.ts): a statement that
- * touches a tenant table without naming `tenant_id` throws before it reaches
- * D1. Production leaves the guard off (no parsing on the request path); the
- * isolation itself rests on the explicit predicates, the composite FKs and the
- * NOT NULL `tenant_id` (migration 0031).
+ * checked by `tenantScopeViolation` (tenant-sql-guard.ts) when the SQL guard is
+ * on. That is a TEST-TIME aid (tests turn it on for every file:
+ * test/support/tenant-sql-guard-setup.ts); production leaves it off (no parsing
+ * on the request path) and its isolation rests on the hand-written explicit
+ * `tenant_id` predicates, the composite FKs and the NOT NULL `tenant_id`
+ * (migration 0031).
  */
 export interface TenantDb {
   readonly tenantId: string;
@@ -22,58 +23,7 @@ export interface TenantDb {
   batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
 }
 
-/** Every table that carries `tenant_id` (the schema guard test keeps this list honest). */
-const TENANT_TABLES = new Set([
-  "clients",
-  "galleries",
-  "delivery_rounds",
-  "photos",
-  "visitors",
-  "photo_versions",
-  "favorites",
-  "photo_approvals",
-  "downloads",
-  "gallery_views",
-  "rate_limits",
-  "settings",
-  "ignored_folders",
-]);
-const TABLE_REF = /\b(?:from|join|into|update)\s+["`]?([a-z_]+)["`]?/gi;
-/** A predicate, not a selected column: `tenant_id = ?`, `"t"."tenant_id" IN (...)`, `tenant_id IS ...`. */
-const TENANT_PREDICATE = /\btenant_id["`]?\s*(?:=|in\b|is\b)/i;
-const INSERT = /^\s*(?:insert|replace)\b/i;
-
-/**
- * Why `sql` is not allowed through a tenant wrapper, or null when it is.
- * `platformTables` set (even empty) = the platform wrapper: only the platform
- * tables (`tenants`, `tenant_admins`, not tenant data) plus the tables named
- * there; undefined = a tenant wrapper: a tenant table needs the tenant filter
- * (a predicate for select/update/delete, the column for an insert).
- */
-export function tenantScopeViolation(
-  sql: string,
-  platformTables?: readonly string[],
-): string | null {
-  const touched = [...sql.matchAll(TABLE_REF)]
-    .map((m) => m[1]!.toLowerCase())
-    .filter((t) => TENANT_TABLES.has(t));
-  if (touched.length === 0) return null;
-  if (platformTables) {
-    // Allowed tenant tables are READ-only (a select), never written.
-    const other = /^\s*(?:with|select)\b/i.test(sql)
-      ? touched.filter((t) => !platformTables.includes(t))
-      : touched;
-    return other.length
-      ? `platform statement touches tenant data (${[...new Set(other)].join(", ")}): ${sql.slice(0, 120)}`
-      : null;
-  }
-  const ok = INSERT.test(sql)
-    ? /\btenant_id\b/i.test(sql)
-    : TENANT_PREDICATE.test(sql);
-  return ok
-    ? null
-    : `tenant scope: statement on ${[...new Set(touched)].join(", ")} does not name tenant_id: ${sql.slice(0, 120)}`;
-}
+export { tenantScopeViolation };
 
 let sqlGuard = false;
 /** Turn the statement guard on (tests) or off. Off by default. */

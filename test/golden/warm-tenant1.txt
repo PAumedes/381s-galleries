@@ -1048,30 +1048,34 @@
       ]
     },
     {
-      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null))",
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and \"photos\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null))",
       "binds": [
+        "<tenant1>",
         "<tenant1>",
         "archived"
       ]
     },
     {
-      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"cache_warm_key\" = \"photos\".\"cache_expected_key\")",
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and \"photos\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"cache_warm_key\" = \"photos\".\"cache_expected_key\")",
       "binds": [
+        "<tenant1>",
         "<tenant1>",
         "archived"
       ]
     },
     {
-      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"gallery_id\" = ?)",
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and \"photos\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"gallery_id\" = ?)",
       "binds": [
+        "<tenant1>",
         "<tenant1>",
         "archived",
         "gggggggg-0000-0000-0000-0000000000a1"
       ]
     },
     {
-      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"gallery_id\" = ? and \"photos\".\"cache_warm_key\" = \"photos\".\"cache_expected_key\")",
+      "sql": "select count(*) from \"photos\" inner join \"galleries\" on \"galleries\".\"id\" = \"photos\".\"gallery_id\" where (\"galleries\".\"tenant_id\" = ? and \"photos\".\"tenant_id\" = ? and (\"galleries\".\"status\" <> ? and \"photos\".\"missing_since\" is null) and \"photos\".\"gallery_id\" = ? and \"photos\".\"cache_warm_key\" = \"photos\".\"cache_expected_key\")",
       "binds": [
+        "<tenant1>",
         "<tenant1>",
         "archived",
         "gggggggg-0000-0000-0000-0000000000a1"

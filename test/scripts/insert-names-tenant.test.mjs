@@ -30,17 +30,20 @@ const sources = ["app", "workers", "scripts"].flatMap((d) => {
 
 export function offenders(src) {
   const bad = [];
+  // INSERT / REPLACE with or without a column list. A column list with a
+  // run-time part (`${...}`) is flagged unless `tenant_id` is in it literally.
   const re = new RegExp(
-    `INSERT\\s+(?:OR\\s+\\w+\\s+)?INTO\\s+[\`"]?(${TABLES})[\`"]?\\s*\\(([^)]*)\\)`,
+    `(?:INSERT\\s+(?:OR\\s+\\w+\\s+)?|REPLACE\\s+)INTO\\s+[\`"]?(${TABLES})[\`"]?\\s*(\\(([^)]*)\\))?`,
     "gi",
   );
-  for (const m of src.matchAll(re))
-    // A column list built at run time (`${...}`, gallery-views.ts: its values
-    // object carries `tenantId`) cannot be read here; the NOT NULL column makes
-    // the tenant-aware tests fail if it ever loses it.
-    if (!/tenant_id|\$\{/.test(m[2])) bad.push(`INSERT INTO ${m[1]} (${m[2]})`);
-  for (const m of src.matchAll(/ON\s+CONFLICT\s*\(\s*[`"]?key[`"]?\s*\)/gi))
-    bad.push(m[0]);
+  for (const m of src.matchAll(re)) {
+    if (!m[2]) bad.push(`INSERT/REPLACE INTO ${m[1]} without a column list`);
+    else if (!/\btenant_id\b/.test(m[3]))
+      bad.push(`INSERT INTO ${m[1]} (${m[3]}) omits tenant_id`);
+  }
+  // Conflict targets must include tenant_id (the key-only indexes are gone).
+  for (const m of src.matchAll(/ON\s+CONFLICT\s*\(([^)]*)\)/gi))
+    if (!/\btenant_id\b/.test(m[1])) bad.push(`ON CONFLICT (${m[1]})`);
   return bad;
 }
 
@@ -62,13 +65,28 @@ describe("T7.2z raw SQL inserts name their tenant", () => {
 
   it("the scanner flags what it should", () => {
     expect(offenders("INSERT INTO settings (key, value) VALUES (1,2)")).toEqual(
-      ["INSERT INTO settings (key, value)"],
+      ["INSERT INTO settings (key, value) omits tenant_id"],
     );
     expect(
       offenders("INSERT OR IGNORE INTO favorites (gallery_id) SELECT 1"),
     ).toHaveLength(1);
     expect(offenders('insert into "photos" (id) values (1)')).toHaveLength(1);
     expect(offenders("ON CONFLICT(key) DO NOTHING")).toHaveLength(1);
+    expect(offenders("INSERT INTO settings VALUES (1,2,3)")).toHaveLength(1);
+    expect(
+      offenders("REPLACE INTO settings (key, value) VALUES (1,2)"),
+    ).toHaveLength(1);
+    expect(
+      offenders("INSERT INTO gallery_views (${cols.join(',')}) SELECT 1"),
+    ).toHaveLength(1);
+    expect(
+      offenders("INSERT INTO gallery_views (tenant_id, ${cols}) SELECT 1"),
+    ).toEqual([]);
+    expect(
+      offenders(
+        "INSERT INTO settings (tenant_id,key) VALUES (1,2) ON CONFLICT (tenant_id, key) DO NOTHING",
+      ),
+    ).toEqual([]);
     expect(
       offenders(
         "INSERT INTO settings (tenant_id, key, value) VALUES (1,2,3) ON CONFLICT(tenant_id, key) DO NOTHING",

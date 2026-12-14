@@ -181,6 +181,7 @@ export async function warmProgress(
       .where(
         and(
           inTenant(G, tenantId),
+          inTenant(P, tenantId),
           eligible,
           galleryId ? eq(P.galleryId, galleryId) : undefined,
           extra,

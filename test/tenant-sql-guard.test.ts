@@ -34,6 +34,37 @@ describe("T7.2z tenantScopeViolation (pure)", () => {
     ['insert into "photos" ("id", "tenant_id") values (?, ?)', null],
     [
       "SELECT g.id FROM galleries g JOIN photos p ON p.gallery_id = g.id WHERE g.tenant_id = ?1",
+      "tenant",
+    ],
+    [
+      "SELECT g.id FROM galleries g JOIN photos p ON p.gallery_id = g.id AND p.tenant_id = g.tenant_id WHERE g.tenant_id = ?1",
+      null,
+    ],
+    [
+      "SELECT g.id FROM galleries g LEFT JOIN clients c ON c.id = g.client_id AND c.tenant_id = ?1 WHERE g.tenant_id = ?1",
+      null,
+    ],
+    [
+      "SELECT g.id FROM galleries g LEFT JOIN clients c ON c.id = g.client_id AND g.tenant_id = ?1",
+      "tenant",
+    ],
+    [
+      "SELECT 1 FROM galleries g WHERE g.tenant_id = ?1 AND EXISTS (SELECT 1 FROM photos p WHERE p.gallery_id = g.id AND p.tenant_id = g.tenant_id)",
+      null,
+    ],
+    ["SELECT 1 FROM settings WHERE (tenant_id = ?1 OR key = ?2)", "tenant"],
+    ["INSERT INTO settings VALUES (?1, ?2, ?3)", "tenant"],
+    ["REPLACE INTO settings (key, value) VALUES (?1, ?2)", "tenant"],
+    [
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?1,?2,?3) ON CONFLICT(key) DO NOTHING",
+      "tenant",
+    ],
+    [
+      "INSERT INTO settings (tenant_id, key, value) VALUES (?1,?2,?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value WHERE settings.value < ?4",
+      null,
+    ],
+    [
+      "WITH n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3) INSERT INTO photos (tenant_id, id) SELECT ?1, i FROM n",
       null,
     ],
     [
