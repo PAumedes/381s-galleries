@@ -84,7 +84,7 @@ describe("T6.59 adversarial", () => {
     await expect(
       sweepPage({ ...env, CACHE: bucket } as Env, TENANT_1_ID, {
         mode: "scan",
-        cursor: "c",
+        cursor: "0:c", // T7.3: cursor format only (was "c")
         totals: emptySweepTotals(),
       }),
     ).rejects.toThrow();
