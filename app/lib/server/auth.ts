@@ -322,12 +322,40 @@ async function checkAdmin(
   for (const email of await verifiedEmails(request, env)) {
     if (await isTenantAdmin(env, tenantId, email)) return true;
   }
+  return devAdminBypass(request, env);
+}
+
+/** LOCAL DEV EXCEPTION (see above): mock mode, ALLOW_DEV_ADMIN=1, localhost. */
+function devAdminBypass(request: Request, env: AdminEnv): boolean {
   const host = new URL(request.url).hostname;
   return (
     env.DRIVE_MODE === "mock" &&
     env.ALLOW_DEV_ADMIN === "1" &&
     (host === "localhost" || host === "127.0.0.1")
   );
+}
+
+/** The dev bypass has no email: it is one fixed actor. */
+export const DEV_ADMIN_ACTOR = "dev-admin";
+
+/**
+ * WHO is acting: the Access-verified emails of this request that are admins of
+ * `tenantId` (the dev bypass answers `DEV_ADMIN_ACTOR`). Empty = not an admin.
+ * The OAuth flow binds its state to this identity.
+ */
+export async function adminActors(
+  request: Request,
+  env: AdminEnv,
+  tenantId: string,
+): Promise<string[]> {
+  const out: string[] = [];
+  for (const email of await verifiedEmails(request, env)) {
+    if (await isTenantAdmin(env, tenantId, email)) out.push(email);
+  }
+  if (out.length === 0 && devAdminBypass(request, env)) {
+    out.push(DEV_ADMIN_ACTOR);
+  }
+  return out;
 }
 
 const verdicts = new WeakMap<

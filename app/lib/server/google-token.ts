@@ -1,6 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { schema } from "../../db";
-import { decryptSecret, encryptSecret } from "./crypto";
 import {
   SETTINGS_KEYS,
   deleteTenantSetting,
@@ -9,6 +8,7 @@ import {
 } from "./settings";
 import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
+import { decryptTenantSecret, encryptTenantSecret } from "./token-crypto";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
@@ -54,9 +54,11 @@ async function cacheAccessToken(
   onlyIfRefresh?: string,
 ) {
   const expiresAt = nowMs + expiresInSec * 1000 - EXPIRY_MARGIN_MS;
-  const value = await encryptSecret(
+  const value = await encryptTenantSecret(
     JSON.stringify({ token, expiresAt }),
     env.TOKEN_KEY,
+    tenantId,
+    ACCESS_KEY,
   );
   if (onlyIfRefresh === undefined) {
     await putTenantSetting(env, tenantId, ACCESS_KEY, value);
@@ -136,7 +138,12 @@ export async function exchangeCode(
     env,
     tenantId,
     REFRESH_KEY,
-    await encryptSecret(body.refresh_token, env.TOKEN_KEY),
+    await encryptTenantSecret(
+      body.refresh_token,
+      env.TOKEN_KEY,
+      tenantId,
+      REFRESH_KEY,
+    ),
   );
   await cacheAccessToken(
     env,
@@ -158,22 +165,25 @@ async function refresh(
 ): Promise<string> {
   const enc = await getTenantSetting(env, tenantId, REFRESH_KEY);
   if (!enc) throw new GoogleAuthError("reconnect_required");
-  let refreshToken: string;
+  let opened: { plain: string; legacy: boolean };
   try {
-    if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(enc)) {
-      throw new Error("malformed ciphertext");
-    }
-    refreshToken = await decryptSecret(enc, env.TOKEN_KEY);
+    opened = await decryptTenantSecret(
+      enc,
+      env.TOKEN_KEY,
+      tenantId,
+      REFRESH_KEY,
+    );
   } catch (err) {
-    // Only a malformed value or an AES-GCM auth failure means "rotated key";
-    // key-format/config errors propagate and leave the row untouched.
-    const rotated =
-      (err instanceof Error && err.message === "malformed ciphertext") ||
-      (err instanceof Error && err.name === "OperationError");
-    if (!rotated) throw err;
-    await disconnectIfStored(env, tenantId, enc);
+    // Fail closed and NON-destructive: a row that does not open (wrong key,
+    // another tenant's ciphertext, tampering) is never deleted here, so a
+    // restored key or a fixed deploy recovers it; the admin can reconnect,
+    // which overwrites it. A bad TOKEN_KEY is a config error and propagates.
+    if (err instanceof Error && err.message.startsWith("TOKEN_KEY must")) {
+      throw err;
+    }
     throw new GoogleAuthError("reconnect_required");
   }
+  const refreshToken = opened.plain;
   const res = await fetchImpl(
     TOKEN_URL,
     tokenRequest(env, {
@@ -199,7 +209,34 @@ async function refresh(
     now(),
     enc,
   );
+  if (opened.legacy)
+    await upgradeLegacyRefresh(env, tenantId, enc, refreshToken);
   return body.access_token;
+}
+
+/**
+ * Lazy migration of tenant #1's pre-T7.5 refresh token to the v2 envelope,
+ * only if the row still holds the value that was read (a reconnect that raced
+ * the refresh wins).
+ */
+async function upgradeLegacyRefresh(
+  env: GoogleEnv,
+  tenantId: string,
+  legacy: string,
+  plain: string,
+) {
+  const value = await encryptTenantSecret(
+    plain,
+    env.TOKEN_KEY,
+    tenantId,
+    REFRESH_KEY,
+  );
+  await forTenant(env, tenantId)
+    .prepare(
+      "UPDATE settings SET value = ?3 WHERE tenant_id = ?1 AND key = ?2 AND value = ?4",
+    )
+    .bind(tenantId, REFRESH_KEY, value, legacy)
+    .run();
 }
 
 /** Compare-and-set disconnect: only if the row still holds `enc`. */
@@ -236,7 +273,10 @@ export async function getTenantAccessToken(
     const enc = await getTenantSetting(env, tenantId, ACCESS_KEY);
     if (enc) {
       try {
-        const c = JSON.parse(await decryptSecret(enc, env.TOKEN_KEY)) as {
+        const c = JSON.parse(
+          (await decryptTenantSecret(enc, env.TOKEN_KEY, tenantId, ACCESS_KEY))
+            .plain,
+        ) as {
           token?: unknown;
           expiresAt?: unknown;
         };

@@ -8,8 +8,9 @@ export {
   isGoogleConnectedFor,
 } from "./google-token";
 export type { CallbackReason } from "./google-token";
+export { buildAuthUrl, handleConnect } from "./google-oauth-flow";
 export {
-  buildAuthUrl,
   handleCallback,
-  handleConnect,
-} from "./google-oauth-flow";
+  isOAuthCallbackRequest,
+  serveOAuthCallback,
+} from "./google-oauth-callback";

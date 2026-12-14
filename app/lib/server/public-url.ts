@@ -2,17 +2,14 @@ import { galleryPath } from "../gallery-path";
 import { TENANT_1_ID } from "../constants";
 
 /**
- * Canonical public origin for links shown to the photographer (share panel,
- * QR, print card). Never derived from the Host header when `PUBLIC_ORIGIN` is
- * valid: https only (http allowed for localhost), no credentials/path.
+ * `raw` as an origin when it is a usable one: https only (http allowed for
+ * localhost), no credentials. Path and query are dropped. Null otherwise.
  */
-export function validPublicOrigin(env: {
-  PUBLIC_ORIGIN?: string;
-}): string | null {
-  const raw = env.PUBLIC_ORIGIN?.trim();
-  if (!raw) return null;
+export function validOrigin(raw: string | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
   try {
-    const u = new URL(raw);
+    const u = new URL(trimmed);
     const local =
       u.hostname === "localhost" ||
       u.hostname === "127.0.0.1" ||
@@ -24,6 +21,17 @@ export function validPublicOrigin(env: {
     // invalid
   }
   return null;
+}
+
+/**
+ * Canonical public origin for links shown to the photographer (share panel,
+ * QR, print card). Never derived from the Host header when `PUBLIC_ORIGIN` is
+ * valid: https only (http allowed for localhost), no credentials/path.
+ */
+export function validPublicOrigin(env: {
+  PUBLIC_ORIGIN?: string;
+}): string | null {
+  return validOrigin(env.PUBLIC_ORIGIN);
 }
 
 /**

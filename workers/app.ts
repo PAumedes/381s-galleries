@@ -4,6 +4,8 @@ import {
   nonceContext,
   tenantContext,
 } from "../app/lib/server/context";
+import { serveOAuthCallback } from "../app/lib/server/google-auth";
+import { isOAuthCallbackRequest } from "../app/lib/server/google-oauth-callback";
 import { gateTenant } from "../app/lib/server/tenant-gate";
 import { assertDistinctSecrets } from "../app/lib/server/crypto";
 import {
@@ -24,6 +26,15 @@ export default {
     // Old hostnames redirect before anything else (React Router, /img, API).
     const moved = legacyRedirect(request, env);
     if (moved) return moved;
+    // The ONE fixed OAuth callback host (T7.5) is not necessarily a tenant host:
+    // answer it before the tenant gate; the tenant comes from the signed state.
+    if (isOAuthCallbackRequest(request, env)) {
+      assertDistinctSecrets(env);
+      return applySecurityHeaders(await serveOAuthCallback(request, env), {
+        nonce: makeNonce(),
+        mock: env.DRIVE_MODE === "mock",
+      });
+    }
     // Host -> tenant (T7.1). TENANT_BASE_DOMAIN unset = legacy single-tenant
     // mode: tenant #1, no query. Unknown/apex/reserved hosts get a generic 404.
     const gate = await gateTenant(request, env);

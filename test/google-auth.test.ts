@@ -13,8 +13,12 @@ import {
   handleConnect,
   isGoogleConnectedFor,
 } from "../app/lib/server/google-auth";
+import {
+  signOAuthState,
+  verifyOAuthState,
+} from "../app/lib/server/oauth-state";
+import { decryptTenantSecret } from "../app/lib/server/token-crypto";
 import { getTenantAccessToken } from "../app/lib/server/google-token";
-import { decryptSecret, signToken } from "../app/lib/server/crypto";
 
 declare module "cloudflare:test" {
   interface ProvidedEnv extends Env {
@@ -108,8 +112,26 @@ describe("exchangeCode", () => {
     expect(rt).toBeTruthy();
     expect(rt).not.toContain("REFRESH-TOKEN-SECRET");
     expect(at).not.toContain("ACCESS-TOKEN-SECRET");
-    expect(await decryptSecret(rt!, e.TOKEN_KEY)).toBe("REFRESH-TOKEN-SECRET");
-    const cached = JSON.parse(await decryptSecret(at!, e.TOKEN_KEY));
+    expect(
+      (
+        await decryptTenantSecret(
+          rt!,
+          e.TOKEN_KEY,
+          TENANT_1_ID,
+          "google_refresh_token",
+        )
+      ).plain,
+    ).toBe("REFRESH-TOKEN-SECRET");
+    const cached = JSON.parse(
+      (
+        await decryptTenantSecret(
+          at!,
+          e.TOKEN_KEY,
+          TENANT_1_ID,
+          "google_access_token",
+        )
+      ).plain,
+    );
     expect(cached.token).toBe("ACCESS-TOKEN-SECRET");
     expect(typeof cached.expiresAt).toBe("number");
     expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(true);
@@ -173,7 +195,16 @@ describe("getTenantAccessToken", () => {
     const before = Date.now();
     await connect(3600);
     const at = await raw("google_access_token");
-    const c = JSON.parse(await decryptSecret(at!, e.TOKEN_KEY));
+    const c = JSON.parse(
+      (
+        await decryptTenantSecret(
+          at!,
+          e.TOKEN_KEY,
+          TENANT_1_ID,
+          "google_access_token",
+        )
+      ).plain,
+    );
     const approx = before + 3300_000;
     expect(Math.abs(c.expiresAt - approx)).toBeLessThan(5000);
   });
@@ -266,13 +297,8 @@ describe("disconnectGoogleFor", () => {
 });
 
 const ORIGIN = "http://localhost:5173";
-function req(path: string, cookie?: string) {
-  return new Request(`${ORIGIN}${path}`, {
-    headers: cookie ? { Cookie: cookie } : {},
-  });
-}
-async function stateCookie(state: string, ttl = 600) {
-  return `g_oauth_state=${await signToken({ state, t: TENANT_1_ID }, e.SESSION_SECRET, ttl)}`;
+function req(path: string) {
+  return new Request(`${ORIGIN}${path}`);
 }
 
 describe("connect route", () => {
@@ -286,7 +312,7 @@ describe("connect route", () => {
     expect(r.status).toBe(401);
   });
 
-  it("admin gets 302 to Google with state matching cookie", async () => {
+  it("admin gets 302 to Google with a signed state naming the tenant", async () => {
     const r = await handleConnect(
       req("/admin/google/connect"),
       adminEnv,
@@ -300,19 +326,13 @@ describe("connect route", () => {
     );
     const state = loc.searchParams.get("state")!;
     expect(state.length).toBeGreaterThanOrEqual(32);
-    const sc = r.headers.get("Set-Cookie")!;
-    expect(sc).toMatch(/^g_oauth_state=/);
-    expect(sc).toContain("HttpOnly");
-    expect(sc).toContain("SameSite=Lax");
-    expect(sc).toContain("Max-Age=600");
-    // localhost over http: Secure may be omitted only there
-    const token = sc.split(";")[0].split("=").slice(1).join("=");
-    const { verifyToken } = await import("../app/lib/server/crypto");
-    const p = await verifyToken<{ state: string }>(token, e.SESSION_SECRET);
-    expect(p?.state).toBe(state);
+    // no cookie: the state alone travels (T7.5)
+    expect(r.headers.get("Set-Cookie")).toBeNull();
+    const p = await verifyOAuthState(e, state);
+    expect(p?.t).toBe(TENANT_1_ID);
   });
 
-  it("sets Secure on https origins", async () => {
+  it("https non-localhost host without admin proof is 401", async () => {
     const r = await handleConnect(
       new Request("https://galleries.example.com/admin/google/connect"),
       {
@@ -322,7 +342,6 @@ describe("connect route", () => {
       } as Env,
       TENANT_1_ID,
     ).catch((x) => x);
-    // https non-localhost host is not admin in tests => 401
     expect(r.status).toBe(401);
   });
 
@@ -354,106 +373,90 @@ describe("connect route", () => {
 });
 
 describe("callback route", () => {
-  const cb = (qs: string, cookie?: string) =>
-    handleCallback(
-      req(`/admin/google/callback?${qs}`, cookie),
+  /** A full flow: connect as the dev admin, then the callback with that state. */
+  async function flow(qs: (state: string) => string, f = tokenFetch(good)) {
+    const r = await handleConnect(
+      req("/admin/google/connect"),
       adminEnv,
       TENANT_1_ID,
-      tokenFetch(good),
     );
+    const state = new URL(r.headers.get("Location")!).searchParams.get(
+      "state",
+    )!;
+    return handleCallback(
+      req(`/admin/google/callback?${qs(state)}`),
+      adminEnv,
+      f,
+    );
+  }
 
   it("token exchange uses the PUBLIC_ORIGIN redirect_uri", async () => {
     const f = tokenFetch(good);
-    await handleCallback(
-      req("/admin/google/callback?code=c&state=sx", await stateCookie("sx")),
-      { ...adminEnv, PUBLIC_ORIGIN: "https://gallery.example.org" } as Env,
-      TENANT_1_ID,
-      f,
-    );
+    await flow((st) => `code=c&state=${st}`, f);
     const body = new URLSearchParams(String(f.mock.calls[0][1]?.body));
-    expect(body.get("redirect_uri")).toBe(
-      "https://gallery.example.org/admin/google/callback",
-    );
+    expect(body.get("redirect_uri")).toBe(`${ORIGIN}/admin/google/callback`);
   });
 
   it("non-admin gets 401", async () => {
+    const st = await signOAuthState(e, { t: TENANT_1_ID, a: "x" });
     const r = await handleCallback(
-      req("/admin/google/callback?code=c&state=s"),
-      e,
-      TENANT_1_ID,
+      req(`/admin/google/callback?code=c&state=${st}`),
+      { ...e, PUBLIC_ORIGIN: ORIGIN } as Env,
       tokenFetch(good),
     ).catch((x) => x);
     expect(r.status).toBe(401);
   });
 
-  it("missing cookie -> 400", async () => {
-    const r = await cb("code=c&state=s1");
-    expect(r.status).toBe(400);
-    expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
-  });
-
   it("missing state param -> 400", async () => {
-    const r = await cb("code=c", await stateCookie("s1"));
+    const r = await flow(() => "code=c");
     expect(r.status).toBe(400);
   });
 
-  it("mismatched state -> 400", async () => {
-    const r = await cb("code=c&state=other", await stateCookie("s1"));
+  it("mismatched / forged state -> 400", async () => {
+    const r = await flow(() => "code=c&state=other");
     expect(r.status).toBe(400);
     expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
+    const forged = await flow(() => "code=c&state=abc.def");
+    expect(forged.status).toBe(400);
   });
 
-  it("expired cookie -> 400", async () => {
-    const r = await cb("code=c&state=s1", await stateCookie("s1", -10));
-    expect(r.status).toBe(400);
-  });
-
-  it("forged cookie -> 400", async () => {
-    const r = await cb("code=c&state=s1", "g_oauth_state=abc.def");
+  it("expired state -> 400", async () => {
+    const expired = await signOAuthState(e, { t: TENANT_1_ID, a: "x" }, -10);
+    const r = await flow(() => `code=c&state=${expired}`);
     expect(r.status).toBe(400);
   });
 
   it("error param -> redirect with error flag, no exchange", async () => {
     const f = tokenFetch(good);
-    const r = await handleCallback(
-      req(
-        "/admin/google/callback?error=access_denied&state=s1",
-        await stateCookie("s1"),
-      ),
-      adminEnv,
-      TENANT_1_ID,
-      f,
-    );
+    const r = await flow((st) => `error=access_denied&state=${st}`, f);
     expect(r.status).toBe(302);
-    expect(r.headers.get("Location")).toBe("/admin?google=error&reason=denied");
+    expect(r.headers.get("Location")).toBe(
+      `${ORIGIN}/admin?google=error&reason=denied`,
+    );
     expect(f).not.toHaveBeenCalled();
   });
 
   it("missing code -> 400", async () => {
-    const r = await cb("state=s1", await stateCookie("s1"));
+    const r = await flow((st) => `state=${st}`);
     expect(r.status).toBe(400);
   });
 
-  it("success stores tokens, clears cookie, redirects", async () => {
-    const r = await cb("code=c&state=s1", await stateCookie("s1"));
+  it("success stores tokens and redirects back to the tenant's origin", async () => {
+    const r = await flow((st) => `code=c&state=${st}`);
     expect(r.status).toBe(302);
-    expect(r.headers.get("Location")).toBe("/admin?google=connected");
-    const sc = r.headers.get("Set-Cookie")!;
-    expect(sc).toMatch(/^g_oauth_state=;/);
-    expect(sc).toContain("Max-Age=0");
+    expect(r.headers.get("Location")).toBe(`${ORIGIN}/admin?google=connected`);
+    expect(r.headers.get("Set-Cookie")).toBeNull();
     expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(true);
   });
 
   it("exchange failure -> generic redirect error, no token leak", async () => {
-    const r = await handleCallback(
-      req("/admin/google/callback?code=c&state=s1", await stateCookie("s1")),
-      adminEnv,
-      TENANT_1_ID,
+    const r = await flow(
+      (st) => `code=c&state=${st}`,
       tokenFetch({ error: "bad" }, 400),
     );
     expect(r.status).toBe(302);
     expect(r.headers.get("Location")).toBe(
-      "/admin?google=error&reason=exchange",
+      `${ORIGIN}/admin?google=error&reason=exchange`,
     );
     expect(await isGoogleConnectedFor(e, TENANT_1_ID)).toBe(false);
   });
