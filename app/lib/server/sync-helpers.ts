@@ -336,6 +336,10 @@ export const chunk = <T>(a: T[], n: number): T[][] =>
     a.slice(i * n, (i + 1) * n),
   );
 
+/** `?<from>,?<from+1>,...` for an `IN (...)` list of `count` bound ids (`from` = the first parameter number). */
+export const placeholders = (count: number, from = 1): string =>
+  Array.from({ length: count }, (_, i) => `?${i + from}`).join(",");
+
 export function capIssues(issues: SyncIssue[]): string {
   if (issues.length <= ISSUES_CAP) return JSON.stringify(issues);
   return JSON.stringify([

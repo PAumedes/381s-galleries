@@ -24,7 +24,9 @@ import { classifyObjectName, hasLegacyKeys, tenantKey } from "./r2-keys";
 import type { ObjectName } from "./r2-keys";
 import { nextWalkCursor, parseCounters, parseWalkCursor } from "./r2-walk";
 import { getTenantSettings, SETTINGS_KEYS } from "./settings";
+import { placeholders } from "./sync-helpers";
 import { forTenant } from "./tenant-db";
+import type { TenantDb } from "./tenant-db";
 
 export const COPY_PAGE_KEYS = 10;
 export const DELETE_PAGE_KEYS = 30;
@@ -70,92 +72,108 @@ function assertLegacyTenant(tenantId: string): void {
     throw new Error("legacy R2 keys exist for tenant #1 only");
 }
 
-const marks = (n: number, from = 1) =>
-  Array.from({ length: n }, (_, i) => `?${i + from}`).join(",");
+type Named = { key: string; name: ObjectName };
+type NamedOf<K extends ObjectName["kind"]> = {
+  key: string;
+  name: Extract<ObjectName, { kind: K }>;
+};
+const ofKind = <K extends ObjectName["kind"]>(
+  names: Named[],
+  kind: K,
+): NamedOf<K>[] => names.filter((n): n is NamedOf<K> => n.name.kind === kind);
+
+/** Photo keys with a `photos` row of the tenant (and, for v>=2, a `photo_versions` row). */
+async function usedPhotos(
+  tdb: TenantDb,
+  tenantId: string,
+  photos: NamedOf<"photo">[],
+): Promise<string[]> {
+  if (!photos.length) return [];
+  const ids = [...new Set(photos.map((n) => n.name.photoId))];
+  const rows = await tdb
+    .prepare(
+      `SELECT id FROM photos WHERE tenant_id = ?1 AND id IN (${placeholders(ids.length, 2)})`,
+    )
+    .bind(tenantId, ...ids)
+    .all<{ id: string }>();
+  const have = new Set(rows.results.map((r) => r.id));
+  const versioned = [
+    ...new Set(
+      photos.filter((n) => n.name.version >= 2).map((n) => n.name.photoId),
+    ),
+  ];
+  const versions = new Set<string>();
+  if (versioned.length) {
+    const vrows = await tdb
+      .prepare(
+        `SELECT photo_id, version FROM photo_versions WHERE tenant_id = ?1 AND photo_id IN (${placeholders(versioned.length, 2)})`,
+      )
+      .bind(tenantId, ...versioned)
+      .all<{ photo_id: string; version: number }>();
+    for (const r of vrows.results) versions.add(`${r.photo_id}/${r.version}`);
+  }
+  return photos
+    .filter(
+      (n) =>
+        have.has(n.name.photoId) &&
+        (n.name.version < 2 ||
+          versions.has(`${n.name.photoId}/${n.name.version}`)),
+    )
+    .map((n) => n.key);
+}
+
+/** Studio-logo keys naming the version the tenant's pointer holds now. */
+async function usedStudioLogos(
+  env: LegacyEnv,
+  tenantId: string,
+  logos: NamedOf<"studio-logo">[],
+): Promise<string[]> {
+  if (!logos.length) return [];
+  const rows = await getTenantSettings(env, tenantId, [
+    SETTINGS_KEYS.logoOnLight,
+    SETTINGS_KEYS.logoOnDark,
+  ]);
+  const current = {
+    "on-light": versionOf(rows.get(SETTINGS_KEYS.logoOnLight)),
+    "on-dark": versionOf(rows.get(SETTINGS_KEYS.logoOnDark)),
+  };
+  return logos
+    .filter((n) => current[n.name.variant] === n.name.v)
+    .map((n) => n.key);
+}
+
+/** Client-logo keys naming the `logo_v` of a client of the tenant. */
+async function usedClientLogos(
+  tdb: TenantDb,
+  tenantId: string,
+  logos: NamedOf<"client-logo">[],
+): Promise<string[]> {
+  if (!logos.length) return [];
+  const ids = [...new Set(logos.map((n) => n.name.clientId))];
+  const rows = await tdb
+    .prepare(
+      `SELECT id, logo_v FROM clients WHERE tenant_id = ?1 AND id IN (${placeholders(ids.length, 2)})`,
+    )
+    .bind(tenantId, ...ids)
+    .all<{ id: string; logo_v: string | null }>();
+  const current = new Map(rows.results.map((r) => [r.id, r.logo_v]));
+  return logos
+    .filter((n) => current.get(n.name.clientId) === n.name.v)
+    .map((n) => n.key);
+}
 
 /** Which of these legacy names tenant #1 still uses (a row points at them). */
 async function usedNames(
   env: LegacyEnv,
   tenantId: string,
-  names: { key: string; name: ObjectName }[],
+  names: Named[],
 ): Promise<Set<string>> {
   const tdb = forTenant(env, tenantId);
-  const used = new Set<string>();
-  const photos = names.filter((n) => n.name.kind === "photo");
-  if (photos.length) {
-    const ids = [
-      ...new Set(photos.map((n) => (n.name as { photoId: string }).photoId)),
-    ];
-    const rows = await tdb
-      .prepare(
-        `SELECT id FROM photos WHERE tenant_id = ?1 AND id IN (${marks(ids.length, 2)})`,
-      )
-      .bind(tenantId, ...ids)
-      .all<{ id: string }>();
-    const have = new Set(rows.results.map((r) => r.id));
-    const versioned = photos.filter(
-      (n) => n.name.kind === "photo" && n.name.version >= 2,
-    );
-    let versions = new Set<string>();
-    if (versioned.length) {
-      const vids = [
-        ...new Set(
-          versioned.map((n) => (n.name as { photoId: string }).photoId),
-        ),
-      ];
-      const vrows = await tdb
-        .prepare(
-          `SELECT photo_id, version FROM photo_versions WHERE tenant_id = ?1 AND photo_id IN (${marks(vids.length, 2)})`,
-        )
-        .bind(tenantId, ...vids)
-        .all<{ photo_id: string; version: number }>();
-      versions = new Set(
-        vrows.results.map((r) => `${r.photo_id}/${r.version}`),
-      );
-    }
-    for (const n of photos) {
-      if (n.name.kind !== "photo" || !have.has(n.name.photoId)) continue;
-      if (
-        n.name.version < 2 ||
-        versions.has(`${n.name.photoId}/${n.name.version}`)
-      )
-        used.add(n.key);
-    }
-  }
-  const studio = names.filter((n) => n.name.kind === "studio-logo");
-  if (studio.length) {
-    const rows = await getTenantSettings(env, tenantId, [
-      SETTINGS_KEYS.logoOnLight,
-      SETTINGS_KEYS.logoOnDark,
-    ]);
-    const current = {
-      "on-light": versionOf(rows.get(SETTINGS_KEYS.logoOnLight)),
-      "on-dark": versionOf(rows.get(SETTINGS_KEYS.logoOnDark)),
-    };
-    for (const n of studio)
-      if (n.name.kind === "studio-logo" && current[n.name.variant] === n.name.v)
-        used.add(n.key);
-  }
-  const clients = names.filter((n) => n.name.kind === "client-logo");
-  if (clients.length) {
-    const ids = [
-      ...new Set(clients.map((n) => (n.name as { clientId: string }).clientId)),
-    ];
-    const rows = await tdb
-      .prepare(
-        `SELECT id, logo_v FROM clients WHERE tenant_id = ?1 AND id IN (${marks(ids.length, 2)})`,
-      )
-      .bind(tenantId, ...ids)
-      .all<{ id: string; logo_v: string | null }>();
-    const current = new Map(rows.results.map((r) => [r.id, r.logo_v]));
-    for (const n of clients)
-      if (
-        n.name.kind === "client-logo" &&
-        current.get(n.name.clientId) === n.name.v
-      )
-        used.add(n.key);
-  }
-  return used;
+  return new Set([
+    ...(await usedPhotos(tdb, tenantId, ofKind(names, "photo"))),
+    ...(await usedStudioLogos(env, tenantId, ofKind(names, "studio-logo"))),
+    ...(await usedClientLogos(tdb, tenantId, ofKind(names, "client-logo"))),
+  ]);
 }
 
 /** The `v` of a studio-logo settings value (`{"t": type, "v": version}`), or null. */

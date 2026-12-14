@@ -63,7 +63,7 @@ import {
   parseWalkCursor,
   WALK_CURSOR_MAX,
 } from "./r2-walk";
-import { chunk } from "./sync-helpers";
+import { chunk, placeholders } from "./sync-helpers";
 import { forPlatform, forTenant } from "./tenant-db";
 
 export { classifyCacheKey } from "./r2-keys";
@@ -143,7 +143,7 @@ async function ownPhotoIds(
   for (const part of chunk(ids, D1_IN_CHUNK)) {
     const { results } = await forTenant(env, tenantId)
       .prepare(
-        `SELECT id FROM photos WHERE tenant_id = ?1 AND id IN (${part.map((_, i) => `?${i + 2}`).join(",")})`,
+        `SELECT id FROM photos WHERE tenant_id = ?1 AND id IN (${placeholders(part.length, 2)})`,
       )
       .bind(tenantId, ...part)
       .all<{ id: string }>();
@@ -162,7 +162,7 @@ async function liveVersions(
   for (const part of chunk(ids, D1_IN_CHUNK)) {
     const { results } = await forTenant(env, tenantId)
       .prepare(
-        `SELECT photo_id, version FROM photo_versions WHERE tenant_id = ?1 AND photo_id IN (${part.map((_, i) => `?${i + 2}`).join(",")})`,
+        `SELECT photo_id, version FROM photo_versions WHERE tenant_id = ?1 AND photo_id IN (${placeholders(part.length, 2)})`,
       )
       .bind(tenantId, ...part)
       .all<{ photo_id: string; version: number }>();

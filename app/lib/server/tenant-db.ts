@@ -77,8 +77,9 @@ export function forTenant(env: Pick<Env, "DB">, tenantId: string): TenantDb {
 export interface PlatformOptions {
   /**
    * Tenant tables this caller may read WITHOUT a tenant filter, by name. Each
-   * use is a documented exception (e.g. the orphan sweep asks which tenant
-   * owns a photo id: `orphan-sweep.ts`).
+   * use is a documented exception. None is left in the app since T7.3 (the
+   * orphan sweep used it for the global photo lookup, which the tenant prefix
+   * of R2 keys made unnecessary).
    */
   crossTenantRead?: readonly string[];
 }
