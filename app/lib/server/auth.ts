@@ -337,7 +337,8 @@ const verdicts = new WeakMap<
 
 /**
  * Whether the request is from a verified admin of `tenantId` (same rules as
- * requireAdmin, never throws). The verdict is cached per Request/env/tenant so
+ * requireAdmin; rejects only with the 503 Response of a failed `tenant_admins`
+ * lookup, which is never read as "not admin"). The verdict is cached per Request/env/tenant so
  * the root loader and the admin route verify the Access JWT, and read
  * `tenant_admins`, once per request. Never cached across requests: removing an
  * admin row takes effect on the next request.
@@ -350,7 +351,7 @@ export function isAdmin(
   const list = verdicts.get(request) ?? [];
   const hit = list.find((v) => v.env === env && v.tenantId === tenantId);
   if (hit) return hit.ok;
-  const ok = checkAdmin(request, env, tenantId).catch(() => false);
+  const ok = checkAdmin(request, env, tenantId);
   list.push({ env, tenantId, ok });
   verdicts.set(request, list);
   return ok;

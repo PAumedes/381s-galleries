@@ -1,22 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { env } from "cloudflare:workers";
+import { RouterContextProvider } from "react-router";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { executionContext, tenantContext } from "../app/lib/server/context";
+import { migrateDb } from "./support/d1";
 
 /**
- * T7.4 route coverage: every route module under app/routes that is an admin
- * surface (admin.*, api.admin.*, and anything routes.ts mounts under /admin or
- * /api/admin) must reach `requireAdmin` / `adminAction` (the tenant admin
- * check, which takes the Host's tenant id) from its loader/action, directly or
- * through the lib modules it imports. A new admin route that skips it fails here.
+ * T7.4 route coverage, at RUNTIME. The route list comes from routes.ts (every
+ * `routes/<file>` it mounts, with its URL path); each module is imported and
+ * its exported loader and action are CALLED unauthenticated on a tenant host.
+ * An admin route must answer 401 (or the uniform 404) before reading anything:
+ * zero D1 statements. A route is "admin" when it is mounted under /admin or
+ * /api/admin, is named admin.* / api.admin.*, or its import closure reaches an
+ * admin guard (requireAdmin / adminAction / isAdmin). Every other route must be
+ * on the explicit PUBLIC list, so a new route has to be classified by a human:
+ * a new admin route that skips the guard either fails the runtime check or
+ * fails the "unclassified route" check.
  */
-const routes = import.meta.glob("../app/routes/*.tsx", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-}) as Record<string, string>;
-const libs = import.meta.glob("../app/lib/**/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-}) as Record<string, string>;
+const T2 = "00000000-0000-4000-8000-0000000000b2";
+const routeModules = import.meta.glob("../app/routes/*.tsx") as Record<
+  string,
+  () => Promise<Record<string, unknown>>
+>;
+const raw = (p: Record<string, string>) => p;
+const sources = raw(
+  import.meta.glob(["../app/routes/*.tsx", "../app/lib/**/*.ts"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>,
+);
 const routesTs = (
   import.meta.glob("../app/routes.ts", {
     query: "?raw",
@@ -25,8 +37,26 @@ const routesTs = (
   }) as Record<string, string>
 )["../app/routes.ts"];
 
-const GUARD = /\b(requireAdmin|adminAction)\(\s*[\w.]+,\s*[\w.]+,\s*[\w.()]+/;
-const base = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+/** Public routes (no admin data): any other mounted route must be an admin one. */
+const PUBLIC = new Set([
+  "home.tsx",
+  "privacy.tsx",
+  "privacidad.tsx",
+  "img.$photoId.$variant.tsx",
+  "brand.logo.$variant.tsx",
+  "brand.client-logo.$client.tsx",
+  "dl.$token.tsx",
+  "manifest.tsx",
+  "api.g.$slug.manifest.tsx",
+  "api.g.$slug.visitor.tsx",
+  "api.g.$slug.favorites.tsx",
+  "api.g.$slug.approvals.tsx",
+  "api.g.$slug.download-tokens.tsx",
+  "api.g.$slug.bulk.tsx",
+  "$client.$album.tsx",
+  "$slug.tsx",
+]);
+const GUARD = /(?<!function )\b(requireAdmin|adminAction|isAdmin)\(/;
 
 function resolve(from: string, spec: string): string | null {
   const parts = from.split("/").slice(0, -1);
@@ -37,12 +67,10 @@ function resolve(from: string, spec: string): string | null {
   const stem = parts.join("/");
   return (
     [`${stem}.ts`, `${stem}.tsx`, `${stem}/index.ts`].find(
-      (c) => c in libs || c in routes,
+      (c) => c in sources,
     ) ?? null
   );
 }
-
-/** The module's source plus every relative import of it, transitively, within lib. */
 function closure(path: string): string {
   const seen = new Set<string>();
   const stack = [path];
@@ -51,64 +79,106 @@ function closure(path: string): string {
     const p = stack.pop()!;
     if (seen.has(p)) continue;
     seen.add(p);
-    const src = libs[p] ?? routes[p] ?? "";
-    out += `\n${src}`;
+    const src = sources[p] ?? "";
+    // The guards' own modules define them; only their call sites count.
+    if (!/\/lib\/server\/(auth|admin)\.ts$/.test(p)) out += `\n${src}`;
     for (const m of src.matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g)) {
       const r = resolve(p, m[1]);
-      if (r && r in libs) stack.push(r);
+      if (r && r.includes("/lib/")) stack.push(r);
     }
   }
   return out;
 }
 
-const isRouteWithHandler = (src: string) =>
-  /export\s+(async\s+)?function\s+(loader|action)\b/.test(src);
-const adminRoutes = Object.entries(routes).filter(
-  ([p, src]) =>
-    /^(admin|api\.admin)\./.test(base(p)) && isRouteWithHandler(src),
-);
+/** Mounted routes: [url path, file]. Nested children carry their own relative path. */
+const mounted = [
+  ...routesTs.matchAll(
+    /(?:route\(\s*"([^"]*)",\s*|index\()\s*"routes\/([^"]+)"/g,
+  ),
+].map(([, path, file]) => ({ path: path ?? "", file }));
 
-describe("T7.4 route coverage: every admin route goes through the tenant admin check", () => {
-  it("finds the admin routes (the scan itself works)", () => {
+const isAdminRoute = ({ path, file }: { path: string; file: string }) =>
+  /^(admin|api\/admin)(\/|$)/.test(path) ||
+  /^(admin|api\.admin)\./.test(file) ||
+  GUARD.test(closure(`../app/routes/${file}`));
+
+const adminRoutes = mounted.filter(isAdminRoute);
+
+let spy: ReturnType<typeof vi.spyOn>;
+let prepared = 0;
+beforeAll(migrateDb);
+afterEach(() => spy?.mockRestore());
+
+function countD1() {
+  prepared = 0;
+  const real = env.DB.prepare.bind(env.DB);
+  spy = vi.spyOn(env.DB, "prepare").mockImplementation(((q: string) => {
+    prepared++;
+    return real(q);
+  }) as never);
+}
+
+const params = new Proxy({}, { get: () => "x" }) as Record<string, string>;
+function contextFor(tenantId: string) {
+  const c = new RouterContextProvider();
+  c.set(tenantContext, { id: tenantId } as never);
+  c.set(executionContext, {
+    waitUntil() {},
+    passThroughException() {},
+  } as never);
+  return c;
+}
+async function outcome(p: () => unknown): Promise<number | "returned"> {
+  try {
+    const v = await p();
+    return v instanceof Response ? v.status : "returned";
+  } catch (e) {
+    return e instanceof Response ? e.status : -1;
+  }
+}
+
+describe("T7.4 runtime route coverage: every admin route refuses an anonymous caller before any D1 read", () => {
+  it("discovers the routes from routes.ts (the scan itself works)", () => {
+    expect(mounted.length).toBeGreaterThan(30);
     expect(adminRoutes.length).toBeGreaterThanOrEqual(18);
+    for (const f of mounted.map((m) => m.file))
+      expect(`../app/routes/${f}` in routeModules).toBe(true);
   });
-  it.each(adminRoutes.map(([p]) => [base(p), p] as const))(
-    "%s reaches requireAdmin/adminAction with the tenant id",
-    (_name, p) => {
-      expect(closure(p)).toMatch(GUARD);
-    },
+  it("every mounted route is classified: admin (guarded) or on the explicit PUBLIC list", () => {
+    const unclassified = mounted
+      .filter((m) => !isAdminRoute(m) && !PUBLIC.has(m.file))
+      .map((m) => m.file);
+    expect(unclassified).toEqual([]);
+    for (const m of mounted.filter((m) => PUBLIC.has(m.file)))
+      expect(m.path).not.toMatch(/admin/);
+  });
+
+  const cases = adminRoutes.flatMap((r) =>
+    (["loader", "action"] as const).map(
+      (h) => [`${r.file} ${h}`, r, h] as const,
+    ),
   );
-  it("every route routes.ts mounts under /admin or /api/admin is named admin.* or api.admin.* (so the scan sees it)", () => {
-    const mounted = [
-      ...routesTs.matchAll(/route\(\s*"([^"]+)",\s*"routes\/([^"]+)"/g),
-    ];
-    expect(mounted.length).toBeGreaterThan(20);
-    for (const [, path, file] of mounted) {
-      if (/^(admin|api\/admin)(\/|$)/.test(path)) {
-        expect(file).toMatch(/^(admin|api\.admin)[.\w$-]*\.tsx$/);
-      }
+  it.each(cases)("%s", async (_n, r, handler) => {
+    const mod = await routeModules[`../app/routes/${r.file}`]();
+    const fn = mod[handler] as undefined | ((a: unknown) => unknown);
+    if (typeof fn !== "function") return; // no such handler on this route
+    const url = `https://dos.shots.ar/${r.path.startsWith("/") ? r.path.slice(1) : r.path || "admin"}`;
+    for (const method of ["GET", "POST"]) {
+      countD1();
+      const request = new Request(url.replace(/:(\w+)/g, "x"), {
+        method,
+        ...(method === "POST"
+          ? {
+              body: new URLSearchParams({ intent: "save" }),
+            }
+          : {}),
+      });
+      const status = await outcome(() =>
+        fn({ request, params, context: contextFor(T2) }),
+      );
+      expect([401, 404]).toContain(status);
+      expect(prepared).toBe(0);
+      spy.mockRestore();
     }
-  });
-  it("no admin route is public by accident: the only admin-named modules without a loader/action are layouts or components", () => {
-    const silent = Object.entries(routes)
-      .filter(([p]) => /^(admin|api\.admin)\./.test(base(p)))
-      .filter(([, src]) => !isRouteWithHandler(src))
-      .map(([p]) => base(p));
-    expect(silent).toEqual([]);
-  });
-  it("the Worker hands the tenant id to the admin asset guard, and the tenant gate runs first", async () => {
-    const worker = (await import("../workers/app.ts?raw")).default;
-    expect(worker).toMatch(
-      /adminAssetResponse\(\s*request,\s*env,\s*gate\.tenant\.id\s*\)/,
-    );
-  });
-  it("the admin guards take the tenant id as a required parameter (no default, no env fallback)", async () => {
-    const auth = (await import("../app/lib/server/auth.ts?raw")).default;
-    expect(auth).toMatch(
-      /export async function requireAdmin\(\s*request: Request,\s*env: AdminEnv,\s*tenantId: string,\s*\)/,
-    );
-    expect(auth).toMatch(
-      /export function isAdmin\(\s*request: Request,\s*env: AdminEnv,\s*tenantId: string,\s*\)/,
-    );
   });
 });

@@ -187,7 +187,7 @@ describe("T7.4 admin per tenant: who is admin where", () => {
       .run();
     await rejected(requireAdmin(await access.as(B, BOB), multi, T2));
   });
-  it("a DB error fails closed (throwing prepare, rejecting query)", async () => {
+  describe("a D1 error on the tenant_admins lookup", () => {
     const throwing = {
       ...multi,
       DB: {
@@ -204,12 +204,52 @@ describe("T7.4 admin per tenant: who is admin where", () => {
         }),
       },
     } as unknown as Env;
-    for (const e of [throwing, rejecting]) {
-      await rejected(requireAdmin(await access.as(A, ALICE), e, TENANT_1_ID));
-      expect(await isAdmin(await access.as(A, ALICE), e, TENANT_1_ID)).toBe(
-        false,
+    const unavailable = async (p: Promise<unknown>) => {
+      const e = await p.then(
+        () => null,
+        (x: unknown) => x,
       );
-    }
+      expect(e).toBeInstanceOf(Response);
+      expect((e as Response).status).toBe(503);
+      expect((e as Response).headers.get("Cache-Control")).toBe("no-store");
+      expect(await (e as Response).text()).not.toContain("alice");
+    };
+    it.each([
+      ["throwing prepare", throwing],
+      ["rejecting query", rejecting],
+    ])(
+      "is a 503 (never admin, never a 401) for a row admin: %s",
+      async (_n, e) => {
+        await unavailable(
+          requireAdmin(await access.as(A, ALICE), e, TENANT_1_ID),
+        );
+        await unavailable(isAdmin(await access.as(A, ALICE), e, TENANT_1_ID));
+        await unavailable(requireAdmin(await access.asCookie(B, BOB), e, T2));
+      },
+    );
+    it("is not remembered as 'not admin': the next request with the DB back is admin", async () => {
+      await unavailable(
+        requireAdmin(await access.as(A, ALICE), throwing, TENANT_1_ID),
+      );
+      await requireAdmin(await access.as(A, ALICE), multi, TENANT_1_ID);
+    });
+    it("the bootstrap owner stays admin of tenant #1 with D1 down, and nobody else is let in on tenant 2", async () => {
+      await requireAdmin(await access.as(A, OWNER), throwing, TENANT_1_ID);
+      await unavailable(requireAdmin(await access.as(B, OWNER), throwing, T2));
+    });
+    it("no JWT is still a plain 401 with D1 down (no lookup was needed)", async () => {
+      await rejected(requireAdmin(new Request(A), throwing, TENANT_1_ID));
+    });
+    it("/admin-assets/ answers 503 too, never the asset", async () => {
+      const fetchAsset = vi.fn(async () => new Response("js"));
+      const res = await adminAssetResponse(
+        await access.as("https://studio.shots.ar/admin-assets/a-1.js", ALICE),
+        { ...throwing, ASSETS: { fetch: fetchAsset } } as unknown as Env,
+        TENANT_1_ID,
+      );
+      expect(res?.status).toBe(503);
+      expect(fetchAsset).not.toHaveBeenCalled();
+    });
   });
 });
 

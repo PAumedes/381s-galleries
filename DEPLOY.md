@@ -203,7 +203,7 @@ La variable `TENANT_BASE_DOMAIN` (por ejemplo `shots.ar`) activa el modo multi-c
 Con `TENANT_BASE_DOMAIN` puesto, estar logueado en Access **no alcanza**: el email que Access verifica tiene que ser admin **del estudio del dominio que estás visitando**. Vale para todo lo del admin (`/admin*`, `/admin/img`, `/admin/g/...`, CSV y TXT, `/api/admin/*`, `/admin-assets/*`). Quien no es admin de ese estudio recibe exactamente la misma respuesta que alguien sin sesión (401, o el 404 pelado en `/admin-assets/`): no se revela qué estudios existen.
 
 - **Estudio original (#1, el tuyo): no perdés acceso al desplegar.** La migración 0028 **no** cargó ningún admin (no conoce `ADMIN_EMAIL`), así que para el estudio #1 los admins son las filas de `tenant_admins` **más** `ADMIN_EMAIL` (camino de arranque). Tu `ADMIN_EMAIL` no te da acceso a ningún otro estudio. Sin `TENANT_BASE_DOMAIN` (modo de un solo estudio) todo queda como antes: solo `ADMIN_EMAIL`, sin leer la tabla.
-- **Agregar un admin a un estudio** (hasta que T7.8 traiga la pantalla; el email va en minúsculas y sin espacios, la base lo exige). Reemplazá `<id>` por el id del estudio (`SELECT id, subdomain FROM tenants;`):
+- **Agregar un admin a un estudio** (hasta que T7.8 traiga la pantalla; el email va en minúsculas **ASCII** y sin espacios: la base lo exige y la app compara solo plegando A-Z, así que un email con letras no ASCII se guarda tal cual lo escribe Access, sin pasar a minúsculas). Reemplazá `<id>` por el id del estudio (`SELECT id, subdomain FROM tenants;`):
 
 ```bash
 npx wrangler d1 execute DB --remote --command "INSERT OR IGNORE INTO tenant_admins (email, tenant_id) VALUES ('persona@ejemplo.com', '<id>');"
@@ -211,7 +211,7 @@ npx wrangler d1 execute DB --remote --command "INSERT OR IGNORE INTO tenant_admi
 
 - **Quitar un admin:** `DELETE FROM tenant_admins WHERE email = 'persona@ejemplo.com' AND tenant_id = '<id>';` (mismo `wrangler d1 execute`). Rige en el **siguiente** pedido; no hay caché entre pedidos.
 - **Dos pasos por persona nueva:** (1) su email en la policy de Access de `*.shots.ar` (T7.9) y (2) su fila en `tenant_admins` para su estudio. Sin la fila entra a Access pero el admin le responde 401.
-- Si la base falla, o el email llega vacío o raro, nadie es admin (falla cerrado).
+- Si el email llega vacío o raro, nadie es admin. Si la base falla justo al consultar `tenant_admins`, el admin responde **503** (no 401) y no se recuerda como "no admin"; el dueño del estudio #1 (`ADMIN_EMAIL`) sigue entrando porque su camino no consulta la base.
 
 ## Apéndice: desde tu PC (opcional)
 

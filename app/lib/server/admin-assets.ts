@@ -39,8 +39,9 @@ export async function adminAssetResponse(
 
   try {
     await requireAdmin(request, env, tenantId);
-  } catch {
-    return notFound();
+  } catch (e) {
+    // A failed admin lookup is "unknown", not "not admin": 503, never the asset.
+    return e instanceof Response && e.status === 503 ? e : notFound();
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {

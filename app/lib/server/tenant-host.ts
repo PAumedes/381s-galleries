@@ -18,7 +18,8 @@ const LABEL = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
 const PORT = /:(\d{1,5})$/;
 
 /** ASCII-only lowercase: `toLowerCase` would fold U+212A (Kelvin) into "k". */
-const asciiLower = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+export const asciiLower = (s: string) =>
+  s.replace(/[A-Z]/g, (c) => c.toLowerCase());
 
 /** A well-formed DNS name (ASCII, no trailing dot, labels 1-63): lowercase form or null. */
 function cleanHostname(h: string): string | null {

@@ -1,5 +1,13 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { TENANT_1_ID } from "../../app/lib/constants";
 import { requireAdmin } from "../../app/lib/server/auth";
 import {
@@ -32,9 +40,7 @@ describe("T7.4 adversarial: JS toLowerCase vs SQLite lower() (ASCII only)", () =
       .bind(TENANT_1_ID)
       .run();
     expect(normalizeEmail("Kevin@b.test")).not.toBe("kevin@b.test");
-    expect(await isTenantAdmin(multi, TENANT_1_ID, "Kevin@b.test")).toBe(
-      false,
-    );
+    expect(await isTenantAdmin(multi, TENANT_1_ID, "Kevin@b.test")).toBe(false);
   });
 
   it("a row the DB CHECK accepts (non-ASCII capital) must still let that admin in", async () => {
