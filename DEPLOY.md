@@ -130,7 +130,13 @@ Desde T7.3 la app guarda todas las imágenes y logos en `t/<id del estudio>/...`
 
 1. **Paso 1: copiar archivos.** Tocá el botón; la página sigue sola de a tandas (no borra nada). Repetí **hasta que el resumen diga "Pendientes: 0"** (si queda algún pendiente por un error de R2, volvé a tocar "Paso 1": es seguro repetirlo, lo que ya está copiado se salta).
 2. **Revisá el sitio:** abrí una galería, una portada y el logo (admin y público): todo debe verse igual. Las imágenes se sirven de la copia nueva.
-3. **Paso 2: borrar los archivos viejos ya copiados.** Marcá la casilla y tocá el botón. Solo borra un archivo viejo si su copia nueva existe y pesa lo mismo; lo demás se conserva y se informa ("conservados"). También sigue sola hasta el final y es seguro repetirla.
+3. **Paso 2: borrar los archivos viejos ya copiados.** Marcá la casilla y tocá el botón. Solo borra un archivo viejo si su copia nueva existe y es idéntica: mismo tamaño, mismo contenido (etag), mismos metadatos y mismo tipo. Lo demás se conserva y se cuenta aparte. También sigue sola hasta el final y es seguro repetirla.
+
+**Qué significa cada contador** (el resultado final de cada paso):
+
+- Paso 1: *copiados* (nuevos), *ya estaban* (la copia ya existía; nunca se pisa), *con error* (pendientes: repetí el paso 1) y ***requieren atención*** (existe una copia nueva de un logo que no tiene la versión correcta: se deja como está y el archivo viejo se conserva; volvé a subir el logo desde Ajustes).
+- Paso 2: *borrados*; *sin copia todavía* (hacé el paso 1); ***copia distinta*** (la copia no coincide en tamaño, contenido, metadatos o tipo); ***no comparables*** (la copia es de varias partes y no se puede verificar por contenido: nunca se confía solo en el tamaño); *con error*.
+- **Confiá en el paso 2 solo cuando "copia distinta", "no comparables" y "con error" sean 0** (y "requieren atención" del paso 1 también 0). Si no, esos archivos viejos simplemente se quedan: el sitio sigue funcionando con ellos.
 
 Los archivos viejos que ya no usa ninguna foto (huérfanos) no se copian: los limpia "Buscar archivos huérfanos" (mismo bloque de Mantenimiento). Si algo falla a medio camino no se pierde nada: el sitio sigue leyendo la ubicación vieja hasta que borres.
 

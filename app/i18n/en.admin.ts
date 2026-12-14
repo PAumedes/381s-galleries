@@ -598,7 +598,7 @@ export const enAdmin = {
   "admin.setup.legacy.copyProgress":
     "Checked {scanned} files. {copied} copied, {skipped} already there, {failed} with errors.",
   "admin.setup.legacy.copyDone":
-    "Done: {copied} files copied, {skipped} were already copied and {ignored} were not needed. Pending: {failed}.",
+    "Done: {copied} files copied, {skipped} were already copied and {ignored} were not needed. Pending (errors): {failed}. Need attention: {attention}.",
   "admin.setup.legacy.copyPending":
     "{failed} files are still pending: copy again.",
   "admin.setup.legacy.delete": "Step 2: delete the old files that were copied",
@@ -607,7 +607,7 @@ export const enAdmin = {
   "admin.setup.legacy.continueDelete": "Keep deleting",
   "admin.setup.legacy.deleteProgress": "{deleted} old files deleted so far.",
   "admin.setup.legacy.deleteDone":
-    "Done: {deleted} old files were deleted. {kept} were kept without a verified copy. Pending: {failed}.",
+    "Done: {deleted} old files were deleted. No copy yet: {kept}. Copy differs (mismatch): {mismatch}. Copy could not be compared: {unverified}. Errors: {failed}. While any differ, cannot be compared or failed, those old files are kept.",
   "admin.msg.legacyFailed":
     "Could not finish. Nothing was lost: you can continue where it stopped.",
   "admin.msg.legacyConfirm": "Tick the box to confirm the deletion.",

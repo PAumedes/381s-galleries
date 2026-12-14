@@ -274,15 +274,21 @@ export async function sweepPage(
   {
     mode,
     cursor,
-    totals,
+    totals: postedTotals,
     now = new Date(),
     listLimit = SWEEP_LIST_LIMIT,
   }: SweepRequest,
 ): Promise<SweepPage> {
   // Fail closed before the bucket is touched.
   forTenant(env, tenantId);
+  let totals = postedTotals;
   const prefixes = sweepPrefixes(tenantId);
-  const at = parseWalkCursor(cursor, prefixes.length);
+  // A cursor saved before T7.3 is a raw R2 cursor (no `<phase>:`): restart the
+  // scan from the beginning with fresh totals. Safe: the cursor never decides
+  // what is deleted, and the action's chain check still gates the delete pass.
+  const stale = cursor !== null && cursor !== "" && !/^\d{1,2}:/.test(cursor);
+  if (stale) totals = emptySweepTotals();
+  const at = parseWalkCursor(stale ? null : cursor, prefixes.length);
   const legacy = at.phase > 0;
   const listed = await env.CACHE.list({
     prefix: prefixes[at.phase],

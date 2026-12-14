@@ -10,6 +10,7 @@ import {
   emptyLegacyTotals,
 } from "../app/lib/server/r2-legacy";
 import type { LegacyTotals } from "../app/lib/server/r2-legacy";
+import { serveLogo } from "../app/lib/server/logo";
 import { putTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
@@ -283,6 +284,26 @@ describe("T7.3 copy step", () => {
     expect(third.totals).toMatchObject({ copied: 1, skipped: 2, failed: 0 });
   });
 
+  it("a logo whose new key lacks the pointer's v is reported as attention and its legacy key kept", async () => {
+    const v = "0123456789abcdef";
+    await putTenantSetting(
+      env,
+      T1,
+      SETTINGS_KEYS.logoOnLight,
+      JSON.stringify({ t: "image/png", v }),
+    );
+    await env.CACHE.put(`brand/logo-on-light-${v}`, "logo", {
+      customMetadata: { v },
+    });
+    await env.CACHE.put(`${NEW}brand/logo-on-light-${v}`, "logo");
+    const { totals } = await walk(copyLegacyPage, env as Env);
+    expect(totals).toMatchObject({ copied: 0, attention: 1, failed: 0 });
+    expect(await env.CACHE.head(`brand/logo-on-light-${v}`)).not.toBeNull();
+    expect(
+      (await env.CACHE.head(`${NEW}brand/logo-on-light-${v}`))!.customMetadata,
+    ).toEqual({});
+  });
+
   it("a failing list is an error, not a silent 'done'", async () => {
     const h = bucketWith([{ op: "list", key: /.*/ }]);
     await expect(
@@ -339,7 +360,11 @@ describe("T7.3 delete-legacy step", () => {
   async function copied(n: number, body = "bytes") {
     await photoRow(n);
     await legacyPhoto(n, body);
-    await env.CACHE.put(`${NEW}${pid(n)}/thumb`, body);
+    // a faithful copy: same bytes, content type and custom metadata
+    await env.CACHE.put(`${NEW}${pid(n)}/thumb`, body, {
+      httpMetadata: { contentType: "image/webp" },
+      customMetadata: { fileId: `f${n}`, wm: "0", v: "2026-01-01T00:00:00Z" },
+    });
   }
 
   it("deletes only legacy keys whose new copy exists with the same size", async () => {
@@ -349,7 +374,13 @@ describe("T7.3 delete-legacy step", () => {
     await photoRow(3);
     await legacyPhoto(3); // no copy
     const { totals } = await walk(deleteLegacyPage, env as Env);
-    expect(totals).toMatchObject({ deleted: 1, kept: 2, failed: 0 });
+    expect(totals).toMatchObject({
+      deleted: 1,
+      kept: 1,
+      mismatch: 1,
+      unverified: 0,
+      failed: 0,
+    });
     expect(await keys()).toEqual(
       [
         `${NEW}${pid(1)}/thumb`,
@@ -358,6 +389,73 @@ describe("T7.3 delete-legacy step", () => {
         `${pid(3)}/thumb`,
       ].sort(),
     );
+  });
+
+  it("same size but different metadata or content type is a mismatch and the legacy key stays", async () => {
+    await copied(1);
+    await copied(2);
+    await env.CACHE.put(`${NEW}${pid(1)}/thumb`, "bytes", {
+      httpMetadata: { contentType: "image/webp" },
+      customMetadata: { fileId: "other", wm: "0", v: "x" },
+    });
+    await env.CACHE.put(`${NEW}${pid(2)}/thumb`, "bytes", {
+      httpMetadata: { contentType: "image/png" },
+      customMetadata: { fileId: "f2", wm: "0", v: "2026-01-01T00:00:00Z" },
+    });
+    const { totals } = await walk(deleteLegacyPage, env as Env);
+    expect(totals).toMatchObject({ deleted: 0, mismatch: 2, unverified: 0 });
+    expect(await keys()).toHaveLength(4);
+  });
+
+  it("a copy whose etag cannot be compared (multipart) is 'unverified' and never trusted on size", async () => {
+    await copied(1);
+    const stub = new Proxy(env.CACHE, {
+      get(t, p) {
+        const v = (t as never)[p] as unknown;
+        if (typeof v !== "function") return v;
+        const fn = v as (...a: unknown[]) => Promise<unknown>;
+        if (p !== "head") return fn.bind(t);
+        return async (k: string) => {
+          const o = (await fn.call(t, k)) as R2Object | null;
+          return o && k.startsWith("t/")
+            ? Object.create(o, { etag: { value: "abc-2" } })
+            : o;
+        };
+      },
+    });
+    const { totals } = await walk(deleteLegacyPage, {
+      ...env,
+      CACHE: stub,
+    } as Env);
+    expect(totals).toMatchObject({ deleted: 0, unverified: 1, mismatch: 0 });
+    expect(await keys()).toHaveLength(2);
+  });
+
+  it("a logo copy without the pointer's v keeps the legacy object, so the logo is still served", async () => {
+    const v = "0123456789abcdef";
+    const body = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
+    await putTenantSetting(
+      env,
+      T1,
+      SETTINGS_KEYS.logoOnLight,
+      JSON.stringify({ t: "image/png", v }),
+    );
+    await env.CACHE.put(`brand/logo-on-light-${v}`, body, {
+      httpMetadata: { contentType: "image/png" },
+      customMetadata: { v },
+    });
+    await env.CACHE.put(`${NEW}brand/logo-on-light-${v}`, body, {
+      httpMetadata: { contentType: "image/png" },
+    });
+    const { totals } = await walk(deleteLegacyPage, env as Env);
+    expect(totals).toMatchObject({ deleted: 0, mismatch: 1 });
+    const res = await serveLogo(
+      new Request("https://x/brand/logo"),
+      "on-light",
+      env as Env,
+      T1,
+    );
+    expect(res.status).toBe(200);
   });
 
   it("a walk after copy then delete leaves exactly the new keys, and is repeatable", async () => {

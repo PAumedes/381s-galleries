@@ -166,9 +166,9 @@ describe("T7.3 sweep of tenant B", () => {
     expect(h.rec.calls).toEqual([]);
   });
 
-  it("a cursor that is not ours is refused before anything is deleted", async () => {
+  it("a cursor of the right shape but out of range is refused before anything is deleted", async () => {
     const h = harness();
-    for (const bad of ["99:abc", "x", "-1:", "1:abc"])
+    for (const bad of ["99:abc", "1:abc", `0:${"a".repeat(2000)}`, "0:a\nb"])
       await expect(
         sweepPage(h.e, T2, {
           mode: "delete",
@@ -178,6 +178,20 @@ describe("T7.3 sweep of tenant B", () => {
         }),
       ).rejects.toThrow();
     expect(h.rec.calls.filter((c) => c.op === "delete")).toEqual([]);
+  });
+
+  it("a stale cursor from before T7.3 (a raw R2 cursor, no `<phase>:`) restarts the scan with fresh totals", async () => {
+    const h = harness();
+    const page = await sweepPage(h.e, T2, {
+      mode: "scan",
+      cursor: "some/old/raw-r2-cursor",
+      totals: { ...emptySweepTotals(), scanned: 500, orphans: 7 },
+      now: later(),
+    });
+    expect(page.totals.scanned).toBe(4); // counted from zero, from the start of B's prefix
+    expect(page.totals.orphans).toBe(2);
+    const lists = h.rec.log.filter((l) => l.startsWith("list"));
+    expect(lists).toEqual([`list {"prefix":"${under(T2)}","limit":1000}`]);
   });
 });
 
