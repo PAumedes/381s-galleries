@@ -2,6 +2,7 @@ import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, schema } from "../app/db";
+import { TENANT_1_ID as T1 } from "../app/lib/constants";
 import { activityData } from "../app/routes/admin.g.$id.activity";
 import { csvResponse } from "../app/routes/admin.g.$id.activity-csv";
 import { favoritesData } from "../app/routes/admin.g.$id.favorites";
@@ -101,8 +102,12 @@ const status = async (p: Promise<unknown>) => {
 
 describe("activity loader", () => {
   it("401 for non-admin, 404 unknown gallery", async () => {
-    expect(await status(activityData(req("activity"), nonAdmin, G))).toBe(401);
-    expect(await status(activityData(req("activity"), e, "nope"))).toBe(404);
+    expect(await status(activityData(req("activity"), nonAdmin, G, T1))).toBe(
+      401,
+    );
+    expect(await status(activityData(req("activity"), e, "nope", T1))).toBe(
+      404,
+    );
   });
 
   it("summary counts: views, unique visitors with email, photos downloaded, bulk headers", async () => {
@@ -120,7 +125,7 @@ describe("activity loader", () => {
       dl("c2", 5, { kind: "bulk", bulkId: "h1", photoId: "p3" }),
       dl("o1", 6, { galleryId: G2, photoId: "px", visitorId: "vx" }),
     ]);
-    const d = await activityData(req("activity"), e, G);
+    const d = await activityData(req("activity"), e, G, T1);
     expect(d.summary).toEqual({ views: 3, visitors: 2, photos: 4, bulks: 1 });
   });
 
@@ -134,7 +139,7 @@ describe("activity loader", () => {
         dl("c2", 5, { kind: "bulk", bulkId: "h1", photoId: "p4" }),
         dl("d2", 6, { visitorId: "va", photoId: "p2" }),
       ]);
-    const d = await activityData(req("activity"), e, G);
+    const d = await activityData(req("activity"), e, G, T1);
     expect(d.rows.map((r) => r.id)).toEqual(["d2", "h1", "d1"]);
     const h = d.rows[1];
     expect(h.bulk).toMatchObject({ scope: "set:Fiesta", count: 2 });
@@ -156,7 +161,7 @@ describe("activity loader", () => {
     await db
       .insert(schema.downloads)
       .values([dl("m1", 1, { kind: "bulk", bulkId: null })]);
-    const d = await activityData(req("activity"), e, G);
+    const d = await activityData(req("activity"), e, G, T1);
     expect(d.rows.map((r) => r.id)).toEqual(["m1"]);
   });
 
@@ -174,7 +179,7 @@ describe("activity loader", () => {
       const q: string = cursor
         ? `activity?cursor=${encodeURIComponent(cursor)}`
         : "activity";
-      const d = await activityData(req(q), e, G);
+      const d = await activityData(req(q), e, G, T1);
       expect(d.rows.length).toBeLessThanOrEqual(50);
       seen.push(...d.rows.map((r) => r.id));
       cursor = d.next;
@@ -189,7 +194,7 @@ describe("activity loader", () => {
 
   it("ignores a malformed cursor (first page)", async () => {
     await db.insert(schema.downloads).values([dl("d1", 1)]);
-    const d = await activityData(req("activity?cursor=%27%3B--"), e, G);
+    const d = await activityData(req("activity?cursor=%27%3B--"), e, G, T1);
     expect(d.rows).toHaveLength(1);
     expect(d.next).toBeNull();
   });
@@ -205,14 +210,19 @@ describe("activity loader", () => {
         dl("n2", 5, { visitorId: null }),
       ]);
     const ids = async (q: string) =>
-      (await activityData(req("activity" + q), e, G)).rows.map((r) => r.id);
+      (await activityData(req("activity" + q), e, G, T1)).rows.map((r) => r.id);
     expect(await ids("?visitor=ana@example.com")).toEqual(["a2", "a1"]);
     expect(await ids("?visitor=ANA@example.com")).toEqual(["a2", "a1"]);
     expect(await ids("?visitor=anon")).toEqual(["n2", "n1"]);
     expect(await ids("?size=ig")).toEqual(["a2"]);
     expect(await ids("?visitor=ana@example.com&size=web")).toEqual(["a1"]);
     expect(await ids("?size=bogus")).toHaveLength(5);
-    const d = await activityData(req("activity?visitor=bob@example.com"), e, G);
+    const d = await activityData(
+      req("activity?visitor=bob@example.com"),
+      e,
+      G,
+      T1,
+    );
     expect(d.filters).toEqual({ visitor: "bob@example.com", size: "" });
     expect(d.visitorOptions).toEqual(["ana@example.com", "bob@example.com"]);
   });
@@ -228,7 +238,7 @@ describe("activity loader", () => {
       dl("c1", 2, { kind: "bulk", bulkId: "h1", variant: "ig" }),
       dl("d1", 3),
     ]);
-    const d = await activityData(req("activity?size=ig"), e, G);
+    const d = await activityData(req("activity?size=ig"), e, G, T1);
     expect(d.rows.map((r) => r.id)).toEqual(["h1"]);
     expect(d.rows[0].bulk!.count).toBe(1);
   });
@@ -240,7 +250,7 @@ describe("activity loader", () => {
       { galleryId: G, visitorId: null, country: null, createdAt: iso(3) },
       { galleryId: G2, visitorId: "vx", country: "BR", createdAt: iso(4) },
     ]);
-    const d = await activityData(req("activity"), e, G);
+    const d = await activityData(req("activity"), e, G, T1);
     expect(d.views.map((v) => [v.email, v.country])).toEqual([
       [null, null],
       [null, "UY"],
@@ -250,7 +260,7 @@ describe("activity loader", () => {
 
   it("never exposes drive ids or tokens", async () => {
     await db.insert(schema.downloads).values([dl("d1", 1)]);
-    const s = JSON.stringify(await activityData(req("activity"), e, G));
+    const s = JSON.stringify(await activityData(req("activity"), e, G, T1));
     expect(s).not.toContain("drive-secret");
     expect(s).not.toContain("driveFolderId");
   });
@@ -271,14 +281,16 @@ async function insertDownloads(rows: Dl[]) {
 
 describe("activity CSV", () => {
   it("401 / 404", async () => {
-    expect(await status(csvResponse(req("activity.csv"), nonAdmin, G))).toBe(
-      401,
+    expect(
+      await status(csvResponse(req("activity.csv"), nonAdmin, G, T1)),
+    ).toBe(401);
+    expect(await status(csvResponse(req("activity.csv"), e, "nope", T1))).toBe(
+      404,
     );
-    expect(await status(csvResponse(req("activity.csv"), e, "nope"))).toBe(404);
   });
 
   it("headers: csv, attachment <slug>-actividad.csv, no-store", async () => {
-    const res = await csvResponse(req("activity.csv"), e, G);
+    const res = await csvResponse(req("activity.csv"), e, G, T1);
     expect(res.headers.get("Content-Type")).toMatch(/^text\/csv/);
     expect(res.headers.get("Content-Disposition")).toContain(
       'filename="boda-ana-actividad.csv"',
@@ -304,7 +316,9 @@ describe("activity CSV", () => {
         visitorId: "va",
       }),
     ]);
-    const text = await readAll(await csvResponse(req("activity.csv"), e, G));
+    const text = await readAll(
+      await csvResponse(req("activity.csv"), e, G, T1),
+    );
     expect(text.charCodeAt(0)).toBe(0xfeff);
     const lines = text.slice(1).split("\r\n");
     expect(lines[0]).toBe(
@@ -327,12 +341,16 @@ describe("activity CSV", () => {
   it("T6.21 studio-time column uses the configured TIMEZONE", async () => {
     await db.insert(schema.downloads).values([dl("d1", 0, { country: "AR" })]);
     const ny = { ...e, TIMEZONE: "America/New_York" } as Env;
-    const text = await readAll(await csvResponse(req("activity.csv"), ny, G));
+    const text = await readAll(
+      await csvResponse(req("activity.csv"), ny, G, T1),
+    );
     expect(text.split("\r\n")[1]).toContain(
       "2026-01-01T12:00:00Z,2026-01-01 07:00:00,",
     );
     const bad = { ...e, TIMEZONE: "Mars/Olympus" } as Env;
-    const t2 = await readAll(await csvResponse(req("activity.csv"), bad, G));
+    const t2 = await readAll(
+      await csvResponse(req("activity.csv"), bad, G, T1),
+    );
     expect(t2.split("\r\n")[1]).toContain(
       "2026-01-01T12:00:00Z,2026-01-01 09:00:00,",
     );
@@ -348,7 +366,9 @@ describe("activity CSV", () => {
     await db
       .insert(schema.downloads)
       .values([dl("d1", 1, { photoId: "pf", visitorId: "vf" })]);
-    const text = await readAll(await csvResponse(req("activity.csv"), e, G));
+    const text = await readAll(
+      await csvResponse(req("activity.csv"), e, G, T1),
+    );
     const line = text.split("\r\n")[1];
     expect(line).toContain(",'+evil@example.com,");
     expect(line).toContain(",'=CMD|' /C calc'!A0,");
@@ -363,7 +383,7 @@ describe("activity CSV", () => {
       dl("other", 1, { galleryId: G2, photoId: "px", visitorId: "vx" }),
     );
     await insertDownloads(rows);
-    const res = await csvResponse(req("activity.csv"), e, G);
+    const res = await csvResponse(req("activity.csv"), e, G, T1);
     expect(res.body).toBeInstanceOf(ReadableStream);
     const text = await readAll(res);
     const lines = text.slice(1).split("\r\n");
@@ -388,10 +408,12 @@ describe("favorites loader", () => {
   });
 
   it("401 / 404", async () => {
-    expect(await status(favoritesData(req("favorites"), nonAdmin, G))).toBe(
+    expect(await status(favoritesData(req("favorites"), nonAdmin, G, T1))).toBe(
       401,
     );
-    expect(await status(favoritesData(req("favorites"), e, "nope"))).toBe(404);
+    expect(await status(favoritesData(req("favorites"), e, "nope", T1))).toBe(
+      404,
+    );
   });
 
   it("groups per visitor+list with count and last activity; anon only when they have favorites", async () => {
@@ -410,7 +432,7 @@ describe("favorites loader", () => {
       photoId: "px",
       createdAt: iso(9),
     });
-    const d = await favoritesData(req("favorites"), e, G);
+    const d = await favoritesData(req("favorites"), e, G, T1);
     expect(d.visitors.map((v) => v.label)).toEqual([
       "ana@example.com",
       "Anónimo #va",
@@ -432,7 +454,7 @@ describe("favorites loader", () => {
   });
 
   it("a visitor without favorites does not appear (anon without favs neither)", async () => {
-    const d = await favoritesData(req("favorites"), e, G);
+    const d = await favoritesData(req("favorites"), e, G, T1);
     expect(d.visitors).toEqual([]);
     expect(d.all).toEqual([]);
   });
@@ -441,7 +463,7 @@ describe("favorites loader", () => {
     await db
       .insert(schema.favorites)
       .values([fav("v1", "p3", 1), fav("v1", "p4", 2)]);
-    const d = await favoritesData(req("favorites"), e, G);
+    const d = await favoritesData(req("favorites"), e, G, T1);
     const ps = d.visitors[0].lists[0].photos;
     expect(ps.find((p) => p.name === "IMG_4")).toMatchObject({ hidden: true });
     expect(ps.find((p) => p.name === "IMG_3")).toMatchObject({ hidden: false });
@@ -457,7 +479,7 @@ describe("favorites loader", () => {
       fav("va", "p2", 4),
       fav("va", "p3", 4),
     ]);
-    const d = await favoritesData(req("favorites"), e, G);
+    const d = await favoritesData(req("favorites"), e, G, T1);
     expect(d.all.map((p) => [p.name, p.picks])).toEqual([
       ["IMG_2", 3],
       ["IMG_1", 1],
@@ -483,16 +505,16 @@ describe("favorites txt", () => {
   });
 
   it("401 / 404", async () => {
-    expect(await status(txtResponse(req("favorites.txt"), nonAdmin, G))).toBe(
-      401,
-    );
-    expect(await status(txtResponse(req("favorites.txt"), e, "nope"))).toBe(
+    expect(
+      await status(txtResponse(req("favorites.txt"), nonAdmin, G, T1)),
+    ).toBe(401);
+    expect(await status(txtResponse(req("favorites.txt"), e, "nope", T1))).toBe(
       404,
     );
   });
 
   it("one visitor: one name per line, existing photos only, utf-8 attachment", async () => {
-    const res = await txtResponse(req("favorites.txt?visitor=v1"), e, G);
+    const res = await txtResponse(req("favorites.txt?visitor=v1"), e, G, T1);
     expect(res.headers.get("Content-Type")).toMatch(
       /^text\/plain; charset=utf-8/,
     );
@@ -504,7 +526,7 @@ describe("favorites txt", () => {
   });
 
   it("no visitor param: union of everyone, deduped, existing only", async () => {
-    const res = await txtResponse(req("favorites.txt"), e, G);
+    const res = await txtResponse(req("favorites.txt"), e, G, T1);
     expect((await res.text()).split("\n").sort()).toEqual([
       "",
       "IMG_1",
@@ -514,10 +536,10 @@ describe("favorites txt", () => {
 
   it("unknown visitor -> 404; visitor of another gallery -> 404", async () => {
     expect(
-      await status(txtResponse(req("favorites.txt?visitor=nope"), e, G)),
+      await status(txtResponse(req("favorites.txt?visitor=nope"), e, G, T1)),
     ).toBe(404);
     expect(
-      await status(txtResponse(req("favorites.txt?visitor=vx"), e, G)),
+      await status(txtResponse(req("favorites.txt?visitor=vx"), e, G, T1)),
     ).toBe(404);
   });
 });

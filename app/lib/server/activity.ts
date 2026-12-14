@@ -1,6 +1,9 @@
 import type { DownloadSize } from "../constants";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { schema, type getDb } from "../../db";
+import { schema } from "../../db";
+import { assertTenantId } from "./tenant";
+import type { TenantDb } from "./tenant-db";
+import { inTenant } from "./tenant-scope";
 
 /**
  * Download activity of one gallery (Phase 4 admin stats / CSV).
@@ -47,12 +50,14 @@ export const visitorFields = (
 });
 
 export function activityQuery(
-  db: ReturnType<typeof getDb>,
+  db: TenantDb["db"],
+  tenantId: string,
   galleryId: string,
   opts: ActivityOpts = {},
 ) {
+  assertTenantId(tenantId);
   const d = schema.downloads;
-  const conds = [eq(d.galleryId, galleryId)];
+  const conds = [inTenant(d, tenantId), eq(d.galleryId, galleryId)];
   if (opts.visitor === "anon") {
     conds.push(
       sql`(${schema.visitors.email} IS NULL OR ${schema.visitors.email} LIKE '%@anon.invalid')`,
@@ -68,7 +73,7 @@ export function activityQuery(
   }
   if (opts.topLevel) {
     conds.push(
-      sql`(${d.photoId} IS NULL OR ${d.bulkId} IS NULL OR ${d.bulkId} NOT IN (SELECT h.id FROM downloads h WHERE h.gallery_id = ${galleryId} AND h.photo_id IS NULL))`,
+      sql`(${d.photoId} IS NULL OR ${d.bulkId} IS NULL OR ${d.bulkId} NOT IN (SELECT h.id FROM downloads h WHERE h.tenant_id = ${tenantId} AND h.gallery_id = ${galleryId} AND h.photo_id IS NULL))`,
     );
   }
   if (opts.bulkIds) conds.push(inArray(d.bulkId, [...opts.bulkIds]));
@@ -91,6 +96,7 @@ export function activityQuery(
     .leftJoin(
       schema.visitors,
       and(
+        inTenant(schema.visitors, tenantId),
         eq(schema.visitors.id, d.visitorId),
         eq(schema.visitors.galleryId, d.galleryId),
       ),

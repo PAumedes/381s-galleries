@@ -393,15 +393,17 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
 
   it("only admins read the new data (401 for non-admin, JSON and CSV)", async () => {
     await seed();
-    expect(await status(activityData(req("activity"), nonAdmin, G))).toBe(401);
-    expect(await status(csvResponse(req("activity.csv"), nonAdmin, G))).toBe(
-      401,
-    );
+    expect(
+      await status(activityData(req("activity"), nonAdmin, G, TENANT_1_ID)),
+    ).toBe(401);
+    expect(
+      await status(csvResponse(req("activity.csv"), nonAdmin, G, TENANT_1_ID)),
+    ).toBe(401);
   });
 
   it("rows and visits carry location, device, browser, os, referrer and language; no ip_hash", async () => {
     await seed();
-    const d = await activityData(req("activity"), e, G);
+    const d = await activityData(req("activity"), e, G, TENANT_1_ID);
     expect(d.rows[0]).toMatchObject({
       city: "Villa Luro",
       region: "Buenos Aires",
@@ -424,7 +426,7 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
 
   it("per-gallery breakdown: top countries, devices, browsers, referrers", async () => {
     await seed();
-    const d = await activityData(req("activity"), e, G);
+    const d = await activityData(req("activity"), e, G, TENANT_1_ID);
     expect(d.breakdown.countries).toEqual(
       expect.arrayContaining([
         { value: "AR", count: 1 },
@@ -463,7 +465,7 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
       })),
       { galleryId: "other", country: "ZZ" },
     ]);
-    const d = await activityData(req("activity"), e, G);
+    const d = await activityData(req("activity"), e, G, TENANT_1_ID);
     expect(d.breakdown.countries).toHaveLength(5);
     expect(d.breakdown.countries.map((c) => c.value)).not.toContain("ZZ");
   });
@@ -477,6 +479,7 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
         }),
         e,
         G,
+        TENANT_1_ID,
       );
       return (await res.text()).replace(/^\uFEFF/, "").split("\r\n");
     };
@@ -512,7 +515,7 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
         .bind(`inj${i}`, G, `2026-01-01T12:00:0${i}Z`, v)
         .run();
     }
-    const res = await csvResponse(req("activity.csv"), e, G);
+    const res = await csvResponse(req("activity.csv"), e, G, TENANT_1_ID);
     const text = (await res.text()).replace(/^\uFEFF/, "");
     for (const v of evil) {
       const guarded = csvCell(v);
