@@ -11,7 +11,7 @@ import {
   warmCoverPhoto,
 } from "../app/lib/server/warm";
 import { staleRows } from "../app/lib/server/warm-stale";
-import { clearCache } from "./support/cache";
+import { clearCache, stripT1 } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { countingEnv, fakeWarmDrive, noRatePrune } from "./support/warm";
 import { files, modified, seedVersioned } from "./support/versions";
@@ -46,7 +46,7 @@ beforeEach(async () => {
   return () => vi.restoreAllMocks();
 });
 const keys = async () =>
-  (await env.CACHE.list()).objects.map((o) => o.key).sort();
+  (await env.CACHE.list()).objects.map((o) => stripT1(o.key)).sort();
 
 describe("T6.53c warm-on-open warms the latest version first", () => {
   it("fetches only the latest version's files, under their version-aware keys", async () => {

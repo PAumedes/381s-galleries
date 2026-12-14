@@ -230,7 +230,7 @@ export async function deleteClient(
       .bind(id, tenantId),
   ]);
   if (!del!.meta.changes) throw new ClientError("notFound");
-  await purgeClientLogoObject(env, logoKey);
+  await purgeClientLogoObject(env, tenantId, logoKey);
 }
 
 /** Sets only `galleries.client_id`; unknown album or client (of this tenant) is notFound. */

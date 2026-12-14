@@ -598,6 +598,30 @@ export const esAdmin = {
   "admin.msg.sweepConfirm": "Marcá la casilla para confirmar el borrado.",
   "admin.msg.sweepNoScan":
     "Primero buscá los archivos huérfanos y revisá el resultado.",
+  "admin.setup.section.legacy":
+    "Mantenimiento: archivos de la versión anterior",
+  "admin.setup.legacy.note":
+    "Las imágenes ahora se guardan separadas por estudio. Los archivos guardados antes de este cambio se pasan al lugar nuevo en dos pasos. Paso 1: copiar (no borra nada; repetilo hasta que no quede nada pendiente). Después revisá que el sitio se vea bien. Paso 2: borrar los archivos viejos que ya tienen copia. Tus archivos de Drive no se tocan.",
+  "admin.setup.legacy.copy": "Paso 1: copiar archivos",
+  "admin.setup.legacy.continueCopy": "Seguir copiando",
+  "admin.setup.legacy.copyProgress":
+    "Revisados {scanned} archivos. Copiados {copied}, ya estaban {skipped}, con error {failed}.",
+  "admin.setup.legacy.copyDone":
+    "Listo: copiados {copied} archivos, {skipped} ya estaban copiados y {ignored} no hacían falta. Pendientes (con error): {failed}. Requieren atención: {attention}.",
+  "admin.setup.legacy.copyPending":
+    "Quedaron {failed} archivos pendientes: volvé a copiar.",
+  "admin.setup.legacy.delete": "Paso 2: borrar los archivos viejos ya copiados",
+  "admin.setup.legacy.confirm":
+    "Revisé el sitio y entiendo que se borran para siempre los archivos viejos que ya tienen copia.",
+  "admin.setup.legacy.continueDelete": "Seguir borrando",
+  "admin.setup.legacy.deleteProgress":
+    "Borrados {deleted} archivos viejos hasta ahora.",
+  "admin.setup.legacy.deleteDone":
+    "Listo: se borraron {deleted} archivos viejos. Sin copia todavía: {kept}. Copia distinta (no coincide): {mismatch}. Copia que no se pudo comparar: {unverified}. Con error: {failed}. Mientras haya distintas, no comparables o con error, esos archivos viejos se conservan.",
+  "admin.msg.legacyFailed":
+    "No se pudo completar. No se perdió nada: podés seguir desde donde quedó.",
+  "admin.msg.legacyConfirm": "Marcá la casilla para confirmar el borrado.",
+  "admin.msg.legacyOnly": "Este paso no corresponde a este estudio.",
 
   "admin.msg.deleteFailed":
     "No se pudo terminar de eliminar la galería (falló un servicio). Ya está oculta; volvé a enviar para continuar.",

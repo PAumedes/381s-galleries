@@ -1,4 +1,5 @@
 import type { SweepState } from "../../../lib/server/orphan-sweep-action";
+import type { LegacyState } from "../../../lib/server/r2-legacy-action";
 
 export interface SetupViewData {
   connected: boolean;
@@ -6,6 +7,8 @@ export interface SetupViewData {
   rootName: string | null;
   studioName: string;
   lastSyncAt: string | null;
+  /** Tenant #1 only: the copy / delete-legacy steps of the R2 key move (T7.3) apply. */
+  legacyKeys?: boolean;
   /** Photos whose R2 cache is warm vs visible photos. */
   cacheWarm?: { warmed: number; total: number };
   /** Versions of the uploaded logos (null = bundled). */
@@ -32,4 +35,6 @@ export interface SetupActionData {
   };
   /** Orphan cache sweep progress (T6.59): numbers only. */
   sweep?: SweepState;
+  /** Copy / delete-legacy progress (T7.3): numbers only. */
+  legacy?: LegacyState;
 }

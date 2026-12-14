@@ -55,20 +55,10 @@ export type SourcePhoto = Pick<
 };
 
 /**
- * R2 key of one variant of a photo: `<id>/<variant>` for v1 (every photo of an
- * unversioned album, so nothing already cached is re-warmed), `<id>/v<N>/<variant>`
- * from v2 on.
- */
-export function cacheKey(
-  photo: Pick<SourcePhoto, "id" | "version">,
-  variant: Variant,
-): string {
-  return `${cacheEntry(photo.id, photo.version ?? 1)}/${variant}`;
-}
-
-/**
- * The R2 prefix of one version of a photo (`<id>` for v1, `<id>/v<N>` from
- * v2): what the cleanup lists keep (pending deletes) and expand per variant.
+ * The R2 name of one version of a photo (`<id>` for v1, `<id>/v<N>` from v2;
+ * a variant is `<entry>/<variant>`): what the cleanup lists keep (pending
+ * deletes) and expand per variant. The tenant prefix is added by `r2-keys.ts`
+ * (`photoKey`), the only place that builds an R2 key.
  */
 export const cacheEntry = (photoId: string, version: number): string =>
   version >= 2 ? `${photoId}/v${version}` : photoId;

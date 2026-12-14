@@ -22,10 +22,10 @@ beforeEach(async () => {
 describe("T6.59 adversarial", () => {
   it("a scan started from a forged cursor near the end must not count as the finished full dry run", async () => {
     const f = fakeBucket(3000);
-    const sorted = [...f.live].sort();
     const e = { ...base, CACHE: f.bucket as R2Bucket } as Env;
+    // T7.3: a cursor is `<phase>:<R2 cursor>`; "16:" is the start of the LAST phase (near the end).
     const r = await setupAction(
-      post({ intent: "sweepScan", cursor: sorted[sorted.length - 2] }),
+      post({ intent: "sweepScan", cursor: "16:" }),
       e,
       TENANT_1_ID,
     );
@@ -84,7 +84,7 @@ describe("T6.59 adversarial", () => {
     await expect(
       sweepPage({ ...env, CACHE: bucket } as Env, TENANT_1_ID, {
         mode: "scan",
-        cursor: "c",
+        cursor: "0:c", // T7.3: cursor format only (was "c")
         totals: emptySweepTotals(),
       }),
     ).rejects.toThrow();

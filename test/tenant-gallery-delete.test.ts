@@ -250,15 +250,17 @@ describe("T7.2j deleteGallery is tenant-scoped", () => {
   it("R2 deletes only the keys of the gallery's own photos and versions", async () => {
     const { e, r2 } = spyR2();
     await deleteGallery(e, T1, GA);
+    // Tenant #1: each key under its prefix, and the legacy (unprefixed) one (T7.3).
+    const names = [
+      "ph-a/thumb",
+      "ph-a/view-sm",
+      "ph-a/view-lg",
+      "ph-a/v2/thumb",
+      "ph-a/v2/view-sm",
+      "ph-a/v2/view-lg",
+    ];
     expect(r2.sort()).toEqual(
-      [
-        "ph-a/thumb",
-        "ph-a/view-sm",
-        "ph-a/view-lg",
-        "ph-a/v2/thumb",
-        "ph-a/v2/view-sm",
-        "ph-a/v2/view-lg",
-      ].sort(),
+      [...names.map((n) => `t/${T1}/${n}`), ...names].sort(),
     );
   });
 
@@ -275,8 +277,9 @@ describe("T7.2j deleteGallery is tenant-scoped", () => {
     const { e, r2 } = spyR2();
     expect(await deleteGallery(e, T1, GA)).toBe("busy");
     expect(await deleteGallery(e, T2, GB)).toBe("deleted");
-    expect(r2.some((k) => k.startsWith("oldB/"))).toBe(true);
-    expect(r2.some((k) => k.startsWith("oldA/"))).toBe(false);
+    expect(r2.some((k) => k.startsWith(`t/${T2}/oldB/`))).toBe(true);
+    expect(r2.every((k) => k.startsWith(`t/${T2}/`))).toBe(true);
+    expect(r2.some((k) => k.includes("oldA/"))).toBe(false);
     expect(await readPending(e, T1)).toEqual(["oldA"]);
     expect(await readPending(e, T2)).toEqual([]);
   });

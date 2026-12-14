@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../../app/lib/constants";
-import { clearCache } from "../support/cache";
+import { clearCache, K } from "../support/cache";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -111,7 +111,7 @@ describe("T6.37 adversarial", () => {
   it("indicator reflects photos the publish warm already put in R2", async () => {
     const { d } = drive();
     await warmGalleryAtPublish(e, TENANT_1_ID, d, G);
-    expect((await env.CACHE.head("a0/thumb")) !== null).toBe(true);
+    expect((await env.CACHE.head(K("a0/thumb"))) !== null).toBe(true);
     const p = await warmProgress(e, TENANT_1_ID, G);
     expect(p.warmed).toBeGreaterThan(0);
   });

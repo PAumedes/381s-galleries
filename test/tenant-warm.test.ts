@@ -46,6 +46,7 @@ import { migrateDb, resetTables } from "./support/d1";
 import { uuid } from "./support/fake-r2";
 import { recordingEnv, type Seen } from "./support/recording-db";
 import { ensureTenantB, T1, T2, TABLES } from "./support/tenant-public";
+import { recordR2 } from "./support/r2-recorder";
 import { fakeWarmDrive, noRatePrune, variantVersions } from "./support/warm";
 
 /**
@@ -129,7 +130,9 @@ describe("T7.2i cron warm per tenant", () => {
       expect((await photoRow(pid(s, 0))).cacheWarmKey).not.toBeNull();
       expect((await photoRow(pid(other(s), 0))).cacheWarmKey).toBeNull();
       expect((await photoRow(pid(other(s), 0))).cacheExpectedKey).toBeNull();
-      expect((await keysOf()).every((k) => k.startsWith(`p-${s}-`))).toBe(true);
+      expect(
+        (await keysOf()).every((k) => k.startsWith(`t/${SIDES[s]}/p-${s}-`)),
+      ).toBe(true);
     },
   );
 
@@ -434,14 +437,18 @@ const sweep = (rec: Env, tenant: string, mode: "scan" | "delete") =>
     totals: emptySweepTotals(),
     now: LATER,
   });
-const putKeys = (id: string, entry = "") =>
+/** Writes the three variants of a cache entry for `tenant` under ITS prefix, or legacy (unprefixed) when `tenant` is null. */
+const putKeys = (tenant: string | null, id: string, entry = "") =>
   Promise.all(
     ["thumb", "view-sm", "view-lg"].map((v) =>
-      env.CACHE.put(`${id}${entry}/${v}`, "xxxx"),
+      env.CACHE.put(
+        `${tenant ? `t/${tenant}/` : ""}${id}${entry}/${v}`,
+        "xxxx",
+      ),
     ),
   );
 
-describe("T7.2i orphan sweep per tenant (R2 keys are still global uuids)", () => {
+describe("T7.2i / T7.3 orphan sweep per tenant (keys carry the tenant prefix)", () => {
   const UA = uuid(0xa1);
   const UB = uuid(0xb1);
   const UORPHAN = uuid(0xdead);
@@ -457,14 +464,19 @@ describe("T7.2i orphan sweep per tenant (R2 keys are still global uuids)", () =>
       driveHighresId: "HI-" + id,
     });
 
+  /** Each tenant's keys under its own prefix, plus one orphan in each namespace. */
   async function seedKeys() {
     await addPhoto(T1, UA);
     await addPhoto(T2, UB);
     await addPhoto(T1, UVA);
     await addPhoto(T2, UVB);
-    for (const id of [UA, UB, UORPHAN, UVA, UVB]) await putKeys(id);
-    await putKeys(UVA, "/v2");
-    await putKeys(UVB, "/v2");
+    for (const [t, ids] of [
+      [T1, [UA, UORPHAN, UVA]],
+      [T2, [UB, UORPHAN, UVB]],
+    ] as const)
+      for (const id of ids) await putKeys(t, id);
+    await putKeys(T1, UVA, "/v2");
+    await putKeys(T2, UVB, "/v2");
   }
   const dropTenantB = async () => {
     await resetTables(...TABLES);
@@ -474,57 +486,93 @@ describe("T7.2i orphan sweep per tenant (R2 keys are still global uuids)", () =>
     await resetTables(...TABLES);
     await ensureTenantB();
   });
+  const keysOfTenant = async (t: string) =>
+    (await keysOf()).filter((k) => k.startsWith(`t/${t}/`));
 
-  it("another tenant's live photo is never an orphan: A's sweep deletes none of B's keys", async () => {
+  it("A's sweep deletes only A's orphans and never lists, names or deletes B's keys", async () => {
     await seedKeys();
-    const scan = await sweep(e, T1, "scan");
-    const del = await sweep(e, T1, "delete");
-    expect(scan.totals.orphans).toBe(del.totals.orphans);
-    const left = await keysOf();
-    for (const id of [UA, UB, UVB])
+    const rec = recordR2(env.CACHE);
+    const scan = await sweep({ ...e, CACHE: rec.bucket } as Env, T1, "scan");
+    expect(scan.totals.orphans).toBe(6); // A's UORPHAN and A's UVA/v2
+    await sweep({ ...e, CACHE: rec.bucket } as Env, T1, "delete");
+    expect(rec.named.some((k) => k.includes(T2))).toBe(false);
+    const leftB = await keysOfTenant(T2);
+    for (const id of [UB, UORPHAN, UVB])
       for (const v of ["thumb", "view-sm", "view-lg"])
-        expect(left).toContain(`${id}/${v}`);
+        expect(leftB).toContain(`t/${T2}/${id}/${v}`);
     for (const v of ["thumb", "view-sm", "view-lg"])
-      expect(left).toContain(`${UVB}/v2/${v}`);
-    // Its own v2 key without a version row is A's orphan.
-    expect(left.some((k) => k.startsWith(`${UVA}/v2/`))).toBe(false);
+      expect(leftB).toContain(`t/${T2}/${UVB}/v2/${v}`);
+    const leftA = await keysOfTenant(T1);
+    // Its own v2 key without a version row and its object without a row are A's orphans.
+    expect(leftA.some((k) => k.includes(`/${UVA}/v2/`))).toBe(false);
+    expect(leftA.some((k) => k.includes(UORPHAN))).toBe(false);
+    expect(leftA).toContain(`t/${T1}/${UA}/thumb`);
   });
 
   it("B's sweep leaves A's keys alone, and the two tenants swap roles symmetrically", async () => {
     await seedKeys();
     await sweep(e, T2, "delete");
-    const left = await keysOf();
-    expect(left.some((k) => k.startsWith(`${UVB}/v2/`))).toBe(false);
+    const leftB = await keysOfTenant(T2);
+    expect(leftB.some((k) => k.includes(`/${UVB}/v2/`))).toBe(false);
+    expect(leftB.some((k) => k.includes(UORPHAN))).toBe(false);
+    const leftA = await keysOfTenant(T1);
     for (const v of ["thumb", "view-sm", "view-lg"]) {
-      expect(left).toContain(`${UA}/${v}`);
-      expect(left).toContain(`${UVA}/v2/${v}`);
+      expect(leftA).toContain(`t/${T1}/${UA}/${v}`);
+      expect(leftA).toContain(`t/${T1}/${UVA}/v2/${v}`);
+      expect(leftA).toContain(`t/${T1}/${UORPHAN}/${v}`);
     }
   });
 
-  it("an object with no row in any tenant cannot be attributed: held, never deleted, while 2 tenants exist", async () => {
+  it("a legacy object with no row cannot be attributed: held, never deleted, while 2 tenants exist", async () => {
     await seedKeys();
-    for (const t of [T1, T2]) {
-      const r = await sweep(e, t, "delete");
-      expect(r.totals.held).toBeGreaterThanOrEqual(3);
+    await putKeys(null, UORPHAN);
+    const r = await sweep(e, T1, "scan"); // first page: the tenant's own prefix
+    expect(r.cursor).toBe("1:");
+    let cursor: string | null = r.cursor;
+    let totals = r.totals;
+    while (cursor) {
+      const page = await sweepPage(e, T1, {
+        mode: "delete",
+        cursor,
+        totals,
+        now: LATER,
+      });
+      cursor = page.cursor;
+      totals = page.totals;
     }
+    expect(totals.held).toBeGreaterThanOrEqual(3);
     const left = await keysOf();
     for (const v of ["thumb", "view-sm", "view-lg"])
       expect(left).toContain(`${UORPHAN}/${v}`);
   });
 
-  it("with a single tenant on the platform the unreferenced objects are the orphans (T6.59 behaviour)", async () => {
+  it("with a single tenant on the platform a legacy object with no row is an orphan (T6.59 behaviour)", async () => {
     await seedKeys();
     await dropTenantB();
-    await addPhoto(T1, UA).catch(() => undefined);
     await seedSide("a");
-    await putKeys(UORPHAN);
-    const r = await sweep(e, T1, "delete");
-    expect(r.totals.orphans).toBeGreaterThanOrEqual(3);
-    expect((await keysOf()).some((k) => k.startsWith(UORPHAN))).toBe(false);
+    await putKeys(null, UORPHAN);
+    let cursor: string | null = null;
+    let totals = emptySweepTotals();
+    do {
+      const page: Awaited<ReturnType<typeof sweepPage>> = await sweepPage(
+        e,
+        T1,
+        { mode: "delete", cursor, totals, now: LATER },
+      );
+      cursor = page.cursor;
+      totals = page.totals;
+    } while (cursor);
+    expect(totals.orphans).toBeGreaterThanOrEqual(3);
+    expect(
+      (await keysOf()).filter(
+        (k) => !k.startsWith("t/") && k.startsWith(UORPHAN),
+      ),
+    ).toEqual([]);
   });
 
   it("fails closed: a blank tenant, or a tenants lookup that errors, deletes nothing", async () => {
     await seedKeys();
+    await putKeys(null, UORPHAN);
     const deletes: unknown[] = [];
     const bucket = new Proxy(env.CACHE, {
       get(t, p) {
@@ -554,8 +602,26 @@ describe("T7.2i orphan sweep per tenant (R2 keys are still global uuids)", () =>
         },
       }),
     } as Env;
-    await expect(sweep(failing, T1, "delete")).rejects.toThrow();
-    expect(deletes).toEqual([]);
+    // The tenants lookup only happens for a LEGACY key without a row (phase 1+).
+    let cursor: string | null = null;
+    let totals = emptySweepTotals();
+    await expect(
+      (async () => {
+        do {
+          const page: Awaited<ReturnType<typeof sweepPage>> = await sweepPage(
+            failing,
+            T1,
+            { mode: "delete", cursor, totals, now: LATER },
+          );
+          cursor = page.cursor;
+          totals = page.totals;
+        } while (cursor);
+      })(),
+    ).rejects.toThrow();
+    // Nothing deleted by the failing legacy page (the prefix page deleted only A's own orphans).
+    expect((await keysOf()).filter((k) => k.startsWith(UORPHAN))).toHaveLength(
+      3,
+    );
   });
 
   it("another tenant's pending deletes do not matter, own pending stays held", async () => {
@@ -568,16 +634,19 @@ describe("T7.2i orphan sweep per tenant (R2 keys are still global uuids)", () =>
     );
     await sweep(e, T1, "delete");
     expect(
-      (await keysOf()).filter((k) => k.startsWith(`${UVA}/v2/`)),
+      (await keysOf()).filter((k) => k.startsWith(`t/${T1}/${UVA}/v2/`)),
     ).toHaveLength(3);
   });
 
-  it("statements: the photo lookup is global (no tenant filter), the version lookup is the tenant's, no scans", async () => {
+  it("statements: the photo and version lookups are the tenant's, no scans", async () => {
     await seedKeys();
     const { e: rec, seen } = recordingEnv(e);
     await sweep(rec, T1, "delete");
-    const versions = seen.filter((s) => /photo_versions/.test(s.sql));
-    for (const s of versions) expect(s.binds).toContain(T1);
+    const lookups = seen.filter((s) =>
+      /FROM photos|photo_versions/.test(s.sql),
+    );
+    expect(lookups.length).toBeGreaterThan(0);
+    for (const s of lookups) expect(s.binds).toContain(T1);
     const scans = (
       await Promise.all(
         seen.map(async (s) => ({

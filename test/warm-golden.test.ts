@@ -22,7 +22,7 @@ import { SETTINGS_KEYS, putTenantSetting } from "../app/lib/server/settings";
 import { runWarmCron } from "../app/lib/server/warm-after-sync";
 import { warmCoverPhoto } from "../app/lib/server/warm-cover";
 import { runScheduledWarm, warmProgress } from "../app/lib/server/warm";
-import { clearCache } from "./support/cache";
+import { clearCache, K } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { uuid } from "./support/fake-r2";
 import { recordingEnv } from "./support/recording-db";
@@ -105,8 +105,8 @@ describe("T7.2i warm and sweep of tenant #1 (golden)", () => {
     out.push(await warmProgress(rec.e, T1));
     out.push(await warmProgress(rec.e, T1, g1));
 
-    await env.CACHE.put(`${uuid(900)}/thumb`, "xxxx");
-    await env.CACHE.put(`${uuid(901)}/view-sm`, "xxxx");
+    await env.CACHE.put(K(`${uuid(900)}/thumb`), "xxxx");
+    await env.CACHE.put(K(`${uuid(901)}/view-sm`), "xxxx");
     const later = new Date(Date.now() + 2 * SWEEP_MIN_AGE_MS);
     const scan = await sweepPage(rec.e, T1, {
       mode: "scan",

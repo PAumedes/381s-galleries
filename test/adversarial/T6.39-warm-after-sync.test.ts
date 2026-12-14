@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../../app/lib/constants";
-import { clearCache } from "../support/cache";
+import { clearCache, K } from "../support/cache";
 import {
   countingEnv,
   fakeWarmDrive,
@@ -125,7 +125,9 @@ describe("T6.39 adversarial", () => {
         fakeDrive(undefined, bad).drive,
       );
     }
-    expect(await env.CACHE.head(`${photoId(gid(4), 0)}/thumb`)).not.toBeNull();
+    expect(
+      await env.CACHE.head(K(`${photoId(gid(4), 0)}/thumb`)),
+    ).not.toBeNull();
   });
 
   it("a deleted gallery leaves no warm_pending row even if it was marked after a cursor-less delete", async () => {

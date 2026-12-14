@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../../app/lib/constants";
-import { clearCache } from "../support/cache";
+import { clearCache, K } from "../support/cache";
 import { migrateDb, resetTables } from "../support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -96,11 +96,11 @@ describe("T6.30 adversarial", () => {
     const v1 = { ...row, proofing: false };
     // photo re-exported (new version) while the first fill is still streaming
     const v2 = { ...row, variantVersions: versions("9"), proofing: false };
-    const a = fillCacheShared(e, v1, "view-sm", drive);
-    const b = fillCacheShared(e, v2, "view-sm", drive);
+    const a = fillCacheShared(e, TENANT_1_ID, v1, "view-sm", drive);
+    const b = fillCacheShared(e, TENANT_1_ID, v2, "view-sm", drive);
     open();
     await Promise.all([a, b]);
-    const head = await env.CACHE.head(`${pid(0)}/view-sm`);
+    const head = await env.CACHE.head(K(`${pid(0)}/view-sm`));
     // the warm that holds v2 reported success, but R2 holds v1 (invalid for v2)
     expect(head?.customMetadata?.v).toBe("2026-01-01T00:00:09Z");
   });
@@ -120,7 +120,7 @@ describe("T6.30 adversarial", () => {
     }
     const missing: string[] = [];
     for (let i = 1; i < 30; i++)
-      if (!(await env.CACHE.head(`${pid(i)}/thumb`))) missing.push(pid(i));
+      if (!(await env.CACHE.head(K(`${pid(i)}/thumb`)))) missing.push(pid(i));
     expect(missing).toEqual([]);
   });
 

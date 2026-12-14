@@ -1,3 +1,4 @@
+import { entriesPerDeleteCall } from "../app/lib/server/r2-keys";
 import { TENANT_1_ID } from "../app/lib/constants";
 import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
@@ -15,6 +16,8 @@ import { createMockDrive } from "../app/lib/server/drive-mock";
 import { runSync } from "../app/lib/server/sync";
 import { galleryBy, ROOT } from "./adversarial/T1.3-helpers";
 
+/** Entries one R2 delete call carries for tenant #1 (new + legacy keys). */
+const PER_CALL = entriesPerDeleteCall(TENANT_1_ID);
 const e = { ...env, DRIVE_MODE: "mock", ALLOW_DEV_ADMIN: "1" } as Env;
 const A = "aaaaaaaa-0000-4000-8000-000000000001";
 const B = "bbbbbbbb-0000-4000-8000-000000000002";
@@ -414,13 +417,20 @@ describe("deleteGallery", () => {
     expect(await count("ignored_folders", "drive_folder_id = 'folder-a'")).toBe(
       1,
     );
-    // exactly one R2 call of floor(1000 / 3) = 333 photos was spent (seed() adds one photo: 701)
-    expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - 333);
+    // exactly one R2 call of PER_CALL photos (tenant #1 deletes its legacy keys too: floor(1000 / 6) = 166) was spent (seed() adds one photo: 701)
+    expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - PER_CALL);
     // progress is kept: the re-submit does not start over
     expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 1 })).toBe(
       "continue",
     );
-    expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - 666);
+    expect(await count("photos", "gallery_id = ?1", A)).toBe(
+      701 - 2 * PER_CALL,
+    );
+    // 701 photos take ceil(701 / PER_CALL) = 5 calls: two more partial ones, then the last
+    for (let i = 0; i < 2; i++)
+      expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 1 })).toBe(
+        "continue",
+      );
     expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 1 })).toBe(
       "deleted",
     );
@@ -456,7 +466,7 @@ describe("deleteGallery", () => {
           "SELECT value FROM settings WHERE key = 'r2_pending_deletes'",
         ).first<{ value: string }>())!.value,
       ) as string[];
-    expect(await left()).toEqual(pend.slice(333));
+    expect(await left()).toEqual(pend.slice(PER_CALL));
     // seed() adds one photo besides the 5 above
     expect(await count("photos", "gallery_id = ?1", A)).toBe(6);
   });
@@ -482,11 +492,11 @@ describe("deleteGallery", () => {
     )
       .bind(JSON.stringify(["old-1", "old-2"]))
       .run();
-    // budget 2: one call flushes the pending ids, one is left for 333 photos
+    // budget 2: one call flushes the pending ids, one is left for PER_CALL photos
     expect(await deleteGallery(e, TENANT_1_ID, A, { r2CallsMax: 2 })).toBe(
       "continue",
     );
-    expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - 333);
+    expect(await count("photos", "gallery_id = ?1", A)).toBe(701 - PER_CALL);
     expect(await count("settings", "key = 'r2_pending_deletes'")).toBe(0);
   });
 

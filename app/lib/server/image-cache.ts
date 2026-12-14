@@ -1,7 +1,8 @@
 import { IMAGE_VARIANTS } from "../constants";
 import type { ImageVariant as Variant } from "../constants";
 import type { DriveClient } from "./drive-types";
-import { cacheKey, resolveSource } from "./image-source";
+import { resolveSource } from "./image-source";
+import { photoKey, photoReadKeys } from "./r2-keys";
 import type { Source, SourcePhoto } from "./image-source";
 
 /** R2 cache of served images: validation, store, sibling copy, shared (de-duplicated) fills. */
@@ -61,21 +62,22 @@ export async function storeInCache(
 /** Copies the R2 object of another variant of `photo` (same version) that is the same source file/version. */
 async function copyFromSibling(
   env: Pick<Env, "CACHE">,
+  tenantId: string,
   photo: SourcePhoto,
   variant: Variant,
   src: Source,
 ): Promise<boolean> {
   for (const other of IMAGE_VARIANTS) {
     if (other === variant) continue;
-    const head = await env.CACHE.head(cacheKey(photo, other));
+    const head = await env.CACHE.head(photoKey(tenantId, photo, other));
     if (!head || !isValidHit(head, src)) continue;
-    const obj = await env.CACHE.get(cacheKey(photo, other));
+    const obj = await env.CACHE.get(photoKey(tenantId, photo, other));
     if (!obj) continue;
     if (!isValidHit(obj, src)) {
       await obj.body.cancel();
       continue;
     }
-    await env.CACHE.put(cacheKey(photo, variant), obj.body, {
+    await env.CACHE.put(photoKey(tenantId, photo, variant), obj.body, {
       httpMetadata: { contentType: safeType(obj.httpMetadata?.contentType) },
       customMetadata: {
         fileId: src.fileId,
@@ -91,25 +93,32 @@ async function copyFromSibling(
 export type FillResult = "cached" | "filled" | "skipped";
 
 /**
- * Makes sure R2 holds the current `variant` of `photo` (same resolution,
- * validation and put/customMetadata as /img). Costs one Drive call on a miss.
+ * Makes sure R2 holds the current `variant` of `photo` of the tenant (same
+ * resolution, validation and put/customMetadata as /img). Costs one Drive call
+ * on a miss. A valid LEGACY object (tenant #1, before the copy step) counts as
+ * cached: nothing is written under the old key and nothing is refetched.
  * "skipped": nothing to cache (no source file / unknown version / no length).
  * Throws on Drive or R2 failure.
  */
 export async function fillCache(
   env: Pick<Env, "CACHE">,
+  tenantId: string,
   photo: SourcePhoto & { proofing: boolean },
   variant: Variant,
   drive: DriveClient,
 ): Promise<FillResult> {
+  const keys = photoReadKeys(tenantId, photo, variant);
   const src = resolveSource(photo, photo.proofing, variant);
   if (!src || !src.version) return "skipped";
-  const key = cacheKey(photo, variant);
-  const head = await env.CACHE.head(key);
-  if (head && isValidHit(head, src)) return "cached";
+  for (const readKey of keys) {
+    const head = await env.CACHE.head(readKey);
+    if (head && isValidHit(head, src)) return "cached";
+  }
+  const key = keys[0];
   // Another variant of this photo may already hold these very bytes (Prueba:
   // thumb, view-sm and view-lg are one preview-wm file): copy, don't refetch.
-  if (await copyFromSibling(env, photo, variant, src)) return "filled";
+  if (await copyFromSibling(env, tenantId, photo, variant, src))
+    return "filled";
   const upstream = await drive.streamFile(src.fileId);
   const rawLength = upstream.headers.get("Content-Length")?.trim();
   const length = rawLength ? Number(rawLength) : Number.NaN;
@@ -156,11 +165,12 @@ export function pendingFill(
  */
 export function fillCacheShared(
   env: Pick<Env, "CACHE">,
+  tenantId: string,
   photo: SourcePhoto & { proofing: boolean },
   variant: Variant,
   drive: DriveClient,
 ): Promise<FillResult> {
-  const key = cacheKey(photo, variant);
+  const key = photoKey(tenantId, photo, variant);
   const id = fillId(key, resolveSource(photo, photo.proofing, variant));
   const running = inFlight.get(id);
   if (running) return running;
@@ -168,8 +178,8 @@ export function fillCacheShared(
   const start = prior
     ? prior
         .catch(() => undefined)
-        .then(() => fillCache(env, photo, variant, drive))
-    : fillCache(env, photo, variant, drive);
+        .then(() => fillCache(env, tenantId, photo, variant, drive))
+    : fillCache(env, tenantId, photo, variant, drive);
   const fill: Promise<FillResult> = start.finally(() => {
     inFlight.delete(id);
     if (tail.get(key) === fill) tail.delete(key);

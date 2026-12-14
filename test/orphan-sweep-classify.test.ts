@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classifyCacheKey } from "../app/lib/server/orphan-sweep";
-import { cacheKey } from "../app/lib/server/image-source";
+import { photoKey, tenantPrefix } from "../app/lib/server/r2-keys";
+import { TENANT_1_ID } from "../app/lib/constants";
 
 /** T6.59: the strict allow-list. Anything that does not match is never touched. */
 const A = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
@@ -22,12 +23,18 @@ describe("T6.59 classifyCacheKey: keys the app writes", () => {
     });
   });
 
-  it("accepts exactly what cacheKey() writes (no drift)", () => {
+  it("accepts exactly what photoKey() writes, after the tenant prefix (no drift)", () => {
+    const prefix = tenantPrefix(TENANT_1_ID);
     for (const version of [undefined, 1, 2, 7, 999])
-      for (const variant of ["thumb", "view-sm", "view-lg"] as const)
-        expect(classifyCacheKey(cacheKey({ id: A, version }, variant))).toEqual(
-          { photoId: A, version: version ?? 1, variant },
-        );
+      for (const variant of ["thumb", "view-sm", "view-lg"] as const) {
+        const key = photoKey(TENANT_1_ID, { id: A, version }, variant);
+        expect(key.startsWith(prefix)).toBe(true);
+        expect(classifyCacheKey(key.slice(prefix.length))).toEqual({
+          photoId: A,
+          version: version ?? 1,
+          variant,
+        });
+      }
   });
 
   it("A/v2 and A/v20 are different versions", () => {

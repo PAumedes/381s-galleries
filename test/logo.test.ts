@@ -53,8 +53,12 @@ const upload = (
     },
     headers,
   );
+/** Tenant #1's logo objects since T7.3 (under its prefix), named as before without it. */
+const T1_BRAND = `t/${TENANT_1_ID}/`;
 const r2Keys = async () =>
-  (await env.CACHE.list({ prefix: "brand/" })).objects.map((o) => o.key);
+  (await env.CACHE.list({ prefix: `${T1_BRAND}brand/` })).objects.map((o) =>
+    o.key.slice(T1_BRAND.length),
+  );
 
 beforeAll(async () => {
   await migrateDb();
@@ -625,9 +629,13 @@ describe("GET /brand/logo/:variant", () => {
   it("404 when the R2 object does not match the recorded version", async () => {
     await setupAction(upload(PNG), e, TENANT_1_ID);
     const v = (await getLogoVersions(e, TENANT_1_ID)).onLight;
-    await env.CACHE.put(`brand/logo-on-light-${v}`, "<script>x</script>", {
-      customMetadata: { v: "ffffffffffffffff" },
-    });
+    await env.CACHE.put(
+      `${T1_BRAND}brand/logo-on-light-${v}`,
+      "<script>x</script>",
+      {
+        customMetadata: { v: "ffffffffffffffff" },
+      },
+    );
     expect((await get("on-light")).status).toBe(404);
   });
   it("route loader is registered and returns the same", async () => {

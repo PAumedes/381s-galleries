@@ -17,7 +17,7 @@ import type { MockEntry } from "../app/lib/server/fixtures";
 import { galleryAction } from "../app/lib/server/admin-galleries";
 import { deleteGallery } from "../app/lib/server/gallery-delete";
 import { runSync } from "../app/lib/server/sync";
-import { clearCache } from "./support/cache";
+import { clearCache, K, stripT1 } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { seedVersioned } from "./support/versions";
 
@@ -65,7 +65,7 @@ const keys = async () => {
   let cursor: string | undefined;
   for (;;) {
     const page = await env.CACHE.list({ cursor });
-    out.push(...page.objects.map((o) => o.key));
+    out.push(...page.objects.map((o) => stripT1(o.key)));
     if (!page.truncated) return out.sort();
     cursor = page.cursor;
   }
@@ -74,7 +74,7 @@ const put = async (id: string, ...entries: string[]) =>
   Promise.all(
     entries.flatMap((p) =>
       ["thumb", "view-sm", "view-lg"].map((v) =>
-        env.CACHE.put(`${id}${p}/${v}`, "x"),
+        env.CACHE.put(K(`${id}${p}/${v}`), "x"),
       ),
     ),
   );
@@ -122,7 +122,7 @@ describe("T6.53c sync deletes the R2 keys of versions >= 2", () => {
     expect(await keys()).toEqual([]);
   });
 
-  it("versioning off: a removed photo costs the same single delete call of its 3 keys", async () => {
+  it("versioning off: a removed photo costs the same single delete call (its 3 keys, and their 3 legacy keys for tenant #1)", async () => {
     await db.update(schema.galleries).set({ versioning: false });
     await sync(["A.jpg", "B.jpg"], T0);
     const a = (await db.select().from(schema.photos)).find(
@@ -132,8 +132,12 @@ describe("T6.53c sync deletes the R2 keys of versions >= 2", () => {
     await sync(["B.jpg"], after(10));
     await sync(["B.jpg"], after(10 + 90));
     expect(del).toHaveBeenCalledTimes(1);
+    // tenant #1: the three keys under its prefix, then the three legacy ones (T7.3)
     expect(del.mock.calls[0][0]).toEqual(
-      ["thumb", "view-sm", "view-lg"].map((v) => `${a.id}/${v}`),
+      ["thumb", "view-sm", "view-lg"].flatMap((v) => [
+        K(`${a.id}/${v}`),
+        `${a.id}/${v}`,
+      ]),
     );
   });
 });
@@ -240,7 +244,7 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
     const puts: Promise<unknown>[] = [];
     for (let i = 0; i < n; i++)
       for (const v of ["", "/v2", "/v3"])
-        puts.push(env.CACHE.put(`P${i}${v}/thumb`, "x"));
+        puts.push(env.CACHE.put(K(`P${i}${v}/thumb`), "x"));
     await Promise.all(puts);
   };
 

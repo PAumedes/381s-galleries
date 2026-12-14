@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../app/lib/constants";
-import { clearCache } from "./support/cache";
+import { clearCache, K } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import {
   countingEnv,
@@ -57,7 +57,7 @@ const marker = async (id = G) =>
       .where(eq(schema.settings.key, PENDING + id))
   )[0];
 const cached = async (id: string, v: string) =>
-  (await env.CACHE.head(`${id}/${v}`)) !== null;
+  (await env.CACHE.head(K(`${id}/${v}`))) !== null;
 const allCached = async (id: string, vs: string[]) => {
   for (const v of vs) if (!(await cached(id, v))) return false;
   return true;

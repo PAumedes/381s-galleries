@@ -8,8 +8,8 @@
  * Safety rules, each pinned by a test:
  *  - ALLOW-LIST: only keys that match `classifyCacheKey` (lowercase uuid, a
  *    known variant, optional `v2`..`v999`) are ever looked at; every other key
- *    (the studio logo, anything unknown or oddly shaped) is only counted as
- *    ignored and never touched.
+ *    (the logos under `brand/`, anything unknown or oddly shaped) is only
+ *    counted as ignored and never touched.
  *  - A key is an orphan only when its photo has no `photos` row, or it is a
  *    v>=2 key and the photo has no `photo_versions` row for that version.
  *    Rows in grace (`missing_since`) still exist, so they protect their keys.
@@ -19,24 +19,28 @@
  *  - The delete pass trusts nothing from the scan: it lists again and, in the
  *    SAME request, re-reads D1 right before deleting (a photo created after the
  *    scan survives).
- *  - TENANTS (T7.2i): R2 keys are still `<photoId>/<variant>` (global uuids;
- *    the per-tenant prefix is T7.3), so a key whose photo row is gone cannot be
- *    attributed to a tenant. A sweep for tenant A therefore treats a photo of
- *    ANY tenant as live (the photo lookup is global), counts keys of other
- *    tenants' photos as ignored (never touched, never an orphan), and deletes
- *    only (1) the v>=2 keys of A's own photos that lack a version row, and
- *    (2) keys with no photo row anywhere, and only while A is the ONLY tenant
- *    of the platform. With two or more tenants those unattributable keys are
- *    "held". A failed or blank tenant fails closed (throws before any delete).
+ *  - TENANTS (T7.3): keys carry their tenant, so a sweep lists ONLY
+ *    `t/<tenantId>/` (`list({prefix})`) and looks the photos up in that tenant
+ *    (`photos.tenant_id = ?`): a key under the prefix whose photo has no row in
+ *    the tenant is the tenant's orphan, with no global lookup and no
+ *    "unattributable" case. Another tenant's keys are never listed, named or
+ *    deleted. The cursor is `<phase>:<R2 cursor>` (`r2-walk.ts`).
+ *  - LEGACY keys (unprefixed; tenant #1 only, until the setup page's copy and
+ *    delete-legacy steps have run): tenant #1's sweep ALSO walks the sixteen
+ *    legacy prefixes (`r2-legacy.ts`), never any other tenant's. A legacy key
+ *    with a photo row of tenant #1 is live (it is still read as a fallback); a
+ *    v>=2 one without a `photo_versions` row is an orphan (the row proves the
+ *    owner); a legacy key with NO photo row cannot be attributed by the key, so
+ *    it is deleted only while tenant #1 is the ONLY tenant of the platform
+ *    (`tenants LIMIT 2`, read once and only then); with two or more tenants it
+ *    is "held". The copy step only copies keys that have a row, so it never
+ *    depends on this rule. A failed or blank tenant throws before any delete.
  *  - Only R2 cache keys are deleted (exact keys, in calls of <= 1000). Drive is
  *    never touched and no D1 row is written here.
  * Budget per request: one R2 list call (<= 1000 keys) + at most
  * SWEEP_WORST_CASE_D1_QUERIES D1 queries + one R2 delete call per 1000 orphans,
  * all inside the Workers Free limits; the caller continues with the cursor.
- * `tenants` is read once, only when a key has no photo row in any tenant.
  */
-import { IMAGE_VARIANTS } from "../constants";
-import type { ImageVariant } from "../constants";
 import {
   D1_FREE_QUERIES_PER_INVOCATION,
   D1_IN_CHUNK,
@@ -44,9 +48,26 @@ import {
 } from "./d1-limits";
 import { readPending } from "./gallery-delete";
 import { cacheEntry } from "./image-source";
-import { R2_DELETE_MAX } from "./sync-state";
-import { chunk } from "./sync-helpers";
+import { LEGACY_PREFIXES } from "./r2-legacy";
+import {
+  classifyCacheKey,
+  hasLegacyKeys,
+  R2_DELETE_MAX,
+  tenantPrefix,
+} from "./r2-keys";
+import type { CacheKeyParts } from "./r2-keys";
+import {
+  nextWalkCursor,
+  parseCounters,
+  parseFormCursor,
+  parseWalkCursor,
+  WALK_CURSOR_MAX,
+} from "./r2-walk";
+import { chunk, placeholders } from "./sync-helpers";
 import { forPlatform, forTenant } from "./tenant-db";
+
+export { classifyCacheKey } from "./r2-keys";
+export type { CacheKeyParts } from "./r2-keys";
 
 /** Keys per R2 list call (the R2 maximum). */
 export const SWEEP_LIST_LIMIT = 1000;
@@ -55,8 +76,8 @@ export const SWEEP_MIN_AGE_MS = 60 * 60_000;
 /** A delete pass needs a scan that finished within this long (the owner saw its totals). */
 export const SWEEP_SCAN_VALID_MS = 24 * 60 * 60_000;
 /** Longest cursor accepted from a form (R2 cursors are short opaque strings). */
-export const SWEEP_CURSOR_MAX = 1024;
-/** pending-deletes read + tenant count + (photo lookups + version lookups) for the largest page, one id per key. */
+export const SWEEP_CURSOR_MAX = WALK_CURSOR_MAX;
+/** pending-deletes read + tenant count (legacy walk only) + (photo lookups + version lookups) for the largest page, one id per key. */
 export const SWEEP_WORST_CASE_D1_QUERIES =
   2 + 2 * Math.ceil(SWEEP_LIST_LIMIT / D1_IN_CHUNK);
 if (
@@ -64,29 +85,6 @@ if (
   D1_FREE_QUERIES_PER_INVOCATION - INVOCATION_SAFETY
 )
   throw new Error("orphan sweep page exceeds the D1 query budget");
-
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const VERSION = "v([2-9]|[1-9][0-9]{1,2})"; // 2..999, canonical digits
-const KEY_RE = new RegExp(
-  `^(${UUID})(?:/${VERSION})?/(${IMAGE_VARIANTS.join("|")})$`,
-);
-
-export interface CacheKeyParts {
-  photoId: string;
-  version: number;
-  variant: ImageVariant;
-}
-
-/** The strict allow-list: what `cacheKey()` writes, nothing else (null = not ours, never touch). */
-export function classifyCacheKey(key: string): CacheKeyParts | null {
-  const m = KEY_RE.exec(key);
-  if (!m) return null;
-  return {
-    photoId: m[1],
-    version: m[2] ? Number(m[2]) : 1,
-    variant: m[3] as ImageVariant,
-  };
-}
 
 export interface SweepTotals {
   /** Keys listed so far. */
@@ -111,30 +109,11 @@ export const emptySweepTotals = (): SweepTotals => ({
 });
 
 /** Totals posted back by a form: never trusted, each field a safe non-negative integer or 0. */
-export function parseSweepTotals(raw: unknown): SweepTotals {
-  let v: unknown = null;
-  try {
-    v = typeof raw === "string" ? JSON.parse(raw) : null;
-  } catch {
-    /* start from zero */
-  }
-  const out = emptySweepTotals();
-  if (typeof v !== "object" || v === null) return out;
-  for (const k of Object.keys(out) as (keyof SweepTotals)[]) {
-    const n = (v as Record<string, unknown>)[k];
-    if (typeof n === "number" && Number.isSafeInteger(n) && n >= 0) out[k] = n;
-  }
-  return out;
-}
+export const parseSweepTotals = (raw: unknown): SweepTotals =>
+  parseCounters(raw, emptySweepTotals());
 
 /** Cursor posted back by a form: null = start; undefined = not acceptable. */
-export function parseSweepCursor(raw: unknown): string | null | undefined {
-  if (raw === null || raw === undefined || raw === "") return null;
-  if (typeof raw !== "string" || raw.length > SWEEP_CURSOR_MAX)
-    return undefined;
-  // eslint-disable-next-line no-control-regex
-  return /[\u0000-\u001f]/.test(raw) ? undefined : raw;
-}
+export const parseSweepCursor = parseFormCursor;
 
 export interface SweepRequest {
   mode: "scan" | "delete";
@@ -154,26 +133,23 @@ export interface SweepPage {
 type SweepEnv = Pick<Env, "DB" | "CACHE">;
 type Listed = Pick<R2Object, "key" | "size" | "uploaded">;
 
-/**
- * Owner tenant of each photo id that has a `photos` row, in chunks under the
- * bound-parameter limit. DELIBERATELY not tenant-filtered: a photo of another
- * tenant is live, and filtering would make it look like an orphan.
- */
-async function photoOwners(
+/** Ids (of `ids`) that have a `photos` row IN THIS TENANT, in chunks under the bound-parameter limit. */
+async function ownPhotoIds(
   env: SweepEnv,
+  tenantId: string,
   ids: string[],
-): Promise<Map<string, string>> {
-  const owners = new Map<string, string>();
+): Promise<Set<string>> {
+  const own = new Set<string>();
   for (const part of chunk(ids, D1_IN_CHUNK)) {
-    const { results } = await forPlatform(env, { crossTenantRead: ["photos"] })
+    const { results } = await forTenant(env, tenantId)
       .prepare(
-        `SELECT id, tenant_id FROM photos WHERE id IN (${part.map((_, i) => `?${i + 1}`).join(",")})`,
+        `SELECT id FROM photos WHERE tenant_id = ?1 AND id IN (${placeholders(part.length, 2)})`,
       )
-      .bind(...part)
-      .all<{ id: string; tenant_id: string }>();
-    for (const r of results) owners.set(r.id, r.tenant_id);
+      .bind(tenantId, ...part)
+      .all<{ id: string }>();
+    for (const r of results) own.add(r.id);
   }
-  return owners;
+  return own;
 }
 
 /** `<photoId>/<version>` pairs of the tenant's photos that have a `photo_versions` row (missing_since rows count: they still exist). */
@@ -186,7 +162,7 @@ async function liveVersions(
   for (const part of chunk(ids, D1_IN_CHUNK)) {
     const { results } = await forTenant(env, tenantId)
       .prepare(
-        `SELECT photo_id, version FROM photo_versions WHERE tenant_id = ?1 AND photo_id IN (${part.map((_, i) => `?${i + 2}`).join(",")})`,
+        `SELECT photo_id, version FROM photo_versions WHERE tenant_id = ?1 AND photo_id IN (${placeholders(part.length, 2)})`,
       )
       .bind(tenantId, ...part)
       .all<{ photo_id: string; version: number }>();
@@ -195,7 +171,7 @@ async function liveVersions(
   return live;
 }
 
-/** True only when `tenantId` is the single tenant of the platform: then an unreferenced key can only be its own. */
+/** True only when `tenantId` is the single tenant of the platform: then an unreferenced LEGACY key can only be its own. */
 async function isOnlyTenant(env: SweepEnv, tenantId: string): Promise<boolean> {
   const { results } = await forPlatform(env)
     .prepare("SELECT id FROM tenants LIMIT 2")
@@ -210,53 +186,64 @@ interface Candidate extends CacheKeyParts {
 
 interface Verdict {
   orphans: Candidate[];
-  /** Keys of another tenant's photos: not this sweep's business. */
-  foreign: number;
-  /** Keys with no photo row in any tenant while others exist: owner unknown. */
+  /** Legacy keys with no photo row while other tenants exist: owner unknown, kept. */
   unattributed: number;
 }
 
-/** Of the candidates (allow-listed, old enough, not pending) the ones this tenant may delete: its orphans. */
+/**
+ * Of the candidates (allow-listed, old enough, not pending) the ones this
+ * tenant may delete. `legacy`: the keys come from the unprefixed walk (tenant
+ * #1 only), where "no photo row" does not prove who owned the key.
+ */
 async function findOrphans(
   env: SweepEnv,
   tenantId: string,
   candidates: Candidate[],
+  legacy: boolean,
 ): Promise<Verdict> {
-  if (candidates.length === 0)
-    return { orphans: [], foreign: 0, unattributed: 0 };
-  const owners = await photoOwners(env, [
+  if (candidates.length === 0) return { orphans: [], unattributed: 0 };
+  const own = await ownPhotoIds(env, tenantId, [
     ...new Set(candidates.map((c) => c.photoId)),
   ]);
-  const own = candidates.filter((c) => owners.get(c.photoId) === tenantId);
-  const gone = candidates.filter((c) => !owners.has(c.photoId));
+  const gone = candidates.filter((c) => !own.has(c.photoId));
   const versionedIds = [
-    ...new Set(own.filter((c) => c.version >= 2).map((c) => c.photoId)),
+    ...new Set(
+      candidates
+        .filter((c) => own.has(c.photoId) && c.version >= 2)
+        .map((c) => c.photoId),
+    ),
   ];
   const versions = versionedIds.length
     ? await liveVersions(env, tenantId, versionedIds)
     : new Set<string>();
-  const deletableGone = gone.length && (await isOnlyTenant(env, tenantId));
+  const goneDeletable =
+    !legacy || (gone.length > 0 && (await isOnlyTenant(env, tenantId)));
   const orphans = candidates.filter((c) =>
-    owners.has(c.photoId)
-      ? owners.get(c.photoId) === tenantId &&
-        c.version >= 2 &&
-        !versions.has(`${c.photoId}/${c.version}`)
-      : deletableGone,
+    own.has(c.photoId)
+      ? c.version >= 2 && !versions.has(`${c.photoId}/${c.version}`)
+      : goneDeletable,
   );
-  return {
-    orphans,
-    foreign: candidates.length - own.length - gone.length,
-    unattributed: deletableGone ? 0 : gone.length,
-  };
+  return { orphans, unattributed: goneDeletable ? 0 : gone.length };
 }
 
-/** Splits a listing into candidates, ignored keys and held ones (too young, or pending). */
-function sort(objects: Listed[], pending: Set<string>, youngAfter: number) {
+/**
+ * Splits a listing into candidates, ignored keys and held ones (too young, or
+ * pending). `prefix` is the tenant prefix of the phase ("" for a legacy phase):
+ * a key that does not start with it is never a candidate.
+ */
+function sort(
+  objects: Listed[],
+  prefix: string,
+  pending: Set<string>,
+  youngAfter: number,
+) {
   const candidates: Candidate[] = [];
   let ignored = 0;
   let held = 0;
   for (const o of objects) {
-    const parts = classifyCacheKey(o.key);
+    const parts = o.key.startsWith(prefix)
+      ? classifyCacheKey(o.key.slice(prefix.length))
+      : null;
     if (!parts) {
       ignored++;
       continue;
@@ -270,6 +257,12 @@ function sort(objects: Listed[], pending: Set<string>, youngAfter: number) {
   return { candidates, ignored, held };
 }
 
+/** Phase 0 = the tenant's own prefix; tenant #1 then walks the legacy ones. */
+const sweepPrefixes = (tenantId: string): string[] => [
+  tenantPrefix(tenantId),
+  ...(hasLegacyKeys(tenantId) ? LEGACY_PREFIXES : []),
+];
+
 /**
  * One page of the sweep: list, classify, look the photos up in D1 and, in
  * delete mode, delete the orphans right after (same request). Idempotent: a
@@ -281,29 +274,41 @@ export async function sweepPage(
   {
     mode,
     cursor,
-    totals,
+    totals: postedTotals,
     now = new Date(),
     listLimit = SWEEP_LIST_LIMIT,
   }: SweepRequest,
 ): Promise<SweepPage> {
   // Fail closed before the bucket is touched.
   forTenant(env, tenantId);
+  let totals = postedTotals;
+  const prefixes = sweepPrefixes(tenantId);
+  // A cursor saved before T7.3 is a raw R2 cursor (no `<phase>:`): restart the
+  // scan from the beginning with fresh totals. Safe: the cursor never decides
+  // what is deleted, and the action's chain check still gates the delete pass.
+  const stale = cursor !== null && cursor !== "" && !/^\d{1,2}:/.test(cursor);
+  if (stale) totals = emptySweepTotals();
+  const at = parseWalkCursor(stale ? null : cursor, prefixes.length);
+  const legacy = at.phase > 0;
   const listed = await env.CACHE.list({
+    prefix: prefixes[at.phase],
     limit: Math.min(listLimit, SWEEP_LIST_LIMIT),
-    ...(cursor ? { cursor } : {}),
+    ...(at.cursor ? { cursor: at.cursor } : {}),
   });
   const pending = new Set(
     listed.objects.length ? await readPending(env, tenantId) : [],
   );
   const { candidates, ignored, held } = sort(
     listed.objects,
+    legacy ? "" : prefixes[0],
     pending,
     now.getTime() - SWEEP_MIN_AGE_MS,
   );
-  const { orphans, foreign, unattributed } = await findOrphans(
+  const { orphans, unattributed } = await findOrphans(
     env,
     tenantId,
     candidates,
+    legacy,
   );
   let deleted = 0;
   if (mode === "delete")
@@ -314,18 +319,13 @@ export async function sweepPage(
       await env.CACHE.delete(part);
       deleted += part.length;
     }
-  const next = listed.truncated ? (listed.cursor ?? null) : null;
-  // An incomplete listing must never read as "the whole bucket was walked",
-  // and a cursor that does not advance would loop forever.
-  if (listed.truncated && (!next || next === cursor))
-    throw new Error("orphan sweep: listing did not advance");
   return {
-    cursor: next,
+    cursor: nextWalkCursor(at, prefixes.length, listed),
     totals: {
       scanned: totals.scanned + listed.objects.length,
       orphans: totals.orphans + orphans.length,
       bytes: totals.bytes + orphans.reduce((n, o) => n + o.size, 0),
-      ignored: totals.ignored + ignored + foreign,
+      ignored: totals.ignored + ignored,
       held: totals.held + held + unattributed,
       deleted: totals.deleted + deleted,
     },

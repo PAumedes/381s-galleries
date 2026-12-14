@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../app/lib/constants";
-import { clearCache } from "./support/cache";
+import { clearCache, K } from "./support/cache";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -100,17 +100,17 @@ describe("warmBatch", () => {
     const r = await warmBatch(e, TENANT_1_ID, { drive });
     expect(r.warmed).toBe(1);
     expect(calls.sort()).toEqual(["TH-p1", "WEB-p1"]);
-    expect(await env.CACHE.head("p1/view-lg")).toBeNull();
-    const t = await env.CACHE.head("p1/thumb");
+    expect(await env.CACHE.head(K("p1/view-lg"))).toBeNull();
+    const t = await env.CACHE.head(K("p1/thumb"));
     expect(t?.customMetadata).toEqual({
       fileId: "TH-p1",
       wm: "0",
       v: "2026-01-01T00:00:03Z",
     });
     expect(t?.httpMetadata?.contentType).toBe("image/jpeg");
-    expect((await env.CACHE.head("p1/view-sm"))?.customMetadata?.fileId).toBe(
-      "WEB-p1",
-    );
+    expect(
+      (await env.CACHE.head(K("p1/view-sm")))?.customMetadata?.fileId,
+    ).toBe("WEB-p1");
     expect((await row("p1")).cacheWarmKey).toBe(
       await expectedWarmKey(await row("p1"), false),
     );
@@ -213,22 +213,24 @@ describe("warmBatch", () => {
       "WM-b",
       "WM-d",
     ]);
-    expect((await env.CACHE.head("a/view-sm"))?.customMetadata).toMatchObject({
+    expect(
+      (await env.CACHE.head(K("a/view-sm")))?.customMetadata,
+    ).toMatchObject({
       fileId: "WM-a",
       wm: "1",
     });
-    expect((await env.CACHE.head("a/thumb"))?.customMetadata).toMatchObject({
+    expect((await env.CACHE.head(K("a/thumb")))?.customMetadata).toMatchObject({
       fileId: "WM-a",
       wm: "1",
     });
-    expect((await env.CACHE.head("d/thumb"))?.customMetadata).toMatchObject({
+    expect((await env.CACHE.head(K("d/thumb")))?.customMetadata).toMatchObject({
       fileId: "TWM-d",
       wm: "1",
     });
-    expect((await env.CACHE.head("b/thumb"))?.customMetadata).toMatchObject({
+    expect((await env.CACHE.head(K("b/thumb")))?.customMetadata).toMatchObject({
       fileId: "WM-b",
     });
-    expect(await env.CACHE.head("c/view-sm")).toBeNull();
+    expect(await env.CACHE.head(K("c/view-sm"))).toBeNull();
   });
 
   it("toggling the watermark makes photos stale (different key)", async () => {

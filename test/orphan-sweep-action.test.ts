@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb, schema } from "../app/db";
 import { getTenantSetting, SETTINGS_KEYS } from "../app/lib/server/settings";
 import { setupAction } from "../app/routes/admin.setup";
-import { fakeBucket, uuid } from "./support/fake-r2";
+import { fakeBucket, T1_PREFIX, uuid } from "./support/fake-r2";
 import { migrateDb, resetTables } from "./support/d1";
 
 /** T6.59: the admin intents 'sweepScan' / 'sweepDelete' on /admin/setup. */
@@ -217,7 +217,9 @@ describe("T6.59 sweep intents: delete", () => {
       };
     }
     expect(last.sweep?.totals.deleted).toBe(2400 - 3);
-    expect([...f.live].every((k) => k.startsWith(uuid(0)))).toBe(true);
+    expect([...f.live].every((k) => k.startsWith(T1_PREFIX + uuid(0)))).toBe(
+      true,
+    );
     expect(
       await getTenantSetting(e, TENANT_1_ID, SETTINGS_KEYS.orphanSweepScanned),
     ).toBeFalsy();

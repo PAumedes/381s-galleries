@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../app/lib/constants";
-import { clearCache } from "./support/cache";
+import { clearCache, K } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -108,7 +108,7 @@ const setCovers = (over: {
   coverPhotoIdMobile?: string;
 }) => db.update(schema.galleries).set(over).where(eq(schema.galleries.id, G));
 const cached = async (id: string, v: string) =>
-  (await env.CACHE.head(`${id}/${v}`)) !== null;
+  (await env.CACHE.head(K(`${id}/${v}`))) !== null;
 
 afterEach(() => vi.restoreAllMocks());
 beforeEach(async () => {
@@ -226,7 +226,7 @@ describe("T6.37 warmGalleryAtPublish", () => {
     await warmGalleryAtPublish(e, TENANT_1_ID, drive, G);
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every((c) => c.startsWith("WM-"))).toBe(true);
-    const h = await env.CACHE.head("p001/view-lg");
+    const h = await env.CACHE.head(K("p001/view-lg"));
     expect(h?.customMetadata?.fileId).toBe("WM-p001");
     expect(h?.customMetadata?.wm).toBe("1");
   });

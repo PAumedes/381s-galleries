@@ -41,6 +41,9 @@ import {
   SETTINGS_KEYS,
 } from "../lib/server/settings";
 import { sweepIntent } from "../lib/server/orphan-sweep-action";
+import { hasLegacyKeys } from "../lib/server/r2-keys";
+import { legacyIntent } from "../lib/server/r2-legacy-action";
+import type { LegacyState } from "../lib/server/r2-legacy-action";
 import type { SweepState } from "../lib/server/orphan-sweep-action";
 import { runRecordedSync, SyncBudgetError } from "../lib/server/sync";
 import type { SyncResult } from "../lib/server/sync";
@@ -60,8 +63,8 @@ async function conflictCount(e: Env, tenantId: string): Promise<number> {
 /**
  * The sync state, the Google connection, the root and the tombstones are the
  * request's tenant's (T7.2d), and so are the studio name, the logo, the cache
- * progress count and the orphan-sweep state. What stays tenant-less is the
- * shared R2 cache (sweep and logo object keys are not tenant-prefixed until T7.3).
+ * progress count and the orphan-sweep state; R2 keys carry the tenant prefix
+ * (T7.3), and `legacyKeys` says whether the legacy-key steps apply (tenant #1).
  */
 export async function setupData(request: Request, e: Env, tenantId: string) {
   await requireAdmin(request, e);
@@ -85,6 +88,7 @@ export async function setupData(request: Request, e: Env, tenantId: string) {
     lastSyncAt:
       (await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastOk)) ?? null,
     cacheWarm: await warmProgress(e, tenantId),
+    legacyKeys: hasLegacyKeys(tenantId),
     logo: await getLogoVersions(e, tenantId),
     lastError,
     // Count only: the sync keeps it until a run finishes with no conflict.
@@ -107,6 +111,8 @@ export interface SetupActionResult {
   result?: SyncResult;
   /** Orphan cache sweep progress (T6.59). */
   sweep?: SweepState;
+  /** Copy / delete-legacy progress of the R2 key move (T7.3): numbers only. */
+  legacy?: LegacyState;
 }
 
 const fail = (intent: string, error: string): SetupActionResult => ({
@@ -256,6 +262,9 @@ export async function setupAction(
     case "sweepScan":
     case "sweepDelete":
       return sweepIntent(e, tenantId, intent, form, t);
+    case "r2Copy":
+    case "r2DeleteLegacy":
+      return legacyIntent(e, tenantId, intent, form, t);
     case "logo":
       return uploadLogo(e, tenantId, form, t);
     case "logoReset":
