@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../../app/lib/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requireAdmin, resetAccessKeyCache } from "../../app/lib/server/auth";
 import { b64urlEncode } from "../../app/lib/server/crypto";
@@ -66,12 +67,14 @@ describe("T0r2 adversarial: Access JWT", () => {
 
   it("control: valid token accepted", async () => {
     await expect(
-      requireAdmin(req(await jwt({})), google),
+      requireAdmin(req(await jwt({})), google, TENANT_1_ID),
     ).resolves.toBeUndefined();
   });
 
   it("a token that expired 30s ago must be rejected (exp skew extends lifetime)", async () => {
     const j = await jwt({ exp: Math.floor(Date.now() / 1000) - 30 });
-    await expect(requireAdmin(req(j), google)).rejects.toBeInstanceOf(Response);
+    await expect(
+      requireAdmin(req(j), google, TENANT_1_ID),
+    ).rejects.toBeInstanceOf(Response);
   });
 });

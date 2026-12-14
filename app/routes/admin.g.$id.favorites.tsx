@@ -21,7 +21,7 @@ export async function favoritesData(
   id: string,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const data = await loadFavoritesAdmin(e, tenantId, id);
   if (!data) throw new Response("Not found", { status: 404 });
   return data;

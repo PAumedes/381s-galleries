@@ -23,12 +23,12 @@ export async function handleSync(
   // warm only gets what is left of the Free 50.
   const meter = meterD1(base);
   const e = meter.env;
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   if (request.method !== "POST")
     return methodNotAllowed("POST", "Method Not Allowed");
   // CSRF: the Access cookie is sent on cross-site requests, so refuse them.
   try {
-    await adminAction(request, e);
+    await adminAction(request, e, tenantId);
   } catch (err) {
     if (err instanceof Response) return err;
     throw err;

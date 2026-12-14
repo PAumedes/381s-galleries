@@ -198,6 +198,21 @@ La web pública vive en `gallery.381studios.ar`. El host viejo `session.381studi
 
 La variable `TENANT_BASE_DOMAIN` (por ejemplo `shots.ar`) activa el modo multi-cuenta. **Ausente** = modo de un solo estudio, igual que hoy. Nunca la dejes vacía ni con espacios: una variable vacía es multi-cuenta sin dominio válido y **todo** host responde 404 (falla cerrado, no vuelve al modo de un estudio).
 
+### Quién es admin de cada cuenta (T7.4)
+
+Con `TENANT_BASE_DOMAIN` puesto, estar logueado en Access **no alcanza**: el email que Access verifica tiene que ser admin **del estudio del dominio que estás visitando**. Vale para todo lo del admin (`/admin*`, `/admin/img`, `/admin/g/...`, CSV y TXT, `/api/admin/*`, `/admin-assets/*`). Quien no es admin de ese estudio recibe exactamente la misma respuesta que alguien sin sesión (401, o el 404 pelado en `/admin-assets/`): no se revela qué estudios existen.
+
+- **Estudio original (#1, el tuyo): no perdés acceso al desplegar.** La migración 0028 **no** cargó ningún admin (no conoce `ADMIN_EMAIL`), así que para el estudio #1 los admins son las filas de `tenant_admins` **más** `ADMIN_EMAIL` (camino de arranque). Tu `ADMIN_EMAIL` no te da acceso a ningún otro estudio. Sin `TENANT_BASE_DOMAIN` (modo de un solo estudio) todo queda como antes: solo `ADMIN_EMAIL`, sin leer la tabla.
+- **Agregar un admin a un estudio** (hasta que T7.8 traiga la pantalla; el email va en minúsculas y sin espacios, la base lo exige). Reemplazá `<id>` por el id del estudio (`SELECT id, subdomain FROM tenants;`):
+
+```bash
+npx wrangler d1 execute DB --remote --command "INSERT OR IGNORE INTO tenant_admins (email, tenant_id) VALUES ('persona@ejemplo.com', '<id>');"
+```
+
+- **Quitar un admin:** `DELETE FROM tenant_admins WHERE email = 'persona@ejemplo.com' AND tenant_id = '<id>';` (mismo `wrangler d1 execute`). Rige en el **siguiente** pedido; no hay caché entre pedidos.
+- **Dos pasos por persona nueva:** (1) su email en la policy de Access de `*.shots.ar` (T7.9) y (2) su fila en `tenant_admins` para su estudio. Sin la fila entra a Access pero el admin le responde 401.
+- Si la base falla, o el email llega vacío o raro, nadie es admin (falla cerrado).
+
 ## Apéndice: desde tu PC (opcional)
 
 Solo si preferís no usar GitHub Actions. Requiere Node 22, pnpm y git.

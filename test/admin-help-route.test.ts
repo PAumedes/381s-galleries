@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { helpData } from "../app/lib/server/admin-help";
@@ -19,7 +20,7 @@ describe("T6.57 admin help route", () => {
     const req = new Request("https://x.test/admin/ayuda");
     let status = 0;
     try {
-      await helpData(req, nonAdmin);
+      await helpData(req, nonAdmin, TENANT_1_ID);
     } catch (x) {
       status = (x as Response).status;
     }
@@ -27,7 +28,11 @@ describe("T6.57 admin help route", () => {
   });
 
   it("answers the admin with nothing secret (no data at all)", async () => {
-    const out = await helpData(new Request("http://localhost/admin/ayuda"), e);
+    const out = await helpData(
+      new Request("http://localhost/admin/ayuda"),
+      e,
+      TENANT_1_ID,
+    );
     expect(out).toEqual({});
   });
 });

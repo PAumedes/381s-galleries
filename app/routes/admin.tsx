@@ -48,7 +48,7 @@ export async function adminLayoutData(
     Partial<Pick<Env, "ALLOW_DEV_ADMIN" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD">>,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const mock = e.DRIVE_MODE === "mock";
   return {
     mock,

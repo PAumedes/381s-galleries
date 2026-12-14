@@ -21,7 +21,7 @@ export async function activityData(
   id: string,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const data = await loadActivity(
     e,
     tenantId,

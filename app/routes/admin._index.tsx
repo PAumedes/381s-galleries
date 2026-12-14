@@ -35,7 +35,7 @@ export async function adminIndexData(
   env: Env,
   tenantId: string,
 ) {
-  await requireAdmin(request, env);
+  await requireAdmin(request, env, tenantId);
   const q = new URL(request.url).searchParams;
   const t = requestT(request);
   const flag = q.get("google");

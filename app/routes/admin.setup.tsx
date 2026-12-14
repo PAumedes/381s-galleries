@@ -67,7 +67,7 @@ async function conflictCount(e: Env, tenantId: string): Promise<number> {
  * (T7.3), and `legacyKeys` says whether the legacy-key steps apply (tenant #1).
  */
 export async function setupData(request: Request, e: Env, tenantId: string) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const raw = await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastError);
   let lastError: LastError | null = null;
   try {
@@ -231,7 +231,7 @@ export async function setupAction(
   tenantId: string,
   drive?: DriveClient,
 ): Promise<SetupActionResult> {
-  await adminAction(request, e);
+  await adminAction(request, e, tenantId);
   const t = requestT(request);
   const form = await readLogoForm(request);
   if (!form) return fail("logo", t("admin.msg.logoTooLarge"));

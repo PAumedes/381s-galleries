@@ -134,7 +134,7 @@ export async function wizardData(
   env: Env,
   tenantId: string,
 ): Promise<WizardData> {
-  await requireAdmin(request, env);
+  await requireAdmin(request, env, tenantId);
   return loadWizard(request, env, tenantId);
 }
 
@@ -225,7 +225,7 @@ export async function wizardAction(
   env: Env,
   tenantId: string,
 ): Promise<WizardActionResult> {
-  await adminAction(request, env);
+  await adminAction(request, env, tenantId);
   const t = requestT(request);
   let form: FormData;
   try {

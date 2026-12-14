@@ -30,7 +30,7 @@ export default {
     if ("response" in gate) return gate.response;
     // Admin-only JS: Static Assets runs the Worker first for /admin-assets/*
     // (wrangler.jsonc); only a verified admin gets the file.
-    const adminAsset = await adminAssetResponse(request, env);
+    const adminAsset = await adminAssetResponse(request, env, gate.tenant.id);
     if (adminAsset) return adminAsset;
     // Config error (reused secret): fail loudly rather than run with it.
     assertDistinctSecrets(env);

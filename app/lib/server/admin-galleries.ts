@@ -46,7 +46,7 @@ export async function galleryAction(
   id: string,
   deps?: GalleryActionDeps,
 ): Promise<GalleryActionResult> {
-  await adminAction(request, env);
+  await adminAction(request, env, tenantId);
   const t = requestT(request);
   // An id of another tenant is a missing id: the same 404.
   const [g] = await forTenant(env, tenantId)

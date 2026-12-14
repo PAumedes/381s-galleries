@@ -13,7 +13,7 @@ export async function csvResponse(
   id: string,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const res = await activityCsv(e, tenantId, id, getAdminLang(request));
   if (!res) throw new Response("Not found", { status: 404 });
   return res;

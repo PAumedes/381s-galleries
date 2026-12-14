@@ -22,7 +22,7 @@ const notFound = () =>
   });
 
 /**
- * Serves `/admin-assets/*` from the assets binding to the verified admin only.
+ * Serves `/admin-assets/*` from the assets binding to a verified admin of the Host's tenant only.
  * Returns null for any other path (the caller continues normally). Everyone
  * else gets the same bare 404, so nothing reveals what exists. The binding is
  * only ever asked for a path that passed SAFE_NAME.
@@ -30,6 +30,7 @@ const notFound = () =>
 export async function adminAssetResponse(
   request: Request,
   env: AssetEnv,
+  tenantId: string,
 ): Promise<Response | null> {
   const url = new URL(request.url);
   // Case-insensitive on purpose: a variant must never fall through to a
@@ -37,7 +38,7 @@ export async function adminAssetResponse(
   if (!url.pathname.toLowerCase().startsWith(ADMIN_ASSET_PREFIX)) return null;
 
   try {
-    await requireAdmin(request, env);
+    await requireAdmin(request, env, tenantId);
   } catch {
     return notFound();
   }

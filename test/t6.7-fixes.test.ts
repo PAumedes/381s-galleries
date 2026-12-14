@@ -1,3 +1,4 @@
+import { TENANT_1_ID } from "../app/lib/constants";
 import { describe, expect, it } from "vitest";
 import {
   adminLangCookie,
@@ -90,6 +91,7 @@ describe("case-insensitive admin paths", () => {
       const e = await requireAdmin(
         new Request("https://x.test/ADMIN", { headers }),
         env,
+        TENANT_1_ID,
       ).then(
         () => null,
         (x: unknown) => x,

@@ -24,7 +24,7 @@ export async function editData(
   id: string,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const data = await loadGalleryEdit(e, tenantId, id);
   if (!data) throw new Response("Not found", { status: 404 });
   return { ...data, origin: publicOrigin(e, tenantId, request) };

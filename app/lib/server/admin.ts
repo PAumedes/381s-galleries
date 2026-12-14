@@ -17,15 +17,15 @@ export function adminHeaders(): Record<string, string> {
 
 /**
  * Guard for every admin mutation (React Router action): admin first (401),
- * then cross-site refusal (403). Returns the admin email (lowercased).
+ * then cross-site refusal (403).
  */
 export async function adminAction(
   request: Request,
   env: Parameters<typeof requireAdmin>[1],
-): Promise<string> {
-  await requireAdmin(request, env);
+  tenantId: string,
+): Promise<void> {
+  await requireAdmin(request, env, tenantId);
   if (crossSite(request)) throw new Response("Forbidden", { status: 403 });
-  return (env.ADMIN_EMAIL ?? "").trim().toLowerCase();
 }
 
 const ID_RE = /^[A-Za-z0-9_-]{10,200}$/;

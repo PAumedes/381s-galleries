@@ -13,7 +13,7 @@ export async function txtResponse(
   id: string,
   tenantId: string,
 ) {
-  await requireAdmin(request, e);
+  await requireAdmin(request, e, tenantId);
   const visitor = new URL(request.url).searchParams.get("visitor");
   const res = await favoritesTxt(
     e,
