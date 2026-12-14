@@ -18,6 +18,7 @@ beforeAll(async () => {
   await migrateDb();
   await getDb(env).delete(schema.galleries);
   await getDb(env).insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: ID,
     driveFolderId: "f-d3",
     slug: "boda-d3",

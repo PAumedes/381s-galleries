@@ -24,6 +24,7 @@ beforeEach(async () => {
     "galleries",
   );
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "boda-ana",
@@ -32,6 +33,7 @@ beforeEach(async () => {
     eventDate: "2026-11-01",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     setName: "Highlights",
@@ -40,11 +42,13 @@ beforeEach(async () => {
     sort: 1,
   });
   await db.insert(schema.visitors).values({
+    tenantId: TENANT_1_ID,
     id: "v1",
     galleryId: G,
     email: "ana@example.com",
   });
   await db.insert(schema.favorites).values({
+    tenantId: TENANT_1_ID,
     galleryId: G,
     visitorId: "v1",
     photoId: "p1",
@@ -53,6 +57,7 @@ beforeEach(async () => {
   });
   await db.insert(schema.downloads).values([
     {
+      tenantId: TENANT_1_ID,
       id: "d1",
       galleryId: G,
       photoId: "p1",
@@ -62,6 +67,7 @@ beforeEach(async () => {
       createdAt: "2026-01-01T12:00:00Z",
     },
     {
+      tenantId: TENANT_1_ID,
       id: "h1",
       galleryId: G,
       photoId: null,
@@ -139,6 +145,7 @@ describe("activity CSV follows the admin language", () => {
 
   it("keeps the formula guard in both languages", async () => {
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "pf",
       galleryId: G,
       setName: "@set",
@@ -147,6 +154,7 @@ describe("activity CSV follows the admin language", () => {
       sort: 2,
     });
     await db.insert(schema.downloads).values({
+      tenantId: TENANT_1_ID,
       id: "d9",
       galleryId: G,
       photoId: "pf",

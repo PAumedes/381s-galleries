@@ -43,15 +43,20 @@ beforeEach(async () => {
   );
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: FOLDER,
     slug: "boda-ana",
     title: "Boda Ana",
     status: "published",
   });
-  await db
-    .insert(schema.photos)
-    .values({ id: "p-g", galleryId: G, baseName: "A", driveHighresId: "h1" });
+  await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
+    id: "p-g",
+    galleryId: G,
+    baseName: "A",
+    driveHighresId: "h1",
+  });
 });
 
 let failing = true;
@@ -162,12 +167,12 @@ describe("failed deletion is handled and resumable", () => {
 describe("pending R2 deletes of sync-removed photos", () => {
   it("are removed from the cache and from the pending list; other settings stay", async () => {
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
       .bind(JSON.stringify(["gone-1", "gone-2"]))
       .run();
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('keep_me', 'x')",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'keep_me', 'x')",
     ).run();
     for (const id of ["gone-1", "gone-2"])
       for (const v of ["thumb", "view-sm", "view-lg"])
@@ -181,7 +186,7 @@ describe("pending R2 deletes of sync-removed photos", () => {
   });
   it("a pending list that cannot be flushed stays pending and the delete fails (retry later)", async () => {
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
       .bind(JSON.stringify(["gone-1"]))
       .run();

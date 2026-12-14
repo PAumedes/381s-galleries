@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { useLoaderData, useRouteLoaderData } from "react-router";
 
 import { schema } from "../db";
@@ -9,6 +9,8 @@ import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders, getStudioName } from "../lib/server/admin";
 import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
+import { galleryOf } from "../lib/server/admin-galleries/scope";
+import { inTenant } from "../lib/server/tenant-scope";
 import { forTenant } from "../lib/server/tenant-db";
 import { publicGalleryUrl } from "../lib/server/public-url";
 import type { loader as rootLoader } from "../root";
@@ -43,8 +45,14 @@ export async function cardData(
       clientSlug: schema.clients.slug,
     })
     .from(schema.galleries)
-    .leftJoin(schema.clients, eq(schema.galleries.clientId, schema.clients.id))
-    .where(eq(schema.galleries.id, id));
+    .leftJoin(
+      schema.clients,
+      and(
+        eq(schema.galleries.clientId, schema.clients.id),
+        inTenant(schema.clients, tenantId),
+      ),
+    )
+    .where(galleryOf(tenantId, id));
   if (!g) throw new Response("Not found", { status: 404 });
   // An explicit ?lang= (es|en) wins; otherwise the admin language.
   const lang: CardLang =

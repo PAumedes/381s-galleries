@@ -20,6 +20,7 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
   await db.insert(schema.clients).values({
+    tenantId: TENANT_1_ID,
     id: CA,
     slug: "acme",
     name: "Acme",
@@ -28,6 +29,7 @@ beforeEach(async () => {
     defaultMode: "delivery",
   });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g1",
     driveFolderId: "f1",
     slug: "boda",
@@ -36,6 +38,7 @@ beforeEach(async () => {
     clientId: CA,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: "g1",
     baseName: "IMG_1",

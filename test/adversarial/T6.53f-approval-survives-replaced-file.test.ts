@@ -55,12 +55,13 @@ beforeEach(async () => {
   await db.delete(schema.settings);
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: "root" });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
 });
 
 describe("T6.53f adversary: approval of a version whose file was replaced", () => {
   it("re-exported file at the same version (same name, new content) re-opens the review", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "g1",
       driveFolderId: "alb",
       slug: "alb",

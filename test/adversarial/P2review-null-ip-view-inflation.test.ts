@@ -17,6 +17,7 @@ beforeEach(async () => {
 describe("P2 review: missing CF-Connecting-IP outside mock mode", () => {
   it("cookieless loads without an IP header are still deduped (was one 'unknown' bucket before the refactor)", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "boda",

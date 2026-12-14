@@ -17,6 +17,7 @@ beforeAll(migrateDb);
 async function seed(mode: "delivery" | "proofing") {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "cover-t627",
@@ -26,6 +27,7 @@ async function seed(mode: "delivery" | "proofing") {
   });
   await db.insert(schema.photos).values(
     [P1, P2].map((id, sort) => ({
+      tenantId: TENANT_1_ID,
       id,
       galleryId: G,
       baseName: id,

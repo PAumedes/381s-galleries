@@ -30,6 +30,7 @@ beforeEach(async () => {
   );
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "f",
     slug: "r",
@@ -38,6 +39,7 @@ beforeEach(async () => {
     requireEmail: false,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "t1",
     galleryId: GID,
     baseName: "IMG",

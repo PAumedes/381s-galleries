@@ -51,6 +51,7 @@ async function seed(mode: Mode, photos: Photos, cover: Name, mobile: Name) {
   };
   await db.insert(schema.galleries).values([
     {
+      tenantId: TENANT_1_ID,
       ...base,
       id: GID,
       slug: "g1",
@@ -62,6 +63,7 @@ async function seed(mode: Mode, photos: Photos, cover: Name, mobile: Name) {
       coverFocusMobileY: 40,
     },
     {
+      tenantId: TENANT_1_ID,
       ...base,
       id: OTHER,
       slug: "g2",
@@ -77,6 +79,7 @@ async function seed(mode: Mode, photos: Photos, cover: Name, mobile: Name) {
     wm: boolean,
     hidden = false,
   ) => ({
+    tenantId: TENANT_1_ID,
     id: pid(n),
     galleryId: gid,
     baseName: `IMG_${n}`,

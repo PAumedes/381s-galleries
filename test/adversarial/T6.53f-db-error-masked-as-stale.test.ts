@@ -26,6 +26,7 @@ beforeEach(async () => {
 describe("T6.53f adversary: insertApproval catches everything", () => {
   it("a D1 outage on the INSERT is not reported as a 409 'stale' (client would toast 'changed' and never retry)", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "retoque",

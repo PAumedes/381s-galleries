@@ -25,6 +25,7 @@ beforeEach(async () => {
   await resetTables("settings", "rate_limits");
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "adv-t637",
@@ -33,6 +34,7 @@ beforeEach(async () => {
   });
   for (let i = 0; i < 5; i++)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: `a${i}`,
       galleryId: G,
       baseName: `a${i}`,
@@ -70,6 +72,7 @@ function drive(
 describe("T6.37 adversarial", () => {
   it("cover warm respects the sync lock (sync may be replacing/removing photos)", async () => {
     await db.insert(schema.settings).values({
+      tenantId: TENANT_1_ID,
       key: "sync_lock",
       value: new Date(Date.now() + 60_000).toISOString() + "|x",
     });

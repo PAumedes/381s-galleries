@@ -39,6 +39,7 @@ beforeEach(async () => {
   );
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: FOLDER,
     slug: "boda-ana",
@@ -47,6 +48,7 @@ beforeEach(async () => {
     showOnHome: true,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p-g",
     galleryId: G,
     baseName: "A",
@@ -103,7 +105,7 @@ describe("delete-gallery review", () => {
 
   it("orphan cache objects of photos sync already removed (r2_pending_deletes) are cleaned with the gallery", async () => {
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
       .bind(JSON.stringify(["old-photo"]))
       .run();

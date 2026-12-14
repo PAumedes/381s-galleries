@@ -26,9 +26,15 @@ beforeEach(async () => {
     "clients",
   );
   await db.insert(schema.clients).values([
-    { id: "c-acme", slug: "acme", name: "ACME Corp" },
-    { id: "c-beta", slug: "beta", name: "Beta" },
-    { id: "c-off", slug: "off", name: "Off Client", pageEnabled: false },
+    { tenantId: TENANT_1_ID, id: "c-acme", slug: "acme", name: "ACME Corp" },
+    { tenantId: TENANT_1_ID, id: "c-beta", slug: "beta", name: "Beta" },
+    {
+      tenantId: TENANT_1_ID,
+      id: "c-off",
+      slug: "off",
+      name: "Off Client",
+      pageEnabled: false,
+    },
   ]);
   const pin = await hashPin("1234");
   const g = (
@@ -36,6 +42,7 @@ beforeEach(async () => {
     clientId: string | null,
     over: Partial<typeof schema.galleries.$inferInsert> = {},
   ) => ({
+    tenantId: TENANT_1_ID,
     id: `g-${slug}`,
     driveFolderId: `drive-SECRET-${slug}`,
     slug,
@@ -63,6 +70,7 @@ beforeEach(async () => {
 async function seedPhotos(galleryId: string, n: number, wm = true) {
   for (let i = 0; i < n; i++)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: `${galleryId}-p${i}`,
       galleryId,
       baseName: `IMG_${i}`,
@@ -241,6 +249,7 @@ describe("T6.50 only an album the client page lists can name its client", () => 
     photos = 0,
   ) => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: `g-${slug}`,
       driveFolderId: `d-${slug}`,
       slug,

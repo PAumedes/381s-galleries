@@ -36,6 +36,7 @@ async function gallery(
   over: Partial<typeof schema.galleries.$inferInsert> = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "f",
     slug: "retoque",
@@ -51,6 +52,7 @@ async function photos() {
     id: string,
     over: Partial<typeof schema.photos.$inferInsert>,
   ) => ({
+    tenantId: TENANT_1_ID,
     id,
     galleryId: GID,
     baseName: `IMG_${id}`,

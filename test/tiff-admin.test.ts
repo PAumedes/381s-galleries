@@ -20,6 +20,7 @@ beforeEach(async () => {
 
 async function seed(mode: "delivery" | "proofing") {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "f",
     slug: "g",
@@ -29,6 +30,7 @@ async function seed(mode: "delivery" | "proofing") {
   });
   await db.insert(schema.photos).values([
     {
+      tenantId: TENANT_1_ID,
       id: "t1",
       galleryId: GID,
       baseName: "IMG_T1",
@@ -37,6 +39,7 @@ async function seed(mode: "delivery" | "proofing") {
       driveTiffId: "T1",
     },
     {
+      tenantId: TENANT_1_ID,
       id: "t2",
       galleryId: GID,
       baseName: "IMG_T2",
@@ -47,6 +50,7 @@ async function seed(mode: "delivery" | "proofing") {
       driveWmId: "WM2",
     },
     {
+      tenantId: TENANT_1_ID,
       id: "j1",
       galleryId: GID,
       baseName: "IMG_J1",
@@ -77,15 +81,20 @@ describe("T6.53d admin overview: 'sin vista previa'", () => {
 
   it("no group when there are none, and the total counts it", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: GID,
       driveFolderId: "f",
       slug: "g",
       title: "G",
       status: "published",
     });
-    await db
-      .insert(schema.photos)
-      .values({ id: "j1", galleryId: GID, baseName: "J", driveHighresId: "J" });
+    await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
+      id: "j1",
+      galleryId: GID,
+      baseName: "J",
+      driveHighresId: "J",
+    });
     expect(await group()).toBeUndefined();
   });
 
@@ -100,6 +109,7 @@ describe("T6.53d admin overview: 'sin vista previa'", () => {
 describe("T6.53d album made only of TIFF-only photos", () => {
   it("warns that it has no cover and is left off the home (the client page lists it title-only)", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: GID,
       driveFolderId: "f",
       slug: "g",
@@ -108,6 +118,7 @@ describe("T6.53d album made only of TIFF-only photos", () => {
     });
     await db.insert(schema.photos).values([
       {
+        tenantId: TENANT_1_ID,
         id: "t1",
         galleryId: GID,
         baseName: "A",
@@ -116,6 +127,7 @@ describe("T6.53d album made only of TIFF-only photos", () => {
         driveTiffId: "T1",
       },
       {
+        tenantId: TENANT_1_ID,
         id: "t2",
         galleryId: GID,
         baseName: "B",

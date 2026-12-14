@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { getDb, nowIso, photoVisible, schema } from "../app/db";
+import { TENANT_1_ID } from "../app/lib/constants";
 
 declare module "cloudflare:test" {
   interface ProvidedEnv extends Env {
@@ -16,14 +17,27 @@ async function seed() {
   const [g] = await db
     .insert(schema.galleries)
     .values({
+      tenantId: TENANT_1_ID,
       driveFolderId: `f-${crypto.randomUUID()}`,
       slug: `s-${crypto.randomUUID()}`,
       title: "T",
     })
     .returning();
   await db.insert(schema.photos).values([
-    { galleryId: g.id, baseName: "a", driveHighresId: "d1", sort: 1 },
-    { galleryId: g.id, baseName: "b", driveHighresId: "d2", sort: 2 },
+    {
+      tenantId: TENANT_1_ID,
+      galleryId: g.id,
+      baseName: "a",
+      driveHighresId: "d1",
+      sort: 1,
+    },
+    {
+      tenantId: TENANT_1_ID,
+      galleryId: g.id,
+      baseName: "b",
+      driveHighresId: "d2",
+      sort: 2,
+    },
   ]);
   return g;
 }
@@ -50,12 +64,18 @@ describe("db", () => {
     const [g] = await db
       .insert(schema.galleries)
       .values({
+        tenantId: TENANT_1_ID,
         driveFolderId: `f-${crypto.randomUUID()}`,
         slug: `s-${crypto.randomUUID()}`,
         title: "T2",
       })
       .returning();
-    const p = { galleryId: g.id, baseName: "x", driveHighresId: "d" };
+    const p = {
+      tenantId: TENANT_1_ID,
+      galleryId: g.id,
+      baseName: "x",
+      driveHighresId: "d",
+    };
     await db.insert(schema.photos).values(p);
     await expect(db.insert(schema.photos).values(p)).rejects.toThrow();
   });
@@ -64,14 +84,18 @@ describe("db", () => {
     const [g] = await db
       .insert(schema.galleries)
       .values({
+        tenantId: TENANT_1_ID,
         driveFolderId: `f-${crypto.randomUUID()}`,
         slug: `s-${crypto.randomUUID()}`,
         title: "T3",
       })
       .returning();
-    await db
-      .insert(schema.photos)
-      .values({ galleryId: g.id, baseName: "y", driveHighresId: "d" });
+    await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
+      galleryId: g.id,
+      baseName: "y",
+      driveHighresId: "d",
+    });
     await db.delete(schema.galleries).where(eq(schema.galleries.id, g.id));
     const rows = await db
       .select()
@@ -84,6 +108,7 @@ describe("db", () => {
     const [g] = await db
       .insert(schema.galleries)
       .values({
+        tenantId: TENANT_1_ID,
         driveFolderId: `f-${crypto.randomUUID()}`,
         slug: `s-${crypto.randomUUID()}`,
         title: "T",
@@ -94,15 +119,21 @@ describe("db", () => {
 
   it("rejects orphan FKs (photo/visitor/favorite without parents)", async () => {
     await expect(
-      db
-        .insert(schema.photos)
-        .values({ galleryId: "nope", baseName: "x", driveHighresId: "d" }),
+      db.insert(schema.photos).values({
+        tenantId: TENANT_1_ID,
+        galleryId: "nope",
+        baseName: "x",
+        driveHighresId: "d",
+      }),
     ).rejects.toThrow();
     await expect(
-      db.insert(schema.visitors).values({ galleryId: "nope", email: "a@b.c" }),
+      db
+        .insert(schema.visitors)
+        .values({ tenantId: TENANT_1_ID, galleryId: "nope", email: "a@b.c" }),
     ).rejects.toThrow();
     await expect(
       db.insert(schema.favorites).values({
+        tenantId: TENANT_1_ID,
         galleryId: "nope",
         visitorId: "nope",
         photoId: "nope",
@@ -114,15 +145,23 @@ describe("db", () => {
     const g = await mkGallery();
     const [p] = await db
       .insert(schema.photos)
-      .values({ galleryId: g.id, baseName: "x", driveHighresId: "d" })
+      .values({
+        tenantId: TENANT_1_ID,
+        galleryId: g.id,
+        baseName: "x",
+        driveHighresId: "d",
+      })
       .returning();
     const [v] = await db
       .insert(schema.visitors)
-      .values({ galleryId: g.id, email: "a@b.c" })
+      .values({ tenantId: TENANT_1_ID, galleryId: g.id, email: "a@b.c" })
       .returning();
-    await db
-      .insert(schema.favorites)
-      .values({ galleryId: g.id, visitorId: v.id, photoId: p.id });
+    await db.insert(schema.favorites).values({
+      tenantId: TENANT_1_ID,
+      galleryId: g.id,
+      visitorId: v.id,
+      photoId: p.id,
+    });
     await db.delete(schema.galleries).where(eq(schema.galleries.id, g.id));
     expect(
       await db
@@ -143,15 +182,23 @@ describe("db", () => {
     const mk = async (base: string, email: string) => {
       const [p] = await db
         .insert(schema.photos)
-        .values({ galleryId: g.id, baseName: base, driveHighresId: "d" })
+        .values({
+          tenantId: TENANT_1_ID,
+          galleryId: g.id,
+          baseName: base,
+          driveHighresId: "d",
+        })
         .returning();
       const [v] = await db
         .insert(schema.visitors)
-        .values({ galleryId: g.id, email })
+        .values({ tenantId: TENANT_1_ID, galleryId: g.id, email })
         .returning();
-      await db
-        .insert(schema.favorites)
-        .values({ galleryId: g.id, visitorId: v.id, photoId: p.id });
+      await db.insert(schema.favorites).values({
+        tenantId: TENANT_1_ID,
+        galleryId: g.id,
+        visitorId: v.id,
+        photoId: p.id,
+      });
       return { p, v };
     };
     const a = await mk("a", "a@b.c");
@@ -171,10 +218,10 @@ describe("cover photo trigger", () => {
   it("deleting the cover photo nulls cover_photo_id", async () => {
     await migrateDb();
     await env.DB.prepare(
-      "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('cv-g','cv-f','cv-s','T')",
+      "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', 'cv-g','cv-f','cv-s','T')",
     ).run();
     await env.DB.prepare(
-      "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES ('cv-p','cv-g','x','d')",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'cv-p','cv-g','x','d')",
     ).run();
     await env.DB.prepare(
       "UPDATE galleries SET cover_photo_id='cv-p' WHERE id='cv-g'",

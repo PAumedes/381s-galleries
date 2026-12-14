@@ -37,6 +37,7 @@ async function addGallery(
   over: Partial<typeof schema.galleries.$inferInsert> = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f1",
     slug: "boda",
@@ -51,6 +52,7 @@ async function addPhoto(
   over: Partial<typeof schema.photos.$inferInsert> = {},
 ) {
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id,
     galleryId,
     baseName: `IMG_${id}`,
@@ -375,9 +377,12 @@ describe("GET favorites", () => {
   it("a cookie whose visitor belongs to another gallery is ignored", async () => {
     await addGallery();
     await addGallery({ id: G2, slug: "otra", driveFolderId: "f2" });
-    await db
-      .insert(schema.visitors)
-      .values({ id: "vx", galleryId: G2, email: "q@q.co" });
+    await db.insert(schema.visitors).values({
+      tenantId: TENANT_1_ID,
+      id: "vx",
+      galleryId: G2,
+      email: "q@q.co",
+    });
     const pf = await pinFingerprint(null, env);
     const c = (
       await gallerySessionCookie(
@@ -558,7 +563,7 @@ describe("POST favorites", () => {
     for (let i = 0; i < FAVORITES_MAX; i++) {
       stmts.push(
         env.DB.prepare(
-          "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, sort) VALUES (?1, ?2, ?3, ?4, 1)",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, sort) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, ?4, 1)",
         ).bind(`bulk${i}`, G, `B${i}`, `h${i}`),
       );
     }
@@ -568,7 +573,7 @@ describe("POST favorites", () => {
     for (let i = 0; i < FAVORITES_MAX - 1; i++) {
       favs.push(
         env.DB.prepare(
-          "INSERT INTO favorites (gallery_id, visitor_id, photo_id) VALUES (?1, ?2, ?3)",
+          "INSERT INTO favorites (tenant_id, gallery_id, visitor_id, photo_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3)",
         ).bind(G, v.id, `bulk${i}`),
       );
     }
@@ -632,12 +637,14 @@ describe("visibleFavoritesQuery", () => {
     await fav(c, "p2");
     const [v] = await db.select().from(schema.visitors);
     await db.insert(schema.favorites).values({
+      tenantId: TENANT_1_ID,
       galleryId: G,
       visitorId: v.id,
       photoId: "p3",
       listName: "Favoritos",
     });
     await db.insert(schema.favorites).values({
+      tenantId: TENANT_1_ID,
       galleryId: G,
       visitorId: v.id,
       photoId: "p1",

@@ -32,12 +32,14 @@ beforeEach(() =>
 
 async function seed(opts: { clientPin?: boolean; ownPin?: boolean }) {
   await db.insert(schema.clients).values({
+    tenantId: TENANT_1_ID,
     id: CID,
     slug: "acme",
     name: "Acme",
     pinHash: opts.clientPin ? clientHash : null,
   });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g1",
     driveFolderId: "drive-1",
     slug: "boda",
@@ -47,6 +49,7 @@ async function seed(opts: { clientPin?: boolean; ownPin?: boolean }) {
     pinHash: opts.ownPin ? ownHash : null,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: "g1",
     baseName: "IMG_1",

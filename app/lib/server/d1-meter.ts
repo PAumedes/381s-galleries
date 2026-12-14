@@ -1,3 +1,5 @@
+import { observePrepares } from "./tenant-db";
+
 /**
  * Counts the D1 queries made through an `Env` (one per prepared statement,
  * which is how Workers Free meters them: 50 per invocation, d1-limits.ts).
@@ -22,18 +24,10 @@ export interface D1Allowance {
 
 export function meterD1(env: Env): D1Meter {
   let n = 0;
-  const DB = new Proxy(env.DB, {
-    get(target, prop) {
-      const value = (target as never)[prop];
-      if (prop === "prepare")
-        return (sql: string) => {
-          n++;
-          return (value as (s: string) => unknown).call(target, sql);
-        };
-      return typeof value === "function"
-        ? (value as (...a: unknown[]) => unknown).bind(target)
-        : value;
-    },
-  });
-  return { env: { ...env, DB } as Env, used: () => n };
+  return {
+    env: observePrepares(env, () => {
+      n++;
+    }),
+    used: () => n,
+  };
 }

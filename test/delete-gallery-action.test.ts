@@ -49,6 +49,7 @@ beforeEach(async () => {
   );
   await db.insert(schema.galleries).values([
     {
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: FOLDER,
       slug: "boda-ana",
@@ -57,6 +58,7 @@ beforeEach(async () => {
       showOnHome: true,
     },
     {
+      tenantId: TENANT_1_ID,
       id: H,
       driveFolderId: "drive-folder-other-ccc2",
       slug: "otra",
@@ -67,6 +69,7 @@ beforeEach(async () => {
   ]);
   await db.insert(schema.photos).values([
     {
+      tenantId: TENANT_1_ID,
       id: "p-g",
       galleryId: G,
       baseName: "A",
@@ -74,6 +77,7 @@ beforeEach(async () => {
       driveWebId: "w1",
     },
     {
+      tenantId: TENANT_1_ID,
       id: "p-h",
       galleryId: H,
       baseName: "B",
@@ -259,7 +263,7 @@ describe("a deletion in progress", () => {
     for (let i = 0; i < 400; i++)
       rows.push(
         env.DB.prepare(
-          "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
         ).bind(`m-${i}`, G, `M${i}`),
       );
     for (let i = 0; i < rows.length; i += 50)

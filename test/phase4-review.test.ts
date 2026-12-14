@@ -28,9 +28,11 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(schema.galleries);
   await db.delete(schema.settings);
-  await db
-    .insert(schema.settings)
-    .values({ key: "drive_root_id", value: buildFixtures().rootId });
+  await db.insert(schema.settings).values({
+    tenantId: TENANT_1_ID,
+    key: "drive_root_id",
+    value: buildFixtures().rootId,
+  });
 });
 
 describe("migration 0009 indexes", () => {

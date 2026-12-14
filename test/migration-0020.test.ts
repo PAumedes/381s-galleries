@@ -20,10 +20,14 @@ const rejects = async (s: string, ...b: unknown[]) => {
   return String((err as Error).message + String((err as Error).cause ?? ""));
 };
 const client = (id: string, slug: string) =>
-  run("INSERT INTO clients (id, slug, name) VALUES (?1, ?2, 'N')", id, slug);
+  run(
+    "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 'N')",
+    id,
+    slug,
+  );
 const gallery = (id: string, slug: string, clientId: string | null = null) =>
   run(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id) VALUES (?1, ?2, ?3, 'T', ?4)",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'T', ?4)",
     id,
     `f-${id}`,
     slug,
@@ -88,24 +92,24 @@ describe("migration 0020_clients (T6.40a)", () => {
       "x".repeat(61),
     ])
       await rejects(
-        "INSERT INTO clients (id, slug, name) VALUES ('x', ?1, 'N')",
+        "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'x', ?1, 'N')",
         bad,
       );
     await rejects(
-      "INSERT INTO clients (id, slug, name) VALUES ('x', 'ok-1', '')",
+      "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'x', 'ok-1', '')",
     );
     await rejects(
-      "INSERT INTO clients (id, slug, name) VALUES ('x', 'ok-2', ?1)",
+      "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'x', 'ok-2', ?1)",
       "n".repeat(121),
     );
     await rejects(
-      "INSERT INTO clients (id, slug, name, default_mode) VALUES ('x', 'ok-3', 'N', 'bogus')",
+      "INSERT INTO clients (tenant_id, id, slug, name, default_mode) VALUES ('00000000-0000-4000-8000-000000000001', 'x', 'ok-3', 'N', 'bogus')",
     );
     await rejects(
-      "INSERT INTO clients (id, slug, name, default_show_on_home) VALUES ('x', 'ok-4', 'N', 2)",
+      "INSERT INTO clients (tenant_id, id, slug, name, default_show_on_home) VALUES ('00000000-0000-4000-8000-000000000001', 'x', 'ok-4', 'N', 2)",
     );
     await rejects(
-      "INSERT INTO clients (id, slug, name, page_enabled) VALUES ('x', 'ok-5', 'N', 2)",
+      "INSERT INTO clients (tenant_id, id, slug, name, page_enabled) VALUES ('00000000-0000-4000-8000-000000000001', 'x', 'ok-5', 'N', 2)",
     );
     await client("c60", "x".repeat(60));
   });
@@ -114,7 +118,7 @@ describe("migration 0020_clients (T6.40a)", () => {
     await client("c-u1", "unique-one");
     // the lowercase CHECK rejects upper case first; the NOCASE index backs it up
     await rejects(
-      "INSERT INTO clients (id, slug, name) VALUES ('c-u3', 'unique-one', 'N')",
+      "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'c-u3', 'unique-one', 'N')",
     );
   });
 
@@ -122,7 +126,7 @@ describe("migration 0020_clients (T6.40a)", () => {
     await gallery("g-a", "Boda-Ana");
     expect(
       await rejects(
-        "INSERT INTO clients (id, slug, name) VALUES ('c-a', 'boda-ana', 'N')",
+        "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'c-a', 'boda-ana', 'N')",
       ),
     ).toMatch(/slug_taken/);
     await client("c-b", "otro-cliente");
@@ -137,7 +141,7 @@ describe("migration 0020_clients (T6.40a)", () => {
     await client("c-c", "coca-cola");
     expect(
       await rejects(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('g-x', 'f-x', 'Coca-Cola', 'T')",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', 'g-x', 'f-x', 'Coca-Cola', 'T')",
       ),
     ).toMatch(/slug_taken/);
     await gallery("g-y", "winter");
@@ -155,7 +159,7 @@ describe("migration 0020_clients (T6.40a)", () => {
 
   it("galleries.client_id: FK enforced, ON DELETE SET NULL, indexed", async () => {
     await rejects(
-      "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id) VALUES ('g-fk', 'f-fk', 'fk-one', 'T', 'nope')",
+      "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id) VALUES ('00000000-0000-4000-8000-000000000001', 'g-fk', 'f-fk', 'fk-one', 'T', 'nope')",
     );
     await client("c-fk", "fk-client");
     await gallery("g-fk2", "fk-album", "c-fk");

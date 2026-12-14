@@ -11,10 +11,14 @@ beforeEach(() => resetTables("photos", "galleries", "clients"));
 
 describe("T6.46 admin list search follows what the row shows", () => {
   it("finds an album by its client folder name", async () => {
-    await db
-      .insert(schema.clients)
-      .values({ id: "c", slug: "acme", name: "Acme Corp" });
+    await db.insert(schema.clients).values({
+      tenantId: TENANT_1_ID,
+      id: "c",
+      slug: "acme",
+      name: "Acme Corp",
+    });
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "g",
       driveFolderId: "d",
       slug: "boda",
@@ -32,10 +36,14 @@ describe("T6.46 admin list search follows what the row shows", () => {
   });
 
   it("does not match hidden legacy text when a folder is assigned (row shows the folder)", async () => {
-    await db
-      .insert(schema.clients)
-      .values({ id: "c", slug: "acme", name: "Acme Corp" });
+    await db.insert(schema.clients).values({
+      tenantId: TENANT_1_ID,
+      id: "c",
+      slug: "acme",
+      name: "Acme Corp",
+    });
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "g",
       driveFolderId: "d",
       slug: "boda",

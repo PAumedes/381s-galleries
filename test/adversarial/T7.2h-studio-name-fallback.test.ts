@@ -11,7 +11,6 @@ const e = { ...env, STUDIO_NAME: "381 Studios" } as Env;
 
 beforeAll(async () => {
   await migrateDb();
-  await env.DB.prepare("DROP INDEX IF EXISTS settings_key_idx").run();
   await env.DB.prepare(
     "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
   )

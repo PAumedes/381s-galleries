@@ -24,9 +24,10 @@ export async function insertViewOnce(
   row: ViewRow,
 ): Promise<void> {
   const columns = getTableColumns(schema.galleryViews);
+  // `tenantId` first: the column list below names `tenant_id` literally.
   const values: Record<string, unknown> = {
-    ...row,
     tenantId,
+    ...row,
     createdAt: nowIso(),
   };
   const keys = Object.keys(values) as (keyof typeof columns)[];
@@ -34,7 +35,10 @@ export async function insertViewOnce(
   const cutoff = `?${keys.length + 1}`;
   await forTenant(env, tenantId)
     .prepare(
-      `INSERT INTO gallery_views (${keys.map((k) => columns[k].name).join(", ")})
+      `INSERT INTO gallery_views (tenant_id, ${keys
+        .slice(1)
+        .map((k) => columns[k].name)
+        .join(", ")})
      SELECT ${keys.map((_, i) => `?${i + 1}`).join(", ")}
      WHERE EXISTS (SELECT 1 FROM galleries WHERE id = ${param("galleryId")} AND tenant_id = ${param("tenantId")})
        AND NOT EXISTS (SELECT 1 FROM gallery_views

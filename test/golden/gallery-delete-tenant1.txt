@@ -45,7 +45,7 @@
       ]
     },
     {
-      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = \"tenant_id\" and pv.gallery_id = \"id\" and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = galleries.tenant_id and pv.gallery_id = galleries.id and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
         "<tenant1>",
         "no-such-gallery"
@@ -69,7 +69,7 @@
       ]
     },
     {
-      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = \"tenant_id\" and pv.gallery_id = \"id\" and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = galleries.tenant_id and pv.gallery_id = galleries.id and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
         "<tenant1>",
         "<uuid>"
@@ -149,7 +149,7 @@
       ]
     },
     {
-      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = \"tenant_id\" and pv.gallery_id = \"id\" and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
+      "sql": "select \"drive_folder_id\", exists (select 1 from photo_versions pv where pv.tenant_id = galleries.tenant_id and pv.gallery_id = galleries.id and pv.version >= 2) from \"galleries\" where (\"galleries\".\"tenant_id\" = ? and \"galleries\".\"id\" = ?)",
       "binds": [
         "<tenant1>",
         "<uuid>"
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "sql": "DELETE FROM photo_versions WHERE rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
+      "sql": "DELETE FROM photo_versions WHERE tenant_id = ?3 AND rowid IN (SELECT rowid FROM photo_versions WHERE tenant_id = ?3 AND gallery_id = ?1 AND version >= 2 ORDER BY photo_id, version LIMIT ?2)",
       "binds": [
         "<uuid>",
         1,

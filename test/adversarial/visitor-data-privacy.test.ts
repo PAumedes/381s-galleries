@@ -33,6 +33,7 @@ beforeEach(async () => {
     [G2, "otra"],
   ]) {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id,
       driveFolderId: "f-" + id,
       slug,
@@ -42,6 +43,7 @@ beforeEach(async () => {
     });
   }
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     baseName: "IMG_1",

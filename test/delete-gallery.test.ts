@@ -59,7 +59,7 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
   {
     galleries: (g, tag) => [
       sql(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, status, show_on_home) VALUES (?1, ?2, ?3, 'T', 'published', 1)",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status, show_on_home) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'T', 'published', 1)",
         g,
         `folder-${tag}`,
         `slug-${tag}`,
@@ -67,21 +67,21 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
     ],
     photos: (g, tag) => [
       sql(
-        "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, 'IMG', 'hr')",
+        "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 'IMG', 'hr')",
         `ph-${tag}`,
         g,
       ),
     ],
     delivery_rounds: (g, tag) => [
       sql(
-        "INSERT INTO delivery_rounds (id, gallery_id, number) VALUES (?1, ?2, 1)",
+        "INSERT INTO delivery_rounds (tenant_id, id, gallery_id, number) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 1)",
         `r-${tag}`,
         g,
       ),
     ],
     photo_versions: (g, tag) => [
       sql(
-        "INSERT INTO photo_versions (photo_id, gallery_id, version, round_id, drive_highres_id) VALUES (?1, ?3, 1, NULL, 'hr'), (?1, ?3, 2, ?2, 'hr2')",
+        "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, round_id, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?3, 1, NULL, 'hr'), ('00000000-0000-4000-8000-000000000001', ?1, ?3, 2, ?2, 'hr2')",
         `ph-${tag}`,
         `r-${tag}`,
         g,
@@ -89,7 +89,7 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
     ],
     visitors: (g, tag) => [
       sql(
-        "INSERT INTO visitors (id, gallery_id, email) VALUES (?1, ?2, ?3)",
+        "INSERT INTO visitors (tenant_id, id, gallery_id, email) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3)",
         `v-${tag}`,
         g,
         `${tag}@x.test`,
@@ -97,7 +97,7 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
     ],
     photo_approvals: (g, tag) => [
       sql(
-        "INSERT INTO photo_approvals (gallery_id, photo_id, version, visitor_id) VALUES (?1, ?2, 2, ?3)",
+        "INSERT INTO photo_approvals (tenant_id, gallery_id, photo_id, version, visitor_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 2, ?3)",
         g,
         `ph-${tag}`,
         `v-${tag}`,
@@ -105,7 +105,7 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
     ],
     favorites: (g, tag) => [
       sql(
-        "INSERT INTO favorites (gallery_id, visitor_id, photo_id) VALUES (?1, ?2, ?3)",
+        "INSERT INTO favorites (tenant_id, gallery_id, visitor_id, photo_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3)",
         g,
         `v-${tag}`,
         `ph-${tag}`,
@@ -113,7 +113,7 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
     ],
     downloads: (g, tag) => [
       sql(
-        "INSERT INTO downloads (id, gallery_id, photo_id, visitor_id, variant, kind, token_id, ip_hash, city) VALUES (?1, ?2, ?3, ?4, 'web', 'single', ?5, 'h', 'Rosario')",
+        "INSERT INTO downloads (tenant_id, id, gallery_id, photo_id, visitor_id, variant, kind, token_id, ip_hash, city) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, ?4, 'web', 'single', ?5, 'h', 'Rosario')",
         `d-${tag}`,
         g,
         `ph-${tag}`,
@@ -123,7 +123,7 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
     ],
     gallery_views: (g, tag) => [
       sql(
-        "INSERT INTO gallery_views (gallery_id, visitor_id, ip_hash, city) VALUES (?1, ?2, 'h', 'Rosario')",
+        "INSERT INTO gallery_views (tenant_id, gallery_id, visitor_id, ip_hash, city) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 'h', 'Rosario')",
         g,
         `v-${tag}`,
       ),
@@ -140,7 +140,7 @@ const SEED: Record<string, (g: string, tag: string) => D1PreparedStatement[]> =
         `dlj:jti-${tag}`,
       ].map((k) =>
         sql(
-          "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 1, '2026-01-01T00:00:00Z')",
+          "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 1, '2026-01-01T00:00:00Z')",
           k,
         ),
       ),
@@ -273,23 +273,23 @@ describe("deleteGallery", () => {
     await seed(B, "b");
     await env.DB.batch([
       sql(
-        "INSERT INTO settings (key, value) VALUES ('studio_name', 'Estudio')",
+        "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'studio_name', 'Estudio')",
       ),
       sql(
-        'INSERT INTO settings (key, value) VALUES (\'logo_on_light\', \'{"t":"png","v":"1"}\')',
+        `INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'logo_on_light', '{"t":"png","v":"1"}')`,
       ),
       sql(
-        "INSERT INTO rate_limits (key, count, window_start) VALUES ('pin:iphash:other-gallery', 1, '2026-01-01T00:00:00Z')",
+        "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', 'pin:iphash:other-gallery', 1, '2026-01-01T00:00:00Z')",
       ),
     ]);
     await env.CACHE.put("brand/logo-on-light", "logo");
     await env.DB.batch([
       sql(
-        "INSERT INTO settings (key, value) VALUES (?1, 'done:x')",
+        "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 'done:x')",
         `warm_cursor:${A}`,
       ),
       sql(
-        "INSERT INTO settings (key, value) VALUES (?1, 'done:x')",
+        "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 'done:x')",
         `warm_cursor:${B}`,
       ),
     ]);
@@ -337,7 +337,7 @@ describe("deleteGallery", () => {
     await seed(A, "a");
     await seed(B, "b");
     await sql(
-      "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, missing_since) VALUES ('ph-a2', ?1, 'IMG2', 'hr2', '2026-01-01T00:00:00Z')",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, missing_since) VALUES ('00000000-0000-4000-8000-000000000001', 'ph-a2', ?1, 'IMG2', 'hr2', '2026-01-01T00:00:00Z')",
       A,
     ).run();
     for (const v of VARIANTS) await env.CACHE.put(`ph-a2/${v}`, "x");
@@ -352,7 +352,7 @@ describe("deleteGallery", () => {
     for (let i = 0; i < 700; i++)
       rows.push(
         sql(
-          "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
           `bulk-${i}`,
           A,
           `N${i}`,
@@ -392,7 +392,7 @@ describe("deleteGallery", () => {
     for (let i = 0; i < 700; i++)
       rows.push(
         sql(
-          "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
           `bulk-${i}`,
           A,
           `N${i}`,
@@ -434,7 +434,7 @@ describe("deleteGallery", () => {
     for (let i = 0; i < 5; i++)
       stmts.push(
         sql(
-          "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
           `ph-${i}`,
           A,
           `N${i}`,
@@ -443,7 +443,7 @@ describe("deleteGallery", () => {
     await env.DB.batch(stmts);
     const pend = Array.from({ length: 700 }, (_, i) => `old-${i}`);
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
       .bind(JSON.stringify(pend))
       .run();
@@ -469,7 +469,7 @@ describe("deleteGallery", () => {
     for (let i = 0; i < 700; i++)
       rows.push(
         sql(
-          "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
           `bulk-${i}`,
           A,
           `N${i}`,
@@ -478,7 +478,7 @@ describe("deleteGallery", () => {
     for (let i = 0; i < rows.length; i += 50)
       await env.DB.batch(rows.slice(i, i + 50));
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
       .bind(JSON.stringify(["old-1", "old-2"]))
       .run();
@@ -527,7 +527,7 @@ describe("deleteGallery", () => {
       .toISOString()
       .replace(/\.\d+Z$/, "Z");
     await sql(
-      "INSERT INTO settings (key, value) VALUES ('sync_lock', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'sync_lock', ?1)",
       `${future}|owner`,
     ).run();
     expect(await deleteGallery(e, TENANT_1_ID, A)).toBe("busy");
@@ -564,7 +564,7 @@ describe("deleteGallery", () => {
 describe("tombstones and sync", () => {
   it("sync does not re-create a deleted gallery; re-including the folder brings it back from scratch", async () => {
     await sql(
-      "INSERT INTO settings (key, value) VALUES ('drive_root_id', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'drive_root_id', ?1)",
       ROOT(),
     ).run();
     const d = createMockDrive();
@@ -592,7 +592,7 @@ describe("tombstones and sync", () => {
 
   it("a half-deleted gallery is left alone by sync (no photos re-added, not archived-by-sync, no empty_root abort)", async () => {
     await sql(
-      "INSERT INTO settings (key, value) VALUES ('drive_root_id', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'drive_root_id', ?1)",
       ROOT(),
     ).run();
     const d = createMockDrive();

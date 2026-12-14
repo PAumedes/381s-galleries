@@ -76,8 +76,8 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
   await db.insert(schema.clients).values([
-    { id: "c-acme", slug: "acme", name: "ACME" },
-    { id: "c-small", slug: "small", name: "Small" },
+    { tenantId: TENANT_1_ID, id: "c-acme", slug: "acme", name: "ACME" },
+    { tenantId: TENANT_1_ID, id: "c-small", slug: "small", name: "Small" },
   ]);
   const pin = await hashPin("1234");
   // index 0 is the newest (event dates descend)
@@ -85,6 +85,7 @@ beforeEach(async () => {
     const slug = name(i);
     const d = new Date(Date.UTC(2026, 0, 1) - i * 86_400_000);
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: `g-${slug}`,
       driveFolderId: `drive-SECRET-${slug}`,
       slug,
@@ -96,6 +97,7 @@ beforeEach(async () => {
       ...(PIN_AT.includes(i) ? { pinHash: pin } : {}),
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: `p-${slug}`,
       galleryId: `g-${slug}`,
       baseName: slug,
@@ -106,6 +108,7 @@ beforeEach(async () => {
     });
   }
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g-s1",
     driveFolderId: "d-s1",
     slug: "s1",
@@ -114,6 +117,7 @@ beforeEach(async () => {
     clientId: "c-small",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p-s1",
     galleryId: "g-s1",
     baseName: "s1",

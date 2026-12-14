@@ -71,6 +71,7 @@ const versions = () =>
     .orderBy(asc(schema.photoVersions.version));
 const addGallery = (versioning: boolean) =>
   db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "alb",
     slug: "alb",
@@ -85,7 +86,7 @@ beforeEach(async () => {
   await db.delete(schema.settings);
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: ROOT });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: ROOT });
 });
 
 describe("T6.53d sync: TIFF originals reach D1", () => {

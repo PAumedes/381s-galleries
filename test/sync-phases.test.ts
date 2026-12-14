@@ -82,7 +82,7 @@ beforeEach(async () => {
     await env.CACHE.delete(o.key);
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: ROOT });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: ROOT });
 });
 
 const gal = async (slug: string) =>
@@ -370,7 +370,9 @@ describe("T-refactor-runSync: absent folders, archive, ignored folders", () => {
   });
 
   it("tombstoned folders are not created, not updated, not marked missing", async () => {
-    await db.insert(schema.ignoredFolders).values({ driveFolderId: "beta" });
+    await db
+      .insert(schema.ignoredFolders)
+      .values({ tenantId: TENANT_1_ID, driveFolderId: "beta" });
     const d = newDrive();
     const r = await runSync(e, TENANT_1_ID, { drive: d, now: NOW });
     expect(r.galleries.created).toBe(1);
@@ -378,7 +380,9 @@ describe("T-refactor-runSync: absent folders, archive, ignored folders", () => {
     // existing gallery whose folder becomes tombstoned: untouched, never "missing"
     await db.delete(schema.ignoredFolders);
     await runSync(e, TENANT_1_ID, { drive: d, force: true, now: NOW });
-    await db.insert(schema.ignoredFolders).values({ driveFolderId: "beta" });
+    await db
+      .insert(schema.ignoredFolders)
+      .values({ tenantId: TENANT_1_ID, driveFolderId: "beta" });
     d.removeFile("beta");
     await runSync(e, TENANT_1_ID, { drive: d, force: true, now: LATER });
     await runSync(e, TENANT_1_ID, { drive: d, force: true, now: LATER });
@@ -409,7 +413,9 @@ describe("T-refactor-runSync: absent folders, archive, ignored folders", () => {
 describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", () => {
   it("a live lock skips without touching anything and keeps the other owner's lock", async () => {
     const lock = "2099-01-01T00:00:00Z|someone";
-    await db.insert(schema.settings).values({ key: "sync_lock", value: lock });
+    await db
+      .insert(schema.settings)
+      .values({ tenantId: TENANT_1_ID, key: "sync_lock", value: lock });
     const r = await runSync(e, TENANT_1_ID, { drive: newDrive(), now: NOW });
     expect(r).toEqual({
       galleries: { created: 0, updated: 0, archived: 0 },
@@ -423,9 +429,11 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
   });
 
   it("an expired lock is taken over and released; no_root releases too", async () => {
-    await db
-      .insert(schema.settings)
-      .values({ key: "sync_lock", value: "2000-01-01T00:00:00Z|old" });
+    await db.insert(schema.settings).values({
+      tenantId: TENANT_1_ID,
+      key: "sync_lock",
+      value: "2000-01-01T00:00:00Z|old",
+    });
     await runSync(e, TENANT_1_ID, { drive: newDrive(), now: NOW });
     expect(await setting("sync_lock")).toBeUndefined();
     await db
@@ -448,6 +456,7 @@ describe("T-refactor-runSync: lock, pending R2 flush, token, change detection", 
       for (const k of ["thumb", "view-sm", "view-lg"])
         await env.CACHE.put(`${id}/${k}`, "x");
     await db.insert(schema.settings).values({
+      tenantId: TENANT_1_ID,
       key: "r2_pending_deletes",
       value: JSON.stringify(["p1", "p2", 7]),
     });

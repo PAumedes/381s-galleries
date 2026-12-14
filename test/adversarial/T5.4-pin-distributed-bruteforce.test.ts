@@ -24,6 +24,7 @@ const post = (pin: string, ip: string) => {
 it("a 4-digit PIN cannot be guessed by rotating source IPs (no per-gallery cap)", async () => {
   await resetTables("rate_limits", "galleries");
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "gPIN",
     driveFolderId: "f",
     slug: "boda",

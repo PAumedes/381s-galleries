@@ -97,8 +97,9 @@ beforeEach(async () => {
   await clearCache();
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: "root" });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "alb",
     slug: "alb",
@@ -112,20 +113,22 @@ afterEach(() => vi.restoreAllMocks());
 describe("T6.55 adversarial", () => {
   // Obsolete: toggle-time queue removed in T6.55 rework; equivalent behaviour covered by "(c) a big album ... no key is lost or silently truncated" and "(c2)" in test/photo-versions-r2.test.ts
   it.skip("queueVersionCaches silently drops keys past the 2000-entry cap (oldest first, other galleries' pending included)", async () => {
-    await db
-      .insert(schema.settings)
-      .values({ key: "r2_pending_deletes", value: JSON.stringify(["OTHER"]) });
+    await db.insert(schema.settings).values({
+      tenantId: TENANT_1_ID,
+      key: "r2_pending_deletes",
+      value: JSON.stringify(["OTHER"]),
+    });
     const rows: D1PreparedStatement[] = [];
     for (let i = 0; i < 1001; i++) {
       rows.push(
         env.DB.prepare(
-          "INSERT INTO photos (id, gallery_id, base_name, sort, drive_highres_id) VALUES (?1, ?2, ?1, ?3, 'h')",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, sort, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?1, ?3, 'h')",
         ).bind(`P${i}`, GID, i),
       );
       for (const n of [2, 3])
         rows.push(
           env.DB.prepare(
-            "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+            "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
           ).bind(`P${i}`, GID, n),
         );
     }
@@ -145,9 +148,11 @@ describe("T6.55 adversarial", () => {
     await seedVersioned(GID, "A", [{ n: 1 }, { n: 2 }]);
     await put("A", "", "/v2");
     await db.update(schema.galleries).set({ versioning: false });
-    await db
-      .insert(schema.settings)
-      .values({ key: "r2_pending_deletes", value: JSON.stringify(["ZZZ"]) });
+    await db.insert(schema.settings).values({
+      tenantId: TENANT_1_ID,
+      key: "r2_pending_deletes",
+      value: JSON.stringify(["ZZZ"]),
+    });
     const real = env.CACHE.delete.bind(env.CACHE);
     let once = false;
     vi.spyOn(env.CACHE, "delete").mockImplementation(async (k) => {
@@ -193,6 +198,7 @@ describe("T6.55 adversarial", () => {
       (p) => p.baseName === "A",
     )!;
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId: a.id,
       galleryId: GID,
       version: 2,

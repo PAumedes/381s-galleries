@@ -17,6 +17,7 @@ beforeAll(async () => {
 it("unsatisfiable Range (Drive 416) is not reported as 502 bad gateway", async () => {
   await resetTables("downloads", "photos", "galleries");
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "r416",
@@ -24,6 +25,7 @@ it("unsatisfiable Range (Drive 416) is not reported as 502 bad gateway", async (
     status: "published",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     baseName: "x",

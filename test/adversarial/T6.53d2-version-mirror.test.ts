@@ -15,7 +15,7 @@ beforeEach(async () => {
   await resetTables("photo_versions", "photos", "galleries", "clients");
   await db
     .insert(schema.clients)
-    .values({ id: "c", slug: "acme", name: "ACME" });
+    .values({ tenantId: TENANT_1_ID, id: "c", slug: "acme", name: "ACME" });
 });
 
 // Prueba, versioned: v1 has a preview-wm, v2 (mirrored in `photos`) is TIFF-only.
@@ -23,6 +23,7 @@ beforeEach(async () => {
 // album opens WITH an image; the SQL twin reads the v2 mirror and says tiffOnly.
 it("tile tiffOnly agrees with the open payload's every(noPreview) for a versioned Prueba album", async () => {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g",
     driveFolderId: "d",
     slug: "v",
@@ -33,6 +34,7 @@ it("tile tiffOnly agrees with the open payload's every(noPreview) for a versione
     versioning: true,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p",
     galleryId: "g",
     baseName: "A",
@@ -43,6 +45,7 @@ it("tile tiffOnly agrees with the open payload's every(noPreview) for a versione
   } as never);
   await db.insert(schema.photoVersions).values([
     {
+      tenantId: TENANT_1_ID,
       photoId: "p",
       galleryId: "g",
       version: 1,
@@ -52,6 +55,7 @@ it("tile tiffOnly agrees with the open payload's every(noPreview) for a versione
       firstSeenAt: "2026-03-01T00:00:00.000Z",
     },
     {
+      tenantId: TENANT_1_ID,
       photoId: "p",
       galleryId: "g",
       version: 2,

@@ -37,8 +37,16 @@ const addGallery = (
   status = "draft",
   extra: Record<string, string | number | null> = {},
 ) => {
-  const cols = ["id", "drive_folder_id", "slug", "title", "status"];
+  const cols = [
+    "tenant_id",
+    "id",
+    "drive_folder_id",
+    "slug",
+    "title",
+    "status",
+  ];
   const vals: unknown[] = [
+    TENANT_1_ID,
     id,
     `drive-secret-${id}`,
     slug,

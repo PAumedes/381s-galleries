@@ -12,7 +12,7 @@ const run = (s: string, ...b: unknown[]) =>
     .run();
 const add = (id: string, slug: string, status: string, createdAt: string) =>
   run(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title, status, created_at) VALUES (?1,?2,?3,?4,?5,?6)",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status, created_at) VALUES ('00000000-0000-4000-8000-000000000001', ?1,?2,?3,?4,?5,?6)",
     id,
     `f-${id}`,
     slug,

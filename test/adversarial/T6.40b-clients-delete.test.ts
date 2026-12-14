@@ -45,7 +45,7 @@ describe("T6.40b delete", () => {
     });
     for (let i = 0; i < 250; i++)
       await env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id) VALUES (?1,?2,?3,'T',?4)",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1,?2,?3,'T',?4)",
       )
         .bind(`g${i}`, `f${i}`, `s${i}`, i === 0 ? o.id : c.id)
         .run();

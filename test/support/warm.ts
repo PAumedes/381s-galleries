@@ -5,6 +5,7 @@ import { getDb, schema } from "../../app/db";
 import { meterD1 } from "../../app/lib/server/d1-meter";
 import { DriveError } from "../../app/lib/server/drive-types";
 import type { DriveClient } from "../../app/lib/server/drive-types";
+import { TENANT_1_ID } from "../../app/lib/constants";
 
 export const JPEG = new Uint8Array([0xff, 0xd8, 1, 2, 3, 4, 5, 0xff, 0xd9]);
 /** Gallery id number `n` (1..9 and beyond keep the last 3 chars distinct per n). */
@@ -31,6 +32,7 @@ export async function seedGallery(
   await getDb(env)
     .insert(schema.galleries)
     .values({
+      tenantId: TENANT_1_ID,
       id,
       driveFolderId: "folder-" + id,
       slug: "s-" + id.slice(-3),
@@ -46,6 +48,7 @@ export async function seedPhotos(galleryId: string, n: number, withWm = true) {
     await getDb(env)
       .insert(schema.photos)
       .values({
+        tenantId: TENANT_1_ID,
         id,
         galleryId,
         baseName: id,

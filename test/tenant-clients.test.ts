@@ -78,8 +78,6 @@ const all = async (sql: string, ...b: unknown[]) =>
 beforeAll(async () => {
   await migrateDb();
   // The T7.2z end state (see PLAN T7.2a): one settings / rate_limits key per tenant.
-  await run("DROP INDEX IF EXISTS settings_key_idx");
-  await run("DROP INDEX IF EXISTS rate_limits_key_idx");
   await run(
     "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
     T2,

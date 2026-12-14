@@ -13,6 +13,7 @@ beforeAll(async () => {
 it("T6.4: client name is admin-only (PLAN 5.7) and must not be in the public loader payload", async () => {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "cccccccc-0000-0000-0000-0000000000c1",
     driveFolderId: "f",
     slug: "boda-secreta",

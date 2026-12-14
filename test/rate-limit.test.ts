@@ -27,7 +27,7 @@ describe("RateRule helpers (T6.32)", () => {
 
   it("a per-key window overrides the rule's", async () => {
     await env.DB.prepare(
-      "INSERT INTO rate_limits (key, count, window_start) VALUES ('t:old', 9, ?1)",
+      "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', 't:old', 9, ?1)",
     )
       .bind(new Date(Date.now() - 5_000).toISOString())
       .run();

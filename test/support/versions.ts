@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "../../app/db";
+import { TENANT_1_ID } from "../../app/lib/constants";
 
 export interface SeedVersion {
   n: number;
@@ -50,9 +51,13 @@ async function ensureRound(galleryId: string, number: number) {
       ),
     );
   if (!have)
-    await db
-      .insert(schema.deliveryRounds)
-      .values({ id, galleryId, number, startedAt: "2026-03-01T00:00:00.000Z" });
+    await db.insert(schema.deliveryRounds).values({
+      tenantId: TENANT_1_ID,
+      id,
+      galleryId,
+      number,
+      startedAt: "2026-03-01T00:00:00.000Z",
+    });
   return have?.id ?? id;
 }
 
@@ -70,6 +75,7 @@ export async function seedVersioned(
   const present = versions.filter((v) => !v.missing);
   const latest = present.reduce((a, b) => (b.n > a.n ? b : a));
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: photoId,
     galleryId,
     baseName: photoId,
@@ -82,6 +88,7 @@ export async function seedVersioned(
   for (const v of versions) {
     const round = v.round === undefined ? (v.n >= 2 ? v.n : null) : v.round;
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId,
       galleryId,
       version: v.n,

@@ -19,7 +19,7 @@ const UPDATE_SQL = `UPDATE galleries SET mode = c.default_mode,
 /** Albums of the client in Prueba with no visible photo that has a preview-wm. */
 const NO_WM_COUNT_SQL = `SELECT COUNT(*) AS n FROM galleries g
   WHERE g.client_id = ?1 AND g.tenant_id = ?2 AND g.mode = 'proofing' AND NOT EXISTS (
-    SELECT 1 FROM photos p WHERE p.gallery_id = g.id AND p.missing_since IS NULL
+    SELECT 1 FROM photos p WHERE p.tenant_id = g.tenant_id AND p.gallery_id = g.id AND p.missing_since IS NULL
       AND NULLIF(p.drive_wm_id, '') IS NOT NULL)`;
 
 /**

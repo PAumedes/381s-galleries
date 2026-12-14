@@ -31,14 +31,14 @@ const run = (s: string, ...b: unknown[]) =>
     .run();
 const addGallery = (id: string, slug: string, extra = "") =>
   run(
-    `INSERT INTO galleries (id, drive_folder_id, slug, title, status${extra ? ", " + extra.split("|")[0] : ""}) VALUES (?1, ?2, ?3, 'T ' || ?3, 'published'${extra ? ", " + extra.split("|")[1] : ""})`,
+    `INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status${extra ? ", " + extra.split("|")[0] : ""}) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'T ' || ?3, 'published'${extra ? ", " + extra.split("|")[1] : ""})`,
     id,
     `drive-secret-${id}`,
     slug,
   );
 const addPhoto = (id: string, g: string, wm: string | null) =>
   run(
-    "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, drive_wm_id) VALUES (?1, ?2, ?1, 'hr-' || ?1, ?3)",
+    "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, drive_wm_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?1, 'hr-' || ?1, ?3)",
     id,
     g,
     wm,
@@ -241,7 +241,7 @@ describe("T6.40c loaders and canonical URLs", () => {
     const c = await createClient(e, TENANT_1_ID, { name: "Zeta" });
     for (let i = 0; i < CLIENT_CHOICES_MAX + 1; i++)
       await run(
-        "INSERT INTO clients (id, slug, name) VALUES (?1, ?1, ?2)",
+        "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?1, ?2)",
         `c${String(i).padStart(3, "0")}`,
         `A ${String(i).padStart(3, "0")}`,
       );

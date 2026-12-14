@@ -51,8 +51,9 @@ beforeEach(async () => {
   await clearCache();
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: "root" });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g1",
     driveFolderId: "alb",
     slug: "alb",
@@ -68,7 +69,7 @@ const removeN = async (n: number) => {
   for (let i = 0; i < n; i++)
     rows.push(
       env.DB.prepare(
-        "INSERT INTO photos (id, gallery_id, base_name, sort, drive_highres_id, missing_since) VALUES (?1, ?2, ?1, ?3, 'h', ?4)",
+        "INSERT INTO photos (tenant_id, id, gallery_id, base_name, sort, drive_highres_id, missing_since) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?1, ?3, 'h', ?4)",
       ).bind(`P${i}`, "g1", i, T),
     );
   for (let i = 0; i < rows.length; i += 500)

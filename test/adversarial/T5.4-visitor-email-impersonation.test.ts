@@ -35,6 +35,7 @@ it("a stranger who types the client's email must not inherit their name and favo
     "galleries",
   );
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "gV",
     driveFolderId: "f",
     slug: "boda",
@@ -43,6 +44,7 @@ it("a stranger who types the client's email must not inherit their name and favo
     requireEmail: true,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: "gV",
     baseName: "A",

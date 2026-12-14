@@ -16,6 +16,7 @@ async function album(
   over: Partial<typeof schema.galleries.$inferInsert> = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: `g-${slug}`,
     driveFolderId: `d-${slug}`,
     slug,
@@ -30,8 +31,8 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
   await db.insert(schema.clients).values([
-    { id: "c-a", slug: "acme", name: "A" },
-    { id: "c-b", slug: "beta", name: "B" },
+    { tenantId: TENANT_1_ID, id: "c-a", slug: "acme", name: "A" },
+    { tenantId: TENANT_1_ID, id: "c-b", slug: "beta", name: "B" },
   ]);
 });
 

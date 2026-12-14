@@ -20,6 +20,7 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "f-e1",
     slug: "show",
@@ -27,6 +28,7 @@ beforeEach(async () => {
     status: "published",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: GID,
     baseName: "IMG_1",

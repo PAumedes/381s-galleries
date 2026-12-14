@@ -49,25 +49,25 @@ beforeEach(async () => {
     "ignored_folders",
   );
   await run(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title, status) VALUES (?1, 'folder-a', 'boda', 'Boda', 'published')",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 'folder-a', 'boda', 'Boda', 'published')",
     G,
   );
   for (const p of ["p1", "p2"])
     await run(
-      "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, 'IMG' || ?1, 'hr')",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 'IMG' || ?1, 'hr')",
       p,
       G,
     );
   await run(
-    "INSERT INTO delivery_rounds (id, gallery_id, number) VALUES ('r1', ?1, 1)",
+    "INSERT INTO delivery_rounds (tenant_id, id, gallery_id, number) VALUES ('00000000-0000-4000-8000-000000000001', 'r1', ?1, 1)",
     G,
   );
   await run(
-    "INSERT INTO photo_versions (photo_id, gallery_id, version, round_id, drive_highres_id) VALUES ('p1', ?1, 1, NULL, 'h'), ('p1', ?1, 2, 'r1', 'h2')",
+    "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, round_id, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p1', ?1, 1, NULL, 'h'), ('00000000-0000-4000-8000-000000000001', 'p1', ?1, 2, 'r1', 'h2')",
     G,
   );
   await run(
-    "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', '[\"old1\"]')",
+    "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', '[\"old1\"]')",
   );
 });
 

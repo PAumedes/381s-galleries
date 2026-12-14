@@ -19,8 +19,6 @@ const B_HOST = "https://dos.381studios.ar";
 
 beforeAll(async () => {
   await migrateDb();
-  await env.DB.prepare("DROP INDEX IF EXISTS settings_key_idx").run();
-  await env.DB.prepare("DROP INDEX IF EXISTS rate_limits_key_idx").run();
   await ensureTenantB();
 });
 beforeEach(async () => {

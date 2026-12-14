@@ -23,6 +23,7 @@ describe("activityQuery", () => {
       [G2, "b"],
     ]) {
       await db.insert(schema.galleries).values({
+        tenantId: T1,
         id,
         driveFolderId: "f" + id,
         slug,
@@ -30,6 +31,7 @@ describe("activityQuery", () => {
         status: "published",
       });
       await db.insert(schema.photos).values({
+        tenantId: T1,
         id: "p-" + id,
         galleryId: id,
         baseName: "IMG",
@@ -38,9 +40,24 @@ describe("activityQuery", () => {
       });
     }
     await db.insert(schema.visitors).values([
-      { id: "v1", galleryId: G, email: "ana@example.com" },
-      { id: "v2", galleryId: G, email: "anon-123@anon.invalid" },
-      { id: "v3", galleryId: G2, email: "other@example.com" },
+      {
+        tenantId: T1,
+        id: "v1",
+        galleryId: G,
+        email: "ana@example.com",
+      },
+      {
+        tenantId: T1,
+        id: "v2",
+        galleryId: G,
+        email: "anon-123@anon.invalid",
+      },
+      {
+        tenantId: T1,
+        id: "v3",
+        galleryId: G2,
+        email: "other@example.com",
+      },
     ]);
     const row = (
       id: string,
@@ -49,6 +66,7 @@ describe("activityQuery", () => {
       kind: "single" | "bulk",
       galleryId = G,
     ) => ({
+      tenantId: T1,
       id,
       galleryId,
       photoId,

@@ -25,6 +25,7 @@ async function gallery(
   photo?: Partial<typeof schema.photos.$inferInsert>,
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     driveFolderId: `d-${g.id}`,
     slug: g.id,
     title: `T ${g.id}`,
@@ -35,6 +36,7 @@ async function gallery(
   });
   if (photo)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: `p-${g.id}`,
       galleryId: g.id,
       baseName: `B-${g.id}`,
@@ -47,8 +49,14 @@ async function gallery(
 describe("T6.48 home / client tiles (golden, pre-refactor)", () => {
   it("home and client page over a mixed fixture", async () => {
     await db.insert(schema.clients).values([
-      { id: "c1", slug: "acme", name: "Acme" },
-      { id: "c2", slug: "off", name: "Off", pageEnabled: false },
+      { tenantId: TENANT_1_ID, id: "c1", slug: "acme", name: "Acme" },
+      {
+        tenantId: TENANT_1_ID,
+        id: "c2",
+        slug: "off",
+        name: "Off",
+        pageEnabled: false,
+      },
     ]);
     const pin = await hashPin("123456");
     await gallery(

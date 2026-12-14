@@ -41,6 +41,7 @@ beforeEach(async () => {
   );
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f-g",
     slug: "golden",
@@ -54,6 +55,7 @@ beforeEach(async () => {
     ["p3", "B", 3],
   ] as const)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id,
       galleryId: G,
       baseName: `IMG_${id}`,

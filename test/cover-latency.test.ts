@@ -83,6 +83,7 @@ async function seed(
   ) => Partial<typeof schema.photos.$inferInsert> = () => ({}),
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "folder-secret",
     slug: "cover-lag",
@@ -92,6 +93,7 @@ async function seed(
   });
   for (const id of ids)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id,
       galleryId: G,
       baseName: id,
@@ -211,6 +213,7 @@ describe("cover save warms R2 for that photo only", () => {
   it("does not warm when the save fails, when clearing, or without a drive (mock mode)", async () => {
     await seed();
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "other",
       driveFolderId: "f2",
       slug: "other-g",
@@ -218,6 +221,7 @@ describe("cover save warms R2 for that photo only", () => {
       status: "draft",
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "alien",
       galleryId: "other",
       baseName: "alien",

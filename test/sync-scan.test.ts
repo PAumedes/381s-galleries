@@ -64,7 +64,7 @@ beforeEach(async () => {
   await db.delete(schema.settings);
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: ROOT });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: ROOT });
 });
 
 describe("T6.38 sync scan", () => {

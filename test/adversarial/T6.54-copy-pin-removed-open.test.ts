@@ -21,12 +21,14 @@ beforeEach(() =>
 describe("T6.54 album 'PIN removed' message vs client PIN", () => {
   it("does not claim the album is open to anyone while the client PIN still locks it", async () => {
     await db.insert(schema.clients).values({
+      tenantId: TENANT_1_ID,
       id: "c1",
       slug: "acme",
       name: "Acme",
       pinHash: await hashPin("client-pin-1"),
     });
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "g1",
       driveFolderId: "d1",
       slug: "boda",

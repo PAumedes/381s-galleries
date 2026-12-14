@@ -37,6 +37,7 @@ async function seed(
       const opt = o(j);
       stmts.push(
         db.insert(schema.galleries).values({
+          tenantId: TENANT_1_ID,
           id: `g${j}`,
           driveFolderId: `d${j}`,
           slug: `x${String(j).padStart(4, "0")}`,
@@ -53,6 +54,7 @@ async function seed(
       if (opt.photo !== false)
         stmts.push(
           db.insert(schema.photos).values({
+            tenantId: TENANT_1_ID,
             id: `p${j}`,
             galleryId: `g${j}`,
             baseName: `b${j}`,
@@ -82,7 +84,9 @@ const adminStatus = async () =>
 beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
-  await db.insert(schema.clients).values({ id: "c1", slug: "acme", name: "A" });
+  await db
+    .insert(schema.clients)
+    .values({ tenantId: TENANT_1_ID, id: "c1", slug: "acme", name: "A" });
 });
 
 describe("T6.49 cap counts only listable albums", () => {

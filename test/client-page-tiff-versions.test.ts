@@ -19,11 +19,12 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photo_versions", "photos", "galleries", "clients");
   await db.insert(schema.clients).values([
-    { id: "c", slug: "acme", name: "ACME" },
-    { id: "c2", slug: "keep", name: "Keep" },
+    { tenantId: TENANT_1_ID, id: "c", slug: "acme", name: "ACME" },
+    { tenantId: TENANT_1_ID, id: "c2", slug: "keep", name: "Keep" },
   ]);
   // keeps the client page non-null whatever the album under test does
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "gk",
     driveFolderId: "dk",
     slug: "keeper",
@@ -32,6 +33,7 @@ beforeEach(async () => {
     clientId: "c",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "pk",
     galleryId: "gk",
     baseName: "K",
@@ -42,6 +44,7 @@ beforeEach(async () => {
 
 async function seed(mode: "delivery" | "proofing", versioning: boolean) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g",
     driveFolderId: "d",
     slug: "v",
@@ -52,6 +55,7 @@ async function seed(mode: "delivery" | "proofing", versioning: boolean) {
     versioning,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p",
     galleryId: "g",
     baseName: "A",
@@ -65,6 +69,7 @@ async function seed(mode: "delivery" | "proofing", versioning: boolean) {
 async function seedVersions(withImageInV1: boolean) {
   await db.insert(schema.photoVersions).values([
     {
+      tenantId: TENANT_1_ID,
       photoId: "p",
       galleryId: "g",
       version: 1,
@@ -75,6 +80,7 @@ async function seedVersions(withImageInV1: boolean) {
       firstSeenAt: "2026-03-01T00:00:00.000Z",
     },
     {
+      tenantId: TENANT_1_ID,
       photoId: "p",
       galleryId: "g",
       version: 2,

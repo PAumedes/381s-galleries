@@ -42,6 +42,7 @@ async function addGallery(
   over: Partial<typeof schema.galleries.$inferInsert> = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "retoque",
@@ -177,6 +178,7 @@ describe("T6.53f approvals: POST /api/g/:slug/approvals", () => {
     await seedVersioned(G, "A", [{ n: 1 }]);
     const c = await firstApproval("A", 1);
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId: "A",
       galleryId: G,
       version: 2,
@@ -208,6 +210,7 @@ describe("T6.53f approvals: POST /api/g/:slug/approvals", () => {
   ])("404 for %s", async (_n, body) => {
     await addGallery();
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "gggggggg-0000-0000-0000-0000000000a6",
       driveFolderId: "f2",
       slug: "otra",
@@ -251,6 +254,7 @@ describe("T6.53f approvals: POST /api/g/:slug/approvals", () => {
   it("a photo with no version row (synced after the migration, before the next sync) answers 409 unavailable", async () => {
     await addGallery();
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "N",
       galleryId: G,
       baseName: "N",
@@ -409,14 +413,14 @@ describe("T6.53f approvals: POST /api/g/:slug/approvals", () => {
     // fill the quota with rows of the same visitor on a bulk of other versions
     await env.DB.batch([
       env.DB.prepare(
-        `INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id)
+        `INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id)
          WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
-         SELECT 'B', ?2, i, 'h' FROM n`,
+         SELECT '00000000-0000-4000-8000-000000000001', 'B', ?2, i, 'h' FROM n`,
       ).bind(APPROVALS_MAX, G),
       env.DB.prepare(
-        `INSERT INTO photo_approvals (gallery_id, photo_id, version, visitor_id)
+        `INSERT INTO photo_approvals (tenant_id, gallery_id, photo_id, version, visitor_id)
          WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
-         SELECT ?2, 'B', i, ?3 FROM n`,
+         SELECT '00000000-0000-4000-8000-000000000001', ?2, 'B', i, ?3 FROM n`,
       ).bind(APPROVALS_MAX, G, vis.id),
     ]);
     await seedVersioned(G, "C", [{ n: 1 }], { sort: 2 });

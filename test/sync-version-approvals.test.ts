@@ -58,8 +58,9 @@ beforeEach(async () => {
   await db.delete(schema.settings);
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: "root" });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g1",
     driveFolderId: "alb",
     slug: "alb",
@@ -115,7 +116,7 @@ describe("T6.53f approvals vs sync updating a version row in place", () => {
     await approveV1();
     await db
       .insert(schema.deliveryRounds)
-      .values({ id: "r9", galleryId: "g1", number: 9 });
+      .values({ tenantId: TENANT_1_ID, id: "r9", galleryId: "g1", number: 9 });
     await db
       .update(schema.photoVersions)
       .set({ roundId: "r9" })

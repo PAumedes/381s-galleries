@@ -21,6 +21,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     slug: "g-empty",
     title: "G",
@@ -34,6 +35,7 @@ beforeEach(async () => {
 describe("T6.19 adversarial: preview-wm presence is decided one way everywhere", () => {
   it("a '' drive_wm_id: home (SQL IS NOT NULL) must agree with the public page (JS truthiness)", async () => {
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: PID,
       galleryId: GID,
       baseName: "A",
@@ -54,6 +56,7 @@ describe("T6.19 adversarial: preview-wm presence is decided one way everywhere",
   });
   it("a '' drive_wm_id: the editor count agrees with the public page (wmCount 0)", async () => {
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: PID,
       galleryId: GID,
       baseName: "A",
@@ -66,6 +69,7 @@ describe("T6.19 adversarial: preview-wm presence is decided one way everywhere",
   });
   it("admin list in Prueba without any preview-wm must not name a (clean) photo as cover, like every other view", async () => {
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: PID,
       galleryId: GID,
       baseName: "A",

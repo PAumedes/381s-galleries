@@ -75,6 +75,7 @@ async function album(
 ) {
   const id = `g-${slug}`;
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: `drive-SECRET-${slug}`,
     slug,
@@ -86,6 +87,7 @@ async function album(
   });
   if (photo)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: `p-${slug}-${++n}`,
       galleryId: id,
       baseName: `IMG_${slug}`,
@@ -102,11 +104,22 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
   await db.insert(schema.clients).values([
-    { id: "c-acme", slug: "acme", name: "ACME Corp" },
-    { id: "c-off", slug: "off", name: "Off", pageEnabled: false },
-    { id: "c-empty", slug: "empty", name: "Empty" },
-    { id: "c-draft", slug: "draftonly", name: "Draft only" },
-    { id: "c-other", slug: "other", name: "Other" },
+    { tenantId: TENANT_1_ID, id: "c-acme", slug: "acme", name: "ACME Corp" },
+    {
+      tenantId: TENANT_1_ID,
+      id: "c-off",
+      slug: "off",
+      name: "Off",
+      pageEnabled: false,
+    },
+    { tenantId: TENANT_1_ID, id: "c-empty", slug: "empty", name: "Empty" },
+    {
+      tenantId: TENANT_1_ID,
+      id: "c-draft",
+      slug: "draftonly",
+      name: "Draft only",
+    },
+    { tenantId: TENANT_1_ID, id: "c-other", slug: "other", name: "Other" },
   ]);
 });
 
@@ -175,6 +188,7 @@ describe("T6.40e client homepage /:client", () => {
       (await load("/acme", "acme")).data.items!.map((i) => i.slug),
     ).toEqual(["ok"]);
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "wm1",
       galleryId: "g-pr",
       baseName: "W",

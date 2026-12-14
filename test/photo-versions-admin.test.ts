@@ -18,6 +18,7 @@ beforeEach(async () => {
   await resetTables("photo_versions", "delivery_rounds", "photos", "galleries");
   noRatePrune();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "retoque",

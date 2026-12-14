@@ -40,6 +40,7 @@ async function seed(n: number, mk: (i: number) => Record<string, unknown>) {
     for (let j = i; j < Math.min(n, i + 50); j++)
       stmts.push(
         db.insert(schema.galleries).values({
+          tenantId: TENANT_1_ID,
           id: `g${j}`,
           driveFolderId: `d${j}`,
           slug: `x${String(j).padStart(4, "0")}`,
@@ -62,7 +63,7 @@ beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
   await db
     .insert(schema.clients)
-    .values({ id: "c1", slug: "acme", name: "ACME" });
+    .values({ tenantId: TENANT_1_ID, id: "c1", slug: "acme", name: "ACME" });
 });
 
 describe("T6.49 candidate cap is applied before the cover/expiry filter", () => {
@@ -70,6 +71,7 @@ describe("T6.49 candidate cap is applied before the cover/expiry filter", () => 
     const N = CLIENT_CANDIDATE_CAP + 1;
     await seed(N, () => ({}));
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "p-old",
       galleryId: `g${N - 1}`,
       baseName: "old",
@@ -92,6 +94,7 @@ describe("T6.49 candidate cap is applied before the cover/expiry filter", () => 
     for (let i = 0; i < N; i += 10)
       await db.insert(schema.photos).values(
         Array.from({ length: Math.min(10, N - i) }, (_, k) => ({
+          tenantId: TENANT_1_ID,
           id: `p${i + k}`,
           galleryId: `g${i + k}`,
           baseName: `b${i + k}`,

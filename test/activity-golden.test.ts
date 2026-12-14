@@ -41,12 +41,12 @@ beforeEach(async () => {
     "galleries",
   );
   await run(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title, status) VALUES (?1, 'folder-a', 'boda', 'Boda', 'published')",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 'folder-a', 'boda', 'Boda', 'published')",
     G,
   );
   for (const [i, p] of ["p1", "p2", "p3"].entries())
     await run(
-      "INSERT INTO photos (id, gallery_id, base_name, set_name, sort, drive_highres_id, missing_since) VALUES (?1, ?2, 'IMG_' || ?1, ?3, ?4, 'hr', ?5)",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, set_name, sort, drive_highres_id, missing_since) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 'IMG_' || ?1, ?3, ?4, 'hr', ?5)",
       p,
       G,
       i < 2 ? "Highlights" : "Fiesta",
@@ -54,11 +54,11 @@ beforeEach(async () => {
       i === 2 ? iso(0) : null,
     );
   await run(
-    "INSERT INTO visitors (id, gallery_id, email) VALUES ('v1', ?1, 'Ana@Example.com'), ('v2', ?1, 'bob@example.com'), ('va', ?1, 'anon-1@anon.invalid')",
+    "INSERT INTO visitors (tenant_id, id, gallery_id, email) VALUES ('00000000-0000-4000-8000-000000000001', 'v1', ?1, 'Ana@Example.com'), ('00000000-0000-4000-8000-000000000001', 'v2', ?1, 'bob@example.com'), ('00000000-0000-4000-8000-000000000001', 'va', ?1, 'anon-1@anon.invalid')",
     G,
   );
   await run(
-    "INSERT INTO gallery_views (gallery_id, visitor_id, country, device, browser, referrer_host, created_at) VALUES (?1, 'v1', 'AR', 'mobile', 'Chrome', 'x.com', ?2), (?1, 'v2', 'AR', 'desktop', 'Firefox', NULL, ?3), (?1, 'va', 'BR', 'mobile', 'Chrome', NULL, ?4)",
+    "INSERT INTO gallery_views (tenant_id, gallery_id, visitor_id, country, device, browser, referrer_host, created_at) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 'v1', 'AR', 'mobile', 'Chrome', 'x.com', ?2), ('00000000-0000-4000-8000-000000000001', ?1, 'v2', 'AR', 'desktop', 'Firefox', NULL, ?3), ('00000000-0000-4000-8000-000000000001', ?1, 'va', 'BR', 'mobile', 'Chrome', NULL, ?4)",
     G,
     iso(1),
     iso(2),
@@ -66,13 +66,13 @@ beforeEach(async () => {
   );
   // 203 per-photo rows + one bulk header with 2 children: the CSV needs 2 pages.
   await run(
-    "INSERT INTO downloads (id, gallery_id, photo_id, visitor_id, variant, kind, bulk_id, bulk_scope, created_at) VALUES ('hdr', ?1, NULL, 'v1', 'web', 'bulk', NULL, 'all', ?2)",
+    "INSERT INTO downloads (tenant_id, id, gallery_id, photo_id, visitor_id, variant, kind, bulk_id, bulk_scope, created_at) VALUES ('00000000-0000-4000-8000-000000000001', 'hdr', ?1, NULL, 'v1', 'web', 'bulk', NULL, 'all', ?2)",
     G,
     iso(10),
   );
   for (let i = 0; i < 203; i++)
     await run(
-      "INSERT INTO downloads (id, gallery_id, photo_id, visitor_id, variant, kind, bulk_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+      "INSERT INTO downloads (tenant_id, id, gallery_id, photo_id, visitor_id, variant, kind, bulk_id, created_at) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
       `d${String(i).padStart(3, "0")}`,
       G,
       ["p1", "p2", "p3"][i % 3],
@@ -83,7 +83,7 @@ beforeEach(async () => {
       iso(20 + i),
     );
   await run(
-    "INSERT INTO favorites (gallery_id, visitor_id, photo_id, list_name, created_at) VALUES (?1, 'v1', 'p1', 'Favoritas', ?2), (?1, 'v1', 'p3', 'Favoritas', ?3), (?1, 'v2', 'p1', 'Otra', ?4), (?1, 'va', 'p2', 'Favoritas', ?5)",
+    "INSERT INTO favorites (tenant_id, gallery_id, visitor_id, photo_id, list_name, created_at) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 'v1', 'p1', 'Favoritas', ?2), ('00000000-0000-4000-8000-000000000001', ?1, 'v1', 'p3', 'Favoritas', ?3), ('00000000-0000-4000-8000-000000000001', ?1, 'v2', 'p1', 'Otra', ?4), ('00000000-0000-4000-8000-000000000001', ?1, 'va', 'p2', 'Favoritas', ?5)",
     G,
     iso(1),
     iso(2),

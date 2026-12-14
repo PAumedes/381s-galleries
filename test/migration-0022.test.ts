@@ -87,12 +87,12 @@ describe("migration 0022_photo_versions (T6.53a)", () => {
   it("(photo_id, version) is the key; versioning and version are checked", async () => {
     await expect(
       run(
-        "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES ('p1', 'g1', 1, 'again')",
+        "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p1', 'g1', 1, 'again')",
       ),
     ).rejects.toThrow();
     await expect(
       run(
-        "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES ('p1', 'g1', 0, 'z')",
+        "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p1', 'g1', 0, 'z')",
       ),
     ).rejects.toThrow();
     await expect(
@@ -102,32 +102,32 @@ describe("migration 0022_photo_versions (T6.53a)", () => {
       run("UPDATE galleries SET versioning = NULL WHERE id = 'g1'"),
     ).rejects.toThrow();
     await run(
-      "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES ('p1', 'g1', 2, 'hr1b')",
+      "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p1', 'g1', 2, 'hr1b')",
     );
     await expect(
       run(
-        "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES ('nope', 'g1', 1, 'z')",
+        "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'nope', 'g1', 1, 'z')",
       ),
     ).rejects.toThrow();
   });
 
   it("integrity: a version's round and photo belong to its own gallery; ids are integers", async () => {
     await run(
-      "INSERT INTO delivery_rounds (id, gallery_id, number) VALUES ('rg2','g2',1)",
+      "INSERT INTO delivery_rounds (tenant_id, id, gallery_id, number) VALUES ('00000000-0000-4000-8000-000000000001', 'rg2','g2',1)",
     );
     await expect(
       run(
-        "INSERT INTO photo_versions (photo_id, gallery_id, version, round_id, drive_highres_id) VALUES ('p1','g1',3,'rg2','h')",
+        "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, round_id, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p1','g1',3,'rg2','h')",
       ),
     ).rejects.toThrow();
     await expect(
       run(
-        "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES ('p1','g2',3,'h')",
+        "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p1','g2',3,'h')",
       ),
     ).rejects.toThrow();
     await expect(
       run(
-        "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES ('p1','g1','2x','h')",
+        "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p1','g1','2x','h')",
       ),
     ).rejects.toThrow();
     await run("DELETE FROM delivery_rounds WHERE id = 'rg2'");
@@ -135,11 +135,11 @@ describe("migration 0022_photo_versions (T6.53a)", () => {
 
   it("rounds: unique number per gallery; deleting a round keeps its versions (round_id NULL)", async () => {
     await run(
-      "INSERT INTO delivery_rounds (id, gallery_id, number) VALUES ('r1','g1',1)",
+      "INSERT INTO delivery_rounds (tenant_id, id, gallery_id, number) VALUES ('00000000-0000-4000-8000-000000000001', 'r1','g1',1)",
     );
     await expect(
       run(
-        "INSERT INTO delivery_rounds (id, gallery_id, number) VALUES ('r1b','g1',1)",
+        "INSERT INTO delivery_rounds (tenant_id, id, gallery_id, number) VALUES ('00000000-0000-4000-8000-000000000001', 'r1b','g1',1)",
       ),
     ).rejects.toThrow();
     await run(
@@ -160,7 +160,7 @@ describe("migration 0022_photo_versions (T6.53a)", () => {
 
   it("deleting a photo or a gallery removes its version and round rows (FK cascade)", async () => {
     await run(
-      "INSERT INTO delivery_rounds (id, gallery_id, number) VALUES ('r2','g1',2)",
+      "INSERT INTO delivery_rounds (tenant_id, id, gallery_id, number) VALUES ('00000000-0000-4000-8000-000000000001', 'r2','g1',2)",
     );
     await run("DELETE FROM photos WHERE id = 'p1'");
     expect(
@@ -189,10 +189,12 @@ describe("migration 0022_photo_versions (T6.53a)", () => {
     ])
       expect(names).toContain(t);
     await run(
-      "INSERT INTO clients (id, slug, name) VALUES ('c1','solo-c','N')",
+      "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'c1','solo-c','N')",
     );
     await expect(
-      run("INSERT INTO clients (id, slug, name) VALUES ('c2','xv','N')"),
+      run(
+        "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'c2','xv','N')",
+      ),
     ).rejects.toThrow(/slug_taken/);
     const fk = await env.DB.prepare(
       "SELECT sql FROM sqlite_master WHERE name = 'galleries'",

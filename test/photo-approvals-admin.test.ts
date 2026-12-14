@@ -24,6 +24,7 @@ beforeEach(async () => {
   );
   noRatePrune();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "retoque",
@@ -34,14 +35,18 @@ beforeEach(async () => {
   for (const id of ["v1", "v2", "v3"])
     await db
       .insert(schema.visitors)
-      .values({ id, galleryId: G, email: `${id}@x.co` });
+      .values({ tenantId: TENANT_1_ID, id, galleryId: G, email: `${id}@x.co` });
   return () => vi.restoreAllMocks();
 });
 
 const approve = (photoId: string, version: number, visitorId: string) =>
-  db
-    .insert(schema.photoApprovals)
-    .values({ galleryId: G, photoId, version, visitorId });
+  db.insert(schema.photoApprovals).values({
+    tenantId: TENANT_1_ID,
+    galleryId: G,
+    photoId,
+    version,
+    visitorId,
+  });
 const summary = async (e: Env = env) =>
   (await loadGalleryEdit(e, TENANT_1_ID, G))!.approvals;
 
@@ -63,6 +68,7 @@ describe("T6.53f admin overview: approvals summary", () => {
     await approve("A", 1, "v1");
     expect(await summary()).toEqual({ approved: 1, total: 1, pending: 0 });
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId: "A",
       galleryId: G,
       version: 2,

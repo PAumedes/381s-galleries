@@ -25,6 +25,7 @@ describe("T6.53d adversary: history of a versioned album with a TIFF-only versio
       "galleries",
     );
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "h",
@@ -38,6 +39,7 @@ describe("T6.53d adversary: history of a versioned album with a TIFF-only versio
       tiff: "2026-03-02T00:00:00Z",
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "A",
       galleryId: G,
       baseName: "A",
@@ -49,6 +51,7 @@ describe("T6.53d adversary: history of a versioned album with a TIFF-only versio
       height: null,
     });
     await db.insert(schema.deliveryRounds).values({
+      tenantId: TENANT_1_ID,
       id: "r2",
       galleryId: G,
       number: 2,
@@ -56,6 +59,7 @@ describe("T6.53d adversary: history of a versioned album with a TIFF-only versio
     });
     await db.insert(schema.photoVersions).values([
       {
+        tenantId: TENANT_1_ID,
         photoId: "A",
         galleryId: G,
         version: 1,
@@ -68,6 +72,7 @@ describe("T6.53d adversary: history of a versioned album with a TIFF-only versio
         firstSeenAt: "2026-03-01T00:00:00.000Z",
       },
       {
+        tenantId: TENANT_1_ID,
         photoId: "A",
         galleryId: G,
         version: 2,

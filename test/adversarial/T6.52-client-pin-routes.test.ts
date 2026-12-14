@@ -42,10 +42,15 @@ beforeEach(async () => {
     "galleries",
     "clients",
   );
-  await db
-    .insert(schema.clients)
-    .values({ id: CA, slug: "acme", name: "Acme", pinHash: hash });
+  await db.insert(schema.clients).values({
+    tenantId: TENANT_1_ID,
+    id: CA,
+    slug: "acme",
+    name: "Acme",
+    pinHash: hash,
+  });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f-" + G,
     slug: "boda",
@@ -56,6 +61,7 @@ beforeEach(async () => {
     allowBulk: true,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     baseName: "IMG_1",

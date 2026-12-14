@@ -4,7 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { TENANT_1_ID } from "../app/lib/server/tenant";
 import { testMigrations } from "./support/d1";
 
-const all = testMigrations();
+// Historical test: the schema as 0029/0030 left it (0031 removes the DEFAULT and
+// the temporary key indexes; test/migration-0031.test.ts covers that step).
+const all = testMigrations().filter((m) => m.name < "0031_");
 const idx = all.findIndex((m) => m.name.startsWith("0029_"));
 const T1 = TENANT_1_ID;
 const T2 = "00000000-0000-4000-8000-000000000002";

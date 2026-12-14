@@ -39,6 +39,7 @@ async function seed(
   wm = true,
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "folder-x",
     slug: "boda",
@@ -48,6 +49,7 @@ async function seed(
   });
   await db.insert(schema.photos).values([
     {
+      tenantId: TENANT_1_ID,
       id: P1,
       galleryId: G,
       baseName: "A",
@@ -60,6 +62,7 @@ async function seed(
       sort: 0,
     },
     {
+      tenantId: TENANT_1_ID,
       id: P2,
       galleryId: G,
       baseName: "B",
@@ -310,6 +313,7 @@ describe("gallery list: client name and ?q search", () => {
       client: string | null,
     ) =>
       db.insert(schema.galleries).values({
+        tenantId: TENANT_1_ID,
         id: `bbbbbbbb-0000-0000-0000-00000000000${i}`,
         driveFolderId: `f${i}`,
         slug,

@@ -31,7 +31,7 @@ const status = async (p: Promise<unknown>) => {
 };
 const gal = (id: string, slug: string, cid: string | null, extra = "") =>
   env.DB.prepare(
-    `INSERT INTO galleries (id, drive_folder_id, slug, title, client_id, status, mode, show_on_home ${extra ? "," + extra.split("=")[0] : ""}) VALUES (?1,?2,?3,'T',?4,'published','delivery',0 ${extra ? ",?5" : ""})`,
+    `INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id, status, mode, show_on_home ${extra ? "," + extra.split("=")[0] : ""}) VALUES ('00000000-0000-4000-8000-000000000001',?1,?2,?3,'T',?4,'published','delivery',0 ${extra ? ",?5" : ""})`,
   )
     .bind(id, "f" + id, slug, cid, ...(extra ? [extra.split("=")[1]] : []))
     .run();
@@ -341,7 +341,7 @@ describe("T6.40b2 applyDefaults scope", () => {
       exp: string | null,
     ) =>
       env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id, status, pin_hash, expires_at, show_on_home) VALUES (?1,?2,?3,'T',?4,?5,?6,?7,1)",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id, status, pin_hash, expires_at, show_on_home) VALUES ('00000000-0000-4000-8000-000000000001', ?1,?2,?3,'T',?4,?5,?6,?7,1)",
       )
         .bind(id, "f" + id, id, c.id, st, pin, exp)
         .run();
@@ -461,7 +461,7 @@ describe("T6.40b2 payloads and D1 budget", () => {
     await env.DB.batch(
       Array.from({ length: 300 }, (_, i) =>
         env.DB.prepare(
-          "INSERT INTO clients (id, slug, name) VALUES (?1,?2,?3)",
+          "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', ?1,?2,?3)",
         ).bind("c" + i, "c" + i, "N" + i),
       ),
     );

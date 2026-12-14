@@ -20,6 +20,7 @@ beforeEach(async () => {
     "galleries",
   );
   await getDb(env).insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "s",

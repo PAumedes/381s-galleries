@@ -20,6 +20,7 @@ beforeEach(async () => {
 
 async function add(over: Partial<typeof schema.galleries.$inferInsert> = {}) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "boda",

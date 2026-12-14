@@ -24,6 +24,7 @@ beforeEach(async () => {
   );
   const db = getDb(env);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f-" + G,
     slug: "boda",
@@ -32,6 +33,7 @@ beforeEach(async () => {
     requireEmail: false,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     baseName: "IMG_1",

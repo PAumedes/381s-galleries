@@ -88,8 +88,8 @@ async function hasMaturingMissing({ db, tenantId }: SyncRun): Promise<boolean> {
           // into this query (the join always has rows when versions exist), so
           // no album without versioning pays an extra query.
           // Versioning switched on in the database: photos still without a version row need a read.
-          sql`exists (select 1 from ${schema.photos} vp join ${schema.galleries} vg on vg.id = vp.gallery_id where vg.tenant_id = ${tenantId} and vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and coalesce(vg.sync_issues_json, '') not like '%"highres_empty"%' and not exists (select 1 from ${schema.photoVersions} pv where pv.photo_id = vp.id))`,
-          sql`exists (select 1 from ${schema.photoVersions} pv join ${schema.galleries} vg on vg.id = pv.gallery_id where vg.tenant_id = ${tenantId} and vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and pv.drive_versions like '%"missingSince"%')`,
+          sql`exists (select 1 from ${schema.photos} vp join ${schema.galleries} vg on vg.id = vp.gallery_id where vg.tenant_id = ${tenantId} and vp.tenant_id = vg.tenant_id and vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and coalesce(vg.sync_issues_json, '') not like '%"highres_empty"%' and not exists (select 1 from ${schema.photoVersions} pv where pv.tenant_id = vp.tenant_id and pv.photo_id = vp.id))`,
+          sql`exists (select 1 from ${schema.photoVersions} pv join ${schema.galleries} vg on vg.id = pv.gallery_id where vg.tenant_id = ${tenantId} and pv.tenant_id = vg.tenant_id and vg.versioning = 1 and vg.status != 'archived' and vg.folder_missing_since is null and pv.drive_versions like '%"missingSince"%')`,
         ),
       ),
     )

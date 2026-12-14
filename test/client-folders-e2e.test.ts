@@ -108,6 +108,7 @@ async function addAlbum(
   over: Partial<typeof schema.galleries.$inferInsert> = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: `g-${slug}`,
     driveFolderId: `drive-SECRET-${slug}`,
     slug,
@@ -117,6 +118,7 @@ async function addAlbum(
   });
   if (!over.pinHash)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: `p-${slug}`,
       galleryId: `g-${slug}`,
       baseName: `IMG_${slug}`,
@@ -209,6 +211,7 @@ describe("T6.40f client folders end to end", () => {
     // an unassigned album and a PIN album, both published
     await addAlbum("boda");
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "wm1",
       galleryId: "g-boda",
       baseName: "W",

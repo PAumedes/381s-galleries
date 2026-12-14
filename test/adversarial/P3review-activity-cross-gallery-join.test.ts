@@ -17,16 +17,21 @@ it("activity of gallery A never shows an email of a visitor that belongs to gall
     ["gB", "b"],
   ])
     await db.insert(schema.galleries).values({
+      tenantId: T1,
       id,
       driveFolderId: "f" + id,
       slug,
       title: slug,
       status: "published",
     });
-  await db
-    .insert(schema.visitors)
-    .values({ id: "vB", galleryId: "gB", email: "secret@b.example" });
+  await db.insert(schema.visitors).values({
+    tenantId: T1,
+    id: "vB",
+    galleryId: "gB",
+    email: "secret@b.example",
+  });
   await db.insert(schema.downloads).values({
+    tenantId: T1,
     id: "d1",
     galleryId: "gA",
     visitorId: "vB",

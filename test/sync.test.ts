@@ -40,7 +40,9 @@ beforeEach(async () => {
 });
 
 async function setRoot(id: string) {
-  await db.insert(schema.settings).values({ key: "drive_root_id", value: id });
+  await db
+    .insert(schema.settings)
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: id });
 }
 
 async function findChild(d: DriveClient, parent: string, name: string) {
@@ -479,6 +481,7 @@ describe("lock, budget, token", () => {
   it("held lock -> skipped locked, untouched", async () => {
     await setRoot(buildFixtures().rootId);
     await db.insert(schema.settings).values({
+      tenantId: TENANT_1_ID,
       key: "sync_lock",
       value: `${new Date(Date.now() + 60_000).toISOString()}|x`,
     });
@@ -495,6 +498,7 @@ describe("lock, budget, token", () => {
   it("expired lock is taken over and the lock released after", async () => {
     await setRoot(buildFixtures().rootId);
     await db.insert(schema.settings).values({
+      tenantId: TENANT_1_ID,
       key: "sync_lock",
       value: `${new Date(Date.now() - 60_000).toISOString()}|x`,
     });
@@ -619,6 +623,7 @@ describe("slugs and rules on custom trees", () => {
 
   it("slug collides with an existing slug (case-insensitive)", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       driveFolderId: "other",
       slug: "BODA",
       title: "t",

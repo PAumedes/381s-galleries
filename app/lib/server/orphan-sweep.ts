@@ -165,9 +165,10 @@ async function photoOwners(
 ): Promise<Map<string, string>> {
   const owners = new Map<string, string>();
   for (const part of chunk(ids, D1_IN_CHUNK)) {
-    const { results } = await env.DB.prepare(
-      `SELECT id, tenant_id FROM photos WHERE id IN (${part.map((_, i) => `?${i + 1}`).join(",")})`,
-    )
+    const { results } = await forPlatform(env, { crossTenantRead: ["photos"] })
+      .prepare(
+        `SELECT id, tenant_id FROM photos WHERE id IN (${part.map((_, i) => `?${i + 1}`).join(",")})`,
+      )
       .bind(...part)
       .all<{ id: string; tenant_id: string }>();
     for (const r of results) owners.set(r.id, r.tenant_id);

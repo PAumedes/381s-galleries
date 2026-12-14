@@ -34,7 +34,7 @@ describe("T6.40b edge cases", () => {
       defaultShowOnHome: true,
     });
     await env.DB.prepare(
-      "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id, status, expires_at) VALUES ('g1','f1','uno','T',?1,'published','2026-06-01T10:00:00Z')",
+      "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id, status, expires_at) VALUES ('00000000-0000-4000-8000-000000000001', 'g1','f1','uno','T',?1,'published','2026-06-01T10:00:00Z')",
     )
       .bind(c.id)
       .run();
@@ -132,7 +132,7 @@ describe("T6.40b applyDefaults sub-second expiry", () => {
       ["c", "2026-06-01T10:00:01Z"],
     ])
       await env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, client_id, status, expires_at) VALUES (?1,?1,?1,'T',?2,'published',?3)",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id, status, expires_at) VALUES ('00000000-0000-4000-8000-000000000001', ?1,?1,?1,'T',?2,'published',?3)",
       )
         .bind(id, c.id, exp)
         .run();

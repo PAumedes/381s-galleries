@@ -16,6 +16,7 @@ beforeAll(async () => {
 it("a long base_name whose 200th UTF-16 unit splits an emoji still downloads", async () => {
   await resetTables("downloads", "photos", "galleries");
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "emoji",
@@ -23,6 +24,7 @@ it("a long base_name whose 200th UTF-16 unit splits an emoji still downloads", a
     status: "published",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     baseName: "a".repeat(199) + "😀",

@@ -15,7 +15,7 @@ beforeEach(() => resetTables("photos", "galleries", "clients"));
 
 const addGallery = (id: string, slug: string) =>
   env.DB.prepare(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title, status) VALUES (?1, ?2, ?3, 'T', 'published')",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'T', 'published')",
   )
     .bind(id, "f" + id, slug)
     .run();

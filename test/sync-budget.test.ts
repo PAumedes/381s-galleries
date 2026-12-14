@@ -91,7 +91,7 @@ beforeEach(async () => {
     await env.CACHE.delete(o.key);
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: ROOT });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: ROOT });
 });
 
 const setting = async (key: string) =>
@@ -99,7 +99,7 @@ const setting = async (key: string) =>
     await db.select().from(schema.settings).where(eq(schema.settings.key, key))
   )[0]?.value;
 const putSetting = (key: string, value: string) =>
-  db.insert(schema.settings).values({ key, value });
+  db.insert(schema.settings).values({ tenantId: TENANT_1_ID, key, value });
 const galleries = () => db.select().from(schema.galleries);
 const galleryByFolder = async (driveFolderId: string) =>
   (
