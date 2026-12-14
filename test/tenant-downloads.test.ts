@@ -54,8 +54,6 @@ function fakeDrive() {
 beforeAll(async () => {
   await migrateDb();
   // T7.2z drops these; the warm_stamp trigger writes one settings row per tenant.
-  await env.DB.prepare("DROP INDEX IF EXISTS settings_key_idx").run();
-  await env.DB.prepare("DROP INDEX IF EXISTS rate_limits_key_idx").run();
   await env.DB.prepare(
     "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
   )

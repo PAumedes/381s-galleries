@@ -150,7 +150,6 @@ async function seedSide(
 beforeAll(async () => {
   await migrateDb();
   // T7.2z drops this temporary key-only index.
-  await env.DB.prepare("DROP INDEX IF EXISTS settings_key_idx").run();
 });
 beforeEach(async () => {
   await resetTables(

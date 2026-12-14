@@ -100,8 +100,6 @@ const other = (s: Side): Side => (s === "a" ? "b" : "a");
 beforeAll(async () => {
   await migrateDb();
   // The T7.2z end state (see PLAN T7.2a): one rate_limits / settings key per tenant.
-  await env.DB.prepare("DROP INDEX IF EXISTS settings_key_idx").run();
-  await env.DB.prepare("DROP INDEX IF EXISTS rate_limits_key_idx").run();
   await ensureTenantB();
 });
 beforeEach(async () => {

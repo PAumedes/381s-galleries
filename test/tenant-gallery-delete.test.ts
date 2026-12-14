@@ -126,8 +126,6 @@ const PHOTO_TABLES = TABLES.filter(
 
 beforeAll(async () => {
   await migrateDb();
-  await run("DROP INDEX IF EXISTS settings_key_idx");
-  await run("DROP INDEX IF EXISTS rate_limits_key_idx");
   await run(
     "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
     T2,

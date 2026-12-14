@@ -63,8 +63,6 @@ beforeAll(async () => {
   await migrateDb();
   // The T7.2z end state: until then a second tenant cannot own the same
   // settings key (the warm_stamp trigger writes one per tenant), see PLAN T7.2a.
-  await run("DROP INDEX IF EXISTS settings_key_idx");
-  await run("DROP INDEX IF EXISTS rate_limits_key_idx");
   await run(
     "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
     T2,

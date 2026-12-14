@@ -30,7 +30,6 @@ const fd = (f: Record<string, string>) => {
 };
 beforeAll(async () => {
   await migrateDb();
-  await run("DROP INDEX IF EXISTS settings_key_idx");
   await run(
     "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
     T2,

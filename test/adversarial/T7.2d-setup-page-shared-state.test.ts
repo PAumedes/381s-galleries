@@ -23,7 +23,6 @@ const val = async (t: string, key: string) =>
 
 beforeAll(async () => {
   await migrateDb();
-  await run("DROP INDEX IF EXISTS settings_key_idx"); // the T7.2z end state
   await run(
     "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
     T2,
