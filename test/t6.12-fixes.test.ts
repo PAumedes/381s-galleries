@@ -19,6 +19,7 @@ beforeAll(async () => {
 async function seed(mode: "proofing" | "delivery") {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "fix12",
@@ -27,8 +28,16 @@ async function seed(mode: "proofing" | "delivery") {
     mode,
   });
   await db.insert(schema.photos).values([
-    { id: P1, galleryId: G, baseName: "A", driveHighresId: "H1", sort: 0 },
     {
+      tenantId: TENANT_1_ID,
+      id: P1,
+      galleryId: G,
+      baseName: "A",
+      driveHighresId: "H1",
+      sort: 0,
+    },
+    {
+      tenantId: TENANT_1_ID,
       id: P2,
       galleryId: G,
       baseName: "B",

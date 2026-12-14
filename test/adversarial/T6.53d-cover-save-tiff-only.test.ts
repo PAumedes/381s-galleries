@@ -15,6 +15,7 @@ describe("T6.53d adversary: admin cover save", () => {
   it("refuses (or at least does not report success for) a TIFF-only photo with no preview as cover: it is never served", async () => {
     await resetTables("photos", "galleries");
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "c",
@@ -23,6 +24,7 @@ describe("T6.53d adversary: admin cover save", () => {
     });
     await db.insert(schema.photos).values([
       {
+        tenantId: TENANT_1_ID,
         id: "T",
         galleryId: G,
         baseName: "T",
@@ -31,6 +33,7 @@ describe("T6.53d adversary: admin cover save", () => {
         driveTiffId: "X",
       },
       {
+        tenantId: TENANT_1_ID,
         id: "J",
         galleryId: G,
         baseName: "J",

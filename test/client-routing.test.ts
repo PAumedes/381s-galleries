@@ -34,9 +34,14 @@ beforeEach(async () => {
     "clients",
   );
   await db.insert(schema.clients).values([
-    { id: "c-acme", slug: "acme", name: "ACME Corp" },
-    { id: "c-beta", slug: "beta", name: "Beta" },
-    { id: "c-hid", slug: "hidden-only", name: "Hidden only" },
+    { tenantId: TENANT_1_ID, id: "c-acme", slug: "acme", name: "ACME Corp" },
+    { tenantId: TENANT_1_ID, id: "c-beta", slug: "beta", name: "Beta" },
+    {
+      tenantId: TENANT_1_ID,
+      id: "c-hid",
+      slug: "hidden-only",
+      name: "Hidden only",
+    },
   ]);
   const past = nowIso(new Date(Date.now() - 1000));
   const pin = await hashPin("1234");
@@ -45,6 +50,7 @@ beforeEach(async () => {
     clientId: string | null,
     over: Partial<typeof schema.galleries.$inferInsert> = {},
   ) => ({
+    tenantId: TENANT_1_ID,
     id: `g-${slug}`,
     driveFolderId: `drive-SECRET-${slug}`,
     slug,
@@ -161,6 +167,7 @@ describe("T6.40d /:album redirects to /<client>/<album>", () => {
     // without a cover the client still 404s
     expect((await viaSlug("/hidden-only", "hidden-only")).status).toBe(404);
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "p-hid",
       galleryId: "g-hid",
       baseName: "H",
@@ -497,6 +504,7 @@ describe("T6.40d D1 cost and caching", () => {
 
   it("page responses stay no-store; image URLs do not depend on the page URL", async () => {
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "p1",
       galleryId: "g-pub",
       baseName: "IMG_1",

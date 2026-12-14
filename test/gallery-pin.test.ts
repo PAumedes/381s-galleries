@@ -19,6 +19,7 @@ beforeEach(async () => {
 
 async function addGallery(pinHash: string) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "boda-ana",

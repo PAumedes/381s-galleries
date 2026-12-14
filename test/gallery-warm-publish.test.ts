@@ -68,6 +68,7 @@ function recorder() {
 
 async function gallery(over: Record<string, unknown> = {}) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "folder-g",
     slug: SLUG,
@@ -81,6 +82,7 @@ async function photos(n: number, over: Record<string, unknown> = {}) {
   for (let i = 0; i < n; i++) {
     const id = pid(i);
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id,
       galleryId: G,
       baseName: id,
@@ -314,6 +316,7 @@ describe("T6.37 photos-ready indicator", () => {
     await gallery();
     await photos(3);
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "other-g",
       driveFolderId: "f2",
       slug: "other",
@@ -321,6 +324,7 @@ describe("T6.37 photos-ready indicator", () => {
       status: "published",
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "o1",
       galleryId: "other-g",
       baseName: "o1",

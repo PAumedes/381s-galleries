@@ -81,11 +81,11 @@ describe("migration 0018_visitor_data", () => {
   it("CHECK constraints reject a bad device and over-long values", async () => {
     await applyD1Migrations(env.DB, all);
     await env.DB.prepare(
-      "INSERT INTO galleries (id, drive_folder_id, slug, title, status) VALUES ('cg','cf','c-uno','Uno','published') ON CONFLICT DO NOTHING",
+      "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status) VALUES ('00000000-0000-4000-8000-000000000001', 'cg','cf','c-uno','Uno','published') ON CONFLICT DO NOTHING",
     ).run();
     const ins = (col: string, val: unknown) =>
       env.DB.prepare(
-        `INSERT INTO gallery_views (gallery_id, ${col}) VALUES ('cg', ?1)`,
+        `INSERT INTO gallery_views (tenant_id, gallery_id, ${col}) VALUES ('00000000-0000-4000-8000-000000000001', 'cg', ?1)`,
       )
         .bind(val)
         .run();
@@ -99,14 +99,14 @@ describe("migration 0018_visitor_data", () => {
     await expect(ins("continent", "SAM")).rejects.toThrow();
     await expect(
       env.DB.prepare(
-        "INSERT INTO downloads (id, gallery_id, variant, kind, browser) VALUES ('x1','cg','web','single', ?1)",
+        "INSERT INTO downloads (tenant_id, id, gallery_id, variant, kind, browser) VALUES ('00000000-0000-4000-8000-000000000001', 'x1','cg','web','single', ?1)",
       )
         .bind("y".repeat(41))
         .run(),
     ).rejects.toThrow();
     await expect(
       env.DB.prepare(
-        "INSERT INTO downloads (id, gallery_id, variant, kind, ip_hash) VALUES ('x2','cg','web','single', ?1)",
+        "INSERT INTO downloads (tenant_id, id, gallery_id, variant, kind, ip_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'x2','cg','web','single', ?1)",
       )
         .bind("h".repeat(65))
         .run(),

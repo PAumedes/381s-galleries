@@ -2,7 +2,6 @@ import {
   GALLERY_MODES,
   GALLERY_STATUSES,
   RESERVED_SUBDOMAINS,
-  TENANT_1_ID,
   TENANT_LOCALES,
 } from "../lib/constants";
 import { sql } from "drizzle-orm";
@@ -81,20 +80,17 @@ export const tenants = sqliteTable(
 );
 
 /**
- * `tenant_id` of every tenant-owned table (T7.2a, migration 0029). The DEFAULT
- * (tenant #1) is TEMPORARY: it keeps every not-yet-migrated call site working
- * unchanged; T7.2z removes it so an insert must name its tenant. NO ACTION on
+ * `tenant_id` of every tenant-owned table (T7.2a, migration 0029; the DEFAULT
+ * was removed by T7.2z, migration 0031, so an insert must name its tenant). NO ACTION on
  * delete: a tenant with data cannot be removed by accident (T7.8 deletes
  * explicitly). A schema-introspection test lists the only exempt tables
  * (`tenants`, `tenant_admins`).
  */
 const tenantId = () =>
   text("tenant_id")
+    // NO default (T7.2z, migration 0031): an insert that does not name its
+    // tenant is a TypeScript error and a NOT NULL violation in the database.
     .notNull()
-    // A SQL literal, NOT a JS string: drizzle binds a JS default as a `?` per
-    // row, which would break the 100-bound-parameter cap of the multi-row
-    // photo / version inserts (d1-limits.ts). T7.2b..n replace it per call site.
-    .default(sql.raw(`'${TENANT_1_ID}'`))
     .references(() => tenants.id);
 
 // Who may administer a tenant (T7.1; enforced from T7.4). Emails are stored lowercase.
@@ -124,14 +120,7 @@ export const settings = sqliteTable(
     value: text("value").notNull(),
     tenantId: tenantId(),
   },
-  (t) => [
-    primaryKey({ columns: [t.tenantId, t.key] }),
-    // TEMPORARY, UNIQUE on purpose (T7.2z drops it, BEFORE a second tenant
-    // exists): migrations run before the new Worker, so the OLD code's
-    // `ON CONFLICT(key)` needs a unique key target; it also serves the
-    // tenant-less lookups. Until then a settings key is globally unique.
-    uniqueIndex("settings_key_idx").on(t.key),
-  ],
+  (t) => [primaryKey({ columns: [t.tenantId, t.key] })],
 );
 
 // Client folders (T6.40, migration 0020). Slug shares the gallery URL namespace
@@ -163,13 +152,11 @@ export const clients = sqliteTable(
     tenantId: tenantId(),
   },
   (t) => [
-    // Per tenant (T7.2a). The slug-only index is TEMPORARY: it keeps the
-    // tenant-less lookups of the not-yet-migrated call sites off a scan (T7.2z drops it).
+    // Per tenant (T7.2a).
     uniqueIndex("clients_slug_nocase_unique").on(
       t.tenantId,
       sql`${t.slug} COLLATE NOCASE`,
     ),
-    index("clients_slug_nocase_idx").on(sql`${t.slug} COLLATE NOCASE`),
     check(
       "clients_slug_check",
       sql`length(${t.slug}) BETWEEN 1 AND 60 AND ${t.slug} NOT GLOB '*[^a-z0-9-]*' AND ${t.slug} NOT GLOB '-*' AND ${t.slug} NOT GLOB '*-' AND ${t.slug} NOT GLOB '*--*'`,
@@ -289,12 +276,11 @@ export const galleries = sqliteTable(
   (t) => [
     index("galleries_client_id_idx").on(t.clientId),
     // Case-insensitive: "Boda-Ana" and "boda-ana" are the same URL. Per tenant
-    // (T7.2a); the slug-only index is TEMPORARY (see clients, T7.2z drops it).
+    // (T7.2a).
     uniqueIndex("galleries_slug_nocase_unique").on(
       t.tenantId,
       sql`${t.slug} COLLATE NOCASE`,
     ),
-    index("galleries_slug_nocase_idx").on(sql`${t.slug} COLLATE NOCASE`),
     // Target of every child's composite FK (tenant_id, gallery_id): a child can
     // never belong to another tenant than its gallery.
     uniqueIndex("galleries_tenant_id_id_unique").on(t.tenantId, t.id),
@@ -653,11 +639,7 @@ export const rateLimits = sqliteTable(
     windowStart: text("window_start").notNull(),
     tenantId: tenantId(),
   },
-  (t) => [
-    primaryKey({ columns: [t.tenantId, t.key] }),
-    // TEMPORARY, UNIQUE on purpose: see settings_key_idx (drop before a 2nd tenant).
-    uniqueIndex("rate_limits_key_idx").on(t.key),
-  ],
+  (t) => [primaryKey({ columns: [t.tenantId, t.key] })],
 );
 
 /**

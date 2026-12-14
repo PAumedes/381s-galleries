@@ -19,11 +19,15 @@ beforeEach(async () => {
     "galleries",
     "clients",
   );
-  await db
-    .insert(schema.clients)
-    .values({ id: "c", slug: "acme", name: "ACME Secret Name" });
+  await db.insert(schema.clients).values({
+    tenantId: TENANT_1_ID,
+    id: "c",
+    slug: "acme",
+    name: "ACME Secret Name",
+  });
   // published, open, but NOT listed on the client page (no cover, no PIN)
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g",
     driveFolderId: "d",
     slug: "pub",

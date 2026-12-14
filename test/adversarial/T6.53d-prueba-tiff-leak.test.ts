@@ -14,6 +14,7 @@ describe("T6.53d adversary: Prueba never advertises the original", () => {
   it("a Prueba photo that has a preview-wm AND a TIFF exposes no TIFF name/size (Prueba = no originals)", async () => {
     await resetTables("photos", "galleries");
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "p",
@@ -22,6 +23,7 @@ describe("T6.53d adversary: Prueba never advertises the original", () => {
       mode: "proofing",
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "A",
       galleryId: G,
       baseName: "SECRET_ORIGINAL_NAME",

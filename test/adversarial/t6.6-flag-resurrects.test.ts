@@ -17,6 +17,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "f-a1",
     slug: "resurrect",
@@ -25,6 +26,7 @@ beforeEach(async () => {
     showOnHome: true,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "00000000-0000-4000-8000-0000000000b1",
     galleryId: GID,
     baseName: "IMG_1",

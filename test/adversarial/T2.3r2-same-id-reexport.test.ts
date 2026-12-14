@@ -41,6 +41,7 @@ describe("T2.3r2 same Drive id, new content (in-place re-export)", () => {
     await clearCache();
     await db.delete(schema.galleries);
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "s2",
@@ -48,6 +49,7 @@ describe("T2.3r2 same Drive id, new content (in-place re-export)", () => {
       status: "published",
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: P,
       galleryId: G,
       baseName: "p",

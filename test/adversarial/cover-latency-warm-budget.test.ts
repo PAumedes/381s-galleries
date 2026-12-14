@@ -19,6 +19,7 @@ beforeEach(async () => {
   await db.delete(schema.galleries);
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "adv-warm",
@@ -26,6 +27,7 @@ beforeEach(async () => {
     status: "draft",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     baseName: "p1",

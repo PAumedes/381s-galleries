@@ -34,9 +34,13 @@ const t = ((k: string) => k) as never;
 describe("T6.40a: trigger abort (lost race) must degrade like a slug collision", () => {
   it("saveDetails: renaming a gallery onto a slug a client just took returns a slug field error, not a 500", async () => {
     const db = getDb(env);
-    await db
-      .insert(schema.galleries)
-      .values({ id: "g1", driveFolderId: "f1", slug: "mine", title: "T" });
+    await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
+      id: "g1",
+      driveFolderId: "f1",
+      slug: "mine",
+      title: "T",
+    });
     await createClient(env as Env, TENANT_1_ID, {
       name: "Taken",
       slug: "taken",
@@ -55,18 +59,26 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
   });
 
   it("createClient: lost race against a gallery slug is ClientError slugTaken", async () => {
-    await getDb(env)
-      .insert(schema.galleries)
-      .values({ id: "g2", driveFolderId: "f2", slug: "acme", title: "T" });
+    await getDb(env).insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
+      id: "g2",
+      driveFolderId: "f2",
+      slug: "acme",
+      title: "T",
+    });
     await expect(
       createClient(blindEnv(), TENANT_1_ID, { name: "Acme", slug: "acme" }),
     ).rejects.toMatchObject({ code: "slugTaken" });
   });
 
   it("updateClient: lost race against a gallery slug is ClientError slugTaken", async () => {
-    await getDb(env)
-      .insert(schema.galleries)
-      .values({ id: "g3", driveFolderId: "f3", slug: "acme2", title: "T" });
+    await getDb(env).insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
+      id: "g3",
+      driveFolderId: "f3",
+      slug: "acme2",
+      title: "T",
+    });
     const c = await createClient(env as Env, TENANT_1_ID, {
       name: "Zed",
       slug: "zed",
@@ -82,7 +94,7 @@ describe("T6.40a: trigger abort (lost race) must degrade like a slug collision",
     const db = getDb(env);
     await db
       .insert(schema.settings)
-      .values({ key: "drive_root_id", value: "root" });
+      .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
     await createClient(env as Env, TENANT_1_ID, {
       name: "Wedding",
       slug: "wedding",

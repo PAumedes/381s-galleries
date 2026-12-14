@@ -33,6 +33,7 @@ function drive(
 
 async function mk(gid: string, created: number, ids: string[]) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: gid,
     driveFolderId: "f" + gid,
     slug: "s" + gid,
@@ -42,6 +43,7 @@ async function mk(gid: string, created: number, ids: string[]) {
   });
   for (const id of ids)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id,
       galleryId: gid,
       baseName: id,

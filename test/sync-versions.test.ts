@@ -74,6 +74,7 @@ const sync = (files: F[], now: Date, extra: MockEntry[] = []) =>
 const GID = "g1";
 async function addGallery(versioning: boolean) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "alb",
     slug: "alb",
@@ -114,7 +115,7 @@ beforeEach(async () => {
   await db.delete(schema.settings);
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: ROOT });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: ROOT });
 });
 
 describe("T6.53b sync: versioning = 0 (default) albums are untouched", () => {
@@ -389,6 +390,7 @@ describe("T6.53b sync: v1 mirror (decision T6.53a: sync re-derives, no trigger)"
     // a stale backfilled-looking row that no longer matches photos
     const [p] = await photos();
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId: p.id,
       galleryId: GID,
       version: 1,
@@ -525,7 +527,7 @@ describe("T6.53b sync: D1 budgets", () => {
       await db.delete(schema.settings);
       await db
         .insert(schema.settings)
-        .values({ key: "drive_root_id", value: ROOT });
+        .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: ROOT });
       await addGallery(versioning);
       await sync(files, T0);
       const m = meterD1(e);

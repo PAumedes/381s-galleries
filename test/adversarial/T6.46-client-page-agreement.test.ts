@@ -22,8 +22,8 @@ const future = "2999-01-01T00:00:00.000Z";
 describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
   it("never disagree, PIN tiles carry no cover, nothing private leaks", async () => {
     await db.insert(schema.clients).values([
-      { id: "c1", slug: "acme", name: "A" },
-      { id: "c2", slug: "other", name: "O" },
+      { tenantId: TENANT_1_ID, id: "c1", slug: "acme", name: "A" },
+      { tenantId: TENANT_1_ID, id: "c2", slug: "other", name: "O" },
     ]);
     const pin = await hashPin("123456");
     let i = 0;
@@ -37,6 +37,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
                 for (const soh of [false, true]) {
                   const id = `g${++i}`;
                   await db.insert(schema.galleries).values({
+                    tenantId: TENANT_1_ID,
                     id,
                     driveFolderId: `d${i}`,
                     slug: `s${i}`,
@@ -50,6 +51,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
                   });
                   if (photo !== "none")
                     await db.insert(schema.photos).values({
+                      tenantId: TENANT_1_ID,
                       id: `p${i}`,
                       galleryId: id,
                       baseName: `B${i}`,
@@ -106,7 +108,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
   it("status line count equals page tiles, small fixtures, every state", async () => {
     await db
       .insert(schema.clients)
-      .values({ id: "c1", slug: "acme", name: "A" });
+      .values({ tenantId: TENANT_1_ID, id: "c1", slug: "acme", name: "A" });
     const pin = await hashPin("123456");
     let i = 0;
     for (const status of ["published", "draft", "archived"] as const)
@@ -115,6 +117,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
           for (const photo of [false, true]) {
             const id = `g${++i}`;
             await db.insert(schema.galleries).values({
+              tenantId: TENANT_1_ID,
               id,
               driveFolderId: `d${i}`,
               slug: `s${i}`,
@@ -128,6 +131,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
             });
             if (photo)
               await db.insert(schema.photos).values({
+                tenantId: TENANT_1_ID,
                 id: `p${i}`,
                 galleryId: id,
                 baseName: `B${i}`,
@@ -149,13 +153,14 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
   it("T6.49: with more listable albums than the cap, admin and public agree (cap, 1000+)", async () => {
     await db
       .insert(schema.clients)
-      .values({ id: "c1", slug: "acme", name: "A" });
+      .values({ tenantId: TENANT_1_ID, id: "c1", slug: "acme", name: "A" });
     const N = Math.ceil(CLIENT_CANDIDATE_CAP * 1.6); // 2/3 listable > cap
     for (let i = 0; i < N; i += 40) {
       const stmts = [];
       for (let j = i; j < Math.min(N, i + 40); j++)
         stmts.push(
           db.insert(schema.galleries).values({
+            tenantId: TENANT_1_ID,
             id: `g${j}`,
             driveFolderId: `d${j}`,
             slug: `s${j}`,
@@ -166,6 +171,7 @@ describe("T6.46 listedOnClientPage vs real loader (all combos)", () => {
             expiresAt: j % 3 === 0 ? past : null,
           }),
           db.insert(schema.photos).values({
+            tenantId: TENANT_1_ID,
             id: `p${j}`,
             galleryId: `g${j}`,
             baseName: `B${j}`,

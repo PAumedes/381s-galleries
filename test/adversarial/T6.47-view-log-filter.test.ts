@@ -14,6 +14,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await resetTables("gallery_views", "rate_limits", "photos", "galleries");
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "gggggggg-0000-0000-0000-0000000000f1",
     driveFolderId: "d",
     slug: "boda-ana",

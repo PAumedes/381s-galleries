@@ -15,7 +15,7 @@ const T2 = "00000000-0000-4000-8000-000000000002";
 const e = { ...env, DRIVE_MODE: "google" } as Env;
 const t = ((k: string) => k) as never;
 
-// The temporary UNIQUE settings_key_idx (key only) is deliberately KEPT here.
+// T7.2z: migration 0031 dropped the temporary UNIQUE settings_key_idx (key only).
 beforeAll(async () => {
   await migrateDb();
   await env.DB.prepare(
@@ -27,7 +27,7 @@ beforeAll(async () => {
 beforeEach(() => resetTables("settings", "galleries", "photos"));
 
 describe("T7.2i adversary: warm cron / sweep state of tenant B while A holds the same settings keys", () => {
-  it.skip("Enable in T7.2z: runScheduledWarm(B) takes its own warm_lock while A's cron holds one", async () => {
+  it("runScheduledWarm(B) takes its own warm_lock while A's cron holds one", async () => {
     await putTenantSetting(
       e,
       T1,
@@ -39,7 +39,7 @@ describe("T7.2i adversary: warm cron / sweep state of tenant B while A holds the
     expect(r.skipped).not.toBe("locked");
   });
 
-  it.skip("Enable in T7.2z: B's finished scan records its own scanned stamp while A has one", async () => {
+  it("B's finished scan records its own scanned stamp while A has one", async () => {
     await putTenantSetting(
       e,
       T1,

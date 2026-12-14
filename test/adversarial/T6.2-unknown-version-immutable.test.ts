@@ -16,6 +16,7 @@ beforeAll(async () => {
 
 it("a photo with unknown Drive modifiedTime must not get a 1-year immutable header (token cannot change when the file does)", async () => {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g-uv",
     driveFolderId: "f",
     slug: "uv",
@@ -23,6 +24,7 @@ it("a photo with unknown Drive modifiedTime must not get a 1-year immutable head
     status: "published",
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p-uv",
     galleryId: "g-uv",
     baseName: "p",

@@ -24,6 +24,7 @@ const req = (headers: Record<string, string> = {}) =>
 describe("T5.1 og:image must be fetchable by a cookieless crawler", () => {
   it("watermark on + cover without preview-wm: og:image URL 404s, so it must not be advertised", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "wm",
@@ -33,6 +34,7 @@ describe("T5.1 og:image must be fetchable by a cookieless crawler", () => {
     });
     await db.insert(schema.photos).values([
       {
+        tenantId: TENANT_1_ID,
         id: "p1",
         galleryId: G,
         baseName: "A",
@@ -43,6 +45,7 @@ describe("T5.1 og:image must be fetchable by a cookieless crawler", () => {
         sort: 1,
       },
       {
+        tenantId: TENANT_1_ID,
         id: "p2",
         galleryId: G,
         baseName: "B",
@@ -85,6 +88,7 @@ describe("T5.1 preview bots must not count as views", () => {
     "Iframely/1.3.1 (+https://iframely.com/docs/about)",
   ])("UA %s is not logged", async (ua) => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "f",
       slug: "wm",

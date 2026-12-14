@@ -24,6 +24,7 @@ beforeEach(async () => {
     "galleries",
   );
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f-" + G,
     slug: "boda",
@@ -32,6 +33,7 @@ beforeEach(async () => {
     requireEmail: false,
   });
   const photo = (id: string, over = {}) => ({
+    tenantId: TENANT_1_ID,
     id,
     galleryId: G,
     baseName: `IMG_${id}`,
@@ -125,6 +127,7 @@ describe("T6.51 download token payload (characterization)", () => {
 
   it("a photo of another gallery is missing, not tokenised", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "gggggggg-0000-0000-0000-0000000000e2",
       driveFolderId: "f-other",
       slug: "otra",
@@ -132,6 +135,7 @@ describe("T6.51 download token payload (characterization)", () => {
       status: "published",
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "px",
       galleryId: "gggggggg-0000-0000-0000-0000000000e2",
       baseName: "IMG_px",

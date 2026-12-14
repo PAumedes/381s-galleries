@@ -20,7 +20,7 @@ beforeEach(async () => {
 
 async function seedGallery(photos: number) {
   await env.DB.prepare(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title, status) VALUES (?1,'f-x','s-x','T','published')",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status) VALUES ('00000000-0000-4000-8000-000000000001', ?1,'f-x','s-x','T','published')",
   )
     .bind(G)
     .run();
@@ -28,7 +28,7 @@ async function seedGallery(photos: number) {
   for (let i = 0; i < photos; i++)
     stmts.push(
       env.DB.prepare(
-        "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+        "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
       ).bind(`p-${i}`, G, `N${i}`),
     );
   for (let i = 0; i < stmts.length; i += 50)
@@ -56,7 +56,7 @@ describe("T6.51 deleteLocked R2 budget", () => {
     await seedGallery(700); // 3 R2 calls of 333 photos
     const pend = Array.from({ length: 700 }, (_, i) => `old-${i}`); // 3 calls
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
       .bind(JSON.stringify(pend))
       .run();
@@ -71,7 +71,7 @@ describe("T6.51 deleteLocked R2 budget", () => {
     await seedGallery(1);
     const pend = Array.from({ length: 700 }, (_, i) => `old-${i}`);
     await env.DB.prepare(
-      "INSERT INTO settings (key, value) VALUES ('r2_pending_deletes', ?1)",
+      "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
       .bind(JSON.stringify(pend))
       .run();

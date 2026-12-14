@@ -10,7 +10,7 @@ const G = "eeeeeeee-0000-0000-0000-0000000000e1";
 beforeAll(async () => {
   await migrateDb();
   await env.DB.prepare(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title, status, theme, client_name) VALUES (?,?,?,?,?,?,?)",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status, theme, client_name) VALUES ('00000000-0000-4000-8000-000000000001', ?,?,?,?,?,?,?)",
   )
     .bind(G, "f-e1", "e1", "T", "published", "dark", "SECRET CLIENT")
     .run();

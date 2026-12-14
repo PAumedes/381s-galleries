@@ -27,6 +27,7 @@ const post = (pin: string, ip: string) => {
 async function setup() {
   await resetTables("rate_limits", "galleries");
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "gPIN",
     driveFolderId: "f",
     slug: "boda",

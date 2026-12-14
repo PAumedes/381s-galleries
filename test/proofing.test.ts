@@ -68,6 +68,7 @@ function fakeDrive() {
 
 async function addGallery(over: Record<string, unknown> = {}) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "pub",
@@ -79,6 +80,7 @@ async function addGallery(over: Record<string, unknown> = {}) {
 }
 async function addPhoto(over: Record<string, unknown> = {}, id = P) {
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id,
     galleryId: G,
     baseName: "p-" + id,
@@ -434,7 +436,7 @@ describe("migration 0013_gallery_mode", () => {
     // Simulate pre-migration rows: legacy flag set, mode still at its default.
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, use_watermark_preview, mode) VALUES ('m1','f1','m1','A',1,'delivery'), ('m2','f2','m2','B',0,'delivery')",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, use_watermark_preview, mode) VALUES ('00000000-0000-4000-8000-000000000001', 'm1','f1','m1','A',1,'delivery'), ('00000000-0000-4000-8000-000000000001', 'm2','f2','m2','B',0,'delivery')",
       ),
     ]);
     for (const q of mig!.queries.filter((x) => /UPDATE `galleries`/.test(x)))
@@ -450,7 +452,7 @@ describe("migration 0013_gallery_mode", () => {
   it("rejects an invalid mode value", async () => {
     await expect(
       env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, mode) VALUES ('x','fx','x','A','nope')",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, mode) VALUES ('00000000-0000-4000-8000-000000000001', 'x','fx','x','A','nope')",
       ).run(),
     ).rejects.toThrow();
   });

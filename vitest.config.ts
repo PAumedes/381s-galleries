@@ -45,6 +45,8 @@ export default defineConfig(async () => {
             // The shared CI runner is slow: tests that seed D1 and run a sync
             // passed locally but hit the 5 s default there (flaky deploys).
             testTimeout: 20_000,
+            // T7.2z: statements through forTenant must name tenant_id.
+            setupFiles: ["test/support/tenant-sql-guard-setup.ts"],
           },
         },
         {

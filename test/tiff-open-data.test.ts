@@ -21,6 +21,7 @@ const photo = (
   sort: number,
   over: Partial<typeof schema.photos.$inferInsert>,
 ) => ({
+  tenantId: TENANT_1_ID,
   id,
   galleryId: GID,
   baseName: `IMG_${id}`,
@@ -44,6 +45,7 @@ async function open(
   ps: ReturnType<typeof photo>[],
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "f",
     slug: "g",
@@ -154,6 +156,7 @@ describe("T6.53d public payload", () => {
 describe("T6.53d versioned album: v1 JPEG then a TIFF-only v2", () => {
   it("shows the card for v2 and lists only the versions that have an image", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: GID,
       driveFolderId: "f",
       slug: "g",
@@ -166,6 +169,7 @@ describe("T6.53d versioned album: v1 JPEG then a TIFF-only v2", () => {
       .insert(schema.photos)
       .values(photo("a", 0, { ...tiff("a"), variantVersions: vv }));
     await db.insert(schema.deliveryRounds).values({
+      tenantId: TENANT_1_ID,
       id: "r2",
       galleryId: GID,
       number: 2,
@@ -173,6 +177,7 @@ describe("T6.53d versioned album: v1 JPEG then a TIFF-only v2", () => {
     });
     await db.insert(schema.photoVersions).values([
       {
+        tenantId: TENANT_1_ID,
         photoId: "a",
         galleryId: GID,
         version: 1,
@@ -184,6 +189,7 @@ describe("T6.53d versioned album: v1 JPEG then a TIFF-only v2", () => {
         firstSeenAt: "2026-03-01T00:00:00.000Z",
       },
       {
+        tenantId: TENANT_1_ID,
         photoId: "a",
         galleryId: GID,
         version: 2,

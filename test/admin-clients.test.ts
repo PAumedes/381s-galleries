@@ -29,11 +29,15 @@ const addGallery = (
   extra: Record<string, string> = {},
 ) =>
   run(
-    `INSERT INTO galleries (id, drive_folder_id, slug, title, client_id${Object.keys(
+    `INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, client_id${Object.keys(
       extra,
     )
       .map((k) => ", " + k)
-      .join("")}) VALUES (?1, ?2, ?3, 'T ' || ?3, ?4${Object.values(extra)
+      .join(
+        "",
+      )}) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'T ' || ?3, ?4${Object.values(
+      extra,
+    )
       .map((v) => ", " + v)
       .join("")})`,
     id,
@@ -43,7 +47,7 @@ const addGallery = (
   );
 const addPhoto = (id: string, galleryId: string, wm: string | null) =>
   run(
-    "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, drive_wm_id) VALUES (?1, ?2, ?1, 'hr-' || ?1, ?3)",
+    "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, drive_wm_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?1, 'hr-' || ?1, ?3)",
     id,
     galleryId,
     wm,

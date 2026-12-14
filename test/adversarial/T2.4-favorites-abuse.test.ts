@@ -25,6 +25,7 @@ beforeEach(async () => {
     "galleries",
   );
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f1",
     slug: "boda",
@@ -38,6 +39,7 @@ const addPhoto = (
   over: Partial<typeof schema.photos.$inferInsert> = {},
 ) =>
   db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id,
     galleryId: G,
     baseName: `IMG_${id}`,
@@ -89,16 +91,17 @@ describe("T2.4 adversarial", () => {
     const [v] = await db.select().from(schema.visitors);
     await env.DB.prepare(
       `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM n WHERE i < ?2)
-       INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, sort) SELECT 'f'||i, ?1, 'F'||i, 'h'||i, 1 FROM n`,
+       INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, sort) SELECT '00000000-0000-4000-8000-000000000001', 'f'||i, ?1, 'F'||i, 'h'||i, 1 FROM n`,
     )
       .bind(G, FAVORITES_MAX - 2)
       .run();
     await env.DB.prepare(
-      `INSERT INTO favorites (gallery_id, visitor_id, photo_id) SELECT ?1, ?2, id FROM photos WHERE id LIKE 'f%'`,
+      `INSERT INTO favorites (tenant_id, gallery_id, visitor_id, photo_id) SELECT '00000000-0000-4000-8000-000000000001', ?1, ?2, id FROM photos WHERE id LIKE 'f%'`,
     )
       .bind(G, v.id)
       .run();
     const extra = Array.from({ length: 6 }, (_, i) => ({
+      tenantId: TENANT_1_ID,
       id: `x${i}`,
       galleryId: G,
       baseName: `X${i}`,

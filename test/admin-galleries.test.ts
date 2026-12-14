@@ -41,6 +41,7 @@ async function gallery(
 ) {
   const id = over.id ?? uid();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: `drive-folder-${id}`,
     slug: `slug-${id.slice(-4)}`,
@@ -62,6 +63,7 @@ async function photos(
     const id = uid();
     ids.push(id);
     rows.push({
+      tenantId: TENANT_1_ID,
       id,
       galleryId,
       setName: set,
@@ -106,20 +108,48 @@ describe("listGalleries", () => {
       .where(eq(schema.photos.id, ps[2]));
     await photos(other, 5);
     await db.insert(schema.downloads).values([
-      { galleryId: g, photoId: ps[0], variant: "web", kind: "single" },
-      { galleryId: g, photoId: ps[1], variant: "web", kind: "bulk" },
-      { galleryId: g, photoId: null, variant: "web", kind: "bulk" },
-      { galleryId: other, photoId: null, variant: "web", kind: "bulk" },
-      { galleryId: other, photoId: "p", variant: "web", kind: "single" },
+      {
+        tenantId: TENANT_1_ID,
+        galleryId: g,
+        photoId: ps[0],
+        variant: "web",
+        kind: "single",
+      },
+      {
+        tenantId: TENANT_1_ID,
+        galleryId: g,
+        photoId: ps[1],
+        variant: "web",
+        kind: "bulk",
+      },
+      {
+        tenantId: TENANT_1_ID,
+        galleryId: g,
+        photoId: null,
+        variant: "web",
+        kind: "bulk",
+      },
+      {
+        tenantId: TENANT_1_ID,
+        galleryId: other,
+        photoId: null,
+        variant: "web",
+        kind: "bulk",
+      },
+      {
+        tenantId: TENANT_1_ID,
+        galleryId: other,
+        photoId: "p",
+        variant: "web",
+        kind: "single",
+      },
     ]);
-    await db
-      .insert(schema.galleryViews)
-      .values([
-        { galleryId: g },
-        { galleryId: g },
-        { galleryId: g },
-        { galleryId: other },
-      ]);
+    await db.insert(schema.galleryViews).values([
+      { tenantId: TENANT_1_ID, galleryId: g },
+      { tenantId: TENANT_1_ID, galleryId: g },
+      { tenantId: TENANT_1_ID, galleryId: g },
+      { tenantId: TENANT_1_ID, galleryId: other },
+    ]);
     const rows = await listGalleries(env, TENANT_1_ID, "todas");
     const r = rows.find((x) => x.id === g)!;
     expect(r.photoCount).toBe(2);
@@ -483,7 +513,7 @@ describe("details action", () => {
                       ).apply(t2, x);
                       // the rival insert lands right after the pre-check
                       await DB.prepare(
-                        "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('rival','rival-f','taken','T')",
+                        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', 'rival','rival-f','taken','T')",
                       ).run();
                       return out;
                     };

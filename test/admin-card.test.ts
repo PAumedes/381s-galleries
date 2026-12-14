@@ -17,6 +17,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: ID,
     driveFolderId: "drive-folder-secret",
     slug: "boda-ana",
@@ -42,6 +43,29 @@ describe("card route loader", () => {
   it("401 for non-admin, 404 unknown", async () => {
     expect(await status(cardData(req(), nonAdmin, ID, TENANT_1_ID))).toBe(401);
     expect(await status(cardData(req(), e, "nope", TENANT_1_ID))).toBe(404);
+  });
+  it("T7.2z: a gallery of another tenant is the same 404 as a missing id (the loader filters tenant_id)", async () => {
+    const T2 = "00000000-0000-4000-8000-0000000000b2";
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'card-dos', 'Dos', 'UTC', 'es')",
+    )
+      .bind(T2)
+      .run();
+    await db.insert(schema.galleries).values({
+      tenantId: T2,
+      id: "00000000-0000-4000-8000-0000000000c2",
+      driveFolderId: "drive-folder-other",
+      slug: "otra",
+      title: "Otra",
+      status: "draft",
+    });
+    expect(
+      await status(
+        cardData(req(), e, "00000000-0000-4000-8000-0000000000c2", TENANT_1_ID),
+      ),
+    ).toBe(404);
+    expect(await status(cardData(req(), e, ID, T2))).toBe(404);
+    expect(await status(cardData(req(), e, ID, TENANT_1_ID))).toBe(200);
   });
   it("returns public url from canonical origin, no pin hash, no drive id", async () => {
     const d = await cardData(req(), e, ID, TENANT_1_ID);

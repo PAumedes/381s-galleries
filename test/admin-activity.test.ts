@@ -37,6 +37,7 @@ beforeEach(async () => {
     [G2, "otra"],
   ]) {
     await db.insert(schema.galleries).values({
+      tenantId: T1,
       id,
       driveFolderId: "f" + id,
       slug,
@@ -54,10 +55,15 @@ beforeEach(async () => {
       ph("px", G2, "Highlights", "OTHER", 1),
     ]);
   await db.insert(schema.visitors).values([
-    { id: "v1", galleryId: G, email: "ana@example.com" },
-    { id: "v2", galleryId: G, email: "bob@example.com" },
-    { id: "va", galleryId: G, email: "anon-1@anon.invalid" },
-    { id: "vx", galleryId: G2, email: "x@example.com" },
+    { tenantId: T1, id: "v1", galleryId: G, email: "ana@example.com" },
+    { tenantId: T1, id: "v2", galleryId: G, email: "bob@example.com" },
+    {
+      tenantId: T1,
+      id: "va",
+      galleryId: G,
+      email: "anon-1@anon.invalid",
+    },
+    { tenantId: T1, id: "vx", galleryId: G2, email: "x@example.com" },
   ]);
 });
 
@@ -69,6 +75,7 @@ function ph(
   sort: number,
 ) {
   return {
+    tenantId: T1,
     id,
     galleryId,
     setName,
@@ -80,6 +87,7 @@ function ph(
 
 type Dl = typeof schema.downloads.$inferInsert;
 const dl = (id: string, n: number, over: Partial<Dl> = {}): Dl => ({
+  tenantId: T1,
   id,
   galleryId: G,
   photoId: "p1",
@@ -112,10 +120,30 @@ describe("activity loader", () => {
 
   it("summary counts: views, unique visitors with email, photos downloaded, bulk headers", async () => {
     await db.insert(schema.galleryViews).values([
-      { galleryId: G, visitorId: "v1", createdAt: iso(1) },
-      { galleryId: G, visitorId: "va", createdAt: iso(2) },
-      { galleryId: G, visitorId: null, createdAt: iso(3) },
-      { galleryId: G2, visitorId: "vx", createdAt: iso(4) },
+      {
+        tenantId: T1,
+        galleryId: G,
+        visitorId: "v1",
+        createdAt: iso(1),
+      },
+      {
+        tenantId: T1,
+        galleryId: G,
+        visitorId: "va",
+        createdAt: iso(2),
+      },
+      {
+        tenantId: T1,
+        galleryId: G,
+        visitorId: null,
+        createdAt: iso(3),
+      },
+      {
+        tenantId: T1,
+        galleryId: G2,
+        visitorId: "vx",
+        createdAt: iso(4),
+      },
     ]);
     await db.insert(schema.downloads).values([
       dl("d1", 1),
@@ -245,10 +273,34 @@ describe("activity loader", () => {
 
   it("visits mini-table: latest first, anon/no visitor as null email, scoped to the gallery", async () => {
     await db.insert(schema.galleryViews).values([
-      { galleryId: G, visitorId: "v1", country: "AR", createdAt: iso(1) },
-      { galleryId: G, visitorId: "va", country: "UY", createdAt: iso(2) },
-      { galleryId: G, visitorId: null, country: null, createdAt: iso(3) },
-      { galleryId: G2, visitorId: "vx", country: "BR", createdAt: iso(4) },
+      {
+        tenantId: T1,
+        galleryId: G,
+        visitorId: "v1",
+        country: "AR",
+        createdAt: iso(1),
+      },
+      {
+        tenantId: T1,
+        galleryId: G,
+        visitorId: "va",
+        country: "UY",
+        createdAt: iso(2),
+      },
+      {
+        tenantId: T1,
+        galleryId: G,
+        visitorId: null,
+        country: null,
+        createdAt: iso(3),
+      },
+      {
+        tenantId: T1,
+        galleryId: G2,
+        visitorId: "vx",
+        country: "BR",
+        createdAt: iso(4),
+      },
     ]);
     const d = await activityData(req("activity"), e, G, T1);
     expect(d.views.map((v) => [v.email, v.country])).toEqual([
@@ -357,12 +409,18 @@ describe("activity CSV", () => {
   });
 
   it("escapes commas/quotes and neutralises formulas in names and emails", async () => {
-    await db
-      .insert(schema.photos)
-      .values([{ ...ph("pf", G, 'Set, "uno"', "=CMD|' /C calc'!A0", 9) }]);
-    await db
-      .insert(schema.visitors)
-      .values({ id: "vf", galleryId: G, email: "+evil@example.com" });
+    await db.insert(schema.photos).values([
+      {
+        tenantId: T1,
+        ...ph("pf", G, 'Set, "uno"', "=CMD|' /C calc'!A0", 9),
+      },
+    ]);
+    await db.insert(schema.visitors).values({
+      tenantId: T1,
+      id: "vf",
+      galleryId: G,
+      email: "+evil@example.com",
+    });
     await db
       .insert(schema.downloads)
       .values([dl("d1", 1, { photoId: "pf", visitorId: "vf" })]);
@@ -400,6 +458,7 @@ describe("favorites loader", () => {
     n: number,
     listName = "Favoritos",
   ) => ({
+    tenantId: T1,
     galleryId: G,
     visitorId,
     photoId,
@@ -427,6 +486,7 @@ describe("favorites loader", () => {
       ]);
     // v2 has no downloads/favs other; vx other gallery has favs
     await db.insert(schema.favorites).values({
+      tenantId: T1,
       galleryId: G2,
       visitorId: "vx",
       photoId: "px",
@@ -490,6 +550,7 @@ describe("favorites loader", () => {
 
 describe("favorites txt", () => {
   const fav = (visitorId: string, photoId: string, n: number) => ({
+    tenantId: T1,
     galleryId: G,
     visitorId,
     photoId,

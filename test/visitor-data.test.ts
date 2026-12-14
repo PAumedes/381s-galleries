@@ -56,6 +56,7 @@ beforeEach(async () => {
     "galleries",
   );
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f-drive-SECRET",
     slug: "boda",
@@ -64,6 +65,7 @@ beforeEach(async () => {
     requireEmail: false,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: G,
     baseName: "IMG_1",
@@ -164,9 +166,12 @@ describe("view logging stores the visitor info, never the raw IP", () => {
         { secure: false },
       )
     ).split(";")[0];
-    await db
-      .insert(schema.visitors)
-      .values({ id: "vv1", galleryId: G, email: "a@b.co" });
+    await db.insert(schema.visitors).values({
+      tenantId: TENANT_1_ID,
+      id: "vv1",
+      galleryId: G,
+      email: "a@b.co",
+    });
     await loadGallery(
       nav({ ...HDRS(), Cookie: cookie }, CF),
       "boda",
@@ -452,6 +457,7 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
 
   it("breakdown is limited per gallery and capped at 5 entries", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "other",
       driveFolderId: "fo",
       slug: "otra",
@@ -462,8 +468,9 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
       ...["A1", "A2", "A3", "A4", "A5", "A6", "A7"].map((c) => ({
         galleryId: G,
         country: c,
+        tenantId: TENANT_1_ID,
       })),
-      { galleryId: "other", country: "ZZ" },
+      { tenantId: TENANT_1_ID, galleryId: "other", country: "ZZ" },
     ]);
     const d = await activityData(req("activity"), e, G, TENANT_1_ID);
     expect(d.breakdown.countries).toHaveLength(5);
@@ -508,9 +515,9 @@ describe("admin: Actividad data and CSV", { timeout: 20_000 }, () => {
     ];
     for (const [i, v] of evil.entries()) {
       await env.DB.prepare(
-        `INSERT INTO downloads (id, gallery_id, photo_id, variant, kind, created_at,
+        `INSERT INTO downloads (tenant_id, id, gallery_id, photo_id, variant, kind, created_at,
            region, city, continent, timezone, as_org, lang, referrer_host, browser, browser_version, os, device)
-         VALUES (?1, ?2, 'p1', 'web', 'single', ?3, ?4, ?4, 'SA', ?4, ?4, ?4, ?4, ?4, substr(?4, 1, 9), ?4, 'desktop')`,
+         VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, 'p1', 'web', 'single', ?3, ?4, ?4, 'SA', ?4, ?4, ?4, ?4, ?4, substr(?4, 1, 9), ?4, 'desktop')`,
       )
         .bind(`inj${i}`, G, `2026-01-01T12:00:0${i}Z`, v)
         .run();

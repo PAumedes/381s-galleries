@@ -72,6 +72,7 @@ describe("PIN limiter", () => {
   beforeEach(async () => {
     await reset();
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "gP",
       driveFolderId: "f",
       slug: "boda",
@@ -127,7 +128,7 @@ describe("PIN limiter", () => {
   it("per-gallery: PIN_GALLERY_MAX_ATTEMPTS wrong guesses from many IPs lock everyone", async () => {
     expect(PIN_GALLERY_MAX_ATTEMPTS).toBe(100);
     await env.DB.prepare(
-      "INSERT INTO rate_limits (key, count, window_start) VALUES ('pinG:gP', 100, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
+      "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', 'pinG:gP', 100, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
     ).run();
     expect(
       (await unlockGallery(post("1234", "9.9.9.9"), "boda", env, TENANT_1_ID))
@@ -136,7 +137,7 @@ describe("PIN limiter", () => {
   });
   it("a correct PIN does not reset the gallery counter (only refunds its own hit)", async () => {
     await env.DB.prepare(
-      "INSERT INTO rate_limits (key, count, window_start) VALUES ('pinG:gP', 99, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
+      "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', 'pinG:gP', 99, strftime('%Y-%m-%dT%H:%M:%SZ','now'))",
     ).run();
     expect(
       (await unlockGallery(post("1234", "8.8.8.8"), "boda", env, TENANT_1_ID))
@@ -164,6 +165,7 @@ describe("admin PIN length", () => {
   beforeEach(async () => {
     await reset();
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "fx",
       slug: "x",
@@ -214,6 +216,7 @@ describe("per-device visitors", () => {
   beforeEach(async () => {
     await reset();
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "gV",
       driveFolderId: "f",
       slug: "boda",
@@ -221,6 +224,7 @@ describe("per-device visitors", () => {
       status: "published",
     });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: "p1",
       galleryId: "gV",
       baseName: "A",
@@ -300,13 +304,39 @@ describe("per-device visitors", () => {
   describe("admin groups per lower(email)", () => {
     beforeEach(async () => {
       await db.insert(schema.visitors).values([
-        { id: "d1", galleryId: "gV", email: "ana@x.com" },
-        { id: "d2", galleryId: "gV", email: "ana@x.com" },
-        { id: "d3", galleryId: "gV", email: "Ana@X.com" },
-        { id: "d4", galleryId: "gV", email: "bob@x.com" },
-        { id: "da", galleryId: "gV", email: "anon-1@anon.invalid" },
+        {
+          tenantId: TENANT_1_ID,
+          id: "d1",
+          galleryId: "gV",
+          email: "ana@x.com",
+        },
+        {
+          tenantId: TENANT_1_ID,
+          id: "d2",
+          galleryId: "gV",
+          email: "ana@x.com",
+        },
+        {
+          tenantId: TENANT_1_ID,
+          id: "d3",
+          galleryId: "gV",
+          email: "Ana@X.com",
+        },
+        {
+          tenantId: TENANT_1_ID,
+          id: "d4",
+          galleryId: "gV",
+          email: "bob@x.com",
+        },
+        {
+          tenantId: TENANT_1_ID,
+          id: "da",
+          galleryId: "gV",
+          email: "anon-1@anon.invalid",
+        },
       ]);
       await db.insert(schema.photos).values({
+        tenantId: TENANT_1_ID,
         id: "p2",
         galleryId: "gV",
         baseName: "B",
@@ -314,13 +344,34 @@ describe("per-device visitors", () => {
         sort: 2,
       });
       await db.insert(schema.favorites).values([
-        { galleryId: "gV", visitorId: "d1", photoId: "p1" },
-        { galleryId: "gV", visitorId: "d2", photoId: "p1" },
-        { galleryId: "gV", visitorId: "d2", photoId: "p2" },
-        { galleryId: "gV", visitorId: "d4", photoId: "p2" },
+        {
+          tenantId: TENANT_1_ID,
+          galleryId: "gV",
+          visitorId: "d1",
+          photoId: "p1",
+        },
+        {
+          tenantId: TENANT_1_ID,
+          galleryId: "gV",
+          visitorId: "d2",
+          photoId: "p1",
+        },
+        {
+          tenantId: TENANT_1_ID,
+          galleryId: "gV",
+          visitorId: "d2",
+          photoId: "p2",
+        },
+        {
+          tenantId: TENANT_1_ID,
+          galleryId: "gV",
+          visitorId: "d4",
+          photoId: "p2",
+        },
       ]);
       await db.insert(schema.downloads).values([
         {
+          tenantId: TENANT_1_ID,
           id: "x1",
           galleryId: "gV",
           photoId: "p1",
@@ -329,6 +380,7 @@ describe("per-device visitors", () => {
           kind: "single",
         },
         {
+          tenantId: TENANT_1_ID,
           id: "x2",
           galleryId: "gV",
           photoId: "p1",
@@ -337,6 +389,7 @@ describe("per-device visitors", () => {
           kind: "single",
         },
         {
+          tenantId: TENANT_1_ID,
           id: "x3",
           galleryId: "gV",
           photoId: "p2",

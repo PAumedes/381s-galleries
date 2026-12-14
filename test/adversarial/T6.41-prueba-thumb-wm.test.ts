@@ -18,6 +18,7 @@ beforeAll(async () => {
   await migrateDb();
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "prueba-t641",
@@ -28,6 +29,7 @@ beforeAll(async () => {
   await db.insert(schema.photos).values([
     // full set
     {
+      tenantId: TENANT_1_ID,
       id: P[0],
       galleryId: G,
       baseName: "A",
@@ -49,6 +51,7 @@ beforeAll(async () => {
     },
     // no thumb-wm
     {
+      tenantId: TENANT_1_ID,
       id: P[1],
       galleryId: G,
       baseName: "B",

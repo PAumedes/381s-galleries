@@ -27,6 +27,7 @@ async function gallery(
 ) {
   const id = over.id ?? uid();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: `drive-folder-${id}`,
     slug: `slug-${id.slice(-6)}`,
@@ -39,6 +40,7 @@ async function gallery(
   if (photoOver) {
     photoId = uid();
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: photoId,
       galleryId: id,
       baseName: `IMG_${photoId.slice(-6)}`,
@@ -59,7 +61,7 @@ describe("migration 0016", () => {
   it("show_on_home exists, defaults to 0 and is CHECKed to 0/1", async () => {
     const id = uid();
     await env.DB.prepare(
-      "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES (?,?,?,?)",
+      "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', ?,?,?,?)",
     )
       .bind(id, `f-${id}`, `s-${id}`, "x")
       .run();
@@ -129,6 +131,7 @@ describe("loadHome query rules", () => {
     const { id, photoId } = await gallery({ slug: "c1" });
     const second = uid();
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: second,
       galleryId: id,
       baseName: "ZZ",
@@ -152,6 +155,7 @@ describe("loadHome query rules", () => {
     expect(await slugs()).toEqual([]);
     const wm = uid();
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: wm,
       galleryId: id,
       baseName: "WM",

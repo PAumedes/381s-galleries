@@ -77,7 +77,7 @@ describe("T6.39 sync marks the galleries it changed", () => {
     drive = createMockDrive();
     await db
       .insert(schema.settings)
-      .values({ key: "drive_root_id", value: root });
+      .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: root });
     await runSync(mockEnv, TENANT_1_ID, { drive });
   });
   const markers = () =>
@@ -417,7 +417,7 @@ describe("T6.39 findings: Prueba switch, D1 budget, real totals", () => {
     const { syncThenWarm } = await import("../app/lib/server/sync-and-warm");
     await db
       .insert(schema.settings)
-      .values({ key: "drive_root_id", value: "root" });
+      .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
     // Published already (a new gallery is a draft and is not warmed).
     for (const a of [0, 1])
       await gallery(

@@ -85,8 +85,9 @@ beforeEach(async () => {
   await clearCache();
   await db
     .insert(schema.settings)
-    .values({ key: "drive_root_id", value: "root" });
+    .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "alb",
     slug: "alb",
@@ -224,13 +225,13 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
     for (let i = 0; i < n; i++) {
       rows.push(
         env.DB.prepare(
-          "INSERT INTO photos (id, gallery_id, base_name, sort, drive_highres_id, missing_since) VALUES (?1, ?2, ?1, ?3, 'h', ?4)",
+          "INSERT INTO photos (tenant_id, id, gallery_id, base_name, sort, drive_highres_id, missing_since) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?1, ?3, 'h', ?4)",
         ).bind(`P${i}`, GID, i, opts.missing ? T : null),
       );
       for (const v of [2, 3])
         rows.push(
           env.DB.prepare(
-            "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES (?1, ?2, ?3, 'h')",
+            "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, 'h')",
           ).bind(`P${i}`, GID, v),
         );
     }
@@ -278,6 +279,7 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
       (p) => p.baseName === "A",
     )!;
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId: a.id,
       galleryId: GID,
       version: 2,
@@ -298,6 +300,7 @@ describe("T6.55 R2 objects of versions >= 2 never outlive the album, whatever th
     const n = prep.mock.calls.length;
     const [a] = await db.select().from(schema.photos);
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId: a!.id,
       galleryId: GID,
       version: 2,

@@ -47,6 +47,7 @@ async function seed(over: Partial<typeof schema.galleries.$inferInsert> = {}) {
   const { coverPhotoId, ...g } = over;
   await db.insert(schema.galleries).values([
     {
+      tenantId: TENANT_1_ID,
       id: G,
       driveFolderId: "folder-secret-r",
       slug: "boda-r",
@@ -56,6 +57,7 @@ async function seed(over: Partial<typeof schema.galleries.$inferInsert> = {}) {
       ...g,
     },
     {
+      tenantId: TENANT_1_ID,
       id: G2,
       driveFolderId: "folder-other",
       slug: "otra-r",
@@ -65,6 +67,7 @@ async function seed(over: Partial<typeof schema.galleries.$inferInsert> = {}) {
   ]);
   await db.insert(schema.photos).values([
     {
+      tenantId: TENANT_1_ID,
       id: P1,
       galleryId: G,
       baseName: "A",
@@ -81,6 +84,7 @@ async function seed(over: Partial<typeof schema.galleries.$inferInsert> = {}) {
       sort: 0,
     },
     {
+      tenantId: TENANT_1_ID,
       id: P2,
       galleryId: G,
       baseName: "B",
@@ -91,6 +95,7 @@ async function seed(over: Partial<typeof schema.galleries.$inferInsert> = {}) {
       sort: 1,
     },
     {
+      tenantId: TENANT_1_ID,
       id: P3,
       galleryId: G,
       baseName: "C",
@@ -100,6 +105,7 @@ async function seed(over: Partial<typeof schema.galleries.$inferInsert> = {}) {
       sort: 2,
     },
     {
+      tenantId: TENANT_1_ID,
       id: PX,
       galleryId: G2,
       baseName: "X",
@@ -187,7 +193,7 @@ describe("migration 0017: mobile cover columns", () => {
     ).rejects.toThrow();
     await expect(
       env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, cover_photo_id_mobile) VALUES ('g-new','f-new','s-new','T',?)",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, cover_photo_id_mobile) VALUES ('00000000-0000-4000-8000-000000000001', 'g-new','f-new','s-new','T',?)",
       )
         .bind(P1)
         .run(),

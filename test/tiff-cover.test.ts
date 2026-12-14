@@ -36,6 +36,7 @@ const row = (
   over: Partial<typeof schema.photos.$inferInsert>,
 ) => ({
   id,
+  tenantId: TENANT_1_ID,
   galleryId: GID,
   baseName: `IMG_${id.slice(-2)}`,
   sort,
@@ -55,6 +56,7 @@ async function seed(
   cover: { desktop?: string; mobile?: string } = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "f1",
     slug: "g1",

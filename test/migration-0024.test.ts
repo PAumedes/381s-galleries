@@ -17,14 +17,14 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photo_versions", "photos", "galleries");
   await run(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('gA','fA','aa','A')",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', 'gA','fA','aa','A')",
   );
 });
 
 describe("T6.53d migration 0024: photos.drive_tiff_id", () => {
   it("is NULL for every existing and new photo unless set", async () => {
     await run(
-      "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES ('p','gA','x','h')",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'p','gA','x','h')",
     );
     expect(await rows("SELECT drive_tiff_id t FROM photos")).toEqual([
       { t: null },
@@ -33,7 +33,7 @@ describe("T6.53d migration 0024: photos.drive_tiff_id", () => {
 
   it("keeps the 0012/0013 warm triggers (a high-res change still clears the expected key)", async () => {
     await run(
-      "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, cache_expected_key) VALUES ('p','gA','x','h','k')",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, cache_expected_key) VALUES ('00000000-0000-4000-8000-000000000001', 'p','gA','x','h','k')",
     );
     await run("UPDATE photos SET drive_highres_id = 'h2' WHERE id = 'p'");
     expect(await rows("SELECT cache_expected_key k FROM photos")).toEqual([
@@ -43,7 +43,7 @@ describe("T6.53d migration 0024: photos.drive_tiff_id", () => {
 
   it("a TIFF-only swap (high-res and TIFF ids move together) clears the expected key", async () => {
     await run(
-      "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, drive_tiff_id, cache_expected_key) VALUES ('p','gA','x','t','t','k')",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, drive_tiff_id, cache_expected_key) VALUES ('00000000-0000-4000-8000-000000000001', 'p','gA','x','t','t','k')",
     );
     await run(
       "UPDATE photos SET drive_highres_id = 't2', drive_tiff_id = 't2' WHERE id = 'p'",

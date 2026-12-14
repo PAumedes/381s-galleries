@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { getDb, schema } from "../../app/db";
 import { buildFixtures } from "../../app/lib/server/fixtures";
 import type { DriveClient } from "../../app/lib/server/drive-types";
+import { TENANT_1_ID } from "../../app/lib/constants";
 
 export const e = { ...env, DRIVE_MODE: "mock", ALLOW_DEV_ADMIN: "1" } as Env;
 export const db = getDb(env);
@@ -21,7 +22,7 @@ export function setup() {
     for (const o of l.objects) await env.CACHE.delete(o.key);
     await db
       .insert(schema.settings)
-      .values({ key: "drive_root_id", value: ROOT() });
+      .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: ROOT() });
   });
 }
 

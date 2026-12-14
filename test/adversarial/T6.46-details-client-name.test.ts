@@ -24,6 +24,7 @@ const act = (id: string, f: Record<string, string>) =>
 describe("T6.46 stale clientName field", () => {
   it("is ignored: no validation error, legacy value untouched", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "gx",
       driveFolderId: "dx",
       slug: "gx",

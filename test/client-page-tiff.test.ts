@@ -50,6 +50,7 @@ async function album(
 ) {
   const id = `g-${slug}`;
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: `drive-SECRET-${slug}`,
     slug,
@@ -63,6 +64,7 @@ async function album(
   let i = 0;
   for (const p of photos)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       galleryId: id,
       baseName: `IMG_${slug}_${i}`,
       sort: i++,
@@ -87,8 +89,9 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
   await db.insert(schema.clients).values([
-    { id: "c-acme", slug: "acme", name: "ACME Corp" },
+    { tenantId: TENANT_1_ID, id: "c-acme", slug: "acme", name: "ACME Corp" },
     {
+      tenantId: TENANT_1_ID,
       id: "c-pin",
       slug: "pinned",
       name: "Pinned",

@@ -37,6 +37,7 @@ const act = async (attempt: string, n: number) =>
 describe("T6.54 attempt counter clamp", () => {
   it("every refused attempt gets a number different from the one it posted", async () => {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: "g1",
       driveFolderId: "d1",
       slug: "boda",

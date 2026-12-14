@@ -46,6 +46,7 @@ const versions = (n = "1") =>
 
 async function seed(n: number, gOver: Record<string, unknown> = {}) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "folder-adv",
     slug: SLUG,
@@ -56,6 +57,7 @@ async function seed(n: number, gOver: Record<string, unknown> = {}) {
   for (let i = 0; i < n; i++) {
     const id = pid(i);
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id,
       galleryId: G,
       baseName: id,

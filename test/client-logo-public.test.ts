@@ -66,6 +66,7 @@ async function album(
 ) {
   const id = `g-${slug}`;
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: `drive-SECRET-${slug}`,
     slug,
@@ -75,6 +76,7 @@ async function album(
     ...over,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: `p-${slug}`,
     galleryId: id,
     baseName: `IMG_${slug}`,
@@ -90,8 +92,8 @@ beforeEach(async () => {
   await resetTables("photos", "galleries", "clients");
   await clearCache();
   await db.insert(schema.clients).values([
-    { id: "c-acme", slug: "acme", name: "ACME Corp" },
-    { id: "c-beta", slug: "beta", name: "Beta" },
+    { tenantId: TENANT_1_ID, id: "c-acme", slug: "acme", name: "ACME Corp" },
+    { tenantId: TENANT_1_ID, id: "c-beta", slug: "beta", name: "Beta" },
   ]);
 });
 

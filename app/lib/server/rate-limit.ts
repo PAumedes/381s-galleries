@@ -42,9 +42,8 @@ async function rateLimit(
       .bind(`${scope}:%`, pruneCutoff, tenantId)
       .run();
   }
-  // ON CONFLICT names the (tenant_id, key) primary key. Until T7.2z drops the
-  // temporary UNIQUE `rate_limits_key_idx` (key only), a key already used by
-  // ANOTHER tenant would still fail that index: that state has one tenant.
+  // ON CONFLICT names the (tenant_id, key) primary key (the key-only unique
+  // index of 0029 is gone since 0031: two tenants may hold the same key).
   const row = await db
     .prepare(
       `INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES (?4, ?1, 1, ?2)

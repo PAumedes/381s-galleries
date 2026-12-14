@@ -50,6 +50,7 @@ const keys = async () => {
 };
 const addPhoto = (id: string) =>
   db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id,
     galleryId: GID,
     baseName: id,
@@ -101,6 +102,7 @@ beforeEach(async () => {
   );
   await clearCache();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "alb",
     slug: "alb",
@@ -265,6 +267,7 @@ describe("T6.59 delete", () => {
     await put(uuid(1), "/v2");
     expect((await run("scan")).totals.orphans).toBe(3);
     await db.insert(schema.photoVersions).values({
+      tenantId: TENANT_1_ID,
       photoId: uuid(1),
       galleryId: GID,
       version: 2,

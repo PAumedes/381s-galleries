@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { forPlatform, forTenant } from "../app/lib/server/tenant-db";
 import { schema } from "../app/db";
@@ -12,7 +13,11 @@ describe("T7.1 forTenant", () => {
   it("carries the tenant id and exposes db, prepare and batch", async () => {
     const t = forTenant(env, TENANT_1_ID);
     expect(t.tenantId).toBe(TENANT_1_ID);
-    const rows = await t.db.select().from(schema.settings).limit(1);
+    const rows = await t.db
+      .select()
+      .from(schema.settings)
+      .where(eq(schema.settings.tenantId, TENANT_1_ID))
+      .limit(1);
     expect(Array.isArray(rows)).toBe(true);
     const one = await t.prepare("SELECT 1 AS n").first<{ n: number }>();
     expect(one?.n).toBe(1);

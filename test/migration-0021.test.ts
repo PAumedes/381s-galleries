@@ -30,10 +30,10 @@ describe("migration 0021_client_pin (T6.52)", () => {
     await run("DELETE FROM galleries");
     await run("DELETE FROM clients");
     await run(
-      "INSERT INTO clients (id, slug, name, default_show_on_home) VALUES ('c1', 'acme', 'Acme', 1), ('c2', 'beta', 'Beta', 0)",
+      "INSERT INTO clients (tenant_id, id, slug, name, default_show_on_home) VALUES ('00000000-0000-4000-8000-000000000001', 'c1', 'acme', 'Acme', 1), ('00000000-0000-4000-8000-000000000001', 'c2', 'beta', 'Beta', 0)",
     );
     await run(
-      "INSERT INTO galleries (id, drive_folder_id, slug, title, status, client_id, show_on_home, pin_hash) VALUES ('g1', 'f1', 'boda', 'Boda', 'published', 'c1', 1, NULL), ('g2', 'f2', 'xv', 'XV', 'published', 'c1', 0, 'h'), ('g3', 'f3', 'solo', 'Solo', 'draft', NULL, 0, NULL)",
+      "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status, client_id, show_on_home, pin_hash) VALUES ('00000000-0000-4000-8000-000000000001', 'g1', 'f1', 'boda', 'Boda', 'published', 'c1', 1, NULL), ('00000000-0000-4000-8000-000000000001', 'g2', 'f2', 'xv', 'XV', 'published', 'c1', 0, 'h'), ('00000000-0000-4000-8000-000000000001', 'g3', 'f3', 'solo', 'Solo', 'draft', NULL, 0, NULL)",
     );
     await applyD1Migrations(env.DB, all);
     const clients = await env.DB.prepare(
@@ -95,7 +95,7 @@ describe("migration 0021 pin_epoch trigger (T6.52)", () => {
     await run("DELETE FROM galleries");
     await run("DELETE FROM clients");
     await run(
-      "INSERT INTO clients (id, slug, name) VALUES ('c1', 'acme', 'N')",
+      "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'c1', 'acme', 'N')",
     );
     const epoch = async () =>
       (await env.DB.prepare(

@@ -48,6 +48,7 @@ function fakeDrive(
 let n = 0;
 async function gallery(id: string, over: Record<string, unknown> = {}) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: "folder-" + id,
     slug: "s-" + id,
@@ -63,6 +64,7 @@ async function photo(
   over: Record<string, unknown> = {},
 ) {
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id,
     galleryId,
     baseName: id,
@@ -532,9 +534,10 @@ describe("bounded selection", () => {
       { length: 250 },
       (_, i) => "p" + String(i).padStart(3, "0"),
     );
-    for (let i = 0; i < ids.length; i += 10)
+    for (let i = 0; i < ids.length; i += 8)
       await db.insert(schema.photos).values(
-        ids.slice(i, i + 10).map((id) => ({
+        ids.slice(i, i + 8).map((id) => ({
+          tenantId: TENANT_1_ID,
           id,
           galleryId: "g1",
           baseName: id,

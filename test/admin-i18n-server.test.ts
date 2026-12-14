@@ -21,6 +21,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: ID,
     driveFolderId: "drive-folder-a01",
     slug: "boda",

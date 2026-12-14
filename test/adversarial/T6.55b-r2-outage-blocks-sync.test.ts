@@ -35,13 +35,15 @@ beforeEach(async () => {
   await resetTables("settings", "photos", "galleries", "photo_versions");
   await clearCache();
   await db.insert(schema.settings).values([
-    { key: "drive_root_id", value: "root" },
+    { tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" },
     {
+      tenantId: TENANT_1_ID,
       key: "r2_pending_deletes",
       value: JSON.stringify(Array.from({ length: 1999 }, (_, i) => `s${i}`)),
     },
   ]);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g1",
     driveFolderId: "alb",
     slug: "alb",
@@ -49,7 +51,7 @@ beforeEach(async () => {
     status: "published",
   });
   await env.DB.prepare(
-    "INSERT INTO photos (id, gallery_id, base_name, sort, drive_highres_id, missing_since) VALUES ('GONE1','g1','GONE1',0,'h',?1), ('GONE2','g1','GONE2',1,'h',?1)",
+    "INSERT INTO photos (tenant_id, id, gallery_id, base_name, sort, drive_highres_id, missing_since) VALUES ('00000000-0000-4000-8000-000000000001', 'GONE1','g1','GONE1',0,'h',?1), ('00000000-0000-4000-8000-000000000001', 'GONE2','g1','GONE2',1,'h',?1)",
   )
     .bind(T)
     .run();

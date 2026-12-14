@@ -19,8 +19,9 @@ beforeEach(async () => {
   );
   await db
     .insert(schema.clients)
-    .values({ id: "c-k", slug: "kilo", name: "Kilo" });
+    .values({ tenantId: TENANT_1_ID, id: "c-k", slug: "kilo", name: "Kilo" });
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "g-kp",
     driveFolderId: "d",
     slug: "kpub",

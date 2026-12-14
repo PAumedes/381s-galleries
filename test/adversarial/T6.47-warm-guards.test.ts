@@ -37,6 +37,7 @@ function fakeDrive(gate?: Promise<void>) {
 
 async function seed(status: "published" | "draft") {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: SLUG,
@@ -45,6 +46,7 @@ async function seed(status: "published" | "draft") {
   });
   for (let i = 0; i < 3; i++)
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: `e${i}`,
       galleryId: G,
       baseName: `e${i}`,
@@ -52,7 +54,12 @@ async function seed(status: "published" | "draft") {
       driveWebId: `WEB${i}`,
       driveThumbId: `TH${i}`,
       driveWmId: `WM${i}`,
-      variantVersions: JSON.stringify({ highres: V, web: V, thumb: V, wm: V }),
+      variantVersions: JSON.stringify({
+        highres: V,
+        web: V,
+        thumb: V,
+        wm: V,
+      }),
       width: 3,
       height: 2,
     });

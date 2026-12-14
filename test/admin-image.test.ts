@@ -48,6 +48,7 @@ async function seed(
   photo: Partial<typeof schema.photos.$inferInsert> = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "folder-secret",
     slug: "borrador",
@@ -56,13 +57,18 @@ async function seed(
     ...gallery,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: P,
     galleryId: G,
     baseName: "p1",
     driveHighresId: "DRIVE-HI",
     driveWebId: "DRIVE-WEB",
     driveThumbId: "DRIVE-THUMB",
-    variantVersions: JSON.stringify({ thumb: "v1", web: "v1", highres: "v1" }),
+    variantVersions: JSON.stringify({
+      thumb: "v1",
+      web: "v1",
+      highres: "v1",
+    }),
     width: 3000,
     height: 2000,
     ...photo,

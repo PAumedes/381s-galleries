@@ -51,10 +51,10 @@ describe("migration 0017_mobile_cover on a database with existing rows", () => {
     // Moving a photo away from the gallery that uses it as mobile cover clears it.
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, status) VALUES ('mg2','mf2','m-dos','Dos','draft')",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status) VALUES ('00000000-0000-4000-8000-000000000001', 'mg2','mf2','m-dos','Dos','draft')",
       ),
       env.DB.prepare(
-        "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, sort) VALUES ('mp2','mg1','b','d2',1)",
+        "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, sort) VALUES ('00000000-0000-4000-8000-000000000001', 'mp2','mg1','b','d2',1)",
       ),
       env.DB.prepare(
         "UPDATE galleries SET cover_photo_id_mobile = 'mp2' WHERE id = 'mg1'",
@@ -87,10 +87,10 @@ describe("migration 0017_mobile_cover on a database with existing rows", () => {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM galleries WHERE id IN ('mvg1','mvg2')"),
       env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title, status) VALUES ('mvg1','mvf1','mv-1','A','draft'),('mvg2','mvf2','mv-2','B','draft')",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title, status) VALUES ('00000000-0000-4000-8000-000000000001', 'mvg1','mvf1','mv-1','A','draft'),('00000000-0000-4000-8000-000000000001', 'mvg2','mvf2','mv-2','B','draft')",
       ),
       env.DB.prepare(
-        "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id, sort) VALUES ('mvp1','mvg1','a','d1',0)",
+        "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id, sort) VALUES ('00000000-0000-4000-8000-000000000001', 'mvp1','mvg1','a','d1',0)",
       ),
       env.DB.prepare(
         "UPDATE galleries SET cover_photo_id_mobile = 'mvp1', cover_focus_mobile_x = 5, cover_focus_mobile_y = 6 WHERE id = 'mvg1'",

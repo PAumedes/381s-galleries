@@ -31,10 +31,17 @@ beforeEach(async () => {
     "clients",
   );
   await db.insert(schema.clients).values([
-    { id: "c-acme", slug: "acme", name: "ACME Corp" },
-    { id: "c-beta", slug: "beta", name: "Beta" },
-    { id: "c-off", slug: "off", name: "Off Client", pageEnabled: false },
+    { tenantId: TENANT_1_ID, id: "c-acme", slug: "acme", name: "ACME Corp" },
+    { tenantId: TENANT_1_ID, id: "c-beta", slug: "beta", name: "Beta" },
     {
+      tenantId: TENANT_1_ID,
+      id: "c-off",
+      slug: "off",
+      name: "Off Client",
+      pageEnabled: false,
+    },
+    {
+      tenantId: TENANT_1_ID,
       id: "c-pc",
       slug: "pc",
       name: "PIN Client",
@@ -60,6 +67,7 @@ beforeEach(async () => {
   ];
   for (const [slug, clientId, over, photo] of albums) {
     await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
       id: `g-${slug}`,
       driveFolderId: `drive-SECRET-${slug}`,
       slug,
@@ -70,6 +78,7 @@ beforeEach(async () => {
     });
     if (photo)
       await db.insert(schema.photos).values({
+        tenantId: TENANT_1_ID,
         id: `p-${slug}`,
         galleryId: `g-${slug}`,
         baseName: "IMG",

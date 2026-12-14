@@ -38,7 +38,7 @@ describe("migration 0019_ignored_folders", () => {
       )?.n,
     ).toBe(1);
     await env.DB.prepare(
-      "INSERT INTO ignored_folders (drive_folder_id) VALUES ('f1')",
+      "INSERT INTO ignored_folders (tenant_id, drive_folder_id) VALUES ('00000000-0000-4000-8000-000000000001', 'f1')",
     ).run();
     const row = await env.DB.prepare(
       "SELECT deleted_at FROM ignored_folders",

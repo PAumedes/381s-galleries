@@ -48,7 +48,7 @@ describe("migration 0027_client_logo (T6.61)", () => {
     await applyD1Migrations(env.DB, all);
     await run("DELETE FROM clients");
     await run(
-      "INSERT INTO clients (id, slug, name) VALUES ('c1', 'acme', 'N')",
+      "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'c1', 'acme', 'N')",
     );
     await run("UPDATE clients SET pin_hash = 'x' WHERE id = 'c1'");
     const e = await env.DB.prepare(
@@ -56,10 +56,12 @@ describe("migration 0027_client_logo (T6.61)", () => {
     ).first<{ n: number }>();
     expect(e!.n).toBe(1);
     await run(
-      "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('g1', 'f1', 'boda', 'B')",
+      "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', 'g1', 'f1', 'boda', 'B')",
     );
     await expect(
-      run("INSERT INTO clients (id, slug, name) VALUES ('c2', 'boda', 'N')"),
+      run(
+        "INSERT INTO clients (tenant_id, id, slug, name) VALUES ('00000000-0000-4000-8000-000000000001', 'c2', 'boda', 'N')",
+      ),
     ).rejects.toThrow();
     await run("DELETE FROM galleries");
     await run("DELETE FROM clients");
@@ -69,7 +71,7 @@ describe("migration 0027_client_logo (T6.61)", () => {
     await applyD1Migrations(env.DB, all);
     await run("DELETE FROM clients");
     await run(
-      "INSERT INTO clients (id, slug, name, logo_type, logo_v) VALUES ('c1', 'acme', 'N', 'image/png', '0123456789abcdef')",
+      "INSERT INTO clients (tenant_id, id, slug, name, logo_type, logo_v) VALUES ('00000000-0000-4000-8000-000000000001', 'c1', 'acme', 'N', 'image/png', '0123456789abcdef')",
     );
     await run("DELETE FROM clients WHERE id = 'c1'");
     const n = await env.DB.prepare("SELECT COUNT(*) n FROM clients").first<{

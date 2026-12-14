@@ -27,15 +27,20 @@ beforeEach(async () => {
 });
 
 async function client(over: Partial<typeof schema.clients.$inferInsert> = {}) {
-  await db
-    .insert(schema.clients)
-    .values({ id: CA, slug: "acme", name: "Acme", ...over });
+  await db.insert(schema.clients).values({
+    tenantId: TENANT_1_ID,
+    id: CA,
+    slug: "acme",
+    name: "Acme",
+    ...over,
+  });
 }
 async function album(
   id: string,
   over: Partial<typeof schema.galleries.$inferInsert> = {},
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: "f-" + id,
     slug: id,
@@ -44,6 +49,7 @@ async function album(
     ...over,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p-" + id,
     galleryId: id,
     baseName: "IMG",

@@ -52,6 +52,7 @@ export const sync = (files: F[], now: Date) =>
 export const GID = "g1";
 export async function addGallery(versioning: boolean) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: GID,
     driveFolderId: "alb",
     slug: "alb",
@@ -82,7 +83,7 @@ export function setup(versioning = true) {
     await db.delete(schema.settings);
     await db
       .insert(schema.settings)
-      .values({ key: "drive_root_id", value: "root" });
+      .values({ tenantId: TENANT_1_ID, key: "drive_root_id", value: "root" });
     await addGallery(versioning);
   });
 }

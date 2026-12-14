@@ -31,6 +31,7 @@ it("visitor B cannot attach their per-photo downloads to visitor A's bulk header
     "galleries",
   );
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: "gF",
     driveFolderId: "ff",
     slug: "forge",
@@ -39,6 +40,7 @@ it("visitor B cannot attach their per-photo downloads to visitor A's bulk header
     requireEmail: false,
   });
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: "p1",
     galleryId: "gF",
     baseName: "A",

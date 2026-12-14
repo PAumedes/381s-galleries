@@ -24,22 +24,22 @@ beforeEach(async () => {
     "galleries",
   );
   await run(
-    "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('gA','fA','aa','A'), ('gB','fB','bb','B')",
+    "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', 'gA','fA','aa','A'), ('00000000-0000-4000-8000-000000000001', 'gB','fB','bb','B')",
   );
   await run(
-    "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES ('pA','gA','x','h'), ('pB','gB','y','h')",
+    "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'pA','gA','x','h'), ('00000000-0000-4000-8000-000000000001', 'pB','gB','y','h')",
   );
   await run(
-    "INSERT INTO photo_versions (photo_id, gallery_id, version, drive_highres_id) VALUES ('pA','gA',1,'h'), ('pA','gA',2,'h2'), ('pB','gB',1,'h')",
+    "INSERT INTO photo_versions (tenant_id, photo_id, gallery_id, version, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'pA','gA',1,'h'), ('00000000-0000-4000-8000-000000000001', 'pA','gA',2,'h2'), ('00000000-0000-4000-8000-000000000001', 'pB','gB',1,'h')",
   );
   await run(
-    "INSERT INTO visitors (id, gallery_id, email) VALUES ('vA','gA','a@x.co'), ('vB','gB','b@x.co')",
+    "INSERT INTO visitors (tenant_id, id, gallery_id, email) VALUES ('00000000-0000-4000-8000-000000000001', 'vA','gA','a@x.co'), ('00000000-0000-4000-8000-000000000001', 'vB','gB','b@x.co')",
   );
 });
 
 const approve = (g: string, p: string, ver: unknown, v: string) =>
   run(
-    "INSERT INTO photo_approvals (gallery_id, photo_id, version, visitor_id) VALUES (?1, ?2, ?3, ?4)",
+    "INSERT INTO photo_approvals (tenant_id, gallery_id, photo_id, version, visitor_id) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3, ?4)",
     g,
     p,
     ver,
@@ -80,7 +80,7 @@ describe("T6.53f migration 0025: photo_approvals", () => {
     expect(await count()).toBe(0);
     await approve("gA", "pA", 1, "vA").catch(() => undefined);
     await run(
-      "INSERT INTO visitors (id, gallery_id, email) VALUES ('vA','gA','a@x.co')",
+      "INSERT INTO visitors (tenant_id, id, gallery_id, email) VALUES ('00000000-0000-4000-8000-000000000001', 'vA','gA','a@x.co')",
     ).catch(() => undefined);
     await approve("gA", "pA", 1, "vA");
     await run("DELETE FROM photos WHERE id='pA'");

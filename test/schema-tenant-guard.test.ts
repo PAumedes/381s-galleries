@@ -127,7 +127,7 @@ describe("schema guard (T7.2a): every table is tenant-scoped or explicitly exemp
     expect(views.filter((v) => !ALLOWED_VIEWS.includes(v))).toEqual([]);
   });
 
-  it("T7.2z marker: tenant_id still has the temporary DEFAULT tenant #1 on every table", async () => {
+  it("no tenant_id column has a DEFAULT (an insert that names no tenant is rejected)", async () => {
     for (const t of (await tables()).filter((x) => !(x in EXEMPT))) {
       const c = (
         await env.DB.prepare(`PRAGMA table_info(${t})`).all<{
@@ -135,17 +135,39 @@ describe("schema guard (T7.2a): every table is tenant-scoped or explicitly exemp
           dflt_value: string | null;
         }>()
       ).results.find((x) => x.name === "tenant_id");
-      expect(c?.dflt_value, t).toBe(`'${TENANT_1_ID}'`);
+      expect(c?.dflt_value, t).toBeNull();
     }
   });
 
-  // T7.2z removes the DEFAULT (table rebuild) and makes every insert name its
-  // tenant. When it lands, delete the marker test above and enable this one:
-  // every tenant_id column has NO default, so an insert without a tenant fails.
-  it.todo(
-    "T7.2z: settings_key_idx and rate_limits_key_idx (UNIQUE on key alone) are dropped BEFORE a second tenant exists: the same key can live in two tenants",
-  );
-  it.todo(
-    "T7.2z: no tenant_id column has a DEFAULT (an insert that names no tenant is rejected)",
-  );
+  it("settings_key_idx and rate_limits_key_idx (UNIQUE on key alone) are gone: the same key can live in two tenants", async () => {
+    const idx = (
+      await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type='index' AND name IN ('settings_key_idx','rate_limits_key_idx','galleries_slug_nocase_idx','clients_slug_nocase_idx')",
+      ).all<{ name: string }>()
+    ).results;
+    expect(idx).toEqual([]);
+    const T2 = "00000000-0000-4000-8000-0000000000a2";
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'guard-two', 'Dos', 'UTC', 'es')",
+    )
+      .bind(T2)
+      .run();
+    for (const t of [TENANT_1_ID, T2]) {
+      await env.DB.prepare(
+        "INSERT INTO settings (tenant_id, key, value) VALUES (?1,'guard-key','v')",
+      )
+        .bind(t)
+        .run();
+      await env.DB.prepare(
+        "INSERT INTO rate_limits (tenant_id, key, window_start) VALUES (?1,'guard-key','x')",
+      )
+        .bind(t)
+        .run();
+    }
+    await env.DB.prepare("DELETE FROM settings WHERE key = 'guard-key'").run();
+    await env.DB.prepare(
+      "DELETE FROM rate_limits WHERE key = 'guard-key'",
+    ).run();
+    await env.DB.prepare("DELETE FROM tenants WHERE id = ?1").bind(T2).run();
+  });
 });

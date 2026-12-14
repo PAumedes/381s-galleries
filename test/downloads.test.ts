@@ -46,6 +46,7 @@ async function addGallery(
   slug = "boda",
 ) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: "f-" + id,
     slug,
@@ -61,6 +62,7 @@ async function addPhoto(
   galleryId = G,
 ) {
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id,
     galleryId,
     baseName: `IMG_${id}`,
@@ -295,7 +297,7 @@ describe("POST download-tokens: gates", () => {
     const key = `dl:${await clientIpHash(post("/", {}), env)}:${G}`;
     const seed = (n: number) =>
       env.DB.prepare(
-        "INSERT OR REPLACE INTO rate_limits (key, count, window_start) VALUES (?1, ?2, ?3)",
+        "INSERT OR REPLACE INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3)",
       )
         .bind(
           key,
@@ -324,7 +326,7 @@ describe("POST download-tokens: gates", () => {
     await addPhoto("p1");
     const key = `dl:${await clientIpHash(post("/", {}), env)}:${G}`;
     await env.DB.prepare(
-      "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 150, ?2)",
+      "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 150, ?2)",
     )
       .bind(key, new Date().toISOString().replace(/\.\d{3}Z$/, "Z"))
       .run();
@@ -461,8 +463,20 @@ describe("POST bulk", () => {
     );
     const v = (await db.select().from(schema.visitors))[0];
     await db.insert(schema.favorites).values([
-      { galleryId: G, visitorId: v.id, photoId: "c", listName: "Favoritos" },
-      { galleryId: G, visitorId: v.id, photoId: "a", listName: "Favoritos" },
+      {
+        tenantId: TENANT_1_ID,
+        galleryId: G,
+        visitorId: v.id,
+        photoId: "c",
+        listName: "Favoritos",
+      },
+      {
+        tenantId: TENANT_1_ID,
+        galleryId: G,
+        visitorId: v.id,
+        photoId: "a",
+        listName: "Favoritos",
+      },
     ]);
     const fav = (await (
       await bulk({ scope: "favorites", variant: "highres" }, { Cookie: cookie })
@@ -493,7 +507,7 @@ describe("POST bulk", () => {
     expect(await downloadRows()).toHaveLength(0);
     await db.update(schema.galleries).set({ pinHash: null });
     await env.DB.prepare(
-      "INSERT INTO rate_limits (key, count, window_start) VALUES (?1, 300, ?2)",
+      "INSERT INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', ?1, 300, ?2)",
     )
       .bind(
         `dl:${await clientIpHash(post("/", {}), env)}:${G}`,
@@ -898,7 +912,7 @@ describe("GET /dl abuse limits", () => {
   const ipHeaders = { "CF-Connecting-IP": "9.9.9.9" };
   const seedKey = (key: string, n: number, ageMs = 0) =>
     env.DB.prepare(
-      "INSERT OR REPLACE INTO rate_limits (key, count, window_start) VALUES (?1, ?2, ?3)",
+      "INSERT OR REPLACE INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3)",
     )
       .bind(key, n, new Date(Date.now() - ageMs).toISOString())
       .run();

@@ -271,6 +271,9 @@ describe("T6.45 deploy workflow", () => {
       "rate_limits",
       "settings",
       "ignored_folders",
+      // T7.2z: the platform tables too (0031 must not touch them).
+      "tenants",
+      "tenant_admins",
     ])
       expect(loop, table).toContain(table);
     expect(step).toMatch(/\bdone\b/);

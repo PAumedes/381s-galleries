@@ -51,6 +51,7 @@ function fakeDrive(opts: { status?: number; noLength?: boolean } = {}) {
 
 async function gallery(id: string, over: Record<string, unknown> = {}) {
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id,
     driveFolderId: "folder-" + id,
     slug: "s-" + id,
@@ -68,6 +69,7 @@ const VERSIONS = JSON.stringify({
 });
 async function photo(over: Record<string, unknown> = {}) {
   await db.insert(schema.photos).values({
+    tenantId: TENANT_1_ID,
     id: P,
     galleryId: GA,
     baseName: "p1",
@@ -491,7 +493,7 @@ describe("R2-miss rate limit (img:<ip>:<gallery>, 5000 / 10 min)", () => {
       env,
     );
     await env.DB.prepare(
-      "INSERT OR REPLACE INTO rate_limits (key, count, window_start) VALUES (?1, ?2, ?3)",
+      "INSERT OR REPLACE INTO rate_limits (tenant_id, key, count, window_start) VALUES ('00000000-0000-4000-8000-000000000001', ?1, ?2, ?3)",
     )
       .bind(`img:${ipHash}:${GA}`, n, nowIso())
       .run();

@@ -7,13 +7,13 @@ describe("T0r2 adversarial: schema", () => {
     await migrateDb();
     for (const n of ["a", "b"]) {
       await env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES (?,?,?,'T')",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', ?,?,?,'T')",
       )
         .bind(`r2g-${n}`, `r2f-${n}`, `r2s-${n}`)
         .run();
     }
     await env.DB.prepare(
-      "INSERT INTO photos (id, gallery_id, base_name, drive_highres_id) VALUES ('r2p-b','r2g-b','x','d')",
+      "INSERT INTO photos (tenant_id, id, gallery_id, base_name, drive_highres_id) VALUES ('00000000-0000-4000-8000-000000000001', 'r2p-b','r2g-b','x','d')",
     ).run();
   });
 
@@ -36,7 +36,7 @@ describe("T0r2 adversarial: schema", () => {
   it("empty slug is rejected", async () => {
     await expect(
       env.DB.prepare(
-        "INSERT INTO galleries (id, drive_folder_id, slug, title) VALUES ('r2g-c','r2f-c','','T')",
+        "INSERT INTO galleries (tenant_id, id, drive_folder_id, slug, title) VALUES ('00000000-0000-4000-8000-000000000001', 'r2g-c','r2f-c','','T')",
       ).run(),
     ).rejects.toThrow();
   });

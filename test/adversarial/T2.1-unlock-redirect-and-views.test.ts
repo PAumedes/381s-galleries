@@ -17,6 +17,7 @@ beforeEach(async () => {
 });
 const add = (over: Partial<typeof schema.galleries.$inferInsert> = {}) =>
   db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "boda",

@@ -29,6 +29,7 @@ beforeEach(async () => {
   await clearCache();
   noRatePrune();
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "s",

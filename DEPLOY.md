@@ -176,7 +176,9 @@ La web pública vive en `gallery.381studios.ar`. El host viejo `session.381studi
 
 ## Multi-cuenta: `TENANT_BASE_DOMAIN` (fase 7, todavía no se usa)
 
-> **Requisito previo duro:** no crees ninguna segunda fila en `tenants` (ni un segundo estudio) hasta que T7.2z esté desplegada: los índices temporales `settings_key_idx` y `rate_limits_key_idx` (únicos por `key`) harían fallar con 500 toda escritura del segundo estudio.
+> **Requisito previo levantado (T7.2z):** la migración `0031_tenant_enforce.sql` quita los índices temporales `settings_key_idx` y `rate_limits_key_idx` (únicos por `key`) y el `DEFAULT` de `tenant_id` de todas las tablas. **Desde que `0031` está aplicada en producción** (el run de Deploy de ese commit en verde) ya se puede crear un segundo estudio en `tenants`; hasta entonces no lo hagas. Después de `0031`, cualquier `INSERT` que no nombre su estudio falla con `NOT NULL`.
+>
+> **Rollback de `0031`** (y de `0029`, que reconstruyen todas las tablas de datos): el run de **Deploy** imprime, antes de `migrations apply`, el *bookmark* de Time Travel y las filas por tabla (incluye `tenants` y `tenant_admins`). Para volver atrás: `npx wrangler d1 time-travel restore DB --bookmark=<el bookmark impreso en el run de Deploy>` (ventana de 7 días en Workers Free). Si el run falló a mitad de la migración (no está verificado que `wrangler` la aplique de forma atómica), **no la reintentes a ciegas**: `0031` empieza con `DROP TRIGGER` simples, así que un reintento falla de entrada y deja intactas las copias `_bak_*`; restaurá con el comando de arriba y volvé a correr Deploy. Antes de la primera vez conviene un `npx wrangler d1 export DB --remote --output backup.sql`.
 
 La variable `TENANT_BASE_DOMAIN` (por ejemplo `shots.ar`) activa el modo multi-cuenta. **Ausente** = modo de un solo estudio, igual que hoy. Nunca la dejes vacía ni con espacios: una variable vacía es multi-cuenta sin dominio válido y **todo** host responde 404 (falla cerrado, no vuelve al modo de un estudio).
 

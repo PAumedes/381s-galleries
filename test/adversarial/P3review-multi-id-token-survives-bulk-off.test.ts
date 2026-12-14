@@ -25,6 +25,7 @@ it("tokens issued for a multi-id (bulk-gated) request stop working when allow_bu
     "galleries",
   );
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "f",
     slug: "mb",
@@ -35,6 +36,7 @@ it("tokens issued for a multi-id (bulk-gated) request stop working when allow_bu
   });
   for (const id of ["p1", "p2"])
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id,
       galleryId: G,
       baseName: id,

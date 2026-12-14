@@ -29,6 +29,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(schema.galleries);
   await db.insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
     id: G,
     driveFolderId: "folder-d",
     slug: "diseno",
@@ -90,6 +91,7 @@ describe("migration 0015_design", () => {
     expect(update).toBeTruthy();
     await db.insert(schema.galleries).values([
       {
+        tenantId: TENANT_1_ID,
         id: "d-light",
         driveFolderId: "f1",
         slug: "l",
@@ -97,6 +99,7 @@ describe("migration 0015_design", () => {
         theme: "light",
       },
       {
+        tenantId: TENANT_1_ID,
         id: "d-dark",
         driveFolderId: "f2",
         slug: "d",

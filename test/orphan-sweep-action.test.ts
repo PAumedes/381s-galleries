@@ -186,10 +186,15 @@ describe("T6.59 sweep intents: delete", () => {
 
   it("after scan and confirmation it deletes the orphans page by page and forgets the scan", async () => {
     const { f, e } = withBucket(2400);
-    await db
-      .insert(schema.galleries)
-      .values({ id: "g", driveFolderId: "d", slug: "s", title: "t" });
+    await db.insert(schema.galleries).values({
+      tenantId: TENANT_1_ID,
+      id: "g",
+      driveFolderId: "d",
+      slug: "s",
+      title: "t",
+    });
     await db.insert(schema.photos).values({
+      tenantId: TENANT_1_ID,
       id: uuid(0),
       galleryId: "g",
       baseName: "a",
