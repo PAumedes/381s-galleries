@@ -1,4 +1,4 @@
-import { adminActors, requireAdmin } from "./auth";
+import { adminIdentity, requireAdmin } from "./auth";
 import { assertTenantId } from "./tenant";
 import { NO_STORE, textResponse } from "./http";
 import { actorTag, signOAuthState } from "./oauth-state";
@@ -48,8 +48,8 @@ export async function handleConnect(
   await requireAdmin(request, env, tenantId);
   assertTenantId(tenantId);
   const redirectUri = oauthRedirectUri(env, request);
-  const actor = (await adminActors(request, env, tenantId))[0];
-  if (!redirectUri || actor === undefined) return badRequest();
+  const actor = await adminIdentity(request, env, tenantId);
+  if (!redirectUri || actor === null) return badRequest();
   const state = await signOAuthState(env, {
     t: tenantId,
     a: await actorTag(env, actor),

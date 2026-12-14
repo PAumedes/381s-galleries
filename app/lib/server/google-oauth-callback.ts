@@ -1,4 +1,4 @@
-import { adminActors, requireAdmin } from "./auth";
+import { adminIdentity, requireAdmin } from "./auth";
 import { forTenant } from "./tenant-db";
 import { NO_STORE } from "./http";
 import { badRequest, type FlowEnv } from "./google-oauth-flow";
@@ -59,10 +59,10 @@ export async function handleCallback(
   const origin = await tenantReturnOrigin(env, tenantId, request);
   if (!origin) return badRequest();
   await requireAdmin(request, env, tenantId);
-  const tag = await Promise.all(
-    (await adminActors(request, env, tenantId)).map((a) => actorTag(env, a)),
-  );
-  if (!tag.includes(state.a)) return badRequest();
+  const actor = await adminIdentity(request, env, tenantId);
+  if (actor === null || (await actorTag(env, actor)) !== state.a) {
+    return badRequest();
+  }
   if (!(await consumeState(env, tenantId, state.n, state.exp))) {
     return badRequest();
   }

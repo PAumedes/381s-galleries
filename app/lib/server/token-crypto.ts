@@ -2,6 +2,7 @@ import {
   b64urlDecode,
   b64urlEncode,
   decryptSecret,
+  encryptSecret,
   hkdfBytes,
   tokenKeyBytes,
 } from "./crypto";
@@ -85,4 +86,31 @@ export async function decryptTenantSecret(
     b64urlDecode(ctB64),
   );
   return { plain: dec.decode(pt), legacy: false };
+}
+
+/**
+ * Tenant #1 keeps WRITING the legacy envelope unless `TOKEN_V2_TENANT1` is
+ * exactly "1": the previous release reads a 3-part value as malformed and
+ * disconnects, so a rollback after a v2 write would lose the owner's Google
+ * connection. Every other tenant always writes v2 (none existed before T7.5).
+ * Reads accept both for tenant #1 regardless.
+ */
+export function writesV2(
+  env: { TOKEN_V2_TENANT1?: string },
+  tenantId: string,
+): boolean {
+  return tenantId !== TENANT_1_ID || env.TOKEN_V2_TENANT1 === "1";
+}
+
+/** Encrypts for storage under `purpose` with the envelope `writesV2` allows. */
+export async function sealTenantSecret(
+  env: { TOKEN_KEY: string; TOKEN_V2_TENANT1?: string },
+  tenantId: string,
+  purpose: string,
+  plain: string,
+): Promise<string> {
+  assertTenantId(tenantId);
+  return writesV2(env, tenantId)
+    ? encryptTenantSecret(plain, env.TOKEN_KEY, tenantId, purpose)
+    : encryptSecret(plain, env.TOKEN_KEY);
 }

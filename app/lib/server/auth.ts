@@ -339,23 +339,23 @@ function devAdminBypass(request: Request, env: AdminEnv): boolean {
 export const DEV_ADMIN_ACTOR = "dev-admin";
 
 /**
- * WHO is acting: the Access-verified emails of this request that are admins of
- * `tenantId` (the dev bypass answers `DEV_ADMIN_ACTOR`). Empty = not an admin.
- * The OAuth flow binds its state to this identity.
+ * THE one identity acting: the single Access-verified email of this request
+ * when it is an admin of `tenantId` (the dev bypass answers `DEV_ADMIN_ACTOR`).
+ * Null when there is none, it is not an admin of the tenant, or several valid
+ * cookies carry DIFFERENT emails (a planted sibling-subdomain cookie must not
+ * let a request pose as two people). The OAuth flow binds its state to it.
  */
-export async function adminActors(
+export async function adminIdentity(
   request: Request,
   env: AdminEnv,
   tenantId: string,
-): Promise<string[]> {
-  const out: string[] = [];
-  for (const email of await verifiedEmails(request, env)) {
-    if (await isTenantAdmin(env, tenantId, email)) out.push(email);
+): Promise<string | null> {
+  const emails = await verifiedEmails(request, env);
+  if (emails.length > 1) return null;
+  if (emails.length === 1) {
+    return (await isTenantAdmin(env, tenantId, emails[0])) ? emails[0] : null;
   }
-  if (out.length === 0 && devAdminBypass(request, env)) {
-    out.push(DEV_ADMIN_ACTOR);
-  }
-  return out;
+  return devAdminBypass(request, env) ? DEV_ADMIN_ACTOR : null;
 }
 
 const verdicts = new WeakMap<

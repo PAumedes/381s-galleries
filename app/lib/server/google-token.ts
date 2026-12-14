@@ -8,7 +8,11 @@ import {
 } from "./settings";
 import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
-import { decryptTenantSecret, encryptTenantSecret } from "./token-crypto";
+import {
+  decryptTenantSecret,
+  sealTenantSecret,
+  writesV2,
+} from "./token-crypto";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
@@ -18,7 +22,11 @@ const EXPIRY_MARGIN_MS = 300_000;
 
 export type GoogleEnv = Pick<
   Env,
-  "DB" | "TOKEN_KEY" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET"
+  | "DB"
+  | "TOKEN_KEY"
+  | "GOOGLE_CLIENT_ID"
+  | "GOOGLE_CLIENT_SECRET"
+  | "TOKEN_V2_TENANT1"
 >;
 export type FetchImpl = (
   input: RequestInfo | URL,
@@ -54,11 +62,11 @@ async function cacheAccessToken(
   onlyIfRefresh?: string,
 ) {
   const expiresAt = nowMs + expiresInSec * 1000 - EXPIRY_MARGIN_MS;
-  const value = await encryptTenantSecret(
-    JSON.stringify({ token, expiresAt }),
-    env.TOKEN_KEY,
+  const value = await sealTenantSecret(
+    env,
     tenantId,
     ACCESS_KEY,
+    JSON.stringify({ token, expiresAt }),
   );
   if (onlyIfRefresh === undefined) {
     await putTenantSetting(env, tenantId, ACCESS_KEY, value);
@@ -138,12 +146,7 @@ export async function exchangeCode(
     env,
     tenantId,
     REFRESH_KEY,
-    await encryptTenantSecret(
-      body.refresh_token,
-      env.TOKEN_KEY,
-      tenantId,
-      REFRESH_KEY,
-    ),
+    await sealTenantSecret(env, tenantId, REFRESH_KEY, body.refresh_token),
   );
   await cacheAccessToken(
     env,
@@ -209,13 +212,14 @@ async function refresh(
     now(),
     enc,
   );
-  if (opened.legacy)
+  // Opt-in (TOKEN_V2_TENANT1): the previous release cannot read v2.
+  if (opened.legacy && writesV2(env, tenantId))
     await upgradeLegacyRefresh(env, tenantId, enc, refreshToken);
   return body.access_token;
 }
 
 /**
- * Lazy migration of tenant #1's pre-T7.5 refresh token to the v2 envelope,
+ * Lazy migration of tenant #1's pre-T7.5 refresh token to the v2 envelope (only with TOKEN_V2_TENANT1=1),
  * only if the row still holds the value that was read (a reconnect that raced
  * the refresh wins).
  */
@@ -225,12 +229,7 @@ async function upgradeLegacyRefresh(
   legacy: string,
   plain: string,
 ) {
-  const value = await encryptTenantSecret(
-    plain,
-    env.TOKEN_KEY,
-    tenantId,
-    REFRESH_KEY,
-  );
+  const value = await sealTenantSecret(env, tenantId, REFRESH_KEY, plain);
   await forTenant(env, tenantId)
     .prepare(
       "UPDATE settings SET value = ?3 WHERE tenant_id = ?1 AND key = ?2 AND value = ?4",

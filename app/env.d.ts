@@ -30,6 +30,12 @@ interface __SecretEnv {
    * (not https, a path, credentials) = every connect fails closed.
    */
   OAUTH_CALLBACK_ORIGIN?: string;
+  /**
+   * "1" lets tenant #1 WRITE the v2 token envelope (T7.5). Unset/anything else:
+   * tenant #1 keeps writing the legacy one, which the previous release reads,
+   * so a rollback never disconnects the owner. Reads accept both always.
+   */
+  TOKEN_V2_TENANT1?: string;
   /** Optional public contact email shown on /privacy (unset by default). */
   PUBLIC_CONTACT_EMAIL?: string;
 }

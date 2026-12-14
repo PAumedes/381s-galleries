@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { TENANT_1_ID } from "../../app/lib/constants";
 import { handleCallback } from "../../app/lib/server/google-oauth-callback";
 import { handleConnect } from "../../app/lib/server/google-oauth-flow";
 import { isGoogleConnectedFor } from "../../app/lib/server/google-token";

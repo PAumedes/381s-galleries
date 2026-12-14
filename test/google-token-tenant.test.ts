@@ -182,7 +182,8 @@ describe("T7.5 failed decrypt fails closed and keeps the rows", () => {
   });
 });
 
-describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy)", () => {
+describe("T7.5 lazy migration of tenant #1's legacy rows (TOKEN_V2_TENANT1=1; no reconnect at deploy)", () => {
+  const ev2 = { ...e, TOKEN_V2_TENANT1: "1" } as Env;
   async function legacyOwner(expiresInMs = 3_600_000) {
     await put(TENANT_1_ID, R, await encryptSecret("RT-OWNER", e.TOKEN_KEY));
     await put(
@@ -202,7 +203,7 @@ describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy
     await legacyOwner();
     const before = await raw(TENANT_1_ID, A);
     const f = refreshing("X");
-    expect(await getTenantAccessToken(e, TENANT_1_ID, { fetchImpl: f })).toBe(
+    expect(await getTenantAccessToken(ev2, TENANT_1_ID, { fetchImpl: f })).toBe(
       "ACC-OWNER",
     );
     expect(f).not.toHaveBeenCalled();
@@ -212,7 +213,7 @@ describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy
   it("the next refresh uses the legacy refresh token and re-encrypts BOTH rows as v2", async () => {
     await legacyOwner(-1000);
     const f = refreshing("NEW-ACC");
-    expect(await getTenantAccessToken(e, TENANT_1_ID, { fetchImpl: f })).toBe(
+    expect(await getTenantAccessToken(ev2, TENANT_1_ID, { fetchImpl: f })).toBe(
       "NEW-ACC",
     );
     expect(posted(f).get("refresh_token")).toBe("RT-OWNER");
@@ -227,7 +228,7 @@ describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy
     // and the migrated rows keep working
     const f2 = refreshing("AGAIN");
     expect(
-      await getTenantAccessToken(e, TENANT_1_ID, {
+      await getTenantAccessToken(ev2, TENANT_1_ID, {
         forceRefresh: true,
         fetchImpl: f2,
       }),
@@ -237,13 +238,13 @@ describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy
 
   it("a forced refresh migrates too, and the access cache holds the new token", async () => {
     await legacyOwner();
-    await getTenantAccessToken(e, TENANT_1_ID, {
+    await getTenantAccessToken(ev2, TENANT_1_ID, {
       forceRefresh: true,
       fetchImpl: refreshing("F1"),
     });
     expect((await raw(TENANT_1_ID, R))!.startsWith("v2.")).toBe(true);
     const f = refreshing("never");
-    expect(await getTenantAccessToken(e, TENANT_1_ID, { fetchImpl: f })).toBe(
+    expect(await getTenantAccessToken(ev2, TENANT_1_ID, { fetchImpl: f })).toBe(
       "F1",
     );
     expect(f).not.toHaveBeenCalled();
@@ -254,7 +255,7 @@ describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy
     const rt = await raw(TENANT_1_ID, R);
     const at = await raw(TENANT_1_ID, A);
     await expect(
-      getTenantAccessToken(e, TENANT_1_ID, {
+      getTenantAccessToken(ev2, TENANT_1_ID, {
         fetchImpl: vi.fn(async () => json({}, 500)),
       }),
     ).rejects.toThrow();
@@ -265,10 +266,10 @@ describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy
   it("a reconnect during the refresh is not overwritten by the migration", async () => {
     await legacyOwner(-1000);
     const f = vi.fn(async () => {
-      await exchangeCode(e, TENANT_1_ID, "c", REDIRECT, grant("RT-NEW"));
+      await exchangeCode(ev2, TENANT_1_ID, "c", REDIRECT, grant("RT-NEW"));
       return json({ access_token: "STALE", expires_in: 3600 });
     });
-    await getTenantAccessToken(e, TENANT_1_ID, { fetchImpl: f });
+    await getTenantAccessToken(ev2, TENANT_1_ID, { fetchImpl: f });
     const rt = (await raw(TENANT_1_ID, R))!;
     expect(
       (await decryptTenantSecret(rt, e.TOKEN_KEY, TENANT_1_ID, R)).plain,
@@ -279,9 +280,75 @@ describe("T7.5 lazy migration of tenant #1's legacy rows (no reconnect at deploy
     await legacyOwner(-1000);
     expect(await isGoogleConnectedFor(e, T2)).toBe(false);
     await expect(
-      getTenantAccessToken(e, T2, { fetchImpl: refreshing("X") }),
+      getTenantAccessToken(ev2, T2, { fetchImpl: refreshing("X") }),
     ).rejects.toBeInstanceOf(GoogleAuthError);
     expect(await getTenantSetting(e, T2, R)).toBeUndefined();
+  });
+});
+
+describe("T7.5 rollback safety: tenant #1 keeps the legacy envelope unless TOKEN_V2_TENANT1 is '1'", () => {
+  const isLegacy = (v?: string) => v !== undefined && v.split(".").length === 2;
+  const seedLegacy = async () => {
+    await put(TENANT_1_ID, R, await encryptSecret("RT-OWNER", e.TOKEN_KEY));
+    await put(
+      TENANT_1_ID,
+      A,
+      await encryptSecret(
+        JSON.stringify({ token: "OLD", expiresAt: Date.now() - 1000 }),
+        e.TOKEN_KEY,
+      ),
+    );
+  };
+
+  it.each([undefined, "", "0", "true", "11", " 1"])(
+    "flag %j: a refresh leaves tenant #1's rows legacy and usable",
+    async (flag) => {
+      const env2 = { ...e, TOKEN_V2_TENANT1: flag } as Env;
+      await seedLegacy();
+      const rt = await raw(TENANT_1_ID, R);
+      expect(
+        await getTenantAccessToken(env2, TENANT_1_ID, {
+          fetchImpl: refreshing("NEW"),
+        }),
+      ).toBe("NEW");
+      expect(await raw(TENANT_1_ID, R)).toBe(rt);
+      expect(isLegacy(await raw(TENANT_1_ID, A))).toBe(true);
+      // still opens with the plain key: the previous release can read it
+      const { decryptSecret } = await import("../app/lib/server/crypto");
+      expect(
+        await decryptSecret((await raw(TENANT_1_ID, A))!, e.TOKEN_KEY),
+      ).toContain("NEW");
+    },
+  );
+
+  it("a reconnect of tenant #1 writes legacy rows by default and v2 with the flag", async () => {
+    await exchangeCode(e, TENANT_1_ID, "c", REDIRECT, grant("RT-1"));
+    expect(isLegacy(await raw(TENANT_1_ID, R))).toBe(true);
+    expect(isLegacy(await raw(TENANT_1_ID, A))).toBe(true);
+    await exchangeCode(
+      { ...e, TOKEN_V2_TENANT1: "1" } as Env,
+      TENANT_1_ID,
+      "c",
+      REDIRECT,
+      grant("RT-2"),
+    );
+    expect((await raw(TENANT_1_ID, R))!.startsWith("v2.")).toBe(true);
+  });
+
+  it("other tenants always write v2, flag or not", async () => {
+    await exchangeCode(e, T2, "c", REDIRECT, grant("RT-B"));
+    expect((await raw(T2, R))!.startsWith("v2.")).toBe(true);
+  });
+
+  it("with the flag later switched off, v2 rows of tenant #1 are still read (no data loss)", async () => {
+    const on = { ...e, TOKEN_V2_TENANT1: "1" } as Env;
+    await exchangeCode(on, TENANT_1_ID, "c", REDIRECT, grant("RT-1"));
+    expect(
+      await getTenantAccessToken(e, TENANT_1_ID, {
+        forceRefresh: true,
+        fetchImpl: refreshing("X"),
+      }),
+    ).toBe("X");
   });
 });
 
