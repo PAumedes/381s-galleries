@@ -128,7 +128,7 @@ Creá hasta seis recetas de proceso (las dos con marca de agua son opcionales) (
 
 Desde T7.3 la app guarda todas las imágenes y logos en `t/<id del estudio>/...` dentro del bucket de R2. Las imágenes que ya estaban (sin prefijo) **siguen funcionando** mientras tanto: el sitio busca primero la ubicación nueva y, solo para el estudio original, también la vieja. La app nunca escribe en la ubicación vieja. Cuando quieras, pasá lo viejo a lo nuevo, **sin consola**, desde **Ajustes** (`/admin/setup`) → **"Mantenimiento: archivos de la versión anterior"** (solo se muestra en el estudio original):
 
-1. **Paso 1: copiar archivos.** Tocá el botón; la página sigue sola de a tandas (no borra nada). Repetí **hasta que el resumen diga "Pendientes: 0"** (si queda algún pendiente por un error de R2, volvé a tocar "Paso 1": es seguro repetirlo, lo que ya está copiado se salta).
+1. **Paso 1: copiar archivos.** Tocá el botón; la página sigue sola de a tandas (no borra nada). Repetí **hasta que el resumen diga "Pendientes (con error): 0"** (si queda algún pendiente por un error de R2, volvé a tocar "Paso 1": es seguro repetirlo, lo que ya está copiado se salta).
 2. **Revisá el sitio:** abrí una galería, una portada y el logo (admin y público): todo debe verse igual. Las imágenes se sirven de la copia nueva.
 3. **Paso 2: borrar los archivos viejos ya copiados.** Marcá la casilla y tocá el botón. Solo borra un archivo viejo si su copia nueva existe y es idéntica: mismo tamaño, mismo contenido (etag), mismos metadatos y mismo tipo. Lo demás se conserva y se cuenta aparte. También sigue sola hasta el final y es seguro repetirla.
 
