@@ -68,7 +68,7 @@ describe("T7.3 adversarial: delete-legacy verification", () => {
       env,
       T1,
       SETTINGS_KEYS.logoOnLight,
-      JSON.stringify({ t: "png", v }),
+      JSON.stringify({ t: "image/png", v }),
     );
     await env.CACHE.put(`brand/logo-on-light-${v}`, body, {
       httpMetadata: { contentType: "image/png" },
@@ -77,6 +77,15 @@ describe("T7.3 adversarial: delete-legacy verification", () => {
     await env.CACHE.put(`${NEW}brand/logo-on-light-${v}`, body, {
       httpMetadata: { contentType: "image/png" },
     });
+    const serve = () =>
+      serveLogo(
+        new Request("https://x/brand/logo"),
+        "on-light",
+        env as Env,
+        T1,
+      );
+    // precondition: before the delete step the legacy object is served
+    expect((await serve()).status).toBe(200);
     await walkAll(deleteLegacyPage, env as Env);
     const res = await serveLogo(
       new Request("https://x/brand/logo"),
