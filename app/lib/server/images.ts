@@ -11,11 +11,11 @@ import {
 import {
   adminImageToken,
   IMMUTABLE_CACHE_CONTROL,
-  cacheKey,
   imageVersionToken,
   resolveSource,
 } from "./image-source";
 import type { Source } from "./image-source";
+import { photoReadKeys, readFirst } from "./r2-keys";
 import { servedPhoto } from "./photo-versions";
 import { loadVisiblePhoto } from "./image-photo";
 import { hit as rateHit, retryAfterFor, type RateRule } from "./rate-limit";
@@ -164,24 +164,23 @@ async function cacheControlFor(
   return admin ? "private, no-store" : "private, max-age=600";
 }
 
-/** R2 lookup; a warm already fetching this very file is waited for instead of a second Drive stream. */
+/**
+ * R2 lookup: the tenant's key first, then (tenant #1 only, until the legacy
+ * keys are copied and removed) the legacy key. A warm already fetching this
+ * very file into the new key is waited for instead of a second Drive stream.
+ */
 async function readCached(
   env: Env,
-  key: string,
+  keys: string[],
   src: Source,
   bypass: boolean,
 ): Promise<R2ObjectBody | null> {
-  const lookup = async () => {
-    if (bypass) return null;
-    const found = await env.CACHE.get(key);
-    if (found && !isValidHit(found, src)) {
-      await found.body.cancel();
-      return null;
-    }
-    return found;
-  };
+  const lookup = async () =>
+    bypass
+      ? null
+      : readFirst(env.CACHE, keys, (found) => isValidHit(found, src));
   const hit = await lookup();
-  const pending = hit || bypass ? undefined : pendingFill(key, src);
+  const pending = hit || bypass ? undefined : pendingFill(keys[0], src);
   if (!pending) return hit;
   await waitForFill(pending);
   return lookup();
@@ -355,7 +354,7 @@ export async function serveImage(
   // they bypass the cache. A watermarked file in Prueba is exactly what the
   // public gets: it reads (validated by isValidHit) and fills the same key.
   const adminClean = admin && (src.watermark ? !proofing : proofing);
-  const key = cacheKey(photo, v);
+  const keys = photoReadKeys(deps.tenantId, photo, v);
   const cacheControl = await cacheControlFor(
     request,
     env,
@@ -363,7 +362,7 @@ export async function serveImage(
     proofing,
     admin,
   );
-  const hit = await readCached(env, key, src, adminClean);
+  const hit = await readCached(env, keys, src, adminClean);
   if (hit) return cachedResponse(request, hit, cacheControl);
 
   if (!admin) {
@@ -380,7 +379,7 @@ export async function serveImage(
   return streamAndCache(fetched.upstream, {
     env,
     ctx,
-    key,
+    key: keys[0],
     src,
     cacheControl,
     adminClean,

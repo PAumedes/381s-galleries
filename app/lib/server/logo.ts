@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { schema } from "../../db";
 import { TENANT_1_ID } from "../constants";
 import { assertTenantId } from "./tenant";
+import { readFirst, readKeys, tenantKey } from "./r2-keys";
 import { forTenant } from "./tenant-db";
 import {
   deleteTenantSetting,
@@ -48,8 +49,17 @@ const SLOTS: Record<LogoVariant, { r2Prefix: string; setting: string }> = {
     setting: SETTINGS_KEYS.logoOnDark,
   },
 };
-const r2KeyOf = (variant: LogoVariant, v: string) =>
+/** Tenant-independent object name; `r2-keys` turns it into the tenant's key (and tenant #1's legacy key). */
+const nameOf = (variant: LogoVariant, v: string) =>
   `${SLOTS[variant].r2Prefix}-${v}`;
+
+/** Best-effort delete of a logo object under every key it may have (the tenant's, plus tenant #1's legacy one). */
+const dropObject = (
+  env: Pick<Env, "CACHE">,
+  tenantId: string,
+  variant: LogoVariant,
+  v: string,
+) => env.CACHE.delete(readKeys(tenantId, nameOf(variant, v))).catch(() => {});
 
 /**
  * Reads a request body but gives up (null) as soon as it exceeds `max`:
@@ -154,10 +164,10 @@ export async function getLogoVersions(
 }
 
 /**
- * Content hash that names the R2 object. The bucket is shared until T7.3
- * prefixes keys per tenant, so another tenant's identical file must get its
- * own key (else its reset would delete this tenant's object): every tenant but
- * #1 (whose keys stay byte-for-byte what they were) mixes its id in.
+ * Content hash that names the R2 object (under the tenant's `t/<id>/` prefix
+ * since T7.3). Every tenant but #1 mixes its id in: that predates the prefix and
+ * is kept so tenant #1's versions (and its legacy keys) stay byte-for-byte what
+ * they were, and no tenant's `?v=` is another tenant's content hash.
  */
 async function versionOf(
   b: Uint8Array<ArrayBuffer>,
@@ -191,7 +201,7 @@ export async function saveLogo(
   const check = validateLogo(bytes);
   if (!check.ok) return check;
   const v = await versionOf(bytes, tenantId);
-  const key = r2KeyOf(variant, v);
+  const key = tenantKey(tenantId, nameOf(variant, v));
   await env.CACHE.put(key, bytes, {
     httpMetadata: { contentType: check.type },
     customMetadata: { v },
@@ -210,7 +220,7 @@ export async function saveLogo(
     throw err;
   }
   if (previous && previous.v !== v)
-    await env.CACHE.delete(r2KeyOf(variant, previous.v)).catch(() => {});
+    await dropObject(env, tenantId, variant, previous.v);
   return check;
 }
 
@@ -225,7 +235,7 @@ export async function resetLogos(
     await deleteTenantSetting(env, tenantId, SLOTS[variant].setting);
   for (const variant of LOGO_VARIANTS) {
     const m = metas[variant];
-    if (m) await env.CACHE.delete(r2KeyOf(variant, m.v)).catch(() => {});
+    if (m) await dropObject(env, tenantId, variant, m.v);
   }
 }
 
@@ -240,8 +250,12 @@ export async function serveLogo(
   if (!isLogoVariant(variant)) return logoNotFound();
   const meta = (await readMetas(env, tenantId))[variant];
   if (!meta) return logoNotFound();
-  const obj = await env.CACHE.get(r2KeyOf(variant, meta.v));
-  if (!obj || obj.customMetadata?.v !== meta.v) return logoNotFound();
+  const obj = await readFirst(
+    env.CACHE,
+    readKeys(tenantId, nameOf(variant, meta.v)),
+    (o) => o.customMetadata?.v === meta.v,
+  );
+  if (!obj) return logoNotFound();
   const asked = new URL(request.url).searchParams.get("v");
   return logoResponse(
     obj,

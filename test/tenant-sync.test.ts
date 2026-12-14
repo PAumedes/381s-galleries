@@ -718,10 +718,13 @@ describe("T7.2d pending R2 deletes per tenant", () => {
   it("B's run flushes B's list only; A's list, setting and R2 objects stay", async () => {
     await put(T1, SETTINGS_KEYS.r2PendingDeletes, JSON.stringify(["ghost-a"]));
     await put(T2, SETTINGS_KEYS.r2PendingDeletes, JSON.stringify(["ghost-b"]));
+    await env.CACHE.put(`t/${T1}/ghost-a/thumb`, "x");
+    await env.CACHE.put(`t/${T2}/ghost-b/thumb`, "x");
+    // a legacy key is tenant #1's: B's run never touches it
     await env.CACHE.put("ghost-a/thumb", "x");
-    await env.CACHE.put("ghost-b/thumb", "x");
     await sync(T2, driveB(false));
-    expect(await env.CACHE.head("ghost-b/thumb")).toBeNull();
+    expect(await env.CACHE.head(`t/${T2}/ghost-b/thumb`)).toBeNull();
+    expect(await env.CACHE.head(`t/${T1}/ghost-a/thumb`)).not.toBeNull();
     expect(await env.CACHE.head("ghost-a/thumb")).not.toBeNull();
     expect(await setting(T1, SETTINGS_KEYS.r2PendingDeletes)).toBe(
       JSON.stringify(["ghost-a"]),
@@ -1546,8 +1549,10 @@ describe("T7.2d warm after sync is per tenant", () => {
     expect(await setting(T1, SETTINGS_KEYS.warmPendingPrefix + GA)).toBe(
       "2026-03-01T00:00:00.000Z",
     );
-    expect(await env.CACHE.head(`${GA.slice(-3)}p0/thumb`)).toBeNull();
-    expect(await env.CACHE.head(`${GB.slice(-3)}p0/thumb`)).not.toBeNull();
+    expect(await env.CACHE.head(`t/${T1}/${GA.slice(-3)}p0/thumb`)).toBeNull();
+    expect(
+      await env.CACHE.head(`t/${T2}/${GB.slice(-3)}p0/thumb`),
+    ).not.toBeNull();
     // The cursor rows of the walk belong to B.
     const cursors = (await all(
       "SELECT tenant_id, key FROM settings WHERE key LIKE 'warm_cursor:%'",
@@ -1618,8 +1623,10 @@ describe("T7.2d warm after sync is per tenant", () => {
       },
     );
     await Promise.all(jobs);
-    expect(await env.CACHE.head(`${GB.slice(-3)}p0/thumb`)).not.toBeNull();
-    expect(await env.CACHE.head(`${GA.slice(-3)}p0/thumb`)).toBeNull();
+    expect(
+      await env.CACHE.head(`t/${T2}/${GB.slice(-3)}p0/thumb`),
+    ).not.toBeNull();
+    expect(await env.CACHE.head(`t/${T1}/${GA.slice(-3)}p0/thumb`)).toBeNull();
   });
 
   it("B's mark is cleared when its walk finishes, A's mark stays", async () => {

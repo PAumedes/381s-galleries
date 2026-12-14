@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../app/lib/constants";
-import { clearCache } from "./support/cache";
+import { clearCache, K } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -86,7 +86,7 @@ async function photos(n: number, over: Record<string, unknown> = {}) {
   }
 }
 const cached = async (id: string, v: string) =>
-  (await env.CACHE.head(`${id}/${v}`)) !== null;
+  (await env.CACHE.head(K(`${id}/${v}`))) !== null;
 
 beforeEach(async () => {
   await db.delete(schema.galleries);
@@ -172,7 +172,7 @@ describe("T6.30 warmGalleryOnOpen", () => {
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every((c) => c.startsWith("WM-"))).toBe(true);
     for (const v of ["thumb", "view-sm", "view-lg"]) {
-      const h = await env.CACHE.head(`p000/${v}`);
+      const h = await env.CACHE.head(K(`p000/${v}`));
       expect(h?.customMetadata?.fileId).toBe("WM-p000");
       expect(h?.customMetadata?.wm).toBe("1");
     }
@@ -368,6 +368,8 @@ describe("T6.30 adversary fixes", () => {
     await warmGalleryOnOpen(e, TENANT_1_ID, drive, SLUG);
     expect(calls).toEqual(["WM-p000"]);
     for (const v of ["thumb", "view-sm", "view-lg"])
-      expect((await env.CACHE.head(`p000/${v}`))?.customMetadata?.wm).toBe("1");
+      expect((await env.CACHE.head(K(`p000/${v}`)))?.customMetadata?.wm).toBe(
+        "1",
+      );
   });
 });

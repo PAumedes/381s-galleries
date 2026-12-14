@@ -33,17 +33,28 @@ import { seedVersioned } from "./support/versions";
 /** T6.59 orphan cache sweep: scan (dry run) and delete, page by page. */
 const db = getDb(env);
 const GID = "g-sweep";
-import { VARIANTS } from "./support/fake-r2";
+import { T1_PREFIX, VARIANTS } from "./support/fake-r2";
+import { LEGACY_PREFIXES } from "../app/lib/server/r2-legacy";
 /** Far enough ahead that every object just uploaded is older than the safety age. */
 const LATER = new Date(Date.now() + 2 * SWEEP_MIN_AGE_MS);
+/** Writes the variants of a photo under tenant #1's prefix (T7.3). */
 const put = (id: string, entry = "") =>
-  Promise.all(VARIANTS.map((v) => env.CACHE.put(`${id}${entry}/${v}`, "xxxx")));
+  Promise.all(
+    VARIANTS.map((v) =>
+      env.CACHE.put(`${T1_PREFIX}${id}${entry}/${v}`, "xxxx"),
+    ),
+  );
 const keys = async () => {
   const out: string[] = [];
   let cursor: string | undefined;
   for (;;) {
     const page = await env.CACHE.list({ cursor });
-    out.push(...page.objects.map((o) => o.key));
+    // Tenant #1's prefix is stripped, so the expectations read as the entry names.
+    out.push(
+      ...page.objects.map((o) =>
+        o.key.startsWith(T1_PREFIX) ? o.key.slice(T1_PREFIX.length) : o.key,
+      ),
+    );
     if (!page.truncated) return out.sort();
     cursor = page.cursor;
   }
@@ -217,7 +228,7 @@ describe("T6.59 scan decides what is an orphan", () => {
       `x/${uuid(1)}/thumb`,
       `${uuid(1)}/v2/thumb/extra`,
     ];
-    await Promise.all(odd.map((k) => env.CACHE.put(k, "x")));
+    await Promise.all(odd.map((k) => env.CACHE.put(`${T1_PREFIX}${k}`, "x")));
     await put(uuid(9));
     const scan = await run("scan");
     expect(scan.totals).toMatchObject({ ignored: odd.length, orphans: 3 });
@@ -249,11 +260,13 @@ describe("T6.59 delete", () => {
     await put(uuid(1));
     await put(uuid(2));
     const real = env.CACHE;
+    let added = 0;
     const bucket = {
       delete: (k: string | string[]) => real.delete(k),
       list: async (o?: R2ListOptions) => {
         const page = await real.list(o);
-        await addPhoto(uuid(1)); // the owner's sync adds it right after the listing
+        // the owner's sync adds it right after the (first) listing
+        if (!added++) await addPhoto(uuid(1));
         return page;
       },
     };
@@ -318,7 +331,8 @@ describe("T6.59 pages, budgets and resuming (fake bucket of 5400 keys)", () => {
       totals = page.totals;
       requests++;
     } while (cursor);
-    expect(requests).toBe(6);
+    // six pages under the tenant prefix, then the sixteen (empty) legacy prefixes
+    expect(requests).toBe(6 + LEGACY_PREFIXES.length);
     expect(Math.max(...perRequest)).toBeLessThanOrEqual(
       SWEEP_WORST_CASE_D1_QUERIES,
     );
@@ -377,7 +391,8 @@ describe("T6.59 pages, budgets and resuming (fake bucket of 5400 keys)", () => {
 
   it("a page of 1000 distinct single-key photos stays inside the query budget", async () => {
     const f = fakeBucket(0);
-    for (let i = 0; i < 1000; i++) f.live.add(`${uuid(i)}/v2/thumb`);
+    for (let i = 0; i < 1000; i++)
+      f.live.add(`${T1_PREFIX}${uuid(i)}/v2/thumb`);
     for (let i = 0; i < 1000; i += 2) await addPhoto(uuid(i));
     const prepare = vi.spyOn(env.DB, "prepare");
     const page = await sweepPage(

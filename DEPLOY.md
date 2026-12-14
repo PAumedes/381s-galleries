@@ -124,6 +124,16 @@ Creá hasta seis recetas de proceso (las dos con marca de agua son opcionales) (
 - **Cambios de código:** al hacer merge a `main`, el workflow **Deploy** despliega solo (corre lint, tipos, build y tests en paralelo; si todo pasa, aplica migraciones nuevas y publica el mismo build que se probó, sin recompilar; para revertir este comportamiento, revertí el commit del workflow). Si todavía no corriste Setup, Deploy avisa "Run the Setup workflow first" y no hace nada.
 - **Cambiar un secret** (por ej. rotar el secreto de Google): actualizalo en GitHub y volvé a ejecutar **Setup**.
 
+### Después del deploy de T7.3: pasar las imágenes guardadas al prefijo del estudio (una sola vez)
+
+Desde T7.3 la app guarda todas las imágenes y logos en `t/<id del estudio>/...` dentro del bucket de R2. Las imágenes que ya estaban (sin prefijo) **siguen funcionando** mientras tanto: el sitio busca primero la ubicación nueva y, solo para el estudio original, también la vieja. La app nunca escribe en la ubicación vieja. Cuando quieras, pasá lo viejo a lo nuevo, **sin consola**, desde **Ajustes** (`/admin/setup`) → **"Mantenimiento: archivos de la versión anterior"** (solo se muestra en el estudio original):
+
+1. **Paso 1: copiar archivos.** Tocá el botón; la página sigue sola de a tandas (no borra nada). Repetí **hasta que el resumen diga "Pendientes: 0"** (si queda algún pendiente por un error de R2, volvé a tocar "Paso 1": es seguro repetirlo, lo que ya está copiado se salta).
+2. **Revisá el sitio:** abrí una galería, una portada y el logo (admin y público): todo debe verse igual. Las imágenes se sirven de la copia nueva.
+3. **Paso 2: borrar los archivos viejos ya copiados.** Marcá la casilla y tocá el botón. Solo borra un archivo viejo si su copia nueva existe y pesa lo mismo; lo demás se conserva y se informa ("conservados"). También sigue sola hasta el final y es seguro repetirla.
+
+Los archivos viejos que ya no usa ninguna foto (huérfanos) no se copian: los limpia "Buscar archivos huérfanos" (mismo bloque de Mantenimiento). Si algo falla a medio camino no se pierde nada: el sitio sigue leyendo la ubicación vieja hasta que borres.
+
 ## 9. Problemas comunes
 
 | Síntoma | Causa y solución |

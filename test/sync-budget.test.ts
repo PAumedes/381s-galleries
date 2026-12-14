@@ -1,3 +1,4 @@
+import { entriesPerDeleteCall } from "../app/lib/server/r2-keys";
 import { TENANT_1_ID } from "../app/lib/constants";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -400,22 +401,28 @@ describe("T-refactor-runSync: pending R2 delete bookkeeping", () => {
     expect(await setting("r2_pending_deletes")).toBeUndefined();
   });
 
-  it("duplicate pending ids are deleted once (3 keys, not 6)", async () => {
+  it("duplicate pending ids are deleted once (tenant #1: 3 new keys and their 3 legacy keys, not 12)", async () => {
     await putSetting("r2_pending_deletes", JSON.stringify(["p1", "p1"]));
     const { ec, calls } = cacheEnv(() => false);
     await runSync(ec, TENANT_1_ID, { drive: library(), budget: BIG, now: NOW });
-    expect(calls[0]).toEqual(["p1/thumb", "p1/view-sm", "p1/view-lg"]);
+    expect(calls[0]).toEqual(
+      ["thumb", "view-sm", "view-lg"].flatMap((v) => [
+        `t/${TENANT_1_ID}/p1/${v}`,
+        `p1/${v}`,
+      ]),
+    );
   });
 
   it("after a partial failure only the ids not yet deleted stay pending", async () => {
     const ids = Array.from({ length: 400 }, (_, i) => `q${i}`);
     await putSetting("r2_pending_deletes", JSON.stringify(ids));
-    // 333 ids per call: call 1 succeeds, every later call fails
+    // PER_CALL ids per call (tenant #1 also names its legacy keys: floor(1000 / 6)): call 1 succeeds, every later call fails
+    const per = entriesPerDeleteCall(TENANT_1_ID);
     const { ec, calls } = cacheEnv((n) => n >= 2);
     await runSync(ec, TENANT_1_ID, { drive: library(), budget: BIG, now: NOW });
-    expect(calls[0]).toHaveLength(333 * 3);
+    expect(calls[0]).toHaveLength(per * 6);
     expect(JSON.parse((await setting("r2_pending_deletes"))!)).toEqual(
-      ids.slice(333),
+      ids.slice(per),
     );
   });
 });

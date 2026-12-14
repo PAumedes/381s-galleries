@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../app/lib/constants";
-import { clearCache } from "./support/cache";
+import { clearCache, K } from "./support/cache";
 import { shape } from "./support/http";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
@@ -317,13 +317,13 @@ describe("R2 read-through", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Length")).toBe(String(JPEG.length));
     expect([...res.headers.entries()].join("|")).not.toMatch(/DRIVE-|view-lg/);
-    const obj = await env.CACHE.get(`${P}/view-lg`);
+    const obj = await env.CACHE.get(K(`${P}/view-lg`));
     expect(obj).not.toBeNull();
     expect(new Uint8Array(await obj!.arrayBuffer())).toEqual(JPEG);
     expect(obj!.httpMetadata?.contentType).toBe("image/jpeg");
   });
   it("hit serves from R2 without Drive, with ETag", async () => {
-    await env.CACHE.put(`${P}/thumb`, JPEG, {
+    await env.CACHE.put(K(`${P}/thumb`), JPEG, {
       httpMetadata: { contentType: "image/jpeg" },
       customMetadata: {
         fileId: "DRIVE-THUMB",
@@ -341,7 +341,7 @@ describe("R2 read-through", () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(JPEG);
   });
   it("304 on matching If-None-Match, 200 on other", async () => {
-    await env.CACHE.put(`${P}/thumb`, JPEG, {
+    await env.CACHE.put(K(`${P}/thumb`), JPEG, {
       customMetadata: {
         fileId: "DRIVE-THUMB",
         wm: "0",
@@ -357,7 +357,7 @@ describe("R2 read-through", () => {
     ).toBe(200);
   });
   it("hit is still gated by visibility and PIN", async () => {
-    await env.CACHE.put(`${P}/thumb`, JPEG);
+    await env.CACHE.put(K(`${P}/thumb`), JPEG);
     await db.update(schema.galleries).set({ pinHash: "h" });
     await expectGeneric404(await get("thumb"));
   });
@@ -367,7 +367,7 @@ describe("R2 read-through", () => {
     });
     expect(res.status).toBe(200);
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(JPEG);
-    expect(await env.CACHE.get(`${P}/thumb`)).toBeNull();
+    expect(await env.CACHE.get(K(`${P}/thumb`))).toBeNull();
   });
 });
 
@@ -403,7 +403,7 @@ describe("metadata-validated cache", () => {
     const res = await get("view-lg", { drive: b.drive });
     expect(res.status).toBe(200);
     expect(b.calls).toEqual(["DRIVE-HI-2"]);
-    const obj = await env.CACHE.get(`${P}/view-lg`);
+    const obj = await env.CACHE.get(K(`${P}/view-lg`));
     expect(obj?.customMetadata).toEqual({
       fileId: "DRIVE-HI-2",
       wm: "0",
@@ -424,13 +424,13 @@ describe("metadata-validated cache", () => {
     const b = fakeDrive();
     await get("thumb", { drive: b.drive });
     expect(b.calls).toEqual(["DRIVE-THUMB"]);
-    expect((await env.CACHE.get(`${P}/thumb`))?.customMetadata?.v).toBe(
+    expect((await env.CACHE.get(K(`${P}/thumb`)))?.customMetadata?.v).toBe(
       "2026-01-01T00:09:09Z",
     );
   });
   it("unknown version (null variant_versions) is never served from cache", async () => {
     await db.update(schema.photos).set({ variantVersions: null });
-    await env.CACHE.put(`${P}/thumb`, JPEG, {
+    await env.CACHE.put(K(`${P}/thumb`), JPEG, {
       customMetadata: { fileId: "DRIVE-THUMB", wm: "0", v: "" },
     });
     const f = fakeDrive();
@@ -445,7 +445,7 @@ describe("metadata-validated cache", () => {
     const res = await get("thumb", { drive });
     expect(res.status).toBe(200);
     await res.arrayBuffer();
-    expect(await env.CACHE.get(`${P}/thumb`)).toBeNull();
+    expect(await env.CACHE.get(K(`${P}/thumb`))).toBeNull();
   });
   it("never echoes customMetadata or drive ids in response headers", async () => {
     await get("view-sm");
@@ -469,7 +469,7 @@ describe("metadata-validated cache", () => {
         "Content-Type",
       ),
     ).toBe("image/webp");
-    await env.CACHE.delete(`${P}/thumb`);
+    await env.CACHE.delete(K(`${P}/thumb`));
     expect(
       (await get("thumb", { drive: mk("text/html") })).headers.get(
         "Content-Type",

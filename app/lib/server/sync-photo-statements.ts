@@ -234,7 +234,10 @@ async function queueGone(
   );
   if (pass.pendingIds.length) return null;
   const fresh = [...new Set(entries)];
-  if ((await deleteEntriesFromR2(run.env, run.op, fresh)) < fresh.length)
+  if (
+    (await deleteEntriesFromR2(run.env, run.tenantId, run.op, fresh)) <
+    fresh.length
+  )
     return null;
   return [];
 }

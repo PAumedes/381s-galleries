@@ -46,8 +46,13 @@ const upload = (t: string) =>
     e,
     t,
   );
-const brandKeys = async () =>
-  (await env.CACHE.list({ prefix: "brand/" })).objects.map((o) => o.key);
+/** Logo objects of every tenant (all live under `t/<tenant>/brand/`, T7.3); `of` keeps one tenant's, prefix stripped. */
+const brandKeys = async (of?: string) =>
+  (await env.CACHE.list({ prefix: "t/" })).objects
+    .map((o) => o.key)
+    .filter((k) => k.includes("/brand/"))
+    .filter((k) => !of || k.startsWith(`t/${of}/`))
+    .map((k) => (of ? k.slice(`t/${of}/`.length) : k));
 
 beforeAll(async () => {
   await migrateDb();
@@ -91,10 +96,10 @@ describe("T7.2d setup page: logos", () => {
     expect(a.status).toBe(200);
   });
 
-  it("tenant #1 keeps the pre-tenant R2 key (content hash only)", async () => {
+  it("tenant #1 keeps its pre-tenant object name (content hash only), now under its prefix", async () => {
     await upload(T1);
     const v = (await getLogoVersions(e, T1)).onLight!;
-    expect(await brandKeys()).toEqual([`brand/logo-on-light-${v}`]);
+    expect(await brandKeys(T1)).toEqual([`brand/logo-on-light-${v}`]);
     const hash = new Uint8Array(
       await crypto.subtle.digest("SHA-256", PNG as Uint8Array<ArrayBuffer>),
     );
@@ -152,8 +157,19 @@ describe("T7.2d setup page: orphan sweep state", () => {
   const del = (t: string) =>
     setupAction(post({ intent: "sweepDelete", confirm: "1" }), e, t);
 
+  /** Tenant #1's walk has one page per legacy prefix too (T7.3): follow the cursor to the end. */
+  const scanAll = async (t: string) => {
+    let r = await scan(t);
+    while (r.sweep?.cursor)
+      r = await scan(t, {
+        cursor: r.sweep.cursor,
+        totals: JSON.stringify(r.sweep.totals),
+      });
+    return r;
+  };
+
   it("a finished scan of A does not unlock the delete for B", async () => {
-    expect((await scan(T1)).sweep?.done).toBe(true);
+    expect((await scanAll(T1)).sweep?.done).toBe(true);
     expect(await val(T1, "orphan_sweep_scanned")).toBeDefined();
     expect(await val(T2, "orphan_sweep_scanned")).toBeUndefined();
     const r = await del(T2);
@@ -183,8 +199,9 @@ describe("T7.2d setup page: orphan sweep state", () => {
       },
     } as unknown as Env;
     const res = await setupAction(post({ intent: "sweepScan" }), paged, T2);
-    expect(res.sweep?.cursor).toBe("c9");
-    expect(await val(T2, "orphan_sweep_next")).toBe("c9");
+    // the cursor names the phase (0 = the tenant's own prefix) and the R2 cursor
+    expect(res.sweep?.cursor).toBe("0:c9");
+    expect(await val(T2, "orphan_sweep_next")).toBe("0:c9");
     expect(await val(T1, "orphan_sweep_next")).toBeUndefined();
   });
 

@@ -86,9 +86,9 @@ describe("T7.3 R2 calls of tenant #1 (golden)", () => {
       variantVersions: variantVersions(),
       proofing: true,
     } as never;
-    await fillCache(e, sib, "thumb", drive);
-    await fillCache(e, sib, "view-sm", drive);
-    await fillCache(e, sib, "view-lg", drive);
+    await fillCache(e, T1, sib, "thumb", drive);
+    await fillCache(e, T1, sib, "view-sm", drive);
+    await fillCache(e, T1, sib, "view-lg", drive);
     section("fill with sibling copy (proofing)");
 
     await flushR2(e, T1, () => {}, ["gone1", "gone2/v2"]);
@@ -135,23 +135,31 @@ describe("T7.3 R2 calls of tenant #1 (golden)", () => {
       "11111111-1111-4111-8111-111111111111/thumb",
       `${live}/thumb`,
       `${live}/v2/thumb`,
+      // the same, under the tenant prefix (T7.3: what the app writes now)
+      `t/${T1}/11111111-1111-4111-8111-111111111111/thumb`,
+      `t/${T1}/${live}/thumb`,
+      `t/${T1}/${live}/v2/thumb`,
     ])
       await env.CACHE.put(k, new Uint8Array([1, 2, 3]));
     rec.reset();
     const later = new Date(Date.now() + 2 * SWEEP_MIN_AGE_MS);
-    const scan = await sweepPage(e, T1, {
-      mode: "scan",
-      cursor: null,
-      totals: emptySweepTotals(),
-      now: later,
-    });
-    const del = await sweepPage(e, T1, {
-      mode: "delete",
-      cursor: null,
-      totals: emptySweepTotals(),
-      now: later,
-    });
-    out.push(JSON.stringify([scan.totals, del.totals]));
+    const walk = async (mode: "scan" | "delete") => {
+      let cursor: string | null = null;
+      let totals = emptySweepTotals();
+      do {
+        const page: Awaited<ReturnType<typeof sweepPage>> = await sweepPage(
+          e,
+          T1,
+          { mode, cursor, totals, now: later },
+        );
+        cursor = page.cursor;
+        totals = page.totals;
+      } while (cursor !== null);
+      return totals;
+    };
+    const scan = await walk("scan");
+    const del = await walk("delete");
+    out.push(JSON.stringify([scan, del]));
     section("sweep scan then delete");
 
     await expect(out.join("\n") + "\n").toMatchFileSnapshot(

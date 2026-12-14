@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../app/lib/constants";
-import { clearCache } from "./support/cache";
+import { clearCache, K } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -170,7 +170,9 @@ describe("serveImage per mode", () => {
     expect((await img("thumb")).calls).toEqual(["TWM"]);
     expect((await img("view-sm")).calls).toEqual(["WM"]);
     expect((await img("view-lg")).calls).toEqual(["WM"]);
-    expect((await env.CACHE.head(`${P}/thumb`))?.customMetadata).toMatchObject({
+    expect(
+      (await env.CACHE.head(K(`${P}/thumb`)))?.customMetadata,
+    ).toMatchObject({
       fileId: "TWM",
       wm: "1",
     });
@@ -204,8 +206,8 @@ describe("serveImage per mode", () => {
     expect(t.calls).toEqual(["TH"]);
     const v = await img("view-sm", { admin: true });
     expect(v.calls).toEqual(["WEB"]);
-    expect(await env.CACHE.head(`${P}/thumb`)).toBeNull();
-    expect(await env.CACHE.head(`${P}/view-sm`)).toBeNull();
+    expect(await env.CACHE.head(K(`${P}/thumb`))).toBeNull();
+    expect(await env.CACHE.head(K(`${P}/view-sm`))).toBeNull();
   });
   it("admin on a proofing gallery with no preview-wm still gets clean previews", async () => {
     await addGallery({ mode: "proofing" });
@@ -389,9 +391,11 @@ describe("warm keys per mode", () => {
     const r = await warmBatch(e, TENANT_1_ID, { drive });
     expect(r.warmed).toBe(2);
     expect(calls.sort()).toEqual(["TWM", "WM", "WM-b"]); // b: thumb = view-sm file, copied in R2
-    expect(await env.CACHE.head("a/view-lg")).toBeNull();
-    expect((await env.CACHE.head("a/view-sm"))?.customMetadata?.wm).toBe("1");
-    expect((await env.CACHE.head("a/thumb"))?.customMetadata?.wm).toBe("1");
+    expect(await env.CACHE.head(K("a/view-lg"))).toBeNull();
+    expect((await env.CACHE.head(K("a/view-sm")))?.customMetadata?.wm).toBe(
+      "1",
+    );
+    expect((await env.CACHE.head(K("a/thumb")))?.customMetadata?.wm).toBe("1");
   });
   it("a proofing photo without preview-wm cannot be warmed (marker stays)", async () => {
     await addGallery({ mode: "proofing" });

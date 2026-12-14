@@ -3,6 +3,7 @@ import { LOGO_TYPES, validateLogo } from "./logo";
 import { logoNotFound, logoResponse } from "./logo-response";
 import type { LogoCheck, LogoType } from "./logo";
 import { isAllowedSlug } from "./slug";
+import { readFirst, readKeys, tenantKey } from "./r2-keys";
 import { forTenant } from "./tenant-db";
 
 /**
@@ -12,11 +13,26 @@ import { forTenant } from "./tenant-db";
  * `v` is a server-made random token, nothing from user input.
  */
 export const CLIENT_LOGO_R2_PREFIX = "brand/client-logo-";
-const r2KeyOf = (clientId: string, v: string) =>
+/** Tenant-independent object name; `r2-keys` makes it `t/<tenant>/<name>` (tenant #1 also has the legacy key). */
+const nameOf = (clientId: string, v: string) =>
   `${CLIENT_LOGO_R2_PREFIX}${clientId}-${v}`;
 
-/** Best-effort object delete: never throws, logs the error name only (no key, no detail). */
-async function deleteObjectQuietly(env: Pick<Env, "CACHE">, key: string) {
+/**
+ * Best-effort delete of the object(s) behind a logo name (the tenant's key and,
+ * for tenant #1, the legacy one): never throws, logs the error name only (no key, no detail).
+ */
+async function deleteObjectQuietly(
+  env: Pick<Env, "CACHE">,
+  tenantId: string,
+  name: string,
+) {
+  await deleteKeysQuietly(env, readKeys(tenantId, name));
+}
+
+async function deleteKeysQuietly(
+  env: Pick<Env, "CACHE">,
+  key: string | string[],
+) {
   try {
     await env.CACHE.delete(key);
   } catch (err) {
@@ -73,7 +89,7 @@ export async function saveClientLogo(
   const previous = await readPointer(env, tenantId, clientId);
   if (!previous) throw new ClientError("notFound");
   const v = newVersion();
-  const key = r2KeyOf(clientId, v);
+  const key = tenantKey(tenantId, nameOf(clientId, v));
   await env.CACHE.put(key, bytes, {
     httpMetadata: { contentType: check.type },
     customMetadata: { v },
@@ -91,17 +107,17 @@ export async function saveClientLogo(
     changes = res.meta.changes;
   } catch (err) {
     // Not committed: the old pointer and its object are untouched.
-    await deleteObjectQuietly(env, key);
+    await deleteKeysQuietly(env, key);
     throw err;
   }
   if (!changes) {
-    await deleteObjectQuietly(env, key);
+    await deleteKeysQuietly(env, key);
     if (!(await readPointer(env, tenantId, clientId)))
       throw new ClientError("notFound");
     return { ok: false, error: "conflict" };
   }
   if (previous.logo_v)
-    await deleteObjectQuietly(env, r2KeyOf(clientId, previous.logo_v));
+    await deleteObjectQuietly(env, tenantId, nameOf(clientId, previous.logo_v));
   return check;
 }
 
@@ -123,18 +139,18 @@ export async function removeClientLogo(
     .bind(clientId, tenantId)
     .run();
   if (previous.logo_v)
-    await deleteObjectQuietly(env, r2KeyOf(clientId, previous.logo_v));
+    await deleteObjectQuietly(env, tenantId, nameOf(clientId, previous.logo_v));
   return true;
 }
 
-/** The R2 key of the client's logo object, or null (read before the client row goes). */
+/** The R2 name of the client's logo object, or null (read before the client row goes). */
 export async function clientLogoKey(
   env: Pick<Env, "DB">,
   tenantId: string,
   clientId: string,
 ): Promise<string | null> {
   const p = await readPointer(env, tenantId, clientId);
-  return p?.logo_v ? r2KeyOf(clientId, p.logo_v) : null;
+  return p?.logo_v ? nameOf(clientId, p.logo_v) : null;
 }
 
 /**
@@ -144,9 +160,10 @@ export async function clientLogoKey(
  */
 export async function purgeClientLogoObject(
   env: Pick<Env, "CACHE">,
-  key: string | null,
+  tenantId: string,
+  name: string | null,
 ): Promise<void> {
-  if (key) await deleteObjectQuietly(env, key);
+  if (name) await deleteObjectQuietly(env, tenantId, name);
 }
 
 /** Private: a capability URL (needs the token), so no shared cache should keep it. */
@@ -183,7 +200,12 @@ export async function serveClientLogo(
     !(LOGO_TYPES as readonly string[]).includes(row.logo_type ?? "")
   )
     return logoNotFound();
-  const obj = await env.CACHE.get(r2KeyOf(row.id, row.logo_v));
-  if (!obj || obj.customMetadata?.v !== row.logo_v) return logoNotFound();
+  const logoV = row.logo_v;
+  const obj = await readFirst(
+    env.CACHE,
+    readKeys(tenantId, nameOf(row.id, logoV)),
+    (o) => o.customMetadata?.v === logoV,
+  );
+  if (!obj) return logoNotFound();
   return logoResponse(obj, row.logo_type as LogoType, CLIENT_LOGO_CACHE);
 }

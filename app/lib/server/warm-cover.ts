@@ -73,7 +73,7 @@ export async function warmCoverPhoto(
     if (drive.subrequests() - start + COVER_CALL_RESERVE > COVER_WARM_BUDGET)
       break;
     try {
-      await fillCacheShared(env, photo, variant, drive);
+      await fillCacheShared(env, tenantId, photo, variant, drive);
     } catch {
       // Next variant; the first real view retries this one.
     }

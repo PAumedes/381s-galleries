@@ -590,6 +590,28 @@ export const enAdmin = {
     "Could not finish. Nothing was lost: you can continue where it stopped.",
   "admin.msg.sweepConfirm": "Tick the box to confirm the deletion.",
   "admin.msg.sweepNoScan": "First find the orphan files and check the result.",
+  "admin.setup.section.legacy": "Maintenance: files from the previous version",
+  "admin.setup.legacy.note":
+    "Images are now stored separately per studio. Files saved before this change are moved to the new place in two steps. Step 1: copy (deletes nothing; repeat until nothing is left pending). Then check that the site looks right. Step 2: delete the old files that already have a copy. Your Drive files are never touched.",
+  "admin.setup.legacy.copy": "Step 1: copy files",
+  "admin.setup.legacy.continueCopy": "Keep copying",
+  "admin.setup.legacy.copyProgress":
+    "Checked {scanned} files. {copied} copied, {skipped} already there, {failed} with errors.",
+  "admin.setup.legacy.copyDone":
+    "Done: {copied} files copied, {skipped} were already copied and {ignored} were not needed. Pending: {failed}.",
+  "admin.setup.legacy.copyPending":
+    "{failed} files are still pending: copy again.",
+  "admin.setup.legacy.delete": "Step 2: delete the old files that were copied",
+  "admin.setup.legacy.confirm":
+    "I checked the site and understand the old files that have a copy are deleted for good.",
+  "admin.setup.legacy.continueDelete": "Keep deleting",
+  "admin.setup.legacy.deleteProgress": "{deleted} old files deleted so far.",
+  "admin.setup.legacy.deleteDone":
+    "Done: {deleted} old files were deleted. {kept} were kept without a verified copy. Pending: {failed}.",
+  "admin.msg.legacyFailed":
+    "Could not finish. Nothing was lost: you can continue where it stopped.",
+  "admin.msg.legacyConfirm": "Tick the box to confirm the deletion.",
+  "admin.msg.legacyOnly": "This step does not apply to this studio.",
 
   "admin.msg.deleteFailed":
     "Could not finish deleting the gallery (a service failed). It is already hidden; submit again to continue.",

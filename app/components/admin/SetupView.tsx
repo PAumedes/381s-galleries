@@ -5,6 +5,7 @@ import { BuildInfo } from "./BuildInfo";
 import { BrandSection } from "./setup/BrandSection";
 import { DriveSection } from "./setup/DriveSection";
 import { IgnoredSection } from "./setup/IgnoredSection";
+import { LegacySection } from "./setup/LegacySection";
 import { LogoCard } from "./setup/LogoCard";
 import { RootSection } from "./setup/RootSection";
 import { SweepSection } from "./setup/SweepSection";
@@ -50,6 +51,7 @@ export function SetupView({
         busy={busy}
       />
       <SweepSection actionData={actionData} />
+      {data.legacyKeys && <LegacySection actionData={actionData} />}
       <BuildInfo />
     </div>
   );

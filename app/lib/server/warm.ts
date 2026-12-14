@@ -122,7 +122,7 @@ async function fillVariants(
     try {
       spent();
       // "skipped" (nothing cacheable) is a failure: the marker must not move.
-      if ((await fillCache(env, photo, variant, gate)) === "skipped")
+      if ((await fillCache(env, tenantId, photo, variant, gate)) === "skipped")
         return "failed";
     } catch (err) {
       if (err instanceof GalleryGone) return "gone";

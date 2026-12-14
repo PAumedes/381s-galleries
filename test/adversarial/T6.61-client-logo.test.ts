@@ -21,9 +21,11 @@ beforeEach(async () => {
 });
 
 const keys = async () =>
-  (await env.CACHE.list({ prefix: CLIENT_LOGO_R2_PREFIX })).objects.map(
-    (o) => o.key,
-  );
+  (
+    await env.CACHE.list({
+      prefix: `t/${TENANT_1_ID}/${CLIENT_LOGO_R2_PREFIX}`,
+    })
+  ).objects.map((o) => o.key);
 
 describe("T6.61 adversarial", () => {
   it("a transient R2 delete failure must not make a client undeletable", async () => {

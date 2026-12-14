@@ -26,7 +26,7 @@
       "total": 3
     },
     {
-      "cursor": null,
+      "cursor": "1:",
       "totals": {
         "scanned": 23,
         "orphans": 2,
@@ -37,7 +37,7 @@
       }
     },
     {
-      "cursor": null,
+      "cursor": "1:",
       "totals": {
         "scanned": 23,
         "orphans": 2,
@@ -1089,8 +1089,9 @@
       ]
     },
     {
-      "sql": "SELECT id, tenant_id FROM photos WHERE id IN (?1,?2)",
+      "sql": "SELECT id FROM photos WHERE tenant_id = ?1 AND id IN (?2,?3)",
       "binds": [
+        "<tenant1>",
         "<uuid>",
         "<uuid>"
       ]
@@ -1103,8 +1104,9 @@
       ]
     },
     {
-      "sql": "SELECT id, tenant_id FROM photos WHERE id IN (?1,?2)",
+      "sql": "SELECT id FROM photos WHERE tenant_id = ?1 AND id IN (?2,?3)",
       "binds": [
+        "<tenant1>",
         "<uuid>",
         "<uuid>"
       ]

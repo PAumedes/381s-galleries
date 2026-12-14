@@ -62,7 +62,11 @@ const GB2 = "bbbbbbbb-0000-4000-8000-0000000000b2"; // B, unassigned
 const MISSING = "00000000-0000-4000-8000-0000000000ff";
 const VA = "aaaaaaaaaaaaaaaa";
 const VB = "bbbbbbbbbbbbbbbb";
-const keyOf = (c: string, v: string) => `${CLIENT_LOGO_R2_PREFIX}${c}-${v}`;
+/** The tenant-independent object name (what `clientLogoKey` returns). */
+const nameOf = (c: string, v: string) => `${CLIENT_LOGO_R2_PREFIX}${c}-${v}`;
+/** The R2 key: under the owning tenant's prefix (T7.3); CA is A's client, CB is B's. */
+const keyOf = (c: string, v: string) =>
+  `t/${c === CA ? T1 : T2}/${nameOf(c, v)}`;
 
 const run = (sql: string, ...b: unknown[]) =>
   env.DB.prepare(sql)
@@ -147,9 +151,7 @@ const snapshot = async (tenant: string, ...ids: string[]) =>
 const snapA = () => snapshot(T1, keyOf(CA, VA));
 const snapB = () => snapshot(T2, keyOf(CB, VB));
 const r2Keys = async () =>
-  (await env.CACHE.list({ prefix: CLIENT_LOGO_R2_PREFIX })).objects
-    .map((o) => o.key)
-    .sort();
+  (await env.CACHE.list({ prefix: "t/" })).objects.map((o) => o.key).sort();
 
 async function rejection(p: Promise<unknown>) {
   try {
@@ -579,7 +581,7 @@ describe("T7.2c client logo per tenant", () => {
     );
     expect(await removeClientLogo(e, T2, CA)).toBe(false);
     expect(await clientLogoKey(e, T2, CA)).toBeNull();
-    expect(await clientLogoKey(e, T1, CA)).toBe(keyOf(CA, VA));
+    expect(await clientLogoKey(e, T1, CA)).toBe(nameOf(CA, VA));
     expect(await snapA()).toBe(a);
     expect(await r2Keys()).toEqual(keys);
   });

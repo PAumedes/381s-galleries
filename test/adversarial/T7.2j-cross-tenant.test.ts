@@ -156,7 +156,13 @@ describe("T7.2j adversarial", () => {
     expect(
       await n("SELECT COUNT(*) n FROM photos WHERE tenant_id=?1", T2),
     ).toBe(400);
-    expect(r2.every((k) => Number(k.slice(1, 5)) % 2 === 1)).toBe(true);
+    // keys are `t/<tenant>/p0001/thumb` and, for tenant #1, the legacy `p0001/thumb`
+    expect(
+      r2.every(
+        (k) =>
+          Number(k.replace(/^t\/[0-9a-f-]{36}\//, "").slice(1, 5)) % 2 === 1,
+      ),
+    ).toBe(true);
     expect(await readPending(e, T2)).toEqual(["oldB"]);
   });
 

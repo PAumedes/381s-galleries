@@ -8,9 +8,10 @@ import {
   imageVersionToken,
   serveImage,
 } from "../app/lib/server/images";
-import { cacheKey } from "../app/lib/server/image-source";
+import type { ImageVariant } from "../app/lib/constants";
+import { photoKey } from "../app/lib/server/r2-keys";
 import { fillCache } from "../app/lib/server/images";
-import { clearCache } from "./support/cache";
+import { clearCache, K, stripT1 } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { countingEnv, fakeWarmDrive, noRatePrune } from "./support/warm";
 import { files, modified, seedVersioned } from "./support/versions";
@@ -60,14 +61,16 @@ async function get(
   return { res, calls: drive.calls };
 }
 const keys = async () =>
-  (await env.CACHE.list()).objects.map((o) => o.key).sort();
+  (await env.CACHE.list()).objects.map((o) => stripT1(o.key)).sort();
 
 describe("T6.53c cache key", () => {
   it("v1 keeps <photoId>/<variant>; N >= 2 is <photoId>/v<N>/<variant>", () => {
-    expect(cacheKey({ id: "A" }, "thumb")).toBe("A/thumb");
-    expect(cacheKey({ id: "A", version: 1 }, "thumb")).toBe("A/thumb");
-    expect(cacheKey({ id: "A", version: 2 }, "view-sm")).toBe("A/v2/view-sm");
-    expect(cacheKey({ id: "A", version: 12 }, "view-lg")).toBe("A/v12/view-lg");
+    const key = (photo: { id: string; version?: number }, v: ImageVariant) =>
+      photoKey(TENANT_1_ID, photo, v);
+    expect(key({ id: "A" }, "thumb")).toBe(K("A/thumb"));
+    expect(key({ id: "A", version: 1 }, "thumb")).toBe(K("A/thumb"));
+    expect(key({ id: "A", version: 2 }, "view-sm")).toBe(K("A/v2/view-sm"));
+    expect(key({ id: "A", version: 12 }, "view-lg")).toBe(K("A/v12/view-lg"));
   });
 });
 
@@ -224,8 +227,8 @@ describe("T6.53c fillCache keys", () => {
       proofing: true,
     };
     const drive = fakeWarmDrive();
-    await fillCache(env, photo, "view-sm", drive.drive);
-    await fillCache(env, photo, "view-lg", drive.drive);
+    await fillCache(env, TENANT_1_ID, photo, "view-sm", drive.drive);
+    await fillCache(env, TENANT_1_ID, photo, "view-lg", drive.drive);
     expect(drive.calls).toEqual(["WM-A-v2"]); // view-lg copied from view-sm
     expect(await keys()).toEqual(["A/v2/view-lg", "A/v2/view-sm"]);
   });

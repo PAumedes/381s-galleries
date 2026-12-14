@@ -1,5 +1,5 @@
 import { TENANT_1_ID } from "../app/lib/constants";
-import { clearCache } from "./support/cache";
+import { clearCache, K, stripT1 } from "./support/cache";
 import { migrateDb } from "./support/d1";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -131,7 +131,7 @@ const save = (
     deps,
   );
 const keys = async () =>
-  (await env.CACHE.list()).objects.map((o) => o.key).sort();
+  (await env.CACHE.list()).objects.map((o) => stripT1(o.key)).sort();
 
 describe("cover save warms R2 for that photo only", () => {
   it("desktop cover: thumb and view-sm of the chosen photo land in R2 (view-lg stays lazy)", async () => {
@@ -147,7 +147,7 @@ describe("cover save warms R2 for that photo only", () => {
     // Only files of that photo were read, nothing of p1 / p3.
     expect(calls.length).toBeGreaterThan(0);
     expect(calls.every((c) => c.endsWith("-p2"))).toBe(true);
-    const head = await env.CACHE.head("p2/view-sm");
+    const head = await env.CACHE.head(K("p2/view-sm"));
     expect(head?.customMetadata?.wm).toBe("0");
     expect(head?.customMetadata?.fileId).toBe("WEB-p2");
   });
@@ -194,7 +194,7 @@ describe("cover save warms R2 for that photo only", () => {
     expect(calls.length).toBeGreaterThan(0);
     for (const c of calls) expect(c).toMatch(/^(WM|TWM)-p2$/);
     for (const k of await keys()) {
-      expect((await env.CACHE.head(k))?.customMetadata?.wm).toBe("1");
+      expect((await env.CACHE.head(K(k)))?.customMetadata?.wm).toBe("1");
     }
   });
 
@@ -473,7 +473,7 @@ describe("admin image caching headers", () => {
     }
     // Admin clean files in Prueba still never reach R2 (shared keys with the public watermarked ones).
     for (const k of await keys()) {
-      expect((await env.CACHE.head(k))?.customMetadata?.wm).toBe("1");
+      expect((await env.CACHE.head(K(k)))?.customMetadata?.wm).toBe("1");
     }
   });
 

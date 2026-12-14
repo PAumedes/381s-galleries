@@ -25,6 +25,8 @@ import { clearCache } from "./support/cache";
 import { migrateDb, resetTables } from "./support/d1";
 import { GIF, JPEG, PNG, WEBP, bytes, multipart, svg } from "./logo-fixtures";
 
+/** Tenant #1's client-logo keys live under its prefix (T7.3). */
+const T1_CLIENT_LOGOS = `t/${TENANT_1_ID}/${CLIENT_LOGO_R2_PREFIX}`;
 const tenantCtx = () => {
   const ctx = new RouterContextProvider();
   ctx.set(tenantContext, { id: TENANT_1_ID } as never);
@@ -45,9 +47,7 @@ const logoRow = (id: string) =>
     .bind(id)
     .first<{ logo_type: string | null; logo_v: string | null }>();
 const keys = async () =>
-  (await env.CACHE.list({ prefix: CLIENT_LOGO_R2_PREFIX })).objects.map(
-    (o) => o.key,
-  );
+  (await env.CACHE.list({ prefix: T1_CLIENT_LOGOS })).objects.map((o) => o.key);
 const versionOf = async (id: string) => (await logoRow(id))!.logo_v!;
 const NONE = { logo_type: null, logo_v: null };
 
@@ -69,7 +69,7 @@ describe("T6.61 client logo: saveClientLogo validation (same rules as the studio
       expect(row?.logo_type).toBe(type);
       expect(row?.logo_v).toMatch(/^[0-9a-f]{16}$/);
       expect(await keys()).toEqual([
-        `${CLIENT_LOGO_R2_PREFIX}${c.id}-${row!.logo_v}`,
+        `${T1_CLIENT_LOGOS}${c.id}-${row!.logo_v}`,
       ]);
     },
   );
@@ -124,7 +124,7 @@ describe("T6.61 client logo: replace, remove, delete client", () => {
     const second = await versionOf(c.id);
     expect(second).not.toBe(first);
     expect((await logoRow(c.id))?.logo_type).toBe("image/jpeg");
-    expect(await keys()).toEqual([`${CLIENT_LOGO_R2_PREFIX}${c.id}-${second}`]);
+    expect(await keys()).toEqual([`${T1_CLIENT_LOGOS}${c.id}-${second}`]);
   });
 
   it("uploading the same file twice leaves exactly one object, the one the row names", async () => {
@@ -132,7 +132,7 @@ describe("T6.61 client logo: replace, remove, delete client", () => {
     await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     await saveClientLogo(e, TENANT_1_ID, c.id, PNG);
     expect(await keys()).toEqual([
-      `${CLIENT_LOGO_R2_PREFIX}${c.id}-${await versionOf(c.id)}`,
+      `${T1_CLIENT_LOGOS}${c.id}-${await versionOf(c.id)}`,
     ]);
   });
 
@@ -169,7 +169,7 @@ describe("T6.61 client logo: replace, remove, delete client", () => {
     await saveClientLogo(e, TENANT_1_ID, b.id, PNG);
     await removeClientLogo(e, TENANT_1_ID, a.id);
     expect(await keys()).toEqual([
-      `${CLIENT_LOGO_R2_PREFIX}${b.id}-${await versionOf(b.id)}`,
+      `${T1_CLIENT_LOGOS}${b.id}-${await versionOf(b.id)}`,
     ]);
   });
 
@@ -181,7 +181,7 @@ describe("T6.61 client logo: replace, remove, delete client", () => {
     await deleteClient(e, TENANT_1_ID, a.id);
     expect(await getClient(e, TENANT_1_ID, a.id)).toBeNull();
     expect(await keys()).toEqual([
-      `${CLIENT_LOGO_R2_PREFIX}${b.id}-${await versionOf(b.id)}`,
+      `${T1_CLIENT_LOGOS}${b.id}-${await versionOf(b.id)}`,
     ]);
   });
 
@@ -217,7 +217,7 @@ describe("T6.61 client logo: replace, remove, delete client", () => {
       await env.DB.prepare(
         "SELECT id, logo_v FROM clients WHERE logo_v IS NOT NULL",
       ).all<{ id: string; logo_v: string }>()
-    ).results.map((r) => `${CLIENT_LOGO_R2_PREFIX}${r.id}-${r.logo_v}`);
+    ).results.map((r) => `${T1_CLIENT_LOGOS}${r.id}-${r.logo_v}`);
     expect((await keys()).sort()).toEqual(named.sort());
     expect(named).toHaveLength(1);
   });
@@ -324,7 +324,7 @@ describe("T6.61 client logo: serving /brand/client-logo/:client?v=", () => {
     )
       .bind(c.id)
       .run();
-    await env.CACHE.delete(`${CLIENT_LOGO_R2_PREFIX}${c.id}-${v}`);
+    await env.CACHE.delete(`${T1_CLIENT_LOGOS}${c.id}-${v}`);
     expect((await get("acme", `?v=${v}`)).status).toBe(404);
   });
 

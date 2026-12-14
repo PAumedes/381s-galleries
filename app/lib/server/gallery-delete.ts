@@ -28,11 +28,11 @@
  * PLAN 6; it is not swept (no list calls).
  * Drive is never touched (the app only reads it) and neither is the studio logo.
  */
-import { IMAGE_VARIANTS } from "../constants";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { nowIso, schema } from "../../db";
 import { safeEqual } from "./auth";
 import { cacheEntry } from "./image-source";
+import { entriesPerDeleteCall, entryKeys } from "./r2-keys";
 import { shortMac } from "./crypto";
 import { forTenant } from "./tenant-db";
 import {
@@ -42,11 +42,6 @@ import {
   SETTINGS_KEYS,
 } from "./settings";
 
-/** The variants stored in R2 per photo (key `<photo id>/<variant>`). */
-const R2_DELETE_MAX_KEYS = 1000;
-const PHOTOS_PER_R2_CALL = Math.floor(
-  R2_DELETE_MAX_KEYS / IMAGE_VARIANTS.length,
-);
 /** R2 delete calls per request: D1 + R2 calls share the 50-subrequest Workers Free limit. */
 export const R2_CALLS_PER_REQUEST = 25;
 const LOCK_MS = 5 * 60_000;
@@ -129,8 +124,9 @@ const chunk = <T>(a: T[], n: number): T[][] =>
     a.slice(i * n, (i + 1) * n),
   );
 
-const r2Keys = (ids: string[]) =>
-  ids.flatMap((id) => IMAGE_VARIANTS.map((v) => `${id}/${v}`));
+/** The R2 keys of cache entries: under the tenant's prefix, plus the legacy ones for tenant #1. */
+const r2Keys = (tenantId: string, ids: string[]) =>
+  ids.flatMap((id) => entryKeys(tenantId, id));
 
 /** The R2 entries (`<id>` or `<id>/v<N>`) still waiting to be deleted. */
 export async function readPending(
@@ -198,9 +194,9 @@ async function drainPendingR2(
 ): Promise<number | null> {
   const pending = await readPending(env, tenantId);
   if (!pending.length) return calls;
-  const parts = chunk(pending, PHOTOS_PER_R2_CALL);
+  const parts = chunk(pending, entriesPerDeleteCall(tenantId));
   const take = parts.slice(0, calls);
-  for (const part of take) await env.CACHE.delete(r2Keys(part));
+  for (const part of take) await env.CACHE.delete(r2Keys(tenantId, part));
   if (take.length < parts.length) {
     await putTenantSetting(
       env,
@@ -242,9 +238,9 @@ async function purgeVersionCaches(
       )
       .orderBy(V.photoId, V.version)
   ).map((r) => cacheEntry(r.id, r.version));
-  const parts = chunk(entries, PHOTOS_PER_R2_CALL);
+  const parts = chunk(entries, entriesPerDeleteCall(tenantId));
   const now = parts.slice(0, calls);
-  for (const part of now) await env.CACHE.delete(r2Keys(part));
+  for (const part of now) await env.CACHE.delete(r2Keys(tenantId, part));
   const cleaned = now.reduce((n, p) => n + p.length, 0);
   if (cleaned > 0)
     await tdb
@@ -279,9 +275,9 @@ async function purgePhotoCaches(
       )
       .orderBy(schema.photos.id)
   ).map((p) => p.id);
-  const parts = chunk(ids, PHOTOS_PER_R2_CALL);
+  const parts = chunk(ids, entriesPerDeleteCall(tenantId));
   const now = parts.slice(0, calls);
-  for (const part of now) await env.CACHE.delete(r2Keys(part));
+  for (const part of now) await env.CACHE.delete(r2Keys(tenantId, part));
   if (now.length >= parts.length) return true;
   // Progress: drop the photo rows whose cache is already gone (same order as `ids`).
   const cleaned = now.reduce((n, p) => n + p.length, 0);

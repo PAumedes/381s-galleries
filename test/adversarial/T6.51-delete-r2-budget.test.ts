@@ -1,3 +1,4 @@
+import { entriesPerDeleteCall } from "../../app/lib/server/r2-keys";
 import { TENANT_1_ID } from "../../app/lib/constants";
 // T6.51 guard: deleteLocked's R2 call budget and pending-delete bookkeeping.
 // These pass on the current code; they exist because mutating the new helpers
@@ -8,6 +9,8 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { deleteGallery } from "../../app/lib/server/gallery-delete";
 import { migrateDb, resetTables } from "../support/d1";
 
+/** Entries one R2 delete call carries for tenant #1 (new + legacy keys, T7.3). */
+const PER_CALL = entriesPerDeleteCall(TENANT_1_ID);
 const e = { ...env, DRIVE_MODE: "mock", ALLOW_DEV_ADMIN: "1" } as Env;
 const G = "aaaaaaaa-0000-4000-8000-0000000000aa";
 
@@ -53,8 +56,8 @@ function counting() {
 
 describe("T6.51 deleteLocked R2 budget", () => {
   it("pending flush and photo purge share ONE r2CallsMax budget", async () => {
-    await seedGallery(700); // 3 R2 calls of 333 photos
-    const pend = Array.from({ length: 700 }, (_, i) => `old-${i}`); // 3 calls
+    await seedGallery(700); // 5 R2 calls of PER_CALL (166) photos
+    const pend = Array.from({ length: 700 }, (_, i) => `old-${i}`); // 5 calls
     await env.DB.prepare(
       "INSERT INTO settings (tenant_id, key, value) VALUES ('00000000-0000-4000-8000-000000000001', 'r2_pending_deletes', ?1)",
     )
@@ -84,6 +87,6 @@ describe("T6.51 deleteLocked R2 budget", () => {
         "SELECT value FROM settings WHERE key='r2_pending_deletes'",
       ).first<{ value: string }>())!.value,
     ) as string[];
-    expect(left).toEqual(pend.slice(333));
+    expect(left).toEqual(pend.slice(PER_CALL));
   });
 });

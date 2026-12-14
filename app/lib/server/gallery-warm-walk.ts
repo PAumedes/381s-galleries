@@ -97,7 +97,7 @@ export async function fillRow(
       return "budget";
     }
     try {
-      const filled = await fillCacheShared(env, photo, variant, gate);
+      const filled = await fillCacheShared(env, tenantId, photo, variant, gate);
       if (filled === "filled") result.warmed++;
       if (filled !== "skipped") done.add(variant);
     } catch (err) {

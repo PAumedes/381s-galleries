@@ -1,39 +1,77 @@
 ## img miss then store
+get t/00000000-0000-4000-8000-000000000001/0a1p000/thumb
 get 0a1p000/thumb
-put 0a1p000/thumb
+put t/00000000-0000-4000-8000-000000000001/0a1p000/thumb
 ## img hit
-get 0a1p000/thumb
+get t/00000000-0000-4000-8000-000000000001/0a1p000/thumb
 ## fill with sibling copy (proofing)
+head t/00000000-0000-4000-8000-000000000001/sibling-photo/thumb
 head sibling-photo/thumb
+head t/00000000-0000-4000-8000-000000000001/sibling-photo/view-sm
+head t/00000000-0000-4000-8000-000000000001/sibling-photo/view-lg
+put t/00000000-0000-4000-8000-000000000001/sibling-photo/thumb
+head t/00000000-0000-4000-8000-000000000001/sibling-photo/view-sm
 head sibling-photo/view-sm
+head t/00000000-0000-4000-8000-000000000001/sibling-photo/thumb
+get t/00000000-0000-4000-8000-000000000001/sibling-photo/thumb
+put t/00000000-0000-4000-8000-000000000001/sibling-photo/view-sm
+head t/00000000-0000-4000-8000-000000000001/sibling-photo/view-lg
 head sibling-photo/view-lg
-put sibling-photo/thumb
-head sibling-photo/view-sm
-head sibling-photo/thumb
-get sibling-photo/thumb
-put sibling-photo/view-sm
-head sibling-photo/view-lg
-head sibling-photo/thumb
-get sibling-photo/thumb
-put sibling-photo/view-lg
+head t/00000000-0000-4000-8000-000000000001/sibling-photo/thumb
+get t/00000000-0000-4000-8000-000000000001/sibling-photo/thumb
+put t/00000000-0000-4000-8000-000000000001/sibling-photo/view-lg
 ## flush pending deletes
-delete gone1/thumb,gone1/view-sm,gone1/view-lg,gone2/v2/thumb,gone2/v2/view-sm,gone2/v2/view-lg
+delete t/00000000-0000-4000-8000-000000000001/gone1/thumb,gone1/thumb,t/00000000-0000-4000-8000-000000000001/gone1/view-sm,gone1/view-sm,t/00000000-0000-4000-8000-000000000001/gone1/view-lg,gone1/view-lg,t/00000000-0000-4000-8000-000000000001/gone2/v2/thumb,gone2/v2/thumb,t/00000000-0000-4000-8000-000000000001/gone2/v2/view-sm,gone2/v2/view-sm,t/00000000-0000-4000-8000-000000000001/gone2/v2/view-lg,gone2/v2/view-lg
 ## studio logo save, replace, serve, reset
-put brand/logo-on-light-1017397336a52da5
-put brand/logo-on-light-d20f6ffd523b78a8
-delete brand/logo-on-light-1017397336a52da5
-put brand/logo-on-dark-1017397336a52da5
-get brand/logo-on-light-d20f6ffd523b78a8
-delete brand/logo-on-light-d20f6ffd523b78a8
-delete brand/logo-on-dark-1017397336a52da5
+put t/00000000-0000-4000-8000-000000000001/brand/logo-on-light-1017397336a52da5
+put t/00000000-0000-4000-8000-000000000001/brand/logo-on-light-d20f6ffd523b78a8
+delete t/00000000-0000-4000-8000-000000000001/brand/logo-on-light-1017397336a52da5,brand/logo-on-light-1017397336a52da5
+put t/00000000-0000-4000-8000-000000000001/brand/logo-on-dark-1017397336a52da5
+get t/00000000-0000-4000-8000-000000000001/brand/logo-on-light-d20f6ffd523b78a8
+delete t/00000000-0000-4000-8000-000000000001/brand/logo-on-light-d20f6ffd523b78a8,brand/logo-on-light-d20f6ffd523b78a8
+delete t/00000000-0000-4000-8000-000000000001/brand/logo-on-dark-1017397336a52da5,brand/logo-on-dark-1017397336a52da5
 ## client logo save, replace, serve, remove
-put brand/client-logo-<client>-<v>
-put brand/client-logo-<client>-<v>
-delete brand/client-logo-<client>-<v>
-get brand/client-logo-<client>-<v>
-delete brand/client-logo-<client>-<v>
-[{"scanned":3,"orphans":2,"bytes":6,"ignored":0,"held":0,"deleted":0},{"scanned":3,"orphans":2,"bytes":6,"ignored":0,"held":0,"deleted":2}]
+put t/00000000-0000-4000-8000-000000000001/brand/client-logo-<client>-<v>
+put t/00000000-0000-4000-8000-000000000001/brand/client-logo-<client>-<v>
+delete t/00000000-0000-4000-8000-000000000001/brand/client-logo-<client>-<v>,brand/client-logo-<client>-<v>
+get t/00000000-0000-4000-8000-000000000001/brand/client-logo-<client>-<v>
+delete t/00000000-0000-4000-8000-000000000001/brand/client-logo-<client>-<v>,brand/client-logo-<client>-<v>
+[{"scanned":6,"orphans":4,"bytes":12,"ignored":0,"held":0,"deleted":0},{"scanned":6,"orphans":4,"bytes":12,"ignored":0,"held":0,"deleted":4}]
 ## sweep scan then delete
-list {"limit":1000}
-list {"limit":1000}
-delete 11111111-1111-4111-8111-111111111111/thumb,22222222-2222-4222-8222-222222222222/v2/thumb
+list {"prefix":"t/00000000-0000-4000-8000-000000000001/","limit":1000}
+list {"prefix":"0","limit":1000}
+list {"prefix":"1","limit":1000}
+list {"prefix":"2","limit":1000}
+list {"prefix":"3","limit":1000}
+list {"prefix":"4","limit":1000}
+list {"prefix":"5","limit":1000}
+list {"prefix":"6","limit":1000}
+list {"prefix":"7","limit":1000}
+list {"prefix":"8","limit":1000}
+list {"prefix":"9","limit":1000}
+list {"prefix":"a","limit":1000}
+list {"prefix":"b","limit":1000}
+list {"prefix":"c","limit":1000}
+list {"prefix":"d","limit":1000}
+list {"prefix":"e","limit":1000}
+list {"prefix":"f","limit":1000}
+list {"prefix":"t/00000000-0000-4000-8000-000000000001/","limit":1000}
+delete t/00000000-0000-4000-8000-000000000001/11111111-1111-4111-8111-111111111111/thumb,t/00000000-0000-4000-8000-000000000001/22222222-2222-4222-8222-222222222222/v2/thumb
+list {"prefix":"0","limit":1000}
+list {"prefix":"1","limit":1000}
+delete 11111111-1111-4111-8111-111111111111/thumb
+list {"prefix":"2","limit":1000}
+delete 22222222-2222-4222-8222-222222222222/v2/thumb
+list {"prefix":"3","limit":1000}
+list {"prefix":"4","limit":1000}
+list {"prefix":"5","limit":1000}
+list {"prefix":"6","limit":1000}
+list {"prefix":"7","limit":1000}
+list {"prefix":"8","limit":1000}
+list {"prefix":"9","limit":1000}
+list {"prefix":"a","limit":1000}
+list {"prefix":"b","limit":1000}
+list {"prefix":"c","limit":1000}
+list {"prefix":"d","limit":1000}
+list {"prefix":"e","limit":1000}
+list {"prefix":"f","limit":1000}

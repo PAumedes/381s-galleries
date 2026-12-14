@@ -1,5 +1,5 @@
 import { nowIso } from "../../db";
-import { IMAGE_VARIANTS } from "../constants";
+import { entriesPerDeleteCall, entryKeys } from "./r2-keys";
 import { chunk } from "./sync-helpers";
 import * as settings from "./settings";
 import { forTenant } from "./tenant-db";
@@ -15,8 +15,6 @@ export const PENDING_DELETES_KEY = SETTINGS_KEYS.r2PendingDeletes;
 export const LAST_ERROR_KEY = SETTINGS_KEYS.syncLastError;
 // ids are 36 chars; keep the JSON value well under D1's 100 KB statement limit.
 export const PENDING_DELETES_CAP = 2000;
-
-export const R2_DELETE_MAX = 1000;
 
 // Op-counting wrappers: every settings read/write is one D1 subrequest, and
 // every one names its tenant (T7.2d).
@@ -85,7 +83,7 @@ export async function flushR2(
   forTenant(env, tenantId);
   const ids = [...new Set(pending)];
   if (ids.length === 0) return [];
-  const done = await deleteEntriesFromR2(env, op, ids);
+  const done = await deleteEntriesFromR2(env, tenantId, op, ids);
   if (done < ids.length) {
     const rest = ids.slice(done);
     await putSetting(
@@ -102,16 +100,18 @@ export async function flushR2(
 }
 
 /**
- * Deletes the variants of each entry (`<id>` or `<id>/v<N>`) in calls of <=1000
- * keys, in order, never throwing. Returns how many leading entries are gone:
- * all of them on success, else those before the failed call.
+ * Deletes the variants of each entry (`<id>` or `<id>/v<N>`) of the tenant, in
+ * calls of <=1000 keys, in order, never throwing: the keys under the tenant's
+ * prefix and, for tenant #1, the legacy ones. Returns how many leading entries
+ * are gone: all of them on success, else those before the failed call.
  */
 export async function deleteEntriesFromR2(
   env: SyncEnv,
+  tenantId: string,
   op: Op,
   ids: string[],
 ): Promise<number> {
-  const perCall = Math.floor(R2_DELETE_MAX / IMAGE_VARIANTS.length);
+  const perCall = entriesPerDeleteCall(tenantId);
   let done = 0;
   try {
     for (; done < ids.length; done += perCall) {
@@ -119,7 +119,7 @@ export async function deleteEntriesFromR2(
       await env.CACHE.delete(
         ids
           .slice(done, done + perCall)
-          .flatMap((id) => IMAGE_VARIANTS.map((k) => `${id}/${k}`)),
+          .flatMap((id) => entryKeys(tenantId, id)),
       );
     }
   } catch {
