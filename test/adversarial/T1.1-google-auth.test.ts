@@ -18,6 +18,7 @@ const e = {
   GOOGLE_CLIENT_SECRET: "csecret",
   DRIVE_MODE: "mock",
   ALLOW_DEV_ADMIN: "1",
+  PUBLIC_ORIGIN: "http://localhost",
 } as Env;
 const R = "http://localhost/admin/google/callback";
 const j = (b: object, status = 200) =>
@@ -81,27 +82,24 @@ describe("T1.1 adversarial", () => {
     ).rejects.toThrow();
   });
 
-  it("state is single-use: replaying the same cookie+state after success is rejected", async () => {
+  it("state is single-use: replaying the same state after success is rejected", async () => {
+    // T7.5: the state is signed (no cookie: it would not reach the fixed host).
     const res = await handleConnect(
       new Request("http://localhost/admin/google/connect"),
       e,
       TENANT_1_ID,
     );
-    const cookie = res.headers.get("Set-Cookie")!.split(";")[0];
     const state = new URL(res.headers.get("Location")!).searchParams.get(
       "state",
     )!;
     const mk = () =>
       new Request(
         `http://localhost/admin/google/callback?code=x&state=${state}`,
-        {
-          headers: { Cookie: cookie },
-        },
       );
     const ok = () => async () => j(good);
-    const first = await handleCallback(mk(), e, TENANT_1_ID, ok());
+    const first = await handleCallback(mk(), e, ok());
     expect(first.headers.get("Location")).toContain("connected");
-    const second = await handleCallback(mk(), e, TENANT_1_ID, ok());
+    const second = await handleCallback(mk(), e, ok());
     expect(second.status).toBe(400);
   });
 });

@@ -322,12 +322,40 @@ async function checkAdmin(
   for (const email of await verifiedEmails(request, env)) {
     if (await isTenantAdmin(env, tenantId, email)) return true;
   }
+  return devAdminBypass(request, env);
+}
+
+/** LOCAL DEV EXCEPTION (see above): mock mode, ALLOW_DEV_ADMIN=1, localhost. */
+function devAdminBypass(request: Request, env: AdminEnv): boolean {
   const host = new URL(request.url).hostname;
   return (
     env.DRIVE_MODE === "mock" &&
     env.ALLOW_DEV_ADMIN === "1" &&
     (host === "localhost" || host === "127.0.0.1")
   );
+}
+
+/** The dev bypass has no email: it is one fixed actor. */
+export const DEV_ADMIN_ACTOR = "dev-admin";
+
+/**
+ * THE one identity acting: the single Access-verified email of this request
+ * when it is an admin of `tenantId` (the dev bypass answers `DEV_ADMIN_ACTOR`).
+ * Null when there is none, it is not an admin of the tenant, or several valid
+ * cookies carry DIFFERENT emails (a planted sibling-subdomain cookie must not
+ * let a request pose as two people). The OAuth flow binds its state to it.
+ */
+export async function adminIdentity(
+  request: Request,
+  env: AdminEnv,
+  tenantId: string,
+): Promise<string | null> {
+  const emails = await verifiedEmails(request, env);
+  if (emails.length > 1) return null;
+  if (emails.length === 1) {
+    return (await isTenantAdmin(env, tenantId, emails[0])) ? emails[0] : null;
+  }
+  return devAdminBypass(request, env) ? DEV_ADMIN_ACTOR : null;
 }
 
 const verdicts = new WeakMap<

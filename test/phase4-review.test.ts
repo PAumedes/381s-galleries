@@ -16,6 +16,7 @@ import { handleSync } from "../app/routes/api.admin.sync";
 import { setupAction } from "../app/routes/admin.setup";
 import { loader as connect } from "../app/routes/admin.google.connect";
 import { loader as callback } from "../app/routes/admin.google.callback";
+import { signOAuthState } from "../app/lib/server/oauth-state";
 import { formatEventDate } from "../app/lib/event-date";
 import { fmtStudio } from "../app/lib/studio-time";
 
@@ -112,13 +113,19 @@ describe("google connect/callback route auth", () => {
   void nonAdmin;
   it("401 for non-admins at the route level", async () => {
     // Routes read the global env; ALLOW_DEV_ADMIN is unset in the test pool.
-    for (const fn of [connect, callback]) {
-      const r = (await (fn as (a: unknown) => Promise<unknown>)({
-        request: new Request("http://localhost/admin/google/x"),
-        context: { get: () => ({ id: TENANT_1_ID }) },
-      }).catch((x) => x)) as Response;
-      expect(r.status).toBe(401);
-    }
+    const connectRes = (await connect({
+      request: new Request("http://localhost/admin/google/connect"),
+      context: { get: () => ({ id: TENANT_1_ID }) },
+    } as never).catch((x: unknown) => x)) as Response;
+    expect(connectRes.status).toBe(401);
+    // T7.5: the callback takes its tenant from the signed state, on the fixed host.
+    const state = await signOAuthState(env, { t: TENANT_1_ID, a: "x" });
+    const callbackRes = (await callback({
+      request: new Request(
+        `${env.PUBLIC_ORIGIN}/admin/google/callback?code=c&state=${state}`,
+      ),
+    } as never).catch((x: unknown) => x)) as Response;
+    expect(callbackRes.status).toBe(401);
   });
 });
 

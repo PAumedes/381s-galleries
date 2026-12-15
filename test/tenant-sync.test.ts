@@ -17,6 +17,7 @@ import type { MockDrive } from "../app/lib/server/drive-mock";
 import { FOLDER_MIME } from "../app/lib/server/drive-types";
 import type { MockEntry } from "../app/lib/server/fixtures";
 import { encryptSecret } from "../app/lib/server/crypto";
+import { encryptTenantSecret } from "../app/lib/server/token-crypto";
 import { GoogleAuthError } from "../app/lib/server/google-auth";
 import { getTenantAccessToken } from "../app/lib/server/google-token";
 import {
@@ -1021,14 +1022,21 @@ describe("T7.2d Google tokens per tenant", () => {
   } as Env;
   const future = () => Date.now() + 3600_000;
   async function seedTokens() {
+    // Tenant #1 keeps its pre-T7.5 (legacy) envelope, B has the v2 one.
     const enc = (s: string) => encryptSecret(s, env.TOKEN_KEY);
+    const encB = (s: string, key: string) =>
+      encryptTenantSecret(s, env.TOKEN_KEY, T2, key);
     await put(T1, SETTINGS_KEYS.googleRefreshToken, await enc("REFRESH-A"));
     await put(
       T1,
       SETTINGS_KEYS.googleAccessToken,
       await enc(JSON.stringify({ token: "ACCESS-A", expiresAt: future() })),
     );
-    await put(T2, SETTINGS_KEYS.googleRefreshToken, await enc("REFRESH-B"));
+    await put(
+      T2,
+      SETTINGS_KEYS.googleRefreshToken,
+      await encB("REFRESH-B", SETTINGS_KEYS.googleRefreshToken),
+    );
   }
   const oauth = (answer: (refresh: string) => object) =>
     vi.fn(async (_u: RequestInfo | URL, init?: RequestInit) => {
@@ -1106,7 +1114,7 @@ describe("T7.2d Google tokens per tenant", () => {
     expect(await setting(T1, SETTINGS_KEYS.googleAccessToken)).toBeDefined();
   });
 
-  it("a rotated key (undecryptable refresh row) disconnects only the caller's tenant", async () => {
+  it("a rotated key (undecryptable refresh row) fails closed for the caller's tenant and deletes nothing", async () => {
     await seedTokens();
     // Encrypted under another key; the same ciphertext in A on purpose.
     const rotated = await encryptSecret(
@@ -1122,7 +1130,9 @@ describe("T7.2d Google tokens per tenant", () => {
         forceRefresh: true,
       }),
     ).rejects.toBeInstanceOf(GoogleAuthError);
-    expect(await setting(T2, SETTINGS_KEYS.googleRefreshToken)).toBeUndefined();
+    // T7.5: no destructive "treat as disconnected" write on a failed decrypt.
+    expect(await setting(T2, SETTINGS_KEYS.googleRefreshToken)).toBe(rotated);
+    expect(await setting(T2, SETTINGS_KEYS.googleAccessToken)).toBe("x");
     expect(await setting(T1, SETTINGS_KEYS.googleRefreshToken)).toBe(rotated);
     expect(await setting(T1, SETTINGS_KEYS.googleAccessToken)).toBeDefined();
   });
@@ -2112,8 +2122,12 @@ describe("T7.2d closing the mutation survivors", () => {
 
   // ---- Google: a refresh that raced a reconnect
   it("a refresh whose own refresh row vanished meanwhile caches nothing, even if A holds the same ciphertext", async () => {
-    const enc = (v: string) => encryptSecret(v, env.TOKEN_KEY);
-    const encB = await enc("REFRESH-B");
+    const encB = await encryptTenantSecret(
+      "REFRESH-B",
+      env.TOKEN_KEY,
+      T2,
+      SETTINGS_KEYS.googleRefreshToken,
+    );
     await put(T2, SETTINGS_KEYS.googleRefreshToken, encB);
     await put(T1, SETTINGS_KEYS.googleRefreshToken, encB);
     const f = vi.fn(async () => {

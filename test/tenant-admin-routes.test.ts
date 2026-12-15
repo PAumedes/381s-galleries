@@ -18,10 +18,9 @@ import {
 import { galleryAction } from "../app/lib/server/admin-galleries";
 import { helpData } from "../app/lib/server/admin-help";
 import { wizardAction, wizardData } from "../app/lib/server/admin-wizard";
-import {
-  handleCallback,
-  handleConnect,
-} from "../app/lib/server/google-oauth-flow";
+import { handleCallback } from "../app/lib/server/google-oauth-callback";
+import { handleConnect } from "../app/lib/server/google-oauth-flow";
+import { signOAuthState } from "../app/lib/server/oauth-state";
 import { clearTenantCache } from "../app/lib/server/tenant-resolve";
 import { adminIndexData } from "../app/routes/admin._index";
 import { activityData } from "../app/routes/admin.g.$id.activity";
@@ -199,7 +198,15 @@ const CALLS: {
     name: "google callback",
     path: "/admin/google/callback?code=x&state=y",
     readOnly: false,
-    run: (r, t) => handleCallback(r, multi as never, t),
+    // The callback takes its tenant from the signed state, on the fixed host.
+    run: async (r, t) =>
+      handleCallback(
+        new Request(
+          `${multi.PUBLIC_ORIGIN}/admin/google/callback?code=x&state=${await signOAuthState(multi, { t, a: "x" })}`,
+          { headers: r.headers },
+        ),
+        multi as never,
+      ),
   },
   {
     name: "api sync (GET)",

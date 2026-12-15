@@ -22,6 +22,20 @@ interface __SecretEnv {
    * Unset = legacy single-tenant mode: every Host is tenant #1 (T7.1).
    */
   TENANT_BASE_DOMAIN?: string;
+  /**
+   * The ONE origin Google redirects every tenant's OAuth flow to (T7.5), e.g.
+   * `https://gallery.381studios.ar`; its `/admin/google/callback` is the single
+   * authorised redirect URI of the Google Cloud client. Unset = tenant #1's
+   * PUBLIC_ORIGIN (today's value, nothing to reconfigure). Set but unusable
+   * (not https, a path, credentials) = every connect fails closed.
+   */
+  OAUTH_CALLBACK_ORIGIN?: string;
+  /**
+   * "1" lets tenant #1 WRITE the v2 token envelope (T7.5). Unset/anything else:
+   * tenant #1 keeps writing the legacy one, which the previous release reads,
+   * so a rollback never disconnects the owner. Reads accept both always.
+   */
+  TOKEN_V2_TENANT1?: string;
   /** Optional public contact email shown on /privacy (unset by default). */
   PUBLIC_CONTACT_EMAIL?: string;
 }

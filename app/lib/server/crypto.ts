@@ -30,7 +30,7 @@ export function b64urlDecode(s: string): Uint8Array<ArrayBuffer> {
 const MIN_SECRET_LENGTH = 32;
 
 /** Throws on empty, short or placeholder secrets. */
-function assertStrongSecret(secret: string): void {
+export function assertStrongSecret(secret: string): void {
   if (
     typeof secret !== "string" ||
     secret.length < MIN_SECRET_LENGTH ||
@@ -175,7 +175,8 @@ export async function verifyPin(pin: string, stored: string): Promise<boolean> {
   }
 }
 
-function aesKey(keyB64: string, usages: KeyUsage[]): Promise<CryptoKey> {
+/** The 32 raw bytes of TOKEN_KEY (base64 or base64url). Throws a config error otherwise. */
+export function tokenKeyBytes(keyB64: string): Uint8Array<ArrayBuffer> {
   const msg =
     "TOKEN_KEY must be base64 of 32 random bytes (openssl rand -base64 32)";
   let raw: Uint8Array<ArrayBuffer>;
@@ -190,7 +191,42 @@ function aesKey(keyB64: string, usages: KeyUsage[]): Promise<CryptoKey> {
   if (raw.length !== 32 || raw.every((b) => b === raw[0])) {
     throw new Error(msg);
   }
-  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, usages);
+  return raw;
+}
+
+function aesKey(keyB64: string, usages: KeyUsage[]): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
+    "raw",
+    tokenKeyBytes(keyB64),
+    "AES-GCM",
+    false,
+    usages,
+  );
+}
+
+/**
+ * HKDF-SHA-256 (RFC 5869): `length` bytes from `ikm`, domain-separated by
+ * `info`. The salt is fixed and public (the secret is the ikm).
+ */
+export async function hkdfBytes(
+  ikm: Uint8Array<ArrayBuffer>,
+  info: string,
+  length = 32,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const base = await crypto.subtle.importKey("raw", ikm, "HKDF", false, [
+    "deriveBits",
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: enc.encode("381s-galleries/hkdf/v1"),
+      info: enc.encode(info),
+    },
+    base,
+    length * 8,
+  );
+  return new Uint8Array(bits);
 }
 
 /** AES-256-GCM. Output: `<iv b64url>.<ciphertext b64url>`. */

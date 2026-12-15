@@ -1,9 +1,14 @@
 import { env } from "cloudflare:workers";
 
-import { tenantContext } from "../lib/server/context";
 import { handleCallback } from "../lib/server/google-auth";
 import type { Route } from "./+types/admin.google.callback";
 
-export async function loader({ request, context }: Route.LoaderArgs) {
-  return handleCallback(request, env, context.get(tenantContext).id);
+/**
+ * The Worker answers the callback on the fixed host before the tenant gate
+ * (`serveOAuthCallback`). Reaching this route means a tenant host asked for
+ * it: `handleCallback` answers 404 there. The tenant is never read from the
+ * request, only from the signed state.
+ */
+export async function loader({ request }: Route.LoaderArgs) {
+  return handleCallback(request, env);
 }
