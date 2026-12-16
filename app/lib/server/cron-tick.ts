@@ -29,6 +29,8 @@ import { TENANT_1_ID } from "../constants";
 import {
   CRON_CHECK_D1_BUDGET,
   CRON_CHECK_D1_PER_CHECK,
+  CRON_CHECK_MIN_START_MS,
+  CRON_CHECK_PHASE_MS,
   CRON_CHECK_SUBREQUESTS_BUDGET,
   CRON_CHECK_SUBREQUESTS_PER_CHECK,
   CRON_CHECK_TIMEOUT_MS,
@@ -104,6 +106,8 @@ export interface TickDeps {
   ) => Promise<WarmOutcome>;
   /** Per-check timeout (tests shorten it). */
   checkTimeoutMs?: number;
+  /** Deadline of the whole check phase (tests shorten it). */
+  checkPhaseMs?: number;
 }
 
 /** The text recorded for a tenant whose connection broke (also what the warm skips on). */
@@ -329,6 +333,8 @@ export async function runCronTick(
   // 3. Otherwise ask Drive about the rest (rotated start: a tight budget starves nobody).
   if (!synced) {
     const checkTimeout = deps.checkTimeoutMs ?? CRON_CHECK_TIMEOUT_MS;
+    const phaseEnd = Date.now() + (deps.checkPhaseMs ?? CRON_CHECK_PHASE_MS);
+    const minStart = Math.min(CRON_CHECK_MIN_START_MS, checkTimeout);
     const changed: CronTenant[] = [];
     for (const st of eligible) {
       if (known.includes(st) || !st.connected || !st.root) continue;
@@ -346,10 +352,15 @@ export async function runCronTick(
           CRON_CHECK_SUBREQUESTS_BUDGET
       )
         break;
+      // Out of phase time: the rest wait for a later tick (not a failure).
+      const left = phaseEnd - Date.now();
+      if (left < minStart) break;
       try {
         const token = st.token;
         const drive = drives.of(st.id);
-        if (await within(hasChanges(drive, token), checkTimeout))
+        if (
+          await within(hasChanges(drive, token), Math.min(checkTimeout, left))
+        )
           changed.push(st);
         // A later good check clears a stale CHECK error (never a sync error).
         if (st.lastError?.kind === "check") {

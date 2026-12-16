@@ -37,11 +37,21 @@ export const CRON_FETCH_TIMEOUT_MS = 5_000;
 /**
  * One tenant's change check (token refresh + one changes call) gets this long;
  * past it the check counts as failed (normal back-off, recorded under that
- * tenant only) and the tick goes on with the others. Short on purpose: a
- * healthy check is one or two small requests, and the checks run one after
- * the other, so a hung tenant delays the rest by at most this.
+ * tenant only) and the tick goes on. Not longer than CRON_FETCH_TIMEOUT_MS (the
+ * per-call abort) and long enough for a healthy refresh + call, so a slow but
+ * working tenant is not reported as broken.
  */
-export const CRON_CHECK_TIMEOUT_MS = 1_000;
+export const CRON_CHECK_TIMEOUT_MS = 4_000;
+/**
+ * The whole check phase stops starting checks after this long (each check's
+ * race is also cut to what is left), so hung tenants cannot stretch a tick:
+ * the checks never take more than this, whatever the number of hung tenants.
+ * The tenants not reached are NOT recorded as failed; the clock rotation puts
+ * them first on a later tick. Wall time of a tick = at most this + one sync.
+ */
+export const CRON_CHECK_PHASE_MS = 8_000;
+/** A check is not started with less than this left of the phase (it could not finish). */
+export const CRON_CHECK_MIN_START_MS = 500;
 /**
  * Minimum time between two CHANGE-triggered syncs of one tenant. The changes
  * feed covers the WHOLE Drive (every file the account can see, not only the

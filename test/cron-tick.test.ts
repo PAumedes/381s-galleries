@@ -26,6 +26,9 @@ import type { TickDeps } from "../app/lib/server/cron-tick";
 import {
   CRON_CHECK_D1_BUDGET,
   CRON_CHECK_D1_PER_CHECK,
+  CRON_CHECK_PHASE_MS,
+  CRON_CHECK_TIMEOUT_MS,
+  CRON_FETCH_TIMEOUT_MS,
   CRON_CHECK_SUBREQUESTS_BUDGET,
   CRON_TENANTS_MAX,
   CRON_MIN_CHANGE_SYNC_MS,
@@ -1376,6 +1379,90 @@ describe("T7.6 adversary round", () => {
       expect(await galleries(T2)).toBe(1);
       await runCronTick(MULTI, d());
       expect(hungCalls).toBe(1); // normal backoff
+    });
+
+    it("the per-check race is not shorter than a healthy refresh + call and not longer than the per-call abort; the phase has a deadline", () => {
+      expect(CRON_CHECK_TIMEOUT_MS).toBe(4_000);
+      expect(CRON_CHECK_TIMEOUT_MS).toBeLessThanOrEqual(CRON_FETCH_TIMEOUT_MS);
+      expect(CRON_CHECK_PHASE_MS).toBe(8_000);
+      expect(CRON_CHECK_PHASE_MS).toBeGreaterThanOrEqual(CRON_CHECK_TIMEOUT_MS);
+    });
+
+    it("a slow but healthy check (longer than the old 1 s race) completes and is not reported as a timeout", async () => {
+      await connect(T2, { root: "root-b", token: "0", lastOk: ago(3 * MIN) });
+      const slow: DriveClient = {
+        ...lib("b", ["B"]),
+        listChanges: async () => {
+          await new Promise((r) => setTimeout(r, 1_200));
+          return { changed: true, newStartPageToken: "1" };
+        },
+      };
+      await runCronTick(MULTI, deps({ [T2]: slow }));
+      expect(await lastError(T2)).toBeUndefined();
+      expect(await galleries(T2)).toBe(1);
+    });
+
+    it("several hung tenants cannot stretch the check phase past its deadline; the rest wait for the next tick, unrecorded", async () => {
+      const ids: string[] = [];
+      let calls = 0;
+      for (let i = 0; i < 8; i++) {
+        const id = tenantId(i);
+        await addTenant(id, `h${i}`);
+        await connect(id, {
+          root: `root-${i}`,
+          token: "1",
+          lastOk: ago(3 * MIN),
+          idle: true,
+        });
+        ids.push(id);
+      }
+      const hungDrive: DriveClient = {
+        ...lib("x", ["X"]),
+        listChanges: () => {
+          calls++;
+          return new Promise(() => {});
+        },
+      };
+      const t0 = Date.now();
+      await runCronTick(MULTI, {
+        now: new Date(),
+        warm: async () => ({ skipped: "idle" }),
+        driveFor: () => hungDrive,
+        checkTimeoutMs: 40,
+        checkPhaseMs: 100,
+      });
+      expect(Date.now() - t0).toBeLessThan(400);
+      expect(calls).toBeGreaterThanOrEqual(2);
+      expect(calls).toBeLessThan(8);
+      // Only the checks that timed out are recorded; the ones not started are not.
+      const recorded = (
+        (await all(
+          "SELECT COUNT(*) AS n FROM settings WHERE key = 'sync_last_error'",
+        )) as { n: number }[]
+      )[0].n;
+      expect(recorded).toBe(calls);
+    });
+
+    it("the last check of the phase is cut to the time the phase has left", async () => {
+      await connect(T2, {
+        root: "root-b",
+        token: "1",
+        lastOk: ago(3 * MIN),
+        idle: true,
+      });
+      const hungOne: DriveClient = {
+        ...lib("b", ["B"]),
+        listChanges: () => new Promise(() => {}),
+      };
+      const t0 = Date.now();
+      await runCronTick(MULTI, {
+        now: new Date(),
+        warm: async () => ({ skipped: "idle" }),
+        driveFor: () => hungOne,
+        checkTimeoutMs: 5_000,
+        checkPhaseMs: 600,
+      });
+      expect(Date.now() - t0).toBeLessThan(1_500);
     });
 
     it("every Drive and OAuth fetch of a tick drive carries an abort signal", async () => {
