@@ -15,23 +15,63 @@ import { migrateDb, resetTables } from "../support/d1";
 const LEGACY = { ...env, DRIVE_MODE: "google" } as Env;
 const T = "2026-01-01T00:00:00.000Z";
 const f = (id: string, name: string, parentId: string | null): MockEntry => ({
-  id, name, mimeType: FOLDER_MIME, modifiedTime: T, parentId,
+  id,
+  name,
+  mimeType: FOLDER_MIME,
+  modifiedTime: T,
+  parentId,
 });
 function lib(n: number): MockDrive {
   const entries: MockEntry[] = [f("root", "root", null)];
   for (let i = 0; i < n; i++) {
-    entries.push(f(`a${i}`, `Album ${i}`, "root"), f(`h${i}`, "high-res", `a${i}`));
+    entries.push(
+      f(`a${i}`, `Album ${i}`, "root"),
+      f(`h${i}`, "high-res", `a${i}`),
+    );
     for (let j = 0; j < 2; j++)
-      entries.push({ id: `p${i}-${j}`, name: `IMG_${j}.jpg`, mimeType: "image/jpeg", modifiedTime: T, parentId: `h${i}`, width: 2000, height: 1000 });
+      entries.push({
+        id: `p${i}-${j}`,
+        name: `IMG_${j}.jpg`,
+        mimeType: "image/jpeg",
+        modifiedTime: T,
+        parentId: `h${i}`,
+        width: 2000,
+        height: 1000,
+      });
   }
   return createMockDrive({ rootId: "root", entries });
 }
 const reset = async () => {
   resetMockDrive();
-  await resetTables("photo_approvals","visitors","photo_versions","delivery_rounds","downloads","gallery_views","photos","galleries","clients","ignored_folders","settings","rate_limits");
-  await env.DB.prepare("INSERT INTO settings (tenant_id,key,value) VALUES (?1,?2,'root')").bind(TENANT_1_ID, SETTINGS_KEYS.driveRootId).run();
-  await env.DB.prepare("INSERT INTO settings (tenant_id,key,value) VALUES (?1,?2,'enc')").bind(TENANT_1_ID, SETTINGS_KEYS.googleRefreshToken).run();
-  await env.DB.prepare("INSERT INTO settings (tenant_id,key,value) VALUES (?1,?2,'0')").bind(TENANT_1_ID, SETTINGS_KEYS.driveChangesToken).run();
+  await resetTables(
+    "photo_approvals",
+    "visitors",
+    "photo_versions",
+    "delivery_rounds",
+    "downloads",
+    "gallery_views",
+    "photos",
+    "galleries",
+    "clients",
+    "ignored_folders",
+    "settings",
+    "rate_limits",
+  );
+  await env.DB.prepare(
+    "INSERT INTO settings (tenant_id,key,value) VALUES (?1,?2,'root')",
+  )
+    .bind(TENANT_1_ID, SETTINGS_KEYS.driveRootId)
+    .run();
+  await env.DB.prepare(
+    "INSERT INTO settings (tenant_id,key,value) VALUES (?1,?2,'enc')",
+  )
+    .bind(TENANT_1_ID, SETTINGS_KEYS.googleRefreshToken)
+    .run();
+  await env.DB.prepare(
+    "INSERT INTO settings (tenant_id,key,value) VALUES (?1,?2,'0')",
+  )
+    .bind(TENANT_1_ID, SETTINGS_KEYS.driveChangesToken)
+    .run();
 };
 beforeAll(migrateDb);
 beforeEach(reset);
@@ -51,7 +91,8 @@ describe("T7.6 the tick spends D1 queries before the sync, which does not know",
         warm: async () => ({ skipped: "idle" }),
       });
       const tick = d2.used();
-      if (alone <= 50 && tick > 50) offenders.push(`albums=${n} alone=${alone} tick=${tick}`);
+      if (alone <= 50 && tick > 50)
+        offenders.push(`albums=${n} alone=${alone} tick=${tick}`);
     }
     expect(offenders).toEqual([]);
   });

@@ -1,6 +1,7 @@
 import { getTenantDrive } from "./drive-factory";
 import type { DriveClient } from "./drive-types";
 import { runScheduledSync } from "./sync";
+import type { SyncOptions } from "./sync";
 import type { SyncResult } from "./sync-types";
 
 /**
@@ -13,7 +14,7 @@ export function syncTenant(
   env: Env,
   tenantId: string,
   drive: DriveClient = getTenantDrive(env, tenantId),
-  budget?: number,
+  run?: Pick<SyncOptions, "budget" | "d1" | "skipClear">,
 ): Promise<SyncResult> {
-  return runScheduledSync(env, tenantId, drive, budget);
+  return runScheduledSync(env, tenantId, drive, run);
 }

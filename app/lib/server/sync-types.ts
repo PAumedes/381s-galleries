@@ -39,4 +39,6 @@ export interface SyncRun {
   guard: Guard;
   op: Op;
   now: Date;
+  /** The invocation's D1 allowance when the run shares it (cron tick); `flushBatches` stops before a batch that would pass it. */
+  d1?: { used(): number; budget: number };
 }

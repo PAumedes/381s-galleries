@@ -31,3 +31,25 @@ export const CRON_ERROR_BACKOFF_MS = 5 * 60_000;
 export const CRON_SYNC_ATTEMPTS = 2;
 /** Warm candidates tried per tick when the first ones turn out locked / sync running. */
 export const CRON_WARM_ATTEMPTS = 3;
+
+/** Every Drive and OAuth fetch of the tick is aborted after this long (a hung call cannot hold the invocation). */
+export const CRON_FETCH_TIMEOUT_MS = 5_000;
+/**
+ * One tenant's change check (token refresh + one changes call) gets this long;
+ * past it the check counts as failed (normal back-off, recorded under that
+ * tenant only) and the tick goes on with the others. Short on purpose: a
+ * healthy check is one or two small requests, and the checks run one after
+ * the other, so a hung tenant delays the rest by at most this.
+ */
+export const CRON_CHECK_TIMEOUT_MS = 1_000;
+/**
+ * Minimum time between two CHANGE-triggered syncs of one tenant. The changes
+ * feed covers the WHOLE Drive (every file the account can see, not only the
+ * studio folder), so a busy Drive reports changes all day; this caps its syncs
+ * at 30 per hour. The 14-minute safety sync is separate.
+ */
+export const CRON_MIN_CHANGE_SYNC_MS = 2 * 60_000;
+/** D1 queries kept for what follows a sync's last batch: lock release, `sync_last_ok`, and one of slack (an error record). */
+export const CRON_SYNC_D1_TAIL = 3;
+/** A sync that starts with at least this many D1 queries of allowance and still runs out is simply too big for one Free invocation. */
+export const CRON_FRESH_SYNC_D1_MIN = 40;

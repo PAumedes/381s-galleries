@@ -15,7 +15,7 @@ export interface CronTenant {
   root?: string;
   token?: string;
   lastOk?: string;
-  lastError?: { at: string; message: string };
+  lastError?: { at: string; message: string; kind?: "check" };
   syncLock?: string;
   warmLock?: string;
   warmIdle?: string;
@@ -37,32 +37,65 @@ const platform = (env: Env) =>
   forPlatform(env, { crossTenantRead: ["settings"] });
 
 /**
- * Ids (ordered, at most CRON_TENANTS_MAX) of the tenants the tick may serve:
- * those with a Google connection (a primary-key probe per tenant, no scan of
- * `settings`), or every tenant in mock mode (dev/tests, no Google).
+ * The connected tenants this minute may serve: those with a Google connection
+ * (a primary-key probe per tenant, no scan of `settings`), or every tenant in
+ * mock mode (dev/tests), ordered by id. Up to CRON_TENANTS_MAX come back from
+ * ONE query; with more, the list is read in pages of CRON_TENANTS_MAX and the
+ * clock picks the page (`minute % pages`), so no tenant is left out for good.
+ * That case makes 1 extra query for the count (and 1 for a page after the
+ * first) and is logged once per tick (counts only).
  */
-export async function listCronTenants(env: Env): Promise<string[]> {
+export async function listCronTenants(
+  env: Env,
+  minute: number,
+): Promise<{ ids: string[]; pages: number }> {
   const db = platform(env);
-  const { results } = await (
-    env.DRIVE_MODE === "mock"
-      ? db
-          .prepare("SELECT t.id AS id FROM tenants t ORDER BY t.id LIMIT ?1")
-          .bind(CRON_TENANTS_MAX)
-      : db
-          .prepare(
-            "SELECT t.id AS id FROM tenants t WHERE EXISTS (SELECT 1 FROM settings s WHERE s.tenant_id = t.id AND s.key = ?1) ORDER BY t.id LIMIT ?2",
-          )
-          .bind(SETTINGS_KEYS.googleRefreshToken, CRON_TENANTS_MAX)
-  ).all<{ id: string }>();
-  return results.map((r) => r.id);
+  const connectedOnly = env.DRIVE_MODE !== "mock";
+  const FROM = connectedOnly
+    ? "FROM tenants t WHERE EXISTS (SELECT 1 FROM settings s WHERE s.tenant_id = t.id AND s.key = ?1)"
+    : "FROM tenants t WHERE ?1 IS NOT NULL";
+  const page = async (offset: number, limit: number) =>
+    (
+      await db
+        .prepare(`SELECT t.id AS id ${FROM} ORDER BY t.id LIMIT ?2 OFFSET ?3`)
+        .bind(SETTINGS_KEYS.googleRefreshToken, limit, offset)
+        .all<{ id: string }>()
+    ).results.map((r) => r.id);
+  const first = await page(0, CRON_TENANTS_MAX + 1);
+  if (first.length <= CRON_TENANTS_MAX) return { ids: first, pages: 1 };
+  const counted = await db
+    .prepare(`SELECT COUNT(*) AS n ${FROM}`)
+    .bind(SETTINGS_KEYS.googleRefreshToken)
+    .first<{ n: number }>();
+  const total = counted?.n ?? first.length;
+  const pages = Math.max(1, Math.ceil(total / CRON_TENANTS_MAX));
+  const index = ((minute % pages) + pages) % pages;
+  console.error(
+    `cron: ${total} connected tenants exceed the list bound of ${CRON_TENANTS_MAX}; serving page ${index + 1} of ${pages}`,
+  );
+  return {
+    ids:
+      index === 0
+        ? first.slice(0, CRON_TENANTS_MAX)
+        : await page(index * CRON_TENANTS_MAX, CRON_TENANTS_MAX),
+    pages,
+  };
 }
 
 function parseError(raw: string | undefined): CronTenant["lastError"] {
   if (!raw) return undefined;
   try {
-    const v = JSON.parse(raw) as { at?: unknown; message?: unknown };
+    const v = JSON.parse(raw) as {
+      at?: unknown;
+      message?: unknown;
+      kind?: unknown;
+    };
     return typeof v.at === "string" && typeof v.message === "string"
-      ? { at: v.at, message: v.message }
+      ? {
+          at: v.at,
+          message: v.message,
+          ...(v.kind === "check" ? { kind: "check" as const } : {}),
+        }
       : undefined;
   } catch {
     return undefined;
@@ -132,11 +165,14 @@ export function windowOf(ids: readonly string[], minute: number): string[] {
 export const lockHeld = (value: string | undefined, now: Date) =>
   !!value && value.split("|")[0] > nowIso(now);
 
-/** Epoch ms of the tenant's last sync attempt (success stamp or recorded error), 0 when it never ran. */
+/** Epoch ms of the tenant's last SYNC attempt (success stamp or recorded sync error; a failed check is not an attempt), 0 when it never ran. */
 export function lastAttemptMs(st: CronTenant): number {
   const t = (iso: string | undefined) => {
     const n = iso ? Date.parse(iso) : NaN;
     return Number.isNaN(n) ? 0 : n;
   };
-  return Math.max(t(st.lastOk), t(st.lastError?.at));
+  return Math.max(
+    t(st.lastOk),
+    st.lastError?.kind === "check" ? 0 : t(st.lastError?.at),
+  );
 }

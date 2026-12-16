@@ -3,17 +3,23 @@
  * tenants, within 50 D1 queries and 50 subrequests.
  *
  *  1. list the connected tenants (1 query; legacy single-tenant mode, i.e.
- *     TENANT_BASE_DOMAIN unset, serves tenant #1 only and skips the list) and
- *     take this minute's window of at most CRON_WINDOW of them (rotation by
- *     the clock, nothing stored), then read their bookkeeping (1 query);
- *  2. per tenant of the window, one cheap Drive "changes" call with the stored
- *     token (no D1 query, no write), within the check budgets; a tenant whose
- *     sync lock is held or whose last attempt failed a moment ago is skipped;
- *  3. sync the tenant with the OLDEST last sync attempt among those with
- *     changes (or due for the safety net, CRON_SAFETY_SYNC_MS), one per tick;
+ *     TENANT_BASE_DOMAIN unset, serves tenant #1 only and skips the list; more
+ *     than CRON_TENANTS_MAX are read in pages chosen by the clock) and take
+ *     this turn's window of at most CRON_WINDOW of them (rotation by the
+ *     clock, nothing stored), then read their bookkeeping (1 query);
+ *  2. tenants already KNOWN to be due (never synced, or last sync attempt
+ *     older than CRON_SAFETY_SYNC_MS) are synced first, before any check
+ *     spends queries or time; the oldest attempt goes first;
+ *  3. otherwise, per tenant of the window, one cheap Drive "changes" call with
+ *     the stored token (no D1 query, no write; stops at the first page that
+ *     shows a change), within the check budgets and a per-check timeout; a
+ *     tenant whose sync lock is held, whose last error is recent, or that was
+ *     synced less than CRON_MIN_CHANGE_SYNC_MS ago is not checked; the one with
+ *     changes and the oldest last attempt is synced;
  *  4. warm ONE tenant with stale work (idle markers excluded; rotation by the
  *     clock), with what is left of the invocation.
  *
+ * One sync per tick, with a D1 allowance of what the tick has not yet spent.
  * An idle tick writes nothing. Failures are recorded under the tenant that
  * failed (generic text, no ids) and never stop the others; in legacy mode a
  * failure still fails the cron run, as before.
@@ -25,9 +31,14 @@ import {
   CRON_CHECK_D1_PER_CHECK,
   CRON_CHECK_SUBREQUESTS_BUDGET,
   CRON_CHECK_SUBREQUESTS_PER_CHECK,
+  CRON_CHECK_TIMEOUT_MS,
   CRON_ERROR_BACKOFF_MS,
+  CRON_FETCH_TIMEOUT_MS,
+  CRON_FRESH_SYNC_D1_MIN,
+  CRON_MIN_CHANGE_SYNC_MS,
   CRON_SAFETY_SYNC_MS,
   CRON_SYNC_ATTEMPTS,
+  CRON_SYNC_D1_TAIL,
   CRON_WARM_ATTEMPTS,
 } from "./cron-limits";
 import {
@@ -42,7 +53,7 @@ import {
 import type { CronTenant } from "./cron-state";
 import { meterD1 } from "./d1-meter";
 import {
-  D1_FREE_QUERIES_PER_INVOCATION,
+  d1QueriesPerInvocation,
   FREE_SUBREQUESTS_PER_INVOCATION,
   INVOCATION_SAFETY,
   SYNC_SUBREQUEST_BUDGET,
@@ -51,7 +62,12 @@ import { getTenantDrive } from "./drive-factory";
 import { DriveError } from "./drive-types";
 import type { DriveClient } from "./drive-types";
 import { GoogleAuthError } from "./google-auth";
-import { putTenantSetting, SETTINGS_KEYS } from "./settings";
+import {
+  deleteTenantSetting,
+  putTenantSetting,
+  SETTINGS_KEYS,
+} from "./settings";
+import { SyncD1BudgetError } from "./sync-scan";
 import { syncTenant } from "./sync-tenant";
 import type { SyncResult } from "./sync-types";
 import { parseBaseDomains } from "./tenant-host";
@@ -74,7 +90,11 @@ export interface TickDeps {
     env: Env,
     tenantId: string,
     drive: DriveClient,
-    budget: number,
+    run: {
+      budget: number;
+      d1: { used(): number; budget: number };
+      skipClear: { error: boolean; warmIdle: boolean };
+    },
   ) => Promise<SyncResult>;
   warm?: (
     env: Env,
@@ -82,13 +102,26 @@ export interface TickDeps {
     drive: DriveClient,
     spent: { d1Reserved: number; driveBudget: number },
   ) => Promise<WarmOutcome>;
+  /** Per-check timeout (tests shorten it). */
+  checkTimeoutMs?: number;
 }
 
 /** The text recorded for a tenant whose connection broke (also what the warm skips on). */
 export const RECONNECT_MESSAGE = "Google connection needs to be reconnected";
+const TIMEOUT_MESSAGE = "Drive check timed out";
+const TOO_BIG_MESSAGE =
+  "Library too large to sync within the plan's D1 query limit";
+
+class CheckTimeout extends Error {
+  constructor() {
+    super("check timed out");
+    this.name = "CheckTimeout";
+  }
+}
 
 /** Generic, id-free text of a failed change check. */
 function checkFailure(err: unknown): string {
+  if (err instanceof CheckTimeout) return TIMEOUT_MESSAGE;
   if (err instanceof GoogleAuthError) return RECONNECT_MESSAGE;
   if (err instanceof DriveError)
     return `Drive check failed (HTTP ${err.status})`;
@@ -96,6 +129,22 @@ function checkFailure(err: unknown): string {
 }
 
 const errName = (err: unknown) => (err instanceof Error ? err.name : "error");
+
+function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new CheckTimeout()), ms);
+    work.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
 
 /** Drive clients of the tick and the subrequests they spent since they were created. */
 class TickDrives {
@@ -122,13 +171,19 @@ class TickDrives {
   }
 }
 
-async function recordError(env: Env, tenantId: string, message: string) {
+/** A failed check is recorded as `kind: "check"`: it backs the tenant off but is not a sync attempt. */
+async function recordError(
+  env: Env,
+  tenantId: string,
+  message: string,
+  kind?: "check",
+) {
   try {
     await putTenantSetting(
       env,
       tenantId,
       SETTINGS_KEYS.syncLastError,
-      JSON.stringify({ at: nowIso(), message }),
+      JSON.stringify({ at: nowIso(), message, ...(kind ? { kind } : {}) }),
     );
   } catch {
     console.error("cron: could not record last error");
@@ -138,7 +193,8 @@ async function recordError(env: Env, tenantId: string, message: string) {
 /** One Drive call: has anything changed since the stored token? A stale token (400/404) means "rescan". */
 async function hasChanges(drive: DriveClient, token: string): Promise<boolean> {
   try {
-    return (await drive.listChanges(token)).changed;
+    return (await drive.listChanges(token, { stopAtFirstChange: true }))
+      .changed;
   } catch (err) {
     if (err instanceof DriveError && (err.status === 400 || err.status === 404))
       return true;
@@ -150,11 +206,23 @@ const inBackoff = (st: CronTenant, now: Date) =>
   !!st.lastError &&
   now.getTime() - Date.parse(st.lastError.at) < CRON_ERROR_BACKOFF_MS;
 
+const runSyncOf: NonNullable<TickDeps["sync"]> = (env, id, drive, run) =>
+  syncTenant(env, id, drive, run);
+
 const runWarm: NonNullable<TickDeps["warm"]> = (env, id, drive, spent) =>
   warmCronTenant(env, id, drive, spent);
 
-const runSyncOf: NonNullable<TickDeps["sync"]> = (env, id, drive, budget) =>
-  syncTenant(env, id, drive, budget);
+/**
+ * When each tenant last had a CHANGE-triggered sync (this isolate only, no
+ * write): the changes feed covers the whole Drive, so a busy Drive would
+ * otherwise sync every minute. Best effort by design: a fresh isolate starts
+ * empty, which at worst allows one more sync per tick.
+ */
+const changeSyncedAt = new Map<string, number>();
+/** Test hook: forget the in-memory change-sync times. */
+export function resetCronMemory(): void {
+  changeSyncedAt.clear();
+}
 
 export async function runCronTick(
   baseEnv: Env,
@@ -164,86 +232,153 @@ export async function runCronTick(
   const legacy = parseBaseDomains(baseEnv.TENANT_BASE_DOMAIN) === null;
   const meter = meterD1(baseEnv);
   const env = meter.env;
-  const drives = new TickDrives(env, deps.driveFor ?? getTenantDrive);
+  const drives = new TickDrives(
+    env,
+    deps.driveFor ??
+      ((e, id) =>
+        getTenantDrive(e, id, { fetchTimeoutMs: CRON_FETCH_TIMEOUT_MS })),
+  );
   const minute = minuteIndex(now);
+  const d1Limit = d1QueriesPerInvocation(baseEnv);
   let failures = 0;
 
-  const ids = legacy ? [TENANT_1_ID] : await listCronTenants(env);
-  const win = windowOf(ids, minute);
+  let ids: string[] = [TENANT_1_ID];
+  let pages = 1;
+  if (!legacy) {
+    const listed = await listCronTenants(env, minute);
+    ids = listed.ids;
+    pages = listed.pages;
+  }
+  // One step of the rotations per visit of a page (all of them when there is one page).
+  const turn = Math.floor(minute / pages);
+  const win = windowOf(ids, turn);
   const states = await readCronStates(env, win);
   const d1AtStart = meter.used();
-
-  // 2. Which tenants need a sync? (checks rotate their start so a tight budget starves nobody)
-  const due: CronTenant[] = [];
-  for (const id of rotateFrom(win, minute % Math.max(win.length, 1))) {
-    const st = states.get(id)!;
-    if (lockHeld(st.syncLock, now) || inBackoff(st, now)) continue;
-    const attempted = lastAttemptMs(st);
-    if (now.getTime() - attempted >= CRON_SAFETY_SYNC_MS) {
-      due.push(st);
-      continue;
-    }
-    if (!st.connected || !st.root) continue;
-    if (st.token === undefined) {
-      if (attempted === 0) due.push(st);
-      continue;
-    }
-    if (
-      meter.used() - d1AtStart + CRON_CHECK_D1_PER_CHECK >
-        CRON_CHECK_D1_BUDGET ||
-      drives.used() + CRON_CHECK_SUBREQUESTS_PER_CHECK >
-        CRON_CHECK_SUBREQUESTS_BUDGET
-    )
-      break;
-    try {
-      if (await hasChanges(drives.of(id), st.token)) due.push(st);
-    } catch (err) {
-      failures++;
-      console.error("cron: change check failed", errName(err));
-      st.lastError = { at: nowIso(), message: checkFailure(err) };
-      await recordError(env, id, st.lastError.message);
-    }
-  }
-
-  // 3. Sync the tenant that has waited longest; a failed or locked one does not use up the tick.
-  due.sort(
-    (a, b) => lastAttemptMs(a) - lastAttemptMs(b) || (a.id < b.id ? -1 : 1),
+  const ordered = rotateFrom(win, turn % Math.max(win.length, 1)).map((id) =>
+    states.get(id)!,
   );
-  const sync = deps.sync ?? runSyncOf;
+  const eligible = ordered.filter(
+    (st) => !lockHeld(st.syncLock, now) && !inBackoff(st, now),
+  );
+  const byAttempt = (list: CronTenant[]) =>
+    // Stable: ties keep the rotated order, so equals take turns.
+    [...list].sort((a, b) => lastAttemptMs(a) - lastAttemptMs(b));
+
   // Subrequests spent, as far as the Drive clients show it; a sync's own report is a floor.
   let reportedFloor = 0;
-  for (const st of due.slice(0, CRON_SYNC_ATTEMPTS)) {
-    const before = drives.used();
-    const budget = Math.min(
-      SYNC_SUBREQUEST_BUDGET,
-      FREE_SUBREQUESTS_PER_INVOCATION - before - 1,
-    );
-    if (budget < MIN_USEFUL_BUDGET) break;
-    try {
-      const r = await sync(env, st.id, drives.of(st.id), budget);
-      if (r.skipped === "locked") continue;
-      st.syncLock = undefined;
-      if (r.photos.added + r.photos.updated > 0) st.warmIdle = undefined;
-      reportedFloor = before + r.subrequests;
-      break;
-    } catch (err) {
-      failures++;
-      // The sync recorded its own generic error under the tenant (runScheduledSync).
-      console.error("cron: sync failed", errName(err));
-    }
-  }
+  let attempts = 0;
   const spent = () => Math.max(drives.used(), reportedFloor);
+
+  /** Syncs the first of `list` that runs; true when one did (one sync per tick). */
+  async function syncFirst(
+    list: CronTenant[],
+    onDone?: (tenantId: string) => void,
+  ): Promise<boolean> {
+    const sync = deps.sync ?? runSyncOf;
+    for (const st of list) {
+      if (attempts >= CRON_SYNC_ATTEMPTS) return false;
+      const before = drives.used();
+      const budget = Math.min(
+        SYNC_SUBREQUEST_BUDGET,
+        FREE_SUBREQUESTS_PER_INVOCATION - before - 1,
+      );
+      const d1Cap = d1Limit - CRON_SYNC_D1_TAIL;
+      const d1Left = d1Cap - meter.used();
+      // Not enough left for a useful run: try again next tick with a fresh budget (nothing recorded).
+      if (budget < MIN_USEFUL_BUDGET || d1Left < MIN_USEFUL_D1_BUDGET)
+        return false;
+      attempts++;
+      try {
+        const r = await sync(env, st.id, drives.of(st.id), {
+          budget,
+          d1: { used: meter.used, budget: d1Cap },
+          skipClear: {
+            error: st.lastError === undefined,
+            warmIdle: st.warmIdle === undefined,
+          },
+        });
+        if (r.skipped === "locked") continue;
+        st.syncLock = undefined;
+        if (r.photos.added + r.photos.updated > 0) st.warmIdle = undefined;
+        reportedFloor = before + r.subrequests;
+        onDone?.(st.id);
+        return true;
+      } catch (err) {
+        if (err instanceof SyncD1BudgetError) {
+          // Only a run that had (nearly) the whole allowance and still ran out is a real problem.
+          if (d1Left >= CRON_FRESH_SYNC_D1_MIN) {
+            failures++;
+            await recordError(env, st.id, TOO_BIG_MESSAGE);
+          }
+          return false;
+        }
+        failures++;
+        // The sync recorded its own generic error under the tenant (runScheduledSync).
+        console.error("cron: sync failed", errName(err));
+      }
+    }
+    return false;
+  }
+
+  // 2. Tenants known to be due need no Drive call: sync the one that waited longest first.
+  const known = eligible.filter(
+    (st) => now.getTime() - lastAttemptMs(st) >= CRON_SAFETY_SYNC_MS,
+  );
+  const synced = await syncFirst(byAttempt(known));
+
+  // 3. Otherwise ask Drive about the rest (rotated start: a tight budget starves nobody).
+  if (!synced) {
+    const checkTimeout = deps.checkTimeoutMs ?? CRON_CHECK_TIMEOUT_MS;
+    const changed: CronTenant[] = [];
+    for (const st of eligible) {
+      if (known.includes(st) || !st.connected || !st.root) continue;
+      if (st.token === undefined) continue;
+      const lastByChange = changeSyncedAt.get(st.id);
+      if (
+        lastByChange !== undefined &&
+        now.getTime() - lastByChange < CRON_MIN_CHANGE_SYNC_MS
+      )
+        continue;
+      if (
+        meter.used() - d1AtStart + CRON_CHECK_D1_PER_CHECK >
+          CRON_CHECK_D1_BUDGET ||
+        drives.used() + CRON_CHECK_SUBREQUESTS_PER_CHECK >
+          CRON_CHECK_SUBREQUESTS_BUDGET
+      )
+        break;
+      try {
+        const token = st.token;
+        const drive = drives.of(st.id);
+        if (await within(hasChanges(drive, token), checkTimeout))
+          changed.push(st);
+        // A later good check clears a stale CHECK error (never a sync error).
+        if (st.lastError?.kind === "check") {
+          st.lastError = undefined;
+          await deleteTenantSetting(env, st.id, SETTINGS_KEYS.syncLastError);
+        }
+      } catch (err) {
+        failures++;
+        console.error("cron: change check failed", errName(err));
+        st.lastError = {
+          at: nowIso(),
+          message: checkFailure(err),
+          kind: "check",
+        };
+        await recordError(env, st.id, st.lastError.message, "check");
+      }
+    }
+    const byChange = byAttempt(changed);
+    await syncFirst(byChange, (id) => changeSyncedAt.set(id, now.getTime()));
+  }
 
   // 4. Warm one tenant with stale work, with what is left of this invocation.
   if (baseEnv.DRIVE_MODE !== "mock") {
     const warm = deps.warm ?? runWarm;
-    // Each window comes round every `rounds` minutes: advance the priority one step per round.
+    // Each window comes round every `rounds` turns: advance the priority one step per round.
     const rounds = Math.max(1, Math.ceil(ids.length / Math.max(win.length, 1)));
-    const k = Math.floor(minute / rounds);
+    const k = Math.floor(turn / rounds);
     const candidates = rotateFrom(
-      win
-        .map((id) => states.get(id)!)
-        .filter((st) => warmable(st, now, legacy)),
+      ordered.filter((st) => warmable(st, now, legacy)),
       k,
     ).slice(0, CRON_WARM_ATTEMPTS);
     for (const st of candidates) {
@@ -253,8 +388,7 @@ export async function runCronTick(
         SYNC_SUBREQUEST_BUDGET - 5,
       );
       if (
-        D1_FREE_QUERIES_PER_INVOCATION - INVOCATION_SAFETY - d1Used <
-          MIN_USEFUL_D1_BUDGET ||
+        d1Limit - INVOCATION_SAFETY - d1Used < MIN_USEFUL_D1_BUDGET ||
         driveBudget < MIN_USEFUL_BUDGET
       )
         break;

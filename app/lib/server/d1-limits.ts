@@ -32,6 +32,19 @@ export const SYNC_CONFLICT_ATTEMPTS_MAX = 5;
 /** Statements per db.batch() call (one D1 round trip). */
 export const D1_BATCH_MAX = 100;
 
+/**
+ * D1 queries per invocation of THIS deployment: the Free 50 unless the optional
+ * `D1_QUERIES_PER_INVOCATION` variable says otherwise (Workers Paid allows 1000).
+ */
+export function d1QueriesPerInvocation(env: {
+  D1_QUERIES_PER_INVOCATION?: string;
+}): number {
+  const n = Number(env.D1_QUERIES_PER_INVOCATION);
+  return Number.isInteger(n) && n > D1_FREE_QUERIES_PER_INVOCATION
+    ? n
+    : D1_FREE_QUERIES_PER_INVOCATION;
+}
+
 /** Workers Free: external subrequests (Drive/OAuth fetches) per invocation. */
 export const FREE_SUBREQUESTS_PER_INVOCATION = 50;
 /** Left unspent in an invocation that runs a warm (host-side reads, OAuth refresh, retries). */

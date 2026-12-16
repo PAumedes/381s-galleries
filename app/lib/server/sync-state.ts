@@ -6,6 +6,7 @@ import { forTenant } from "./tenant-db";
 import { SETTINGS_KEYS } from "./settings";
 import type { BatchItem, Op, SyncEnv, SyncRun } from "./sync-types";
 import { D1_BATCH_MAX } from "./d1-limits";
+import { SyncD1BudgetError } from "./sync-scan";
 
 /** Sync bookkeeping: counted settings access, the run lock, R2 deletes and D1 batches. */
 export const LOCK_KEY = SETTINGS_KEYS.syncLock;
@@ -166,11 +167,14 @@ export async function releaseLock(
 }
 
 export async function flushBatches(
-  { db, op }: SyncRun,
+  { db, op, d1 }: SyncRun,
   stmts: BatchItem[],
 ): Promise<void> {
   if (stmts.length === 0) return;
   for (const part of chunk(stmts, D1_BATCH_MAX)) {
+    // Every statement of a batch is a D1 query of the invocation.
+    if (d1 && d1.used() + part.length > d1.budget)
+      throw new SyncD1BudgetError();
     op();
     await db.batch(part as [BatchItem, ...BatchItem[]]);
   }

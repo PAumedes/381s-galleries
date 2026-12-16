@@ -21,16 +21,21 @@ import {
 } from "../app/lib/server/drive-factory";
 import { encryptTenantSecret } from "../app/lib/server/token-crypto";
 import { encryptSecret } from "../app/lib/server/crypto";
-import { runCronTick } from "../app/lib/server/cron-tick";
+import { resetCronMemory, runCronTick } from "../app/lib/server/cron-tick";
 import type { TickDeps } from "../app/lib/server/cron-tick";
 import {
   CRON_CHECK_D1_BUDGET,
   CRON_CHECK_D1_PER_CHECK,
   CRON_CHECK_SUBREQUESTS_BUDGET,
+  CRON_TENANTS_MAX,
+  CRON_MIN_CHANGE_SYNC_MS,
+  CRON_SYNC_D1_TAIL,
   CRON_ERROR_BACKOFF_MS,
   CRON_SAFETY_SYNC_MS,
   CRON_WINDOW,
 } from "../app/lib/server/cron-limits";
+import { createDriveClient } from "../app/lib/server/drive";
+import { d1QueriesPerInvocation } from "../app/lib/server/d1-limits";
 import { dispatchScheduled } from "../app/lib/server/scheduled";
 import { meterD1 } from "../app/lib/server/d1-meter";
 import { observePrepares } from "../app/lib/server/tenant-db";
@@ -225,6 +230,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  resetCronMemory();
   resetMockDrive();
   tickNo = 0;
   await resetTables(
@@ -259,7 +265,7 @@ describe("T7.6 idle ticks cost nothing", () => {
       [T2, "root-b"],
       [T3, "root-c"],
     ] as const)
-      await connect(t, { root, token: "1", lastOk: ago(MIN), idle: true });
+      await connect(t, { root, token: "1", lastOk: ago(3 * MIN), idle: true });
     const { e, seen, writes } = recording(MULTI);
     await runCronTick(e, deps({ [T1]: dA, [T2]: dB, [T3]: dC }));
     expect([dA.n, dB.n, dC.n]).toEqual([1, 1, 1]);
@@ -272,7 +278,7 @@ describe("T7.6 idle ticks cost nothing", () => {
     await connect(T2, {
       root: "root-a",
       token: "1",
-      lastOk: ago(MIN),
+      lastOk: ago(3 * MIN),
       idle: true,
     });
     const { e, writes } = recording(MULTI);
@@ -293,7 +299,11 @@ describe("T7.6 a new album shows within a tick", () => {
     expect(await galleries(T2)).toBe(1);
     expect(await setting(T2, SETTINGS_KEYS.driveChangesToken)).toBeDefined();
     addAlbum(dB, "b", "Brand New");
-    await runCronTick(MULTI, deps({ [T2]: dB }));
+    // Past the minimum interval between change-triggered syncs.
+    await runCronTick(
+      MULTI,
+      deps({ [T2]: dB }, { now: new Date(real() + 3 * MIN) }),
+    );
     expect(await galleries(T2)).toBe(2);
   });
 
@@ -321,7 +331,11 @@ describe("T7.6 a new album shows within a tick", () => {
 
   it("a stale/invalid token (Drive 400) means rescan, like detectChanges", async () => {
     const dB = lib("b", ["Beta"]);
-    await connect(T2, { root: "root-b", token: "garbage", lastOk: ago(MIN) });
+    await connect(T2, {
+      root: "root-b",
+      token: "garbage",
+      lastOk: ago(3 * MIN),
+    });
     await runCronTick(MULTI, deps({ [T2]: dB }));
     expect(await galleries(T2)).toBe(1);
   });
@@ -355,8 +369,8 @@ describe("T7.6 one sync per tick, oldest first", () => {
 
   it("an expired lock does not block", async () => {
     const dB = lib("b", ["Beta"]);
-    await connect(T2, { root: "root-b", token: "0", lastOk: ago(MIN) });
-    await put(T2, SETTINGS_KEYS.syncLock, `${ago(MIN)}|dead`);
+    await connect(T2, { root: "root-b", token: "0", lastOk: ago(3 * MIN) });
+    await put(T2, SETTINGS_KEYS.syncLock, `${ago(3 * MIN)}|dead`);
     await runCronTick(MULTI, deps({ [T2]: dB }));
     expect(await galleries(T2)).toBe(1);
   });
@@ -385,7 +399,7 @@ describe("T7.6 safety net (grace periods mature without Drive changes)", () => {
 
   it("no root folder: no Drive call and no write until the safety interval, then the known error", async () => {
     const dC = counted(lib("c", ["Gamma"]));
-    await connect(T3, { root: null, lastOk: ago(MIN), idle: true });
+    await connect(T3, { root: null, lastOk: ago(3 * MIN), idle: true });
     const r1 = recording(MULTI);
     await runCronTick(r1.e, deps({ [T3]: dC }));
     expect(dC.n).toBe(0);
@@ -406,12 +420,12 @@ describe("T7.6 one tenant's failure never blocks or leaks to the others", () => 
   });
 
   it("Drive 403 on A's check: recorded under A only (no ids), B is still synced, the tick resolves", async () => {
-    await connect(T1, { root: "root-a", token: "1", lastOk: ago(MIN) });
-    await connect(T2, { root: "root-b", token: "0", lastOk: ago(MIN) });
+    await connect(T1, { root: "root-a", token: "1", lastOk: ago(3 * MIN) });
+    await connect(T2, { root: "root-b", token: "0", lastOk: ago(3 * MIN) });
     await connect(T3, {
       root: "root-c",
       token: "1",
-      lastOk: ago(MIN),
+      lastOk: ago(3 * MIN),
       idle: true,
     });
     const dB = lib("b", ["Beta"]);
@@ -440,7 +454,7 @@ describe("T7.6 one tenant's failure never blocks or leaks to the others", () => 
     await connect(T1, {
       root: "root-a",
       token: "1",
-      lastOk: ago(MIN),
+      lastOk: ago(3 * MIN),
       idle: true,
     });
     await runCronTick(MULTI, deps({ [T1]: broken }));
@@ -468,7 +482,7 @@ describe("T7.6 one tenant's failure never blocks or leaks to the others", () => 
     await connect(T1, {
       root: "root-a",
       token: "1",
-      lastOk: ago(MIN),
+      lastOk: ago(3 * MIN),
       idle: true,
     });
     const { e, writes } = recording(MULTI);
@@ -486,7 +500,8 @@ describe("T7.6 one tenant's failure never blocks or leaks to the others", () => 
       },
     };
     await connect(T1, { root: "root-a" });
-    await connect(T2, { root: "root-b" });
+    // Never attempted (A) waits longer than a tenant synced long ago (B): A goes first.
+    await connect(T2, { root: "root-b", lastOk: ago(30 * MIN) });
     await runCronTick(MULTI, deps({ [T1]: boomA, [T2]: dB }));
     expect(await galleries(T2)).toBe(1);
     expect(await galleries(T1)).toBe(0);
@@ -551,10 +566,10 @@ describe("T7.6 legacy single-tenant mode (TENANT_BASE_DOMAIN unset)", () => {
     await connect(T1, {
       root: "root-a",
       token: "1",
-      lastOk: ago(MIN),
+      lastOk: ago(3 * MIN),
       idle: true,
     });
-    await connect(T2, { root: "root-b", token: "0", lastOk: ago(MIN) });
+    await connect(T2, { root: "root-b", token: "0", lastOk: ago(3 * MIN) });
     const { e, seen } = recording(LEGACY);
     await runCronTick(e, deps({ [T1]: dA, [T2]: dB }));
     expect(dA.n).toBe(1);
@@ -576,14 +591,14 @@ describe("T7.6 legacy single-tenant mode (TENANT_BASE_DOMAIN unset)", () => {
 
   it("the sync keeps its default Drive budget of 45 when the check cost 1", async () => {
     let budget = 0;
-    await connect(T1, { root: "root-a", token: "0", lastOk: ago(MIN) });
+    await connect(T1, { root: "root-a", token: "0", lastOk: ago(3 * MIN) });
     await runCronTick(
       LEGACY,
       deps(
         { [T1]: counted(lib("a", ["A"])) },
         {
-          sync: async (_e, _id, _d, b) => {
-            budget = b;
+          sync: async (_e, _id, _d, run) => {
+            budget = run.budget;
             return {
               galleries: { created: 0, updated: 0, archived: 0 },
               photos: { added: 0, updated: 0, removed: 0 },
@@ -647,7 +662,7 @@ describe("T7.6 rotation and fairness", () => {
   });
 
   it("with every tenant always changed, every tenant is synced: no starvation (oldest last sync first)", async () => {
-    const ids = await seedMany(ago(MIN));
+    const ids = await seedMany(ago(3 * MIN));
     const synced = new Map<string, number>(ids.map((i) => [i, 0]));
     const drives = Object.fromEntries(
       ids.map((id) => [
@@ -690,7 +705,7 @@ describe("T7.6 rotation and fairness", () => {
     const ids = await seedMany();
     await run(
       "UPDATE settings SET value = ?1 WHERE key = 'sync_last_ok'",
-      ago(MIN),
+      ago(3 * MIN),
     );
     const drives = Object.fromEntries(
       ids.map((id) => [id, counted(lib("q", ["Q"]))]),
@@ -810,11 +825,11 @@ describe("T7.6 warm: one tenant per tick, idle tenants cost nothing", () => {
         t,
       );
     }
-    await connect(T1, { root: "root-a", token: "1", lastOk: ago(MIN) });
+    await connect(T1, { root: "root-a", token: "1", lastOk: ago(3 * MIN) });
     await connect(T2, {
       root: "root-b",
       token: "1",
-      lastOk: ago(MIN),
+      lastOk: ago(3 * MIN),
       idle: true,
     });
     const w1 = fakeWarmDrive();
@@ -850,7 +865,11 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
     for (let i = 0; i < 60; i++) {
       const id = tenantId(i);
       await addTenant(id, `b${i}`);
-      await connect(id, { root: `root-p${i}`, token: "0", lastOk: ago(MIN) });
+      await connect(id, {
+        root: `root-p${i}`,
+        token: "0",
+        lastOk: ago(3 * MIN),
+      });
       drives[id] = lib(`p${i}`, ["One", "Two"]);
     }
     const meter = meterD1(MULTI);
@@ -890,7 +909,7 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
       await connect(id, {
         root: `root-${i}`,
         token: "1",
-        lastOk: ago(MIN),
+        lastOk: ago(3 * MIN),
         idle: true,
       });
       ids.push(id);
@@ -983,13 +1002,13 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
 
   it("the sync budget is what the checks left of the 50 subrequests", async () => {
     let subs = 0;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 8; i++) {
       const id = tenantId(i);
       await addTenant(id, `e${i}`);
       await connect(id, {
         root: `root-${i}`,
         token: i === 0 ? "0" : "1",
-        lastOk: ago(MIN),
+        lastOk: ago(3 * MIN),
         idle: true,
       });
     }
@@ -1007,8 +1026,8 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
       now: new Date(START),
       driveFor: () => drive,
       warm: async () => ({ skipped: "idle" }),
-      sync: async (_e, _id, _d, b) => {
-        budget = b;
+      sync: async (_e, _id, _d, run) => {
+        budget = run.budget;
         atSync = subs;
         return { ...SYNC_OK_RESULT };
       },
@@ -1019,7 +1038,7 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
 
   it("a tenant without a changes token that already had an attempt is left to the safety net", async () => {
     const d = counted(lib("b", ["Beta"]));
-    await connect(T2, { root: "root-b", lastOk: ago(MIN), idle: true });
+    await connect(T2, { root: "root-b", lastOk: ago(3 * MIN), idle: true });
     const { e, writes } = recording(MULTI);
     await runCronTick(e, deps({ [T2]: d }));
     expect(d.n).toBe(0);
@@ -1037,7 +1056,7 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
     await put(T2, SETTINGS_KEYS.googleRefreshToken, enc);
     await put(T2, SETTINGS_KEYS.driveRootId, "root-b");
     await put(T2, SETTINGS_KEYS.driveChangesToken, "tok");
-    await put(T2, SETTINGS_KEYS.syncLastOk, ago(MIN));
+    await put(T2, SETTINGS_KEYS.syncLastOk, ago(3 * MIN));
     await put(T2, SETTINGS_KEYS.warmIdle, ahead(120 * MIN));
     vi.stubGlobal(
       "fetch",
@@ -1065,7 +1084,7 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
   });
 
   it("the sync gets the Drive subrequests the checks left; the warm only what is left after the sync", async () => {
-    await connect(T1, { root: "root-a", token: "0", lastOk: ago(MIN) });
+    await connect(T1, { root: "root-a", token: "0", lastOk: ago(3 * MIN) });
     let syncBudget = 0;
     let warmOpts: { d1Reserved: number; driveBudget: number } | undefined;
     const d = lib("a", ["A"]);
@@ -1074,8 +1093,8 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
       deps(
         { [T1]: d },
         {
-          sync: async (_e, _id, _d, b) => {
-            syncBudget = b;
+          sync: async (_e, _id, _d, run) => {
+            syncBudget = run.budget;
             return {
               ...SYNC_OK,
               photos: { added: 1, updated: 0, removed: 0 },
@@ -1098,7 +1117,7 @@ describe("T7.6 budgets: 50 D1 queries and 50 subrequests per invocation", () => 
   });
 
   it("a warm is not started when too little of the invocation is left", async () => {
-    await connect(T1, { root: "root-a", token: "0", lastOk: ago(MIN) });
+    await connect(T1, { root: "root-a", token: "0", lastOk: ago(3 * MIN) });
     let warmed = 0;
     await runCronTick(
       MULTI,
@@ -1136,6 +1155,442 @@ describe("T7.6 D1 write budget (free plan: 100k row writes/day for the account)"
       ((24 * 60) / 5) * 3;
     expect(perDay).toBeLessThan(1400);
     expect(5 * perDay).toBeLessThan(7000); // 5 tenants: well under 100k/day
+  });
+});
+
+describe("T7.6 adversary round", () => {
+  /** An album tree big enough to need more than the Free 50 D1 queries. */
+  const bigLib = (prefix: string, n: number) =>
+    lib(
+      prefix,
+      Array.from({ length: n }, (_, i) => `Album ${i}`),
+    );
+
+  describe("sync D1 allowance", () => {
+    it("the sync gets what the tick has not spent: the Free 50 minus the tail minus its own reads", async () => {
+      await connect(T1, { root: "root-a" });
+      let seen: { used(): number; budget: number } | undefined;
+      let usedAtStart = 0;
+      const meter = meterD1(LEGACY);
+      await runCronTick(meter.env, {
+        ...deps({ [T1]: lib("a", ["A"]) }),
+        sync: async (_e, _id, _d, run) => {
+          seen = run.d1;
+          usedAtStart = run.d1.used();
+          return { ...SYNC_OK_RESULT };
+        },
+      });
+      expect(seen?.budget).toBe(50 - CRON_SYNC_D1_TAIL);
+      expect(usedAtStart).toBe(1); // the one state read
+    });
+
+    it("a sync that runs out of allowance because the tick spent queries stops cleanly: no error, no backoff, still within 50", async () => {
+      // Two checks of 6 D1 queries each (refreshes) leave too little for a 12-album sync.
+      await connect(T1, { root: "root-big", token: "1", lastOk: ago(3 * MIN) });
+      await connect(T2, { root: "root-b", token: "1", lastOk: ago(3 * MIN) });
+      await put(T1, SETTINGS_KEYS.driveChangesToken, "0");
+      const big = bigLib("big", 12);
+      const meter = meterD1(MULTI);
+      await runCronTick(meter.env, {
+        now: new Date(),
+        warm: async () => ({ skipped: "idle" }),
+        driveFor: (e, id) => {
+          // The queries must go through the metered env of the tick.
+          const d = id === T1 ? big : lib("b", ["B"]);
+          return {
+            ...d,
+            listChanges: async () => {
+              for (let i = 0; i < CRON_CHECK_D1_PER_CHECK; i++)
+                await e.DB.prepare("SELECT 1").first();
+              return { changed: id === T1, newStartPageToken: "1" };
+            },
+          } as DriveClient;
+        },
+      });
+      expect(meter.used()).toBeLessThanOrEqual(50);
+      expect(await lastError(T1)).toBeUndefined();
+      expect(await setting(T1, SETTINGS_KEYS.syncLock)).toBeUndefined();
+    });
+
+    it("a library too big for one Free invocation, started with a fresh allowance, is recorded (with backoff) instead of retried every minute", async () => {
+      await connect(T1, { root: "root-big" });
+      const meter = meterD1(LEGACY);
+      await expect(
+        runCronTick(meter.env, deps({ [T1]: bigLib("big", 30) })),
+      ).rejects.toThrow();
+      expect(meter.used()).toBeLessThanOrEqual(50);
+      expect((await lastError(T1))?.message).toMatch(/too large/i);
+      expect(await setting(T1, SETTINGS_KEYS.syncLock)).toBeUndefined();
+    });
+
+    it("D1_QUERIES_PER_INVOCATION raises the limit for Workers Paid; junk or less than 50 keeps the Free 50", () => {
+      expect(d1QueriesPerInvocation({})).toBe(50);
+      expect(
+        d1QueriesPerInvocation({ D1_QUERIES_PER_INVOCATION: "1000" }),
+      ).toBe(1000);
+      for (const junk of ["x", "10", "", "-5", "50.5"])
+        expect(
+          d1QueriesPerInvocation({ D1_QUERIES_PER_INVOCATION: junk }),
+        ).toBe(50);
+    });
+
+    it("tells the sync what it need not clear: no recorded error / no warm back-off means two deletes less", async () => {
+      await connect(T1, { root: "root-a" });
+      await connect(T2, { root: "root-b", lastOk: ago(30 * MIN), idle: true });
+      await put(
+        T2,
+        SETTINGS_KEYS.syncLastError,
+        JSON.stringify({ at: ago(20 * MIN), message: "sync failed" }),
+      );
+      const seen = new Map<string, unknown>();
+      for (const m of [0, 1])
+        await runCronTick(MULTI, {
+          now: new Date(real() + m * MIN),
+          driveFor: () => lib("q", ["Q"]),
+          warm: async () => ({ skipped: "idle" }),
+          sync: async (_e, t, _d, run) => {
+            seen.set(t, run.skipClear);
+            await put(t, SETTINGS_KEYS.syncLastOk, ago(0));
+            return { ...SYNC_OK_RESULT };
+          },
+        });
+      expect(seen.get(T1)).toEqual({ error: true, warmIdle: true });
+      expect(seen.get(T2)).toEqual({ error: false, warmIdle: false });
+    });
+
+    it("known-due tenants are synced before any check spends queries or Drive calls", async () => {
+      const dA = counted(lib("a", ["A"]));
+      const dB = counted(lib("b", ["B"]));
+      await connect(T1, {
+        root: "root-a",
+        token: "1",
+        lastOk: ago(CRON_SAFETY_SYNC_MS + MIN),
+      });
+      await connect(T2, {
+        root: "root-b",
+        token: "1",
+        lastOk: ago(3 * MIN),
+        idle: true,
+      });
+      await runCronTick(MULTI, deps({ [T1]: dA, [T2]: dB }));
+      expect(dB.n).toBe(0);
+      expect(dA.n).toBe(1); // only the sync's own change detection
+    });
+  });
+
+  describe("tenants beyond the list bound", () => {
+    const seedMore = async (n: number) => {
+      const stmts = [];
+      for (let i = 0; i < n; i++) {
+        const t = tenantId(i);
+        stmts.push(
+          env.DB.prepare(
+            "INSERT INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, ?2, ?2, 'UTC', 'es')",
+          ).bind(t, `p${i}`),
+          env.DB.prepare(
+            "INSERT INTO settings (tenant_id,key,value) VALUES (?1,?2,'enc')",
+          ).bind(t, SETTINGS_KEYS.googleRefreshToken),
+        );
+      }
+      for (let i = 0; i < stmts.length; i += 50)
+        await env.DB.batch(stmts.slice(i, i + 50));
+    };
+    // T1..T3 of the file are connected-less here: they are not listed.
+
+    it("exactly CRON_TENANTS_MAX connected tenants: one list query, nothing logged", async () => {
+      await seedMore(CRON_TENANTS_MAX);
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { e, seen } = recording(MULTI);
+      await runCronTick(e, deps({}, { driveFor: () => lib("q", ["Q"]) }));
+      expect(seen.filter((q) => /from tenants/i.test(q)).length).toBe(1);
+      expect(err).not.toHaveBeenCalled();
+    });
+
+    it("over the bound: the list is paged by the clock, every page is served, one log line per tick with counts only", async () => {
+      await seedMore(CRON_TENANTS_MAX + 7);
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      const servedIds = new Set<string>();
+      for (let m = 0; m < 4; m++) {
+        err.mockClear();
+        await runCronTick(MULTI, {
+          now: new Date(START + m * MIN),
+          warm: async () => ({ skipped: "idle" }),
+          driveFor: (_e, id) => {
+            servedIds.add(id);
+            return lib("q", ["Q"]);
+          },
+          // Every tenant is known due (never synced): the first of each window syncs.
+          sync: async (_e, id) => {
+            servedIds.add(id);
+            return { ...SYNC_OK_RESULT };
+          },
+        });
+        const lines = err.mock.calls.filter(
+          (c) =>
+            String(c[0]).startsWith("cron:") && /exceed/.test(String(c[0])),
+        );
+        expect(lines).toHaveLength(1);
+        expect(String(lines[0][0])).toContain(String(CRON_TENANTS_MAX + 7));
+        expect(String(lines[0][0])).not.toContain(tenantId(0));
+      }
+      // Both pages were visited (ids of the second page are the last 7).
+      expect([...servedIds].some((i) => i >= tenantId(CRON_TENANTS_MAX))).toBe(
+        true,
+      );
+      expect([...servedIds].some((i) => i < tenantId(CRON_TENANTS_MAX))).toBe(
+        true,
+      );
+    });
+  });
+
+  describe("timeouts", () => {
+    const hung = (): DriveClient => ({
+      ...lib("x", ["X"]),
+      listChanges: () => new Promise(() => {}),
+    });
+
+    it("a hung check counts as a failed check: recorded under that tenant only, backed off, the rest go on", async () => {
+      let hungCalls = 0;
+      const h = hung();
+      const watched: DriveClient = {
+        ...h,
+        listChanges: () => {
+          hungCalls++;
+          return h.listChanges("x");
+        },
+      };
+      await connect(T1, {
+        root: "root-a",
+        token: "1",
+        lastOk: ago(3 * MIN),
+        idle: true,
+      });
+      await connect(T2, { root: "root-b", token: "0", lastOk: ago(3 * MIN) });
+      const dB = lib("b", ["Beta"]);
+      const d = (extra: TickDeps = {}) =>
+        deps({ [T1]: watched, [T2]: dB }, { checkTimeoutMs: 30, ...extra });
+      await runCronTick(MULTI, d());
+      expect(hungCalls).toBe(1);
+      expect((await lastError(T1))?.message).toMatch(/timed out/i);
+      expect(await lastError(T2)).toBeUndefined();
+      expect(await galleries(T2)).toBe(1);
+      await runCronTick(MULTI, d());
+      expect(hungCalls).toBe(1); // normal backoff
+    });
+
+    it("every Drive and OAuth fetch of a tick drive carries an abort signal", async () => {
+      const enc = await encryptTenantSecret(
+        "R",
+        env.TOKEN_KEY,
+        T2,
+        SETTINGS_KEYS.googleRefreshToken,
+      );
+      await put(T2, SETTINGS_KEYS.googleRefreshToken, enc);
+      const signals: boolean[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          signals.push(init?.signal instanceof AbortSignal);
+          const url = String(input instanceof Request ? input.url : input);
+          return url.includes("oauth2")
+            ? new Response(
+                JSON.stringify({ access_token: "A", expires_in: 3600 }),
+              )
+            : new Response(
+                JSON.stringify({ changes: [], newStartPageToken: "9" }),
+                {
+                  headers: { "Content-Type": "application/json" },
+                },
+              );
+        }),
+      );
+      const d = getTenantDrive(MULTI, T2, { fetchTimeoutMs: 5_000 });
+      await d.listChanges("1");
+      expect(signals.length).toBeGreaterThanOrEqual(2);
+      expect(signals.every(Boolean)).toBe(true);
+      // Without the option (requests) nothing is added.
+      signals.length = 0;
+      await getTenantDrive(MULTI, T2).listChanges("1");
+      expect(signals.every((x) => !x)).toBe(true);
+    });
+  });
+
+  describe("change-triggered syncs are spaced", () => {
+    it("a tenant whose Drive changes every minute is synced by change at most once per CRON_MIN_CHANGE_SYNC_MS", async () => {
+      await connect(T2, { root: "root-b", token: "1", lastOk: ago(3 * MIN) });
+      let n = 0;
+      const always: DriveClient = {
+        ...lib("b", ["B"]),
+        listChanges: async () => ({ changed: true, newStartPageToken: "9" }),
+      };
+      const syncAt: number[] = [];
+      for (let m = 0; m < 10; m++)
+        await runCronTick(MULTI, {
+          now: new Date(START + m * MIN),
+          driveFor: () => always,
+          warm: async () => ({ skipped: "idle" }),
+          sync: async () => {
+            syncAt.push(m);
+            n++;
+            return { ...SYNC_OK_RESULT };
+          },
+        });
+      expect(n).toBe(Math.ceil(10 / (CRON_MIN_CHANGE_SYNC_MS / MIN)));
+      for (let i = 1; i < syncAt.length; i++)
+        expect(syncAt[i] - syncAt[i - 1]).toBeGreaterThanOrEqual(
+          CRON_MIN_CHANGE_SYNC_MS / MIN,
+        );
+    });
+  });
+
+  describe("check errors versus the safety clock", () => {
+    const quiet = () => lib("b", ["B"]);
+    it("a failed CHECK does not postpone the safety sync", async () => {
+      await connect(T2, {
+        root: "root-b",
+        token: "1",
+        lastOk: ago(CRON_SAFETY_SYNC_MS + MIN),
+      });
+      await put(
+        T2,
+        SETTINGS_KEYS.syncLastError,
+        JSON.stringify({
+          at: ago(6 * MIN),
+          message: "Drive check failed",
+          kind: "check",
+        }),
+      );
+      const before = await setting(T2, SETTINGS_KEYS.syncLastOk);
+      await runCronTick(MULTI, deps({ [T2]: quiet() }));
+      expect(await setting(T2, SETTINGS_KEYS.syncLastOk)).not.toBe(before);
+    });
+
+    it("a failed SYNC does count as an attempt (not retried before the safety interval)", async () => {
+      await connect(T2, {
+        root: "root-b",
+        token: "1",
+        lastOk: ago(CRON_SAFETY_SYNC_MS + MIN),
+        idle: true,
+      });
+      await put(
+        T2,
+        SETTINGS_KEYS.syncLastError,
+        JSON.stringify({ at: ago(6 * MIN), message: "sync failed" }),
+      );
+      const before = await setting(T2, SETTINGS_KEYS.syncLastOk);
+      await runCronTick(MULTI, deps({ [T2]: quiet() }));
+      expect(await setting(T2, SETTINGS_KEYS.syncLastOk)).toBe(before);
+    });
+
+    it("a failing check is recorded as a check error", async () => {
+      await connect(T1, {
+        root: "root-a",
+        token: "1",
+        lastOk: ago(3 * MIN),
+        idle: true,
+      });
+      const bad: DriveClient = {
+        ...quiet(),
+        listChanges: async () => {
+          throw new DriveError(403, "x");
+        },
+      };
+      await runCronTick(MULTI, deps({ [T1]: bad }));
+      const raw = JSON.parse((await setting(T1, SETTINGS_KEYS.syncLastError))!);
+      expect(raw.kind).toBe("check");
+    });
+
+    it("a later good check clears the stale check error, never a sync error", async () => {
+      await connect(T1, {
+        root: "root-a",
+        token: "1",
+        lastOk: ago(3 * MIN),
+        idle: true,
+      });
+      await connect(T2, {
+        root: "root-b",
+        token: "1",
+        lastOk: ago(3 * MIN),
+        idle: true,
+      });
+      const old = ago(6 * MIN);
+      await put(
+        T1,
+        SETTINGS_KEYS.syncLastError,
+        JSON.stringify({
+          at: old,
+          message: "Drive check failed",
+          kind: "check",
+        }),
+      );
+      await put(
+        T2,
+        SETTINGS_KEYS.syncLastError,
+        JSON.stringify({ at: old, message: "sync failed" }),
+      );
+      await runCronTick(MULTI, deps({ [T1]: quiet(), [T2]: quiet() }));
+      expect(await setting(T1, SETTINGS_KEYS.syncLastError)).toBeUndefined();
+      expect(await lastError(T2)).toMatchObject({ message: "sync failed" });
+    });
+  });
+
+  describe("changes feed paging", () => {
+    function pagedDrive() {
+      let calls = 0;
+      const fetchImpl = (async (input: RequestInfo | URL) => {
+        calls++;
+        const url = new URL(
+          String(input instanceof Request ? input.url : input),
+        );
+        const tok = url.searchParams.get("pageToken");
+        const next = Number(tok) + 1;
+        return new Response(
+          JSON.stringify(
+            next < 40
+              ? { nextPageToken: String(next), changes: [{ fileId: "f" }] }
+              : { newStartPageToken: "end", changes: [] },
+          ),
+          { headers: { "Content-Type": "application/json" } },
+        );
+      }) as typeof fetch;
+      const drive = createDriveClient(async () => "t", { fetch: fetchImpl });
+      return { drive, calls: () => calls };
+    }
+    it("stops after the first page that shows a change when asked to", async () => {
+      const p = pagedDrive();
+      expect(
+        (await p.drive.listChanges("1", { stopAtFirstChange: true })).changed,
+      ).toBe(true);
+      expect(p.calls()).toBe(1);
+    });
+    it("without the option it still follows the feed to its end (the sync needs the new token)", async () => {
+      const p = pagedDrive();
+      const r = await p.drive.listChanges("1");
+      expect(r.newStartPageToken).toBe("end");
+      expect(p.calls()).toBeGreaterThan(30);
+    });
+    it("the tick's check asks for the early stop", async () => {
+      const seenOpts: unknown[] = [];
+      await connect(T2, {
+        root: "root-b",
+        token: "1",
+        lastOk: ago(3 * MIN),
+        idle: true,
+      });
+      await runCronTick(
+        MULTI,
+        deps({
+          [T2]: {
+            ...lib("b", ["B"]),
+            listChanges: async (_t: string, o?: unknown) => {
+              seenOpts.push(o);
+              return { changed: false, newStartPageToken: "1" };
+            },
+          } as DriveClient,
+        }),
+      );
+      expect(seenOpts).toEqual([{ stopAtFirstChange: true }]);
+    });
   });
 });
 

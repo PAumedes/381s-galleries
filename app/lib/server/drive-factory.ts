@@ -21,7 +21,12 @@ export function resetMockDrive(): void {
  * token and access cache. Mock mode has a single in-memory tree for the whole
  * isolate (dev and tests only).
  */
-export function getTenantDrive(env: Env, tenantId: string): DriveClient {
+export function getTenantDrive(
+  env: Env,
+  tenantId: string,
+  /** Aborts every Drive and OAuth fetch after this many ms (the cron tick sets it; requests do not). */
+  opts: { fetchTimeoutMs?: number } = {},
+): DriveClient {
   if (env.DRIVE_MODE === "mock") {
     mock ??= createMockDrive();
     return mock;
@@ -29,14 +34,32 @@ export function getTenantDrive(env: Env, tenantId: string): DriveClient {
   // The Google OAuth refresh is an external subrequest too: count it so
   // drive.subrequests() (and the sync budget) reflects every external fetch.
   let oauthFetches = 0;
-  const client = createDriveClient((force) =>
-    getTenantAccessToken(env, tenantId, {
-      forceRefresh: force,
-      fetchImpl: (...args) => {
-        oauthFetches++;
-        return fetch(...args);
-      },
-    }),
+  const { fetchTimeoutMs } = opts;
+  const timed: typeof fetch = (input, init) =>
+    fetch(
+      input,
+      fetchTimeoutMs === undefined
+        ? init
+        : {
+            ...init,
+            signal: init?.signal
+              ? AbortSignal.any([
+                  init.signal,
+                  AbortSignal.timeout(fetchTimeoutMs),
+                ])
+              : AbortSignal.timeout(fetchTimeoutMs),
+          },
+    );
+  const client = createDriveClient(
+    (force) =>
+      getTenantAccessToken(env, tenantId, {
+        forceRefresh: force,
+        fetchImpl: (...args) => {
+          oauthFetches++;
+          return timed(...args);
+        },
+      }),
+    { fetch: timed },
   );
   return {
     ...client,

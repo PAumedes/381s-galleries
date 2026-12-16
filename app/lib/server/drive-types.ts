@@ -38,6 +38,11 @@ export interface StreamOptions {
   ifRange?: string;
 }
 
+export interface ListChangesOptions {
+  /** The caller only needs `changed`: stop paging at the first page that shows a change (a backlog costs one call). */
+  stopAtFirstChange?: boolean;
+}
+
 export interface DriveClient {
   /** All direct children of a folder (handles pagination internally), not trashed. */
   listChildren(folderId: string): Promise<DriveFile[]>;
@@ -59,7 +64,10 @@ export interface DriveClient {
   /** Current changes page token (changes.getStartPageToken). */
   getStartPageToken(): Promise<string>;
   /** Whether anything changed since `pageToken` (pages through changes.list). */
-  listChanges(pageToken: string): Promise<DriveChanges>;
+  listChanges(
+    pageToken: string,
+    opts?: ListChangesOptions,
+  ): Promise<DriveChanges>;
 }
 
 export class DriveError extends Error {
