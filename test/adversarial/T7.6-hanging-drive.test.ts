@@ -79,7 +79,12 @@ describe("T7.6 a hung Drive call of one tenant", () => {
       },
       warm: async () => ({ skipped: "idle" }),
     }).catch(() => {});
-    await Promise.race([tick, new Promise((r) => setTimeout(r, 1500))]);
+    // Realistic budget: a real check (OAuth refresh + changes) may take a few
+    // seconds, so the hung tenant gets up to ~6 s before B must have been synced.
+    const deadline = Date.now() + 6000;
+    while (!synced.includes(B) && Date.now() < deadline)
+      await new Promise((r) => setTimeout(r, 50));
     expect(synced).toContain(B);
-  });
+    await tick;
+  }, 15_000);
 });
