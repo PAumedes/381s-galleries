@@ -13,6 +13,7 @@ export function syncTenant(
   env: Env,
   tenantId: string,
   drive: DriveClient = getTenantDrive(env, tenantId),
+  budget?: number,
 ): Promise<SyncResult> {
-  return runScheduledSync(env, tenantId, drive);
+  return runScheduledSync(env, tenantId, drive, budget);
 }

@@ -234,7 +234,7 @@ export async function runScheduledWarm(
   env: Env,
   tenantId: string,
   drive: DriveClient,
-  opts: { d1?: D1Allowance } = {},
+  opts: { d1?: D1Allowance; budget?: number } = {},
 ): Promise<WarmResult> {
   const tenantDb = forTenant(env, tenantId);
   if (env.DRIVE_MODE === "mock") return { ...empty(), skipped: "mock" };
@@ -257,7 +257,11 @@ export async function runScheduledWarm(
     if (lockHeld(await setting(SETTINGS_KEYS.syncLock)))
       return { ...empty(), skipped: "sync_running" };
     const stamp = await setting(SETTINGS_KEYS.warmStamp);
-    const r = await warmBatch(env, tenantId, { drive, d1: opts.d1 });
+    const r = await warmBatch(env, tenantId, {
+      drive,
+      budget: opts.budget,
+      d1: opts.d1,
+    });
     // Idle only if nothing (sync, watermark toggle) touched photos meanwhile.
     if (r.stale === 0) {
       if ((await setting(SETTINGS_KEYS.warmStamp)) === stamp)

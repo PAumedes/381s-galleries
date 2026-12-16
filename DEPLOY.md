@@ -154,7 +154,7 @@ Los archivos viejos que ya no usa ninguna foto (huérfanos) no se copian: los li
 | El admin carga sin estilos/funciones o la consola muestra 404 en `/admin-assets/...` | La sesión de Access venció (la cookie `CF_Authorization` expiró). Recargá `/admin` e iniciá sesión de nuevo. Para cualquiera que no sea el admin, esos archivos responden 404 a propósito. |
 | Error al navegar entre páginas del admin pero no al recargar | Actualizá la app (ya se resolvió) / agregá el path `admin.data` en Access. |
 | Las imágenes no se ven | Falta el bucket R2 (`381s-galleries-cache`): ejecutá Setup de nuevo. |
-| "Fotos en caché: N / M" no llega a M | Es el precalentamiento: un cron de 1 minuto (gratis, no consume la cuota de Drive de los visitantes) copia miniaturas y vista chica de cada foto nueva a R2, hasta 20 fotos por minuto. Una galería nueva tarda unos minutos en quedar lista; mientras tanto la primera visita a cada foto carga desde Drive. Si no avanza, revisá que existan ambos crons (`*/15 * * * *` y `* * * * *`) en Workers > Triggers. |
+| "Fotos en caché: N / M" no llega a M | Es el precalentamiento: un cron de 1 minuto (gratis, no consume la cuota de Drive de los visitantes) copia miniaturas y vista chica de cada foto nueva a R2, hasta 20 fotos por minuto. Una galería nueva tarda unos minutos en quedar lista; mientras tanto la primera visita a cada foto carga desde Drive. Si no avanza, revisá que exista el cron `* * * * *` en Workers > Triggers (desde T7.6 es el único). |
 | Error 429 / "rate limit" | Google limita las llamadas a Drive; esperá unos minutos y volvé a sincronizar. |
 | Error de CPU o "too many subrequests" al sincronizar | Biblioteca muy grande para el plan gratis: pasá a **Workers Paid (USD 5/mes)**. La sincronización aborta sin dañar datos. |
 | Setup falla en "Commit database id" (push rechazado) | Volvé a ejecutar Setup. Si sigue fallando, la protección de rama de `main` bloquea al bot: permití que `github-actions` haga push a `main` (o agregalo como excepción) y ejecutá Setup de nuevo. |
@@ -228,6 +228,23 @@ npx wrangler d1 execute DB --remote --command "INSERT OR IGNORE INTO tenant_admi
   - Cualquier otro detalle (costo o requisitos exactos de la verificación, qué pasa al llegar al tope) **no está verificado**: consultalo en la consola antes de depender de él.
 - **Access y el callback por defecto.** `gallery.381studios.ar` (el callback por defecto) está detrás de la aplicación de Cloudflare Access del estudio #1: Access corre **antes** que la app, así que su policy tiene que listar **a todos los admins de todos los estudios** (si no, la persona no llega al callback aunque sea admin de su estudio; la app igual verifica en cada pedido que sea admin de ese estudio). Es una **precondición de T7.9**.
 - **Cookies de sesión (`SESSION_SECRET`).** Decisión: un solo secreto para todas las cuentas; cada cookie firmada lleva el estudio (`t`) y solo vale en ese estudio. No se deriva una clave por estudio: cambiaría la firma del estudio #1 y cerraría las sesiones de todos sus visitantes.
+
+### El cron de un minuto (T7.6)
+
+Desde T7.6 hay **un solo Cron Trigger: `* * * * *` (cada minuto)**. Reemplaza al de `*/15 * * * *` y al de precalentamiento por separado. Cada minuto, en una sola ejecución (plan gratis: 50 consultas a D1 y 50 subrequests por ejecución):
+
+1. Mira a las cuentas con Google conectado, hasta **10 por minuto** en rotación (con más de 10, cada cuenta se mira cada `ceil(cuentas / 10)` minutos; no se guarda ningún cursor, el reloj rota).
+2. Por cada una hace **una** llamada barata a Drive ("¿cambió algo desde el último token?"). Si no cambió nada, **no escribe nada en la base**.
+3. **Sincroniza una sola cuenta por minuto**: la que más hace que no se sincroniza entre las que tienen cambios. Una carpeta nueva aparece en **uno o dos minutos** (si dos cuentas suben a la vez, la segunda espera un minuto más). Además, cada cuenta se sincroniza completa **cada 14 minutos aunque Drive no avise cambios** (así maduran los archivos "faltantes" y los avisos de conflicto, como con el cron de 15 minutos).
+4. **Precalienta una sola cuenta** con fotos pendientes (las "idle" no cuestan nada), con lo que sobre de la ejecución.
+
+Una cuenta con error (Google desconectado o vencido, Drive 403/5xx, sync fallido) queda anotada **solo en su propio** "último error" (texto genérico, sin ids), se deja en paz 5 minutos y **no frena a las demás**. Sin `TENANT_BASE_DOMAIN` (modo de un solo estudio, hoy) solo se atiende al estudio #1, y si algo falla la ejecución del cron figura como fallida, igual que antes.
+
+**Qué ves en Cloudflare después del deploy:** Workers & Pages → tu Worker → **Settings → Triggers → Cron Triggers**: **un solo cron, `* * * * *`** (el de `*/15 * * * *` desaparece solo al desplegar, porque `wrangler.jsonc` lista solo uno; el plan gratis permite 5 por cuenta). En **Observability / Logs** verás una ejecución por minuto; los errores de una cuenta salen como `cron: change check failed`, `cron: sync failed` o `cron: warm failed` (solo el nombre del error, nunca ids ni nombres).
+
+**Escrituras a D1 (plan gratis: 100 000 filas escritas por día para toda la cuenta).** Un minuto sin novedades escribe **0 filas**. Lo que sí escribe una cuenta tranquila: la sincronización completa de seguridad (3 filas: lock, sello `sync_last_ok`, soltar el lock, unas 100 por día) y el marcador de "nada para precalentar" (3 filas cada 5 minutos, 864 por día): **unas 1 200 por cuenta y día** (cerca del doble si D1 cuenta también las filas de índice). Con **5 cuentas tranquilas: ~6 000/día (~12 000 contando índices), alrededor del 12 % del tope**; la actividad real (fotos nuevas, visitas) se suma. El caso peor de lectura son 2 consultas por minuto más las del sync/warm, siempre por debajo de 50.
+
+**Si algo sale mal:** para volver al comportamiento anterior, revertí el commit de T7.6 (vuelve el cron de 15 minutos y el de 1 minuto por separado).
 
 ## Apéndice: desde tu PC (opcional)
 

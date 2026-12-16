@@ -55,8 +55,10 @@
     },
   ],
   "triggers": {
-    // 15 min: Drive sync. 1 min: R2 cache warming (cheap no-op when nothing is stale).
-    "crons": ["*/15 * * * *", "* * * * *"],
+    // ONE trigger, every minute (T7.6): cheap Drive change check per connected
+    // tenant, sync of the first tenant with changes (or last synced 14 min ago),
+    // R2 cache warming of one tenant. See app/lib/server/cron-tick.ts.
+    "crons": ["* * * * *"],
   },
   "observability": {
     "enabled": true,

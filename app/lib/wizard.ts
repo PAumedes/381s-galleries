@@ -2,7 +2,6 @@ import type { MessageKey, TFunction } from "../i18n/t";
 import type { HelpItem } from "./help";
 import { placeholderText, tokenizeHelp } from "./help-text";
 import { PIN_MAX, PIN_MIN } from "./pin-rules";
-import { SYNC_INTERVAL_MINUTES } from "./server/sync-types";
 
 /**
  * The first-run wizard for the studio owner (T6.58): six short steps. The
@@ -66,7 +65,6 @@ export const WIZARD_STEPS: readonly WizardStep[] = [
     lines: [{}, {}, {}],
     help: ["albums-create", "updates-when"],
     labels: { syncNow: "admin.setup.sync.now", draft: "admin.state.draft" },
-    values: { syncMinutes: SYNC_INTERVAL_MINUTES },
   },
   {
     id: "settings",

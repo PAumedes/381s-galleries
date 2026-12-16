@@ -17,7 +17,6 @@ import {
   wizardStepHref,
   wizardStepKeys,
 } from "../app/lib/wizard";
-import { SYNC_INTERVAL_MINUTES } from "../app/lib/server/sync-types";
 
 // T6.58: structure and words of the first-run wizard (same rules as the help).
 
@@ -248,18 +247,11 @@ describe.each(LANGS)("T6.58 wizard dictionary (%s)", (lang, all, words) => {
   });
 
   it("numbers come from the one definition the server uses", () => {
-    const t = makeT(lang, all);
     const settings = WIZARD_STEPS.find((s) => s.id === "settings")!;
     expect(settings.values).toMatchObject({ pinMin: PIN_MIN, pinMax: PIN_MAX });
+    // The gallery step says the app checks Drive every minute (the one cron of wrangler.jsonc).
     const gallery = WIZARD_STEPS.find((s) => s.id === "gallery")!;
-    expect(gallery.values).toMatchObject({
-      syncMinutes: SYNC_INTERVAL_MINUTES,
-    });
-    const k = wizardStepKeys(gallery);
-    const text = [k.lead, ...k.lines]
-      .map((x) => resolveWizardText(gallery, t(x), t))
-      .join(" ");
-    expect(text).toContain(String(SYNC_INTERVAL_MINUTES));
+    expect(gallery.values).toBeUndefined();
   });
 
   it("the page keys carry a progress text with the numbers and a plain state word", () => {

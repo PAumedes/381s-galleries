@@ -90,3 +90,6 @@ export const PUBLISH_WARM_D1_BUDGET =
  * mode (test/tenant-resolve.test.ts).
  */
 export const TENANT_LOOKUP_D1_QUERIES = 1;
+
+/** External (Drive + OAuth) subrequests one sync run may spend by default (Workers Free allows 50 per invocation). */
+export const SYNC_SUBREQUEST_BUDGET = 45;

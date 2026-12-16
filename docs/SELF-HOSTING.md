@@ -283,7 +283,7 @@ Creá estas recetas de proceso (Process Recipes), todas habilitadas, formato **J
 
 **Drive para escritorio:** sincronizá `Mi unidad/<DRIVE_FOLDER>` (espejo o streaming, los dos sirven).
 
-**Cómo saber que funcionó:** la carpeta de la sesión aparece en drive.google.com con las subcarpetas de las recetas, y después de **Sincronizar ahora** (o de esperar hasta 15 minutos) la galería aparece en el panel.
+**Cómo saber que funcionó:** la carpeta de la sesión aparece en drive.google.com con las subcarpetas de las recetas, y después de **Sincronizar ahora** (o de esperar uno o dos minutos) la galería aparece en el panel.
 
 ---
 
@@ -317,7 +317,7 @@ Creá estas recetas de proceso (Process Recipes), todas habilitadas, formato **J
 | Error de CPU, "too many subrequests" o "too many API requests" al sincronizar | Biblioteca grande para el plan gratis. Pasá a **Workers Paid (USD 5/mes)**. La sincronización se detiene sin dañar nada. |
 | Error 429 / "rate limit" | Google limita las llamadas a Drive. Esperá unos minutos. |
 | Las imágenes tardan la primera vez | Normal: la app las copia a R2 de a poco (unos minutos por galería nueva). |
-| "Fotos en caché: N / M" no llega a M | Es el precalentamiento: una tarea programada (cron) de cada minuto (gratis, no consume tu cuota de Drive) copia las versiones chicas de cada foto nueva a R2, hasta 20 fotos por minuto. Una galería nueva tarda unos minutos en quedar lista; mientras tanto cada foto carga desde Drive en su primera visita. Si no avanza, revisá que existan ambos crons (`*/15 * * * *` y `* * * * *`) en Cloudflare → el Worker → **Settings → Triggers**. |
+| "Fotos en caché: N / M" no llega a M | Es el precalentamiento: una tarea programada (cron) de cada minuto (gratis, no consume tu cuota de Drive) copia las versiones chicas de cada foto nueva a R2, hasta 20 fotos por minuto. Una galería nueva tarda unos minutos en quedar lista; mientras tanto cada foto carga desde Drive en su primera visita. Si no avanza, revisá que exista el cron `* * * * *` (el único desde T7.6) en Cloudflare → el Worker → **Settings → Triggers**. |
 | Las imágenes no se ven | Falta el bucket R2 (el que figura en `r2_buckets` de `wrangler.jsonc`). Ejecutá Setup de nuevo; lo crea si no existe. |
 | Error al navegar entre páginas del panel pero no al recargar | Falta el path `admin.data` en tu aplicación de Access (paso 5, punto 4). Agregalo como tercer public hostname. |
 

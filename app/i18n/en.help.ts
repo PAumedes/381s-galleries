@@ -147,7 +147,7 @@ export const enHelp = {
   "admin.help.updates-when.q": "When do new photos appear?",
   "admin.help.updates-when.k": "update sync new photos wait refresh how long",
   "admin.help.updates-when.a":
-    "The app checks Drive by itself every 15 minutes. If you do not want to wait, tap {syncNow} in {settings}. New galleries show up as {draft}. Before that, Drive for desktop must finish uploading the files.",
+    "The app checks Drive by itself every minute. If you do not want to wait, tap {syncNow} in {settings}. New galleries show up as {draft}. Before that, Drive for desktop must finish uploading the files.",
   "admin.help.updates-issues.q": "What are the notices about files?",
   "admin.help.updates-issues.k": "notices errors problems warnings",
   "admin.help.updates-issues.a":

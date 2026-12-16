@@ -11,7 +11,6 @@ import { setFallbackMessages } from "../../app/i18n/fallback";
 import { es } from "../../app/i18n/es";
 import type { WizardData } from "../../app/lib/server/admin-wizard";
 import { HELP_SECTIONS } from "../../app/lib/help";
-import { SYNC_INTERVAL_MINUTES } from "../../app/lib/server/sync-types";
 import { makeT } from "../../app/i18n/t";
 import {
   WIZARD_STEPS,
@@ -488,9 +487,9 @@ describe("T6.58 entry points", () => {
 });
 
 describe("T6.58 the sync interval the wizard shows", () => {
-  it("is the real cron of wrangler.jsonc", () => {
+  it("is the real cron of wrangler.jsonc (T7.6: every minute)", () => {
     expect(readFileSync("wrangler.jsonc", "utf8")).toContain(
-      `"*/${SYNC_INTERVAL_MINUTES} * * * *"`,
+      '"crons": ["* * * * *"]',
     );
   });
 });

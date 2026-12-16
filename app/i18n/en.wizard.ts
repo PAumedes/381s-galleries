@@ -68,7 +68,7 @@ export const enWizard = {
 
   "admin.wizard.gallery.title": "Create your first gallery",
   "admin.wizard.gallery.a":
-    "It is not created by hand: every new Drive folder becomes a gallery. The app checks Drive by itself every {syncMinutes} minutes.",
+    "It is not created by hand: every new Drive folder becomes a gallery. The app checks Drive by itself, every minute.",
   "admin.wizard.gallery.l1":
     "Export the photos of a session from Capture One to your Drive folder.",
   "admin.wizard.gallery.l2": "If you do not want to wait, click {syncNow}.",

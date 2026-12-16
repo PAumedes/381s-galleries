@@ -40,13 +40,14 @@ import type { SyncResult } from "./sync-types";
 import { forTenant } from "./tenant-db";
 import { inTenant } from "./tenant-scope";
 import { runScheduledWarm } from "./warm";
+import type { WarmResult } from "./warm";
 
 /** Drive subrequests the after-sync warm may spend (also bounds its D1 queries). */
 export const AFTER_SYNC_WARM_BUDGET = 16;
 /** Below this the after-sync warm is not worth starting (one photo's worst case is 5). */
-const MIN_USEFUL_BUDGET = 10;
+export const MIN_USEFUL_BUDGET = 10;
 /** Below this many D1 queries the after-sync warm is not worth starting (one gallery's fixed cost + one photo). */
-const MIN_USEFUL_D1_BUDGET = 16;
+export const MIN_USEFUL_D1_BUDGET = 16;
 /** Marked galleries looked at per run. */
 const PENDING_PER_RUN = 3;
 /**
@@ -197,21 +198,38 @@ export function scheduleWarmAfterSync(
  * Minute cron: the thumb/view-sm scan first; when it had nothing to do (idle
  * or nothing stale) its Drive budget is free, so marked galleries continue
  * (view-lg and any rest of a big gallery). One tenant's run: `drive` is that
- * tenant's Drive client (the cron fan-out over tenants is T7.6).
+ * tenant's Drive client; the tick (cron-tick.ts) picks the tenant. `opts` is
+ * what the tick has already spent of this invocation (D1 queries) and what is
+ * left of the Drive subrequests; alone it has the whole Free allowance.
  */
-export async function runWarmCron(
+export async function warmCronTenant(
   baseEnv: Env,
   tenantId: string,
   drive: DriveClient,
-): Promise<void> {
+  opts: { d1Reserved?: number; driveBudget?: number } = {},
+): Promise<WarmResult> {
   const meter = meterD1(baseEnv);
-  const cronD1Budget = D1_FREE_QUERIES_PER_INVOCATION - INVOCATION_SAFETY;
+  const cronD1Budget =
+    D1_FREE_QUERIES_PER_INVOCATION - INVOCATION_SAFETY - (opts.d1Reserved ?? 0);
   const r = await runScheduledWarm(meter.env, tenantId, drive, {
     d1: { used: meter.used, budget: cronD1Budget },
+    budget: opts.driveBudget,
   });
   const free = r.skipped === "idle" || (!r.skipped && r.stale === 0);
   if (free)
     await warmPendingGalleries(meter.env, tenantId, drive, {
+      budget: opts.driveBudget,
       d1Budget: cronD1Budget - meter.used(),
     });
+  return r;
+}
+
+/** `warmCronTenant` for callers that do not need to know whether the scan ran (the tenant #1 goldens). */
+export async function runWarmCron(
+  baseEnv: Env,
+  tenantId: string,
+  drive: DriveClient,
+  opts: { d1Reserved?: number; driveBudget?: number } = {},
+): Promise<void> {
+  await warmCronTenant(baseEnv, tenantId, drive, opts);
 }

@@ -47,6 +47,7 @@ import { DriveError } from "./drive-types";
 import type { DriveClient } from "./drive-types";
 import { SETTINGS_KEYS } from "./settings";
 import { forTenant } from "./tenant-db";
+import { SYNC_SUBREQUEST_BUDGET } from "./d1-limits";
 
 const CF_SUBREQUEST_CAP = 900;
 /** Workers limit is 1000 subrequests to Cloudflare services (D1/R2/KV). */
@@ -258,7 +259,7 @@ function newRun(
   opts: SyncOptions,
   now: Date,
 ): SyncRun {
-  const { drive, budget = 45 } = opts;
+  const { drive, budget = SYNC_SUBREQUEST_BUDGET } = opts;
   let cfOps = 0;
   const op: Op = (n = 1) => {
     cfOps += n;
@@ -395,6 +396,8 @@ export async function runScheduledSync(
   env: SyncEnv,
   tenantId: string,
   drive: DriveClient,
+  /** Drive subrequests this run may spend (the cron tick passes what its checks left). */
+  budget?: number,
 ): Promise<SyncResult> {
   const noop: Op = () => {};
   const record = async (message: string) => {
@@ -411,7 +414,7 @@ export async function runScheduledSync(
     }
   };
   try {
-    const r = await runRecordedSync(env, tenantId, { drive });
+    const r = await runRecordedSync(env, tenantId, { drive, budget });
     if (r.skipped === "no_root") await record("no root folder configured");
     else if (r.skipped === "empty_root")
       await record("root folder listed empty");
