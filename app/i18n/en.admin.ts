@@ -51,7 +51,7 @@ export const enAdmin = {
   "admin.list.issueBadge.other": "{count} sync notices",
   "admin.list.empty.title": "No galleries yet",
   "admin.list.empty.intro":
-    "Galleries create themselves: every folder inside the Drive root folder is a gallery. Export from Capture One with all the recipes and wait for the sync (every 15 minutes), or use “Sync now” in",
+    "Galleries create themselves: every folder inside the Drive root folder is a gallery. Export from Capture One with all the recipes and wait for the sync (a minute or two), or use “Sync now” in",
   "admin.list.empty.rootNote": "root folder",
   "admin.list.empty.albumName": "album-name",
   "admin.list.empty.albumNote": "one folder = one gallery",

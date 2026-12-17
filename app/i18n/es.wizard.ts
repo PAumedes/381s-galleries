@@ -68,7 +68,7 @@ export const esWizard = {
 
   "admin.wizard.gallery.title": "Creá tu primera galería",
   "admin.wizard.gallery.a":
-    "No se crea a mano: cada carpeta nueva de Drive pasa a ser una galería. La app revisa Drive sola cada {syncMinutes} minutos.",
+    "No se crea a mano: cada carpeta nueva de Drive pasa a ser una galería. La app revisa Drive sola, cada minuto.",
   "admin.wizard.gallery.l1":
     "Exportá las fotos de una sesión desde Capture One a tu carpeta de Drive.",
   "admin.wizard.gallery.l2": "Si no querés esperar, tocá {syncNow}.",

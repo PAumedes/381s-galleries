@@ -283,7 +283,7 @@ Create these Process Recipes, all enabled, format **JPEG**, profile **sRGB**:
 
 **Drive for desktop:** sync `My Drive/<DRIVE_FOLDER>` (mirror or stream, both work).
 
-**How to know it worked:** the session folder shows up on drive.google.com with the recipe subfolders, and after **Sync now** (or waiting up to 15 minutes) the gallery appears in the panel.
+**How to know it worked:** the session folder shows up on drive.google.com with the recipe subfolders, and after **Sync now** (or waiting a minute or two) the gallery appears in the panel.
 
 ---
 
@@ -317,7 +317,7 @@ Create these Process Recipes, all enabled, format **JPEG**, profile **sRGB**:
 | CPU error, "too many subrequests" or "too many API requests" while syncing | Large library for the free plan. Move to **Workers Paid (USD 5/month)**. The sync stops without damaging anything. |
 | Error 429 / "rate limit" | Google limits Drive calls. Wait a few minutes. |
 | Images are slow the first time | Normal: the app copies them to R2 little by little (a few minutes per new gallery). |
-| "Cached photos: N / M" does not reach M | That is cache warming: a cron job that runs every minute (free, it does not use your Drive quota) copies the small versions of each new photo to R2, up to 20 photos per minute. A new gallery takes a few minutes to be ready; meanwhile each photo loads from Drive on its first visit. If it does not move, check that both crons (`*/15 * * * *` and `* * * * *`) exist in Cloudflare → the Worker → **Settings → Triggers**. |
+| "Cached photos: N / M" does not reach M | That is cache warming: a cron job that runs every minute (free, it does not use your Drive quota) copies the small versions of each new photo to R2, up to 20 photos per minute. A new gallery takes a few minutes to be ready; meanwhile each photo loads from Drive on its first visit. If it does not move, check that the cron `* * * * *` (the only one since T7.6) exists in Cloudflare → the Worker → **Settings → Triggers**. |
 | Images do not show | The R2 bucket is missing (the one named under `r2_buckets` in `wrangler.jsonc`). Run Setup again; it creates it if it does not exist. |
 | Error when moving between pages of the panel, but not when reloading | The `admin.data` path is missing in your Access application (step 5, item 4). Add it as a third public hostname. |
 

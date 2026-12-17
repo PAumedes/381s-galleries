@@ -13,7 +13,6 @@ import {
   warmBatch,
   warmProgress,
 } from "../app/lib/server/warm";
-import { dispatchScheduled } from "../app/lib/server/scheduled";
 import { putTenantSetting, getTenantSetting } from "../app/lib/server/settings";
 import { setupData } from "../app/routes/admin.setup";
 
@@ -383,39 +382,6 @@ describe("runScheduledWarm", () => {
     );
     expect(r.skipped).toBe("mock");
     expect(f.calls).toHaveLength(0);
-  });
-});
-
-describe("dispatchScheduled", () => {
-  const spies = () => {
-    const calls: string[] = [];
-    return {
-      calls,
-      handlers: {
-        sync: async () => void calls.push("sync"),
-        warm: async () => void calls.push("warm"),
-      },
-    };
-  };
-  it("15-minute cron runs sync only", async () => {
-    const s = spies();
-    await dispatchScheduled("*/15 * * * *", e, s.handlers);
-    expect(s.calls).toEqual(["sync"]);
-  });
-  it("1-minute cron runs warm only", async () => {
-    const s = spies();
-    await dispatchScheduled("* * * * *", e, s.handlers);
-    expect(s.calls).toEqual(["warm"]);
-  });
-  it("unknown cron falls back to sync (legacy trigger)", async () => {
-    const s = spies();
-    await dispatchScheduled("0 3 * * *", e, s.handlers);
-    expect(s.calls).toEqual(["sync"]);
-  });
-  it("wrangler declares both crons", async () => {
-    const txt = await import("../wrangler.jsonc?raw").then((m) => m.default);
-    expect(txt).toContain('"*/15 * * * *"');
-    expect(txt).toContain('"* * * * *"');
   });
 });
 

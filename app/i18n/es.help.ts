@@ -151,7 +151,7 @@ export const esHelp = {
   "admin.help.updates-when.k":
     "actualizar sincronizar nuevas fotos cuánto tarda esperar refrescar",
   "admin.help.updates-when.a":
-    "La app revisa Drive sola cada 15 minutos. Si no querés esperar, tocá {syncNow} en {settings}. Las galerías nuevas aparecen como {draft}. Antes, Drive para escritorio tiene que terminar de subir los archivos.",
+    "La app revisa Drive sola cada minuto. Si no querés esperar, tocá {syncNow} en {settings}. Las galerías nuevas aparecen como {draft}. Antes, Drive para escritorio tiene que terminar de subir los archivos.",
   "admin.help.updates-issues.q": "¿Qué son los avisos de sincronización?",
   "admin.help.updates-issues.k": "avisos errores problemas advertencias",
   "admin.help.updates-issues.a":

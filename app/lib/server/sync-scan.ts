@@ -26,6 +26,18 @@ export class SyncBudgetError extends Error {
   }
 }
 
+/**
+ * The invocation's D1 query allowance ran out (T7.6): the run stops cleanly
+ * (every batch is a consistent prefix, the next run re-diffs), like a spent
+ * subrequest budget, but it is NOT a failure: nothing is recorded for it.
+ */
+export class SyncD1BudgetError extends Error {
+  constructor() {
+    super("Sync D1 query allowance exceeded");
+    this.name = "SyncD1BudgetError";
+  }
+}
+
 /** Tracks external (Drive + OAuth) subrequests against the run's budget. */
 export interface Guard {
   /** Throws unless `n` more external calls still fit in the budget. */

@@ -9,6 +9,7 @@ import {
   type DriveClient,
   DriveError,
   type DriveFile,
+  type ListChangesOptions,
   type StreamOptions,
 } from "./drive-types";
 
@@ -89,6 +90,7 @@ async function listChildrenMany(json: Json, folderIds: string[]) {
 async function listChanges(
   json: Json,
   pageToken: string,
+  opts: ListChangesOptions = {},
 ): Promise<DriveChanges> {
   let changed = false;
   let token = pageToken;
@@ -110,6 +112,9 @@ async function listChanges(
       })}`,
     );
     if ((page.changes?.length ?? 0) > 0) changed = true;
+    // `newStartPageToken` is not known yet: the caller that stops early must not store it.
+    if (changed && opts.stopAtFirstChange && !page.newStartPageToken)
+      return { changed, newStartPageToken: page.nextPageToken ?? token };
     if (page.newStartPageToken) {
       return { changed, newStartPageToken: page.newStartPageToken };
     }
@@ -170,6 +175,6 @@ export function createDriveClient(
       return r.startPageToken;
     },
 
-    listChanges: (pageToken) => listChanges(json, pageToken),
+    listChanges: (pageToken, opts) => listChanges(json, pageToken, opts),
   };
 }

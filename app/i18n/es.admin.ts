@@ -49,7 +49,7 @@ export const esAdmin = {
   "admin.list.issueBadge.other": "{count} avisos de sincronización",
   "admin.list.empty.title": "Todavía no hay galerías",
   "admin.list.empty.intro":
-    "Las galerías se crean solas: cada carpeta de la carpeta raíz de Drive es una galería. Exportá desde Capture One con todas las recetas y esperá la sincronización (cada 15 minutos) o usá “Sincronizar ahora” en",
+    "Las galerías se crean solas: cada carpeta de la carpeta raíz de Drive es una galería. Exportá desde Capture One con todas las recetas y esperá la sincronización (uno o dos minutos) o usá “Sincronizar ahora” en",
   "admin.list.empty.rootNote": "carpeta raíz",
   "admin.list.empty.albumName": "nombre-del-album",
   "admin.list.empty.albumNote": "una carpeta = una galería",

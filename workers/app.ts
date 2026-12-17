@@ -58,8 +58,9 @@ export default {
   },
   async scheduled(controller, env, ctx) {
     assertDistinctSecrets(env);
-    // "*/15 * * * *" syncs Drive; "* * * * *" warms the R2 cache. The promise
-    // rejects on failure so the run is reported as failed.
+    // The one "* * * * *" trigger (T7.6): change check, sync and R2 warm for
+    // every tenant (cron-tick.ts). The promise rejects on failure so the run
+    // is reported as failed.
     ctx.waitUntil(dispatchScheduled(controller.cron, env));
   },
 } satisfies ExportedHandler<Env>;

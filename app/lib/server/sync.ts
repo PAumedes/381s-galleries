@@ -12,8 +12,13 @@ import { parsePending } from "./sync-helpers";
 import type { AlbumDraft } from "./sync-helpers";
 export { parseFolderDate } from "./sync-helpers";
 export type { IssueType, SyncIssue } from "./sync-helpers";
-import { makeGuard, scan, SyncBudgetError } from "./sync-scan";
-export { SyncBudgetError } from "./sync-scan";
+import {
+  makeGuard,
+  scan,
+  SyncBudgetError,
+  SyncD1BudgetError,
+} from "./sync-scan";
+export { SyncBudgetError, SyncD1BudgetError } from "./sync-scan";
 export { SYNC_DELETE_GRACE_MS } from "./sync-types";
 export type { SyncResult } from "./sync-types";
 import {
@@ -47,6 +52,8 @@ import { DriveError } from "./drive-types";
 import type { DriveClient } from "./drive-types";
 import { SETTINGS_KEYS } from "./settings";
 import { forTenant } from "./tenant-db";
+import { SYNC_SUBREQUEST_BUDGET } from "./d1-limits";
+import type { D1Allowance } from "./d1-meter";
 
 const CF_SUBREQUEST_CAP = 900;
 /** Workers limit is 1000 subrequests to Cloudflare services (D1/R2/KV). */
@@ -57,6 +64,19 @@ export interface SyncOptions {
   now?: Date;
   /** Max external (Drive + Google OAuth) subrequests for this run (Workers Free limit is 50). */
   budget?: number;
+  /**
+   * D1 queries this run may still make in the invocation it shares (the cron
+   * tick spends some before the sync starts): past it the run stops with
+   * `SyncD1BudgetError`. `used` counts every prepared statement of the
+   * invocation, so the env given to the run must be the metered one.
+   */
+  d1?: D1Allowance;
+  /**
+   * The caller already knows the tenant has no recorded error / no warm back-off
+   * (the cron tick read both a moment ago): a successful run then skips the two
+   * deletes that would clear them (2 D1 queries of a shared invocation).
+   */
+  skipClear?: { error?: boolean; warmIdle?: boolean };
 }
 
 /**
@@ -258,11 +278,12 @@ function newRun(
   opts: SyncOptions,
   now: Date,
 ): SyncRun {
-  const { drive, budget = 45 } = opts;
+  const { drive, budget = SYNC_SUBREQUEST_BUDGET, d1 } = opts;
   let cfOps = 0;
   const op: Op = (n = 1) => {
     cfOps += n;
     if (cfOps > CF_SUBREQUEST_CAP) throw new SyncBudgetError();
+    if (d1 && d1.used() > d1.budget) throw new SyncD1BudgetError();
   };
   return {
     env,
@@ -272,6 +293,7 @@ function newRun(
     guard: makeGuard(drive, budget),
     op,
     now,
+    d1,
   };
 }
 
@@ -378,10 +400,11 @@ export async function runRecordedSync(
   const r = await runSync(env, tenantId, opts);
   if (!r.skipped || r.skipped === "unchanged") {
     const noop: Op = () => {};
-    await dropSetting(env, tenantId, LAST_ERROR_KEY, noop);
+    if (!opts.skipClear?.error)
+      await dropSetting(env, tenantId, LAST_ERROR_KEY, noop);
     await putSetting(env, tenantId, SETTINGS_KEYS.syncLastOk, nowIso(), noop);
     // New/changed photos may need warming: end the warm cron's idle back-off.
-    if (!r.skipped)
+    if (!r.skipped && !opts.skipClear?.warmIdle)
       await dropSetting(env, tenantId, SETTINGS_KEYS.warmIdle, noop);
   }
   return r;
@@ -395,6 +418,8 @@ export async function runScheduledSync(
   env: SyncEnv,
   tenantId: string,
   drive: DriveClient,
+  /** Drive subrequests this run may spend (the cron tick passes what its checks left). */
+  run: Pick<SyncOptions, "budget" | "d1" | "skipClear"> = {},
 ): Promise<SyncResult> {
   const noop: Op = () => {};
   const record = async (message: string) => {
@@ -411,7 +436,7 @@ export async function runScheduledSync(
     }
   };
   try {
-    const r = await runRecordedSync(env, tenantId, { drive });
+    const r = await runRecordedSync(env, tenantId, { drive, ...run });
     if (r.skipped === "no_root") await record("no root folder configured");
     else if (r.skipped === "empty_root")
       await record("root folder listed empty");
@@ -419,6 +444,8 @@ export async function runScheduledSync(
       await record("folder already in use by another account");
     return r;
   } catch (err) {
+    // Out of D1 queries in a shared invocation: not a failure, the next tick retries.
+    if (err instanceof SyncD1BudgetError) throw err;
     // Name only: messages may hold Drive ids.
     console.error(
       "scheduled sync failed",

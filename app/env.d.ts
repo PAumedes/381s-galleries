@@ -23,6 +23,11 @@ interface __SecretEnv {
    */
   TENANT_BASE_DOMAIN?: string;
   /**
+   * D1 queries one invocation may make: unset = the Workers Free 50 (the cron
+   * tick keeps its sync inside it). Workers Paid: set e.g. "1000" (T7.6).
+   */
+  D1_QUERIES_PER_INVOCATION?: string;
+  /**
    * The ONE origin Google redirects every tenant's OAuth flow to (T7.5), e.g.
    * `https://gallery.381studios.ar`; its `/admin/google/callback` is the single
    * authorised redirect URI of the Google Cloud client. Unset = tenant #1's
