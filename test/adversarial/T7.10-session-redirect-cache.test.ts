@@ -17,6 +17,8 @@ describe("T7.10 runbook: PUBLIC_ORIGIN change must be undoable", () => {
     expect(res?.headers.get("Location")).toBe(
       "https://studio.shots.ar/g/some-gallery",
     );
-    expect(res?.headers.get("Cache-Control") ?? "").not.toMatch(/max-age=\d{3,}/);
+    expect(res?.headers.get("Cache-Control") ?? "").not.toMatch(
+      /max-age=\d{3,}/,
+    );
   });
 });
