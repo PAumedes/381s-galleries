@@ -63,6 +63,8 @@ export const esTenants = {
     "Eliminando… {rows} registros y {objects} archivos borrados hasta ahora ({steps} pasos). No cierres la página.",
   "admin.tenants.delete.done":
     "Estudio eliminado: {rows} registros y {objects} archivos borrados ({steps} pasos).",
+  "admin.tenants.delete.noProgress":
+    "No avanza: se detuvo solo. No se perdió nada; podés volver a intentar más tarde.",
   "admin.tenants.delete.ownerNote":
     "El estudio principal no se puede eliminar.",
   "admin.tenants.msg.created":

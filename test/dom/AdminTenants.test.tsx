@@ -200,6 +200,45 @@ describe("T7.8 TenantsView", () => {
     expect(within(acme).getByText(/10 registros y 2 archivos/)).toBeTruthy();
   });
 
+  it("stops posting by itself after two answers that removed nothing, and says so", async () => {
+    const action = vi.fn(async () => ({
+      intent: "delete",
+      ok: true,
+      tenantId: "t-acme",
+      del: { done: false, totals: { rows: 0, objects: 0, steps: 9 } },
+    }));
+    stub(
+      {
+        intent: "delete",
+        ok: true,
+        tenantId: "t-acme",
+        del: { done: false, totals: { rows: 0, objects: 0, steps: 1 } },
+      },
+      action as never,
+    );
+    expect(await screen.findByText(/No avanza: se detuvo solo/)).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 150));
+    expect(action).toHaveBeenCalledTimes(2);
+  });
+
+  it("a server 'stuck' answer is an error, not another automatic post", async () => {
+    const action = vi.fn(async () => null);
+    stub(
+      {
+        intent: "delete",
+        ok: false,
+        error: "No se pudo avanzar: algo todavía depende de este estudio",
+        stuck: true,
+        tenantId: "t-acme",
+        del: { done: false, totals: { rows: 3, objects: 0, steps: 2 } },
+      },
+      action as never,
+    );
+    expect(await screen.findByText(/No se pudo avanzar/)).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(action).not.toHaveBeenCalled();
+  });
+
   it("typing the subdomain and submitting posts it", async () => {
     const action = vi.fn(async (_a: { request: Request }) => null);
     stub(undefined, action as never);

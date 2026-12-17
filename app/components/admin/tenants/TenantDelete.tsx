@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Form, useNavigation, useSubmit } from "react-router";
 
 import { useT } from "../../../i18n/use-t";
@@ -16,6 +16,9 @@ import { CLIENT_BTN, CLIENT_INPUT } from "../clients/ui";
  * is kept on the server between steps, so a closed tab just resumes by
  * submitting again. The owner's own studio has no delete.
  */
+/** Answers without progress after which the page stops posting steps. */
+const NO_PROGRESS_MAX = 2;
+
 export function TenantDelete({
   tenant,
   actionData,
@@ -29,11 +32,22 @@ export function TenantDelete({
   const formRef = useRef<HTMLFormElement>(null);
   const own = actionData?.intent === "delete" ? actionData : undefined;
   const del = own?.del;
-  const running = !!own?.ok && !!del && !del.done;
   const idle = nav.state === "idle";
+  // Two answers in a row that removed nothing: stop posting by itself.
+  const last = useRef({ key: "", streak: 0 });
+  const [halted, setHalted] = useState(false);
+  const running = !!own?.ok && !!del && !del.done && !halted;
 
   useEffect(() => {
-    if (!running || !idle || !del || !formRef.current) return;
+    if (!own?.ok || !del || del.done || !idle || !formRef.current) return;
+    const key = `${del.totals.rows}:${del.totals.objects}`;
+    last.current.streak =
+      key === last.current.key ? last.current.streak + 1 : 0;
+    last.current.key = key;
+    if (last.current.streak >= NO_PROGRESS_MAX) {
+      setHalted(true);
+      return;
+    }
     const confirm = formRef.current.elements.namedItem("confirm");
     if (!(confirm instanceof HTMLInputElement)) return;
     void submit(
@@ -86,6 +100,11 @@ export function TenantDelete({
           />
         )}
       </Field>
+      {halted && (
+        <p role="alert" className="text-small text-ink font-medium">
+          {t("admin.tenants.delete.noProgress")}
+        </p>
+      )}
       {del && (running || !own?.ok) && (
         <p role="status" className="text-small text-grey-700">
           {t("admin.tenants.delete.progress", { ...del.totals })}

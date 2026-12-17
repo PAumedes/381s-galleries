@@ -64,6 +64,8 @@ export const enTenants = {
     "Deleting… {rows} records and {objects} files removed so far ({steps} steps). Keep this page open.",
   "admin.tenants.delete.done":
     "Studio deleted: {rows} records and {objects} files removed ({steps} steps).",
+  "admin.tenants.delete.noProgress":
+    "No progress: it stopped by itself. Nothing was lost; you can try again later.",
   "admin.tenants.delete.ownerNote": "The main studio cannot be deleted.",
   "admin.tenants.msg.created":
     "Studio “{name}” created. Add an administrator so someone can sign in.",
