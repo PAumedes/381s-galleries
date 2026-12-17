@@ -361,7 +361,10 @@ export const esAdmin = {
   "admin.msg.logoSvgUnsafe":
     "El SVG usa elementos no permitidos (scripts, imágenes o enlaces externos, estilos con url). Exportá un SVG simple.",
   "admin.setup.brand.name": "Nombre del estudio",
-  "admin.setup.brand.save": "Guardar nombre",
+  "admin.setup.brand.timezone": "Zona horaria",
+  "admin.setup.brand.timezoneHint":
+    "Define la hora de las fechas, los vencimientos y la planilla de actividad. Ejemplo: America/Argentina/Buenos_Aires.",
+  "admin.setup.brand.save": "Guardar",
   "admin.msg.invalidRequest": "Solicitud inválida.",
   "admin.msg.unknownAction": "Acción desconocida.",
   "admin.msg.checkFields": "Revisá los campos marcados.",
@@ -505,6 +508,8 @@ export const esAdmin = {
     "No se pudo sincronizar. Revisá la conexión e intentá de nuevo.",
   "admin.msg.driveDisconnected": "Google Drive desconectado.",
   "admin.msg.nameSaved": "Nombre guardado.",
+  "admin.msg.timezoneInvalid":
+    "La zona horaria no es válida. Usá un nombre como America/Argentina/Buenos_Aires.",
   "admin.msg.nameLength": "El nombre debe tener entre 1 y 60 caracteres.",
   "admin.google.connected": "Google Drive conectado correctamente.",
   "admin.google.denied": "Se canceló la autorización de Google.",

@@ -6,6 +6,8 @@ export interface SetupViewData {
   mock: boolean;
   rootName: string | null;
   studioName: string;
+  /** IANA zone the tenant's dates use (setup form). */
+  timezone: string;
   lastSyncAt: string | null;
   /** Tenant #1 only: the copy / delete-legacy steps of the R2 key move (T7.3) apply. */
   legacyKeys?: boolean;

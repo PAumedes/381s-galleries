@@ -363,7 +363,10 @@ export const enAdmin = {
   "admin.msg.logoSvgUnsafe":
     "The SVG uses elements that are not allowed (scripts, external images or links, styles with url). Export a plain SVG.",
   "admin.setup.brand.name": "Studio name",
-  "admin.setup.brand.save": "Save name",
+  "admin.setup.brand.timezone": "Time zone",
+  "admin.setup.brand.timezoneHint":
+    "Sets the time of dates, expiries and the activity spreadsheet. Example: America/Argentina/Buenos_Aires.",
+  "admin.setup.brand.save": "Save",
   "admin.msg.invalidRequest": "Invalid request.",
   "admin.msg.unknownAction": "Unknown action.",
   "admin.msg.checkFields": "Check the highlighted fields.",
@@ -501,6 +504,8 @@ export const enAdmin = {
   "admin.msg.syncFailed": "Couldn't sync. Check the connection and try again.",
   "admin.msg.driveDisconnected": "Google Drive disconnected.",
   "admin.msg.nameSaved": "Name saved.",
+  "admin.msg.timezoneInvalid":
+    "That time zone is not valid. Use a name like America/Argentina/Buenos_Aires.",
   "admin.msg.nameLength": "The name must be 1 to 60 characters.",
   "admin.google.connected": "Google Drive connected successfully.",
   "admin.google.denied": "Google authorization was cancelled.",

@@ -5,10 +5,11 @@ import { SetupView } from "../components/admin/SetupView";
 import {
   adminAction,
   adminHeaders,
-  getStudioName,
   parseDriveFolderId,
-  validStudioName,
 } from "../lib/server/admin";
+import { saveBrand } from "../lib/server/admin-setup/brand";
+import { tenantIdOf, type TenantRef } from "../lib/server/tenant";
+import { getTenantBrand } from "../lib/server/tenant-brand";
 import { requestT } from "../i18n/dictionaries";
 import type { TFunction } from "../i18n/t";
 import { requireAdmin } from "../lib/server/auth";
@@ -66,7 +67,8 @@ async function conflictCount(e: Env, tenantId: string): Promise<number> {
  * progress count and the orphan-sweep state; R2 keys carry the tenant prefix
  * (T7.3), and `legacyKeys` says whether the legacy-key steps apply (tenant #1).
  */
-export async function setupData(request: Request, e: Env, tenantId: string) {
+export async function setupData(request: Request, e: Env, tenant: TenantRef) {
+  const tenantId = tenantIdOf(tenant);
   await requireAdmin(request, e, tenantId);
   const raw = await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastError);
   let lastError: LastError | null = null;
@@ -78,13 +80,15 @@ export async function setupData(request: Request, e: Env, tenantId: string) {
     /* ignore corrupt value */
   }
   const mock = e.DRIVE_MODE === "mock";
+  const brand = await getTenantBrand(e, tenant, request);
   return {
     mock,
     connected: await isGoogleConnectedFor(e, tenantId),
     rootName:
       (await getTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootName)) ??
       null,
-    studioName: await getStudioName(e, tenantId, request),
+    studioName: brand.name,
+    timezone: brand.timezone,
     lastSyncAt:
       (await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastOk)) ?? null,
     cacheWarm: await warmProgress(e, tenantId),
@@ -228,9 +232,10 @@ async function reinclude(
 export async function setupAction(
   request: Request,
   e: Env,
-  tenantId: string,
+  tenant: TenantRef,
   drive?: DriveClient,
 ): Promise<SetupActionResult> {
+  const tenantId = tenantIdOf(tenant);
   await adminAction(request, e, tenantId);
   const t = requestT(request);
   const form = await readLogoForm(request);
@@ -251,12 +256,8 @@ export async function setupAction(
       );
     case "sync":
       return syncNow(e, tenantId, drive ?? getTenantDrive(e, tenantId), t);
-    case "studio": {
-      const name = validStudioName(String(form.get("studioName") ?? ""));
-      if (!name) return fail("studio", t("admin.msg.nameLength"));
-      await putTenantSetting(e, tenantId, SETTINGS_KEYS.studioName, name);
-      return { intent, ok: true, message: t("admin.msg.nameSaved") };
-    }
+    case "studio":
+      return saveBrand(e, tenantId, form, t);
     case "reinclude":
       return reinclude(e, tenantId, form, t);
     case "sweepScan":
@@ -276,11 +277,11 @@ export async function setupAction(
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  return setupData(request, env, context.get(tenantContext).id);
+  return setupData(request, env, context.get(tenantContext));
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
-  return setupAction(request, env, context.get(tenantContext).id);
+  return setupAction(request, env, context.get(tenantContext));
 }
 
 export default function AdminSetup({ loaderData }: Route.ComponentProps) {
