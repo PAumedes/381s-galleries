@@ -1,6 +1,6 @@
 import type { TFunction } from "../../../i18n/t";
-import { isTenantId } from "../r2-keys";
 import { str } from "../admin-galleries/actions/shared";
+import { tenantIdField } from "./fields";
 import { parseCounters } from "../r2-walk";
 import { deleteTenantStep, TenantDeleteError } from "../tenant-delete";
 import { clearTenantCache } from "../tenant-resolve";
@@ -28,8 +28,7 @@ export async function deleteTenantIntent(
   form: FormData,
   t: TFunction,
 ): Promise<TenantsActionResult> {
-  const id = str(form, "id");
-  if (!isTenantId(id)) throw notFound();
+  const id = tenantIdField(form);
   const totals = parseCounters(str(form, "totals"), EMPTY);
   const resume = { done: false, totals };
   try {

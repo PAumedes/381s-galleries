@@ -1,7 +1,9 @@
 import type { TFunction } from "../../../i18n/t";
 import { str } from "../admin-galleries/actions/shared";
+import { isTenantId } from "../r2-keys";
 import { STUDIO_NAME_MAX, validStudioName } from "../tenant-brand";
 import { parseBaseDomains } from "../tenant-host";
+import { notFound } from "./result";
 import {
   parseAdminEmail,
   parseCustomHost,
@@ -96,4 +98,11 @@ export function emailField(
   return take(errors, "email", parseAdminEmail(str(form, "email")), () =>
     t("admin.tenants.msg.emailInvalid"),
   );
+}
+
+/** The posted tenant id; anything that is not a tenant id is the uniform 404 (never echoed). */
+export function tenantIdField(form: FormData): string {
+  const id = str(form, "id");
+  if (!isTenantId(id)) throw notFound();
+  return id;
 }

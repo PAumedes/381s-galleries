@@ -1,9 +1,7 @@
 import type { TFunction } from "../../../i18n/t";
 import { TENANT_1_ID } from "../../constants";
-import { isTenantId } from "../r2-keys";
-import { str } from "../admin-galleries/actions/shared";
 import { forPlatform } from "../tenant-db";
-import { emailField, type FieldErrors } from "./fields";
+import { emailField, type FieldErrors, tenantIdField } from "./fields";
 import { accepted, notFound, refuse, type TenantsActionResult } from "./result";
 
 /** Add an admin email to a tenant (idempotent). The email is folded as T7.4 compares it. */
@@ -13,8 +11,7 @@ export async function addAdminIntent(
   t: TFunction,
 ): Promise<TenantsActionResult> {
   const intent = "adminAdd";
-  const id = str(form, "id");
-  if (!isTenantId(id)) throw notFound();
+  const id = tenantIdField(form);
   const errors: FieldErrors = {};
   const email = emailField(form, t, errors);
   if (email === undefined)
@@ -46,8 +43,7 @@ export async function removeAdminIntent(
   t: TFunction,
 ): Promise<TenantsActionResult> {
   const intent = "adminRemove";
-  const id = str(form, "id");
-  if (!isTenantId(id)) throw notFound();
+  const id = tenantIdField(form);
   const errors: FieldErrors = {};
   const email = emailField(form, t, errors);
   if (email === undefined)

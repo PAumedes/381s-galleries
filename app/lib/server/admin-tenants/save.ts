@@ -1,7 +1,5 @@
 import type { TFunction } from "../../../i18n/t";
 import { TENANT_1_ID } from "../../constants";
-import { isTenantId } from "../r2-keys";
-import { str } from "../admin-galleries/actions/shared";
 import { forPlatform } from "../tenant-db";
 import { clearTenantCache } from "../tenant-resolve";
 import { findConflicts, isUniqueViolation } from "./conflicts";
@@ -11,6 +9,7 @@ import {
   nameField,
   subdomainField,
   type FieldErrors,
+  tenantIdField,
 } from "./fields";
 import { accepted, notFound, refuse, type TenantsActionResult } from "./result";
 
@@ -28,8 +27,7 @@ export async function saveTenantIntent(
   form: FormData,
   t: TFunction,
 ): Promise<TenantsActionResult> {
-  const id = str(form, "id");
-  if (!isTenantId(id)) throw notFound();
+  const id = tenantIdField(form);
   const current = await forPlatform(env)
     .prepare("SELECT custom_host FROM tenants WHERE id = ?1")
     .bind(id)
