@@ -559,6 +559,24 @@ describe("T7.8 edit", () => {
     expect((await save(TB, { subdomain: "gamma" })).ok).toBe(false);
   });
 
+  it("a save without the customHost or maxGalleries field is refused and changes nothing; only an empty string clears", async () => {
+    await save(TB, { customHost: "b.example.com", maxGalleries: "7" });
+    const before = await snapshot();
+    for (const drop of ["customHost", "maxGalleries"]) {
+      const body = {
+        intent: "save",
+        id: TB,
+        name: "X",
+        subdomain: "beta",
+        customHost: "",
+        maxGalleries: "",
+      } as Record<string, string>;
+      delete body[drop];
+      expect((await act(body)).ok, drop).toBe(false);
+    }
+    expect(await snapshot()).toBe(before);
+  });
+
   it("an unknown tenant is a 404, an id of the wrong shape too", async () => {
     for (const id of [
       "00000000-0000-4000-8000-0000000000ff",

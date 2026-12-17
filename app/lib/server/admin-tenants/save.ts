@@ -28,6 +28,9 @@ export async function saveTenantIntent(
   t: TFunction,
 ): Promise<TenantsActionResult> {
   const id = tenantIdField(form);
+  // Only an empty string clears these two: a post that leaves them out is not a form of ours.
+  if (!form.has("customHost") || !form.has("maxGalleries"))
+    return refuse(INTENT, t("admin.msg.invalidRequest"), undefined, id);
   const current = await forPlatform(env)
     .prepare("SELECT custom_host FROM tenants WHERE id = ?1")
     .bind(id)
@@ -37,7 +40,7 @@ export async function saveTenantIntent(
   const errors: FieldErrors = {};
   const name = nameField(form, t, errors);
   const subdomain = subdomainField(form, t, errors);
-  const customHost = customHostField(env, form, t, errors);
+  const customHost = customHostField(env, id, form, t, errors);
   const max = maxGalleriesField(form, t, errors);
   if (
     id === TENANT_1_ID &&

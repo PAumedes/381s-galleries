@@ -35,6 +35,8 @@ export interface HostContext {
   baseDomains: readonly string[];
   /** LEGACY_HOSTS (comma list): those hosts redirect before any tenant is looked up. */
   legacyHosts?: string;
+  /** PUBLIC_ORIGIN: tenant #1's canonical origin; its host is never another tenant's. */
+  publicOrigin?: string;
 }
 
 const HOST_CHARS = /^[a-z0-9.-]+$/;
@@ -46,7 +48,7 @@ const normHost = (h: string) => asciiLower(h.trim()).replace(/\.$/, "");
  * dot; ASCII only (an IDN is given in its `xn--` form); at least two labels and
  * not an IP address; `https://<host>` must be a plain origin (the same rule
  * `canonicalOrigin` applies when it uses the host). Empty = none (`null`).
- * `inBase`: the host is the base domain or under it. `reserved`: LEGACY_HOSTS.
+ * `inBase`: the host is the base domain or under it. `reserved`: LEGACY_HOSTS or the host of PUBLIC_ORIGIN.
  */
 export function parseCustomHost(
   raw: string,
@@ -63,6 +65,8 @@ export function parseCustomHost(
   if (validOrigin(`https://${host}`) !== `https://${host}`)
     return refuse("invalid");
   const legacy = (ctx.legacyHosts ?? "").split(",").map(normHost);
+  const origin = validOrigin(ctx.publicOrigin);
+  if (origin) legacy.push(normHost(new URL(origin).hostname));
   if (legacy.includes(host)) return refuse("reserved");
   return ok(host);
 }

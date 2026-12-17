@@ -1,4 +1,5 @@
 import type { TFunction } from "../../../i18n/t";
+import { TENANT_1_ID } from "../../constants";
 import { str } from "../admin-galleries/actions/shared";
 import { isTenantId } from "../r2-keys";
 import { STUDIO_NAME_MAX, validStudioName } from "../tenant-brand";
@@ -55,7 +56,9 @@ export function subdomainField(
 
 /** `undefined` = refused (see `errors`); `null` = no custom host. */
 export function customHostField(
-  env: Pick<Env, "TENANT_BASE_DOMAIN" | "LEGACY_HOSTS">,
+  env: Pick<Env, "TENANT_BASE_DOMAIN" | "LEGACY_HOSTS" | "PUBLIC_ORIGIN">,
+  /** Tenant #1 may keep the PUBLIC_ORIGIN host (it is its own). */
+  forTenantId: string | undefined,
   form: FormData,
   t: TFunction,
   errors: FieldErrors,
@@ -66,6 +69,7 @@ export function customHostField(
     parseCustomHost(str(form, "customHost"), {
       baseDomains: parseBaseDomains(env.TENANT_BASE_DOMAIN) ?? [],
       legacyHosts: env.LEGACY_HOSTS,
+      publicOrigin: forTenantId === TENANT_1_ID ? undefined : env.PUBLIC_ORIGIN,
     }),
     (r) =>
       r === "inBase"
