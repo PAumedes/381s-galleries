@@ -93,6 +93,30 @@ describe("referrerHost", () => {
   });
 });
 
+describe("T7.7 visitorInfo own hosts", () => {
+  const env = { ...ENV, PUBLIC_ORIGIN: "https://gallery.381studios.ar" };
+  const ref = { Referer: "https://gallery.381studios.ar/x" };
+  const url = "https://dos.shots.ar/b";
+  it("tenant #1's PUBLIC_ORIGIN host is a referrer for any other tenant", async () => {
+    const info = await visitorInfo(
+      req(ref, undefined, url),
+      env,
+      "g1",
+      "00000000-0000-4000-8000-000000000002",
+    );
+    expect(info.referrerHost).toBe("gallery.381studios.ar");
+  });
+  it("and still own for tenant #1", async () => {
+    const info = await visitorInfo(
+      req(ref, undefined, url),
+      env,
+      "g1",
+      "00000000-0000-4000-8000-000000000001",
+    );
+    expect(info.referrerHost).toBeNull();
+  });
+});
+
 describe("visitorInfo", () => {
   it("collects everything in one place", async () => {
     const info = await visitorInfo(

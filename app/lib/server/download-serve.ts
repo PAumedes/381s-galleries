@@ -184,7 +184,7 @@ async function logDownload(
   photo: PhotoRow,
   galleryId: string,
 ): Promise<void> {
-  const info = await visitorInfo(request, env, galleryId);
+  const info = await visitorInfo(request, env, galleryId, tenantId);
   await forTenant(env, tenantId)
     .db.insert(schema.downloads)
     .values({
