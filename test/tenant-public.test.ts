@@ -1716,7 +1716,7 @@ describe("T7.2e versioned photos, the home cap and every writer of views and dow
 });
 
 describe("T7.2e nothing public is shared across hosts", () => {
-  it("only the legacy-host redirect and the studio logo may say `public`; every page, JSON and image is private or no-store", () => {
+  it("only the studio logo may say `public`; every page, JSON and image is private or no-store", () => {
     const files = import.meta.glob("../app/**/*.{ts,tsx}", {
       query: "?raw",
       import: "default",
@@ -1726,12 +1726,9 @@ describe("T7.2e nothing public is shared across hosts", () => {
       .filter(([, src]) => /["'`]public, /.test(src))
       .map(([f]) => f.replace("../app/", "app/"))
       .sort();
-    // The redirect target is the fixed PUBLIC_ORIGIN (no tenant data); the
-    // logo URL is per host and its object differs per tenant (T7.2d).
-    expect(sharing).toEqual([
-      "app/lib/server/legacy-redirect.ts",
-      "app/lib/server/logo.ts",
-    ]);
+    // The logo URL is per host and its object differs per tenant (T7.2d).
+    // The legacy-host redirect is no-store (T7.10).
+    expect(sharing).toEqual(["app/lib/server/logo.ts"]);
     for (const f of [
       "../app/lib/server/gallery-route.ts",
       "../app/lib/server/images.ts",
