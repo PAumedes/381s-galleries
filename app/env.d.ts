@@ -23,6 +23,11 @@ interface __SecretEnv {
    */
   TENANT_BASE_DOMAIN?: string;
   /**
+   * "1" (exactly) with TENANT_BASE_DOMAIN set: tenant #1's old custom_host
+   * answers 308 to its subdomain (T7.10). Unset = off, no extra query.
+   */
+  LEGACY_HOST_REDIRECT?: string;
+  /**
    * D1 queries one invocation may make: unset = the Workers Free 50 (the cron
    * tick keeps its sync inside it). Workers Paid: set e.g. "1000" (T7.6).
    */

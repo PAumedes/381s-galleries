@@ -66,9 +66,20 @@ export function canonicalOrigin(
   }
   const row = tenantRowOf(tenant);
   if (row.customHost) return validOrigin(`https://${row.customHost}`);
+  return subdomainOrigin(env, row.subdomain);
+}
+
+/**
+ * `https://<subdomain>.<first TENANT_BASE_DOMAIN>` from data we hold. Null
+ * without a base domain or when `subdomain` is not a plain DNS label.
+ */
+export function subdomainOrigin(
+  env: { TENANT_BASE_DOMAIN?: string },
+  subdomain: string | null | undefined,
+): string | null {
   const base = parseBaseDomains(env.TENANT_BASE_DOMAIN)?.[0];
-  if (base && row.subdomain && LABEL.test(row.subdomain))
-    return `https://${row.subdomain}.${base}`;
+  if (base && subdomain && LABEL.test(subdomain))
+    return `https://${subdomain}.${base}`;
   return null;
 }
 
