@@ -35,8 +35,8 @@ export interface HostContext {
   baseDomains: readonly string[];
   /** LEGACY_HOSTS (comma list): those hosts redirect before any tenant is looked up. */
   legacyHosts?: string;
-  /** PUBLIC_ORIGIN: tenant #1's canonical origin; its host is never another tenant's. */
-  publicOrigin?: string;
+  /** Host of tenant #1's PUBLIC_ORIGIN: never another tenant's (`ownerHost`). */
+  ownerHost?: string | null;
 }
 
 const HOST_CHARS = /^[a-z0-9.-]+$/;
@@ -65,8 +65,7 @@ export function parseCustomHost(
   if (validOrigin(`https://${host}`) !== `https://${host}`)
     return refuse("invalid");
   const legacy = (ctx.legacyHosts ?? "").split(",").map(normHost);
-  const origin = validOrigin(ctx.publicOrigin);
-  if (origin) legacy.push(normHost(new URL(origin).hostname));
+  if (ctx.ownerHost) legacy.push(normHost(ctx.ownerHost));
   if (legacy.includes(host)) return refuse("reserved");
   return ok(host);
 }

@@ -36,6 +36,12 @@ export function validPublicOrigin(env: {
   return validOrigin(env.PUBLIC_ORIGIN);
 }
 
+/** Host of tenant #1's fixed `PUBLIC_ORIGIN` (null when unset or unusable). */
+export function ownerHost(env: { PUBLIC_ORIGIN?: string }): string | null {
+  const origin = validPublicOrigin(env);
+  return origin ? new URL(origin).hostname : null;
+}
+
 /** A DNS label that may stand for a tenant (the same shape migration 0028 enforces). */
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 

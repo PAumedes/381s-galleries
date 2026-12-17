@@ -2,6 +2,7 @@ import type { TFunction } from "../../../i18n/t";
 import { TENANT_1_ID } from "../../constants";
 import { str } from "../admin-galleries/actions/shared";
 import { isTenantId } from "../r2-keys";
+import { ownerHost } from "../public-url";
 import { STUDIO_NAME_MAX, validStudioName } from "../tenant-brand";
 import { parseBaseDomains } from "../tenant-host";
 import { notFound } from "./result";
@@ -69,7 +70,7 @@ export function customHostField(
     parseCustomHost(str(form, "customHost"), {
       baseDomains: parseBaseDomains(env.TENANT_BASE_DOMAIN) ?? [],
       legacyHosts: env.LEGACY_HOSTS,
-      publicOrigin: forTenantId === TENANT_1_ID ? undefined : env.PUBLIC_ORIGIN,
+      ownerHost: forTenantId === TENANT_1_ID ? null : ownerHost(env),
     }),
     (r) =>
       r === "inBase"
