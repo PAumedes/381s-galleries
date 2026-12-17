@@ -144,18 +144,20 @@ describe("T7.10 oldHostRedirect: the target comes from our data", () => {
 
 describe("T7.10 oldHostRedirect: no open redirect", () => {
   it.each([
-    `https://${OLD}//evil.example/x`,
-    `https://${OLD}/\\evil.example`,
-    `https://${OLD}/\\\\evil.example`,
-    `https://${OLD}/..//evil.example`,
-    `https://${OLD}///evil.example`,
-    `https://${OLD}//`,
-  ])("%s is refused (404, no Location)", async (url) => {
-    const r = await oldHostRedirect(req(url), on);
-    expect(r?.status).toBe(404);
-    expect(r?.headers.get("Location")).toBeNull();
-    expect(r?.headers.get("Cache-Control")).toBe("no-store");
-  });
+    [`https://${OLD}//evil.example/x`, "/evil.example/x"],
+    [`https://${OLD}/\\evil.example`, "/evil.example"],
+    [`https://${OLD}/\\\\evil.example`, "/evil.example"],
+    [`https://${OLD}/..//evil.example`, "/evil.example"],
+    [`https://${OLD}///evil.example?a=1`, "/evil.example?a=1"],
+    [`https://${OLD}//`, "/"],
+  ])(
+    "%s is collapsed to one slash and stays on our origin",
+    async (url, rest) => {
+      const r = await oldHostRedirect(req(url), on);
+      expect(r?.status).toBe(308);
+      expect(r?.headers.get("Location")).toBe(`${NEW_ORIGIN}${rest}`);
+    },
+  );
   it.each([
     "/%2F%2Fevil.example",
     "/%5Cevil.example",
@@ -173,6 +175,25 @@ describe("T7.10 oldHostRedirect: no open redirect", () => {
     expect(loc).not.toMatch(/[\r\n]/);
     expect(r?.headers.get("Set-Cookie")).toBeNull();
     expect(r?.headers.get("Injected")).toBeNull();
+  });
+});
+
+describe("T7.10 oldHostRedirect: the manifest", () => {
+  it("/manifest.webmanifest on the old host is served, not redirected (CORS of installed PWAs)", async () => {
+    for (const method of ["GET", "HEAD"]) {
+      expect(
+        await oldHostRedirect(
+          req(`https://${OLD}/manifest.webmanifest`, { method }),
+          on,
+        ),
+      ).toBeNull();
+    }
+  });
+  it("only that exact path", async () => {
+    for (const p of ["/manifest.webmanifest/x", "/Manifest.webmanifest"]) {
+      const r = await oldHostRedirect(req(`https://${OLD}${p}`), on);
+      expect(r?.status).toBe(308);
+    }
   });
 });
 

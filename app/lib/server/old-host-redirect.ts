@@ -6,6 +6,9 @@ import { TENANT_1_ID } from "./tenant";
 import { classifyHost, parseBaseDomains } from "./tenant-host";
 import { resolveTenant } from "./tenant-resolve";
 
+const MANIFEST_PATH = "/manifest.webmanifest";
+const SAFE_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
+
 /**
  * T7.10: once tenant #1 lives on `<subdomain>.<TENANT_BASE_DOMAIN>`, its old
  * `custom_host` only redirects there, so the links
@@ -17,8 +20,9 @@ import { resolveTenant } from "./tenant-resolve";
  * - GET/HEAD: 308 to the same path and query on tenant #1's subdomain origin,
  *   built from the `tenants` row and the env, never from Host or a forwarded
  *   header. The target is a fixed origin + the request path, so it cannot name
- *   another host; a path that starts with "//" (also after URL normalisation
- *   of backslashes and dot segments) is refused with a 404 anyway.
+ *   another host; leading slashes (also from `\\` and `..//` after URL
+ *   normalisation) are collapsed to one, as legacyRedirect does.
+ * - `/manifest.webmanifest` is answered here, not redirected (CORS of PWAs).
  * - Any other method: 421. A form posted from a page loaded on the old host
  *   would arrive without its cookies and Origin on the new one; failing is
  *   safer than replaying a body there.
@@ -41,18 +45,20 @@ export async function oldHostRedirect(
   const host = classifyHost(url.host, bases);
   if (host.kind !== "external") return null;
   if (isOAuthCallbackRequest(request, env)) return null;
+  // Served, not redirected: a cross-origin 308 breaks CORS for installed PWAs.
+  if (url.pathname === MANIFEST_PATH && SAFE_METHODS.has(request.method))
+    return null;
   const found = await resolveTenant(env, url.host);
   if (typeof found === "string" || found.tenant.id !== TENANT_1_ID) return null;
   if (found.tenant.customHost !== host.host) return null;
   const origin = subdomainOrigin(env, found.tenant.subdomain);
   if (origin === null) return null;
 
-  const safe = request.method === "GET" || request.method === "HEAD";
-  if (!safe) return reply(textResponse("Misdirected Request", 421));
-  if (url.pathname.startsWith("//")) {
-    return reply(textResponse("Not found", 404));
-  }
-  const target = new URL(url.pathname + url.search, origin);
+  if (!SAFE_METHODS.has(request.method))
+    return reply(textResponse("Misdirected Request", 421));
+  // "//evil" would read as a protocol-relative URL: collapse to one slash.
+  const path = "/" + url.pathname.replace(/^\/+/, "");
+  const target = new URL(path + url.search, origin);
   if (target.origin !== origin) return reply(textResponse("Not found", 404));
   return reply(
     new Response(null, { status: 308, headers: { Location: target.href } }),
