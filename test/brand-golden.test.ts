@@ -21,17 +21,15 @@ const ID = "00000000-0000-4000-8000-0000000000c1";
 beforeAll(migrateDb);
 beforeEach(async () => {
   await resetTables("galleries", "settings");
-  await getDb(env)
-    .insert(schema.galleries)
-    .values({
-      tenantId: TENANT_1_ID,
-      id: ID,
-      driveFolderId: "f1",
-      slug: "boda",
-      title: "Boda",
-      status: "published",
-      eventDate: "2026-11-01",
-    });
+  await getDb(env).insert(schema.galleries).values({
+    tenantId: TENANT_1_ID,
+    id: ID,
+    driveFolderId: "f1",
+    slug: "boda",
+    title: "Boda",
+    status: "published",
+    eventDate: "2026-11-01",
+  });
 });
 
 function ctx() {
@@ -42,8 +40,7 @@ function ctx() {
 }
 
 async function plain(x: unknown) {
-  if (x instanceof Response)
-    return { status: x.status, body: await x.text() };
+  if (x instanceof Response) return { status: x.status, body: await x.text() };
   return JSON.parse(JSON.stringify(x));
 }
 
