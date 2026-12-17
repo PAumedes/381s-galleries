@@ -109,3 +109,17 @@ export async function deleteTenantSetting(
       and(eq(schema.settings.tenantId, tenantId), eq(schema.settings.key, key)),
     );
 }
+
+/** A positive-integer counter kept as a setting (a note's count); 0 when absent or not a positive number. */
+export function parseCount(raw: string | undefined): number {
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+export async function getTenantCount(
+  env: SettingsEnv,
+  tenantId: string,
+  key: string,
+): Promise<number> {
+  return parseCount(await getTenantSetting(env, tenantId, key));
+}

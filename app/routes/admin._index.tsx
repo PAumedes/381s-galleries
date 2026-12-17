@@ -16,7 +16,11 @@ import { tenantContext } from "../lib/server/context";
 import { isGoogleConnectedFor } from "../lib/server/google-auth";
 import { wizardBannerVisible } from "../lib/server/admin-wizard";
 import { galleryCap } from "../lib/server/gallery-cap";
-import { getTenantSettings, SETTINGS_KEYS } from "../lib/server/settings";
+import {
+  getTenantSettings,
+  parseCount,
+  SETTINGS_KEYS,
+} from "../lib/server/settings";
 import type { Route } from "./+types/admin._index";
 
 /** `?reason=` codes from the Google callback -> message keys. */
@@ -79,8 +83,7 @@ export async function adminIndexData(
     }),
     rootName: notes.get(SETTINGS_KEYS.driveRootName) ?? null,
     galleryUsage: { count: totals.all, max: await galleryCap(env, tenantId) },
-    capped:
-      Number.parseInt(notes.get(SETTINGS_KEYS.syncCapped) ?? "0", 10) || 0,
+    capped: parseCount(notes.get(SETTINGS_KEYS.syncCapped)),
   };
 }
 

@@ -38,6 +38,7 @@ import { isGoogleConnectedFor } from "../lib/server/google-auth";
 import { disconnectGoogleFor } from "../lib/server/google-token";
 import {
   deleteTenantSetting,
+  getTenantCount,
   getTenantSetting,
   putTenantSetting,
   SETTINGS_KEYS,
@@ -55,16 +56,6 @@ import type { LastError } from "./admin";
 import type { Route } from "./+types/admin.setup";
 
 export const headers = () => adminHeaders();
-
-async function countSetting(
-  e: Env,
-  tenantId: string,
-  key: string,
-): Promise<number> {
-  const raw = await getTenantSetting(e, tenantId, key);
-  const n = Number.parseInt(raw ?? "", 10);
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
 
 /**
  * The sync state, the Google connection, the root and the tombstones are the
@@ -101,10 +92,10 @@ export async function setupData(request: Request, e: Env, tenant: TenantRef) {
     logo: await getLogoVersions(e, tenantId),
     lastError,
     // Count only: the sync keeps it until a run finishes with no conflict.
-    conflicts: await countSetting(e, tenantId, SETTINGS_KEYS.syncConflicts),
+    conflicts: await getTenantCount(e, tenantId, SETTINGS_KEYS.syncConflicts),
     // Galleries used / allowed (the cap is set by the platform owner) and the folders left out by it.
     galleryUsage: await galleryUsage(e, tenantId),
-    capped: await countSetting(e, tenantId, SETTINGS_KEYS.syncCapped),
+    capped: await getTenantCount(e, tenantId, SETTINGS_KEYS.syncCapped),
     // Opaque handles only: Drive ids never reach the browser.
     ignoredFolders: await Promise.all(
       (await ignoredFolders(e, tenantId)).map(async (f) => ({
