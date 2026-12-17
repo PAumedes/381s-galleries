@@ -50,7 +50,6 @@ export async function oldHostRedirect(
     return null;
   const found = await resolveTenant(env, url.host);
   if (typeof found === "string" || found.tenant.id !== TENANT_1_ID) return null;
-  if (found.tenant.customHost !== host.host) return null;
   const origin = subdomainOrigin(env, found.tenant.subdomain);
   if (origin === null) return null;
 

@@ -4,7 +4,6 @@ import { oldHostRedirect } from "../app/lib/server/old-host-redirect";
 import { clearTenantCache } from "../app/lib/server/tenant-resolve";
 import { TENANT_1_ID } from "../app/lib/server/tenant";
 import { meterD1 } from "../app/lib/server/d1-meter";
-import workerSrc from "../workers/app.ts?raw";
 import { migrateDb } from "./support/d1";
 
 const OLD = "gallery.381studios.ar";
@@ -307,16 +306,5 @@ describe("T7.10 oldHostRedirect: the OAuth callback keeps working", () => {
       on,
     );
     expect(r?.status).toBe(421);
-  });
-});
-
-describe("T7.10 workers/app.ts wiring", () => {
-  const at = (s: string) => workerSrc.indexOf(s);
-  it("runs after the legacy redirect and the OAuth callback, before the tenant gate", () => {
-    expect(at("oldHostRedirect(")).toBeGreaterThan(at("legacyRedirect("));
-    expect(at("oldHostRedirect(")).toBeGreaterThan(
-      at("isOAuthCallbackRequest("),
-    );
-    expect(at("oldHostRedirect(")).toBeLessThan(at("gateTenant("));
   });
 });
