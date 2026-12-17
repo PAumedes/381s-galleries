@@ -144,6 +144,14 @@ describe("T7.4 runtime route coverage: every admin route refuses an anonymous ca
     for (const f of mounted.map((m) => m.file))
       expect(`../app/routes/${f}` in routeModules).toBe(true);
   });
+  it("T7.8: the tenant manager is mounted under /admin and counted as an admin route", () => {
+    expect(adminRoutes.filter((r) => r.file === "admin.tenants.tsx")).toEqual([
+      { path: "tenants", file: "admin.tenants.tsx" },
+    ]);
+    expect(routesTs).toMatch(
+      /route\("admin", "routes\/admin\.tsx", \[[\s\S]*route\("tenants", "routes\/admin\.tenants\.tsx"\)/,
+    );
+  });
   it("every mounted route is classified: admin (guarded) or on the explicit PUBLIC list", () => {
     const unclassified = mounted
       .filter((m) => !isAdminRoute(m) && !PUBLIC.has(m.file))

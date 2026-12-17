@@ -17,6 +17,10 @@ import {
 } from "../app/lib/server/admin-clients";
 import { galleryAction } from "../app/lib/server/admin-galleries";
 import { helpData } from "../app/lib/server/admin-help";
+import {
+  tenantsAction,
+  tenantsListData,
+} from "../app/lib/server/admin-tenants";
 import { wizardAction, wizardData } from "../app/lib/server/admin-wizard";
 import { handleCallback } from "../app/lib/server/google-oauth-callback";
 import { handleConnect } from "../app/lib/server/google-oauth-flow";
@@ -128,6 +132,19 @@ const CALLS: {
     readOnly: false,
     method: "POST",
     run: (r, t) => clientAction(r, multi, t, GID),
+  },
+  {
+    name: "tenants loader (T7.8)",
+    path: "/admin/tenants",
+    readOnly: true,
+    run: (r, t) => tenantsListData(r, multi, t),
+  },
+  {
+    name: "tenants action (T7.8)",
+    path: "/admin/tenants",
+    readOnly: false,
+    method: "POST",
+    run: (r, t) => tenantsAction(r, multi, t),
   },
   {
     name: "gallery edit loader",

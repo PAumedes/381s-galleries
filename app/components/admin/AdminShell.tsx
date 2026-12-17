@@ -13,12 +13,25 @@ export interface AdminStatus {
   connected: boolean;
   lastSyncAt: string | null;
   lastError: { at: string; message: string } | null;
+  /** The platform owner (tenant #1's admins): shows the Studios link (T7.8). */
+  platformOwner?: boolean;
 }
 
-const NAV: { to: string; label: MessageKey; end: boolean }[] = [
+const NAV: {
+  to: string;
+  label: MessageKey;
+  end: boolean;
+  ownerOnly?: boolean;
+}[] = [
   { to: "/admin", label: "admin.nav.galleries", end: true },
   { to: "/admin/clients", label: "admin.nav.clients", end: false },
   { to: "/admin/setup", label: "admin.nav.settings", end: false },
+  {
+    to: "/admin/tenants",
+    label: "admin.nav.tenants",
+    end: false,
+    ownerOnly: true,
+  },
   { to: "/admin/empezar", label: "admin.nav.wizard", end: false },
   { to: "/admin/ayuda", label: "admin.nav.help", end: false },
 ];
@@ -60,11 +73,17 @@ export function StatusLine({ status }: { status: AdminStatus }) {
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `text-micro flex min-h-tap items-center px-3 uppercase md:min-h-0 md:py-2 ${isActive ? "bg-ink text-paper" : "text-grey-700 hover:text-ink"}`;
 
-function NavLinks({ onNavigate }: { onNavigate: () => void }) {
+function NavLinks({
+  onNavigate,
+  platformOwner,
+}: {
+  onNavigate: () => void;
+  platformOwner: boolean;
+}) {
   const t = useT();
   return (
     <nav aria-label={t("admin.nav.label")} className="flex flex-col gap-1">
-      {NAV.map((n) => (
+      {NAV.filter((n) => !n.ownerOnly || platformOwner).map((n) => (
         <NavLink
           key={n.to}
           to={n.to}
@@ -139,7 +158,10 @@ export function AdminShell({
           id={panelId}
           className={`${open ? "flex" : "hidden"} flex-col gap-4 px-4 pb-4 md:mt-8 md:flex md:gap-8 md:p-0`}
         >
-          <NavLinks onNavigate={() => setOpen(false)} />
+          <NavLinks
+            onNavigate={() => setOpen(false)}
+            platformOwner={status.platformOwner === true}
+          />
           <div className="flex flex-col gap-4">
             <StatusLine status={status} />
             <AdminLangToggle />

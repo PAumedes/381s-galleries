@@ -30,6 +30,8 @@ export default [
     // T6.40b clients admin
     route("clients", "routes/admin.clients.tsx"),
     route("clients/:id", "routes/admin.clients.$id.tsx"),
+    // T7.8 tenant manager (platform owner only)
+    route("tenants", "routes/admin.tenants.tsx"),
   ]),
   route("img/:photoId/:variant", "routes/img.$photoId.$variant.tsx"),
   route("brand/logo/:variant", "routes/brand.logo.$variant.tsx"),

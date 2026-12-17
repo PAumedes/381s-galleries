@@ -13,10 +13,14 @@ export const LOGO_ERRORS: Record<LogoError, TKey> = {
 
 /**
  * Reads an admin form that may carry a logo file with a hard body cap (null =
- * over the cap; an unparseable body is an empty form).
+ * over the cap; an unparseable body is an empty form). Forms without a file
+ * pass a smaller `maxBytes`.
  */
-export async function readLogoForm(request: Request): Promise<FormData | null> {
-  const body = await readBodyLimited(request, SETUP_BODY_MAX_BYTES);
+export async function readLogoForm(
+  request: Request,
+  maxBytes: number = SETUP_BODY_MAX_BYTES,
+): Promise<FormData | null> {
+  const body = await readBodyLimited(request, maxBytes);
   if (!body) return null;
   try {
     return await new Request(request.url, {
