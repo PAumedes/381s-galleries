@@ -347,7 +347,7 @@ Primero, **mirá que tus links sigan andando** con el host viejo todavía normal
 
 **Comprobá:** `curl -I "https://gallery.381studios.ar/algo?x=1"` muestra `HTTP/2 308` y `location: https://studio.shots.ar/algo?x=1`; abrí un link viejo de verdad (de un mail a un cliente) en una ventana privada: termina en `studio.shots.ar` y abre la galería. **Deshacer:** sacá la variable `LEGACY_HOST_REDIRECT` (o ponela en `0`) y mergeá. Un navegador no guarda el redireccionamiento (se manda `no-store`), así que el efecto desaparece en el siguiente pedido.
 
-**Después (recomendado, en otro deploy):** cambiá `PUBLIC_ORIGIN` a `https://studio.shots.ar` para que los links, el QR y la tarjeta que genera la app usen el host nuevo (y `session.381studios.ar` redirija en un solo salto). Antes de hacerlo, verificá que `OAUTH_CALLBACK_ORIGIN` ya está puesto (paso 4): si no, el callback se movería con `PUBLIC_ORIGIN`. **Deshacer:** volver `PUBLIC_ORIGIN` al valor anterior.
+**Después (recomendado, en otro deploy):** cambiá `PUBLIC_ORIGIN` a `https://studio.shots.ar` para que los links, el QR y la tarjeta que genera la app usen el host nuevo (y `session.381studios.ar` redirija en un solo salto). Antes de hacerlo, verificá que `OAUTH_CALLBACK_ORIGIN` ya está puesto (paso 4): si no, el callback se movería con `PUBLIC_ORIGIN`. El redireccionamiento de `session.381studios.ar` se manda sin caché (`no-store`), así que al volver `PUBLIC_ORIGIN` atrás los navegadores no siguen yendo al host nuevo. **Deshacer:** volver `PUBLIC_ORIGIN` al valor anterior (efecto desde el siguiente pedido).
 
 ### Paso 8. Formato nuevo de los tokens de Google de tu estudio (solo cuando ya no haya vuelta atrás)
 
