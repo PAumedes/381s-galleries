@@ -65,7 +65,8 @@ export async function galleryLoader(
   env: RouteEnv,
 ) {
   const headers = baseHeaders(request);
-  const tenantId = context.get(tenantContext).id;
+  const tenant = context.get(tenantContext);
+  const tenantId = tenant.id;
   const res = await resolveGallery(env, tenantId, target);
   if (res.kind === "redirect")
     return redirect(res.path + new URL(request.url).search, {
@@ -81,7 +82,7 @@ export async function galleryLoader(
     );
     if (page)
       return data(
-        { ...page, origin: publicOrigin(env, tenantId, request) },
+        { ...page, origin: publicOrigin(env, tenant, request) },
         { headers },
       );
   }
@@ -132,7 +133,7 @@ export async function galleryLoader(
   return data(
     {
       ...result.data,
-      origin: publicOrigin(env, tenantId, request),
+      origin: publicOrigin(env, tenant, request),
       ...(clientSlug ? { clientSlug } : {}),
       ...(clientLogo ? { clientLogo } : {}),
       ...(back.link ? { backToClient: back.link } : {}),

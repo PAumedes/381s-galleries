@@ -29,6 +29,21 @@ export function BrandSection({
             className={input}
           />
         </label>
+        <label className="text-small flex flex-col gap-1">
+          {t("admin.setup.brand.timezone")}
+          <input
+            name="timezone"
+            maxLength={64}
+            defaultValue={data.timezone}
+            className={input}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="brand-timezone-hint"
+          />
+          <span id="brand-timezone-hint" className="text-muted">
+            {t("admin.setup.brand.timezoneHint")}
+          </span>
+        </label>
         <div>
           <button type="submit" className={btnPrimary} disabled={busy}>
             {t("admin.setup.brand.save")}

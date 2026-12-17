@@ -1,5 +1,7 @@
 import { galleryPath } from "../gallery-path";
 import { TENANT_1_ID } from "../constants";
+import { tenantIdOf, tenantRowOf, type TenantRef } from "./tenant";
+import { parseBaseDomains } from "./tenant-host";
 
 /**
  * `raw` as an origin when it is a usable one: https only (http allowed for
@@ -34,31 +36,55 @@ export function validPublicOrigin(env: {
   return validOrigin(env.PUBLIC_ORIGIN);
 }
 
+/** A DNS label that may stand for a tenant (the same shape migration 0028 enforces). */
+const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
+
+type OriginEnv = { PUBLIC_ORIGIN?: string; TENANT_BASE_DOMAIN?: string };
+
 /**
- * Origin of the links a page of `tenantId` carries. Tenant #1 keeps the fixed
- * `PUBLIC_ORIGIN` (byte-identical to before). Any other tenant uses the origin
- * of the request: the tenant gate resolved the tenant FROM that Host, so it is
- * that tenant's own host; `PUBLIC_ORIGIN` is tenant #1's and would point B's
- * share links and OG tags at another account's site. (T7.7: per-tenant
- * canonical/custom host.)
+ * THE canonical origin of a tenant, from data we hold (never from a request):
+ * tenant #1 its fixed `PUBLIC_ORIGIN` (the old host stays canonical while
+ * its clients' links are alive); then the tenant's `custom_host`; then its
+ * `<subdomain>.<first TENANT_BASE_DOMAIN>`. Null when none applies (legacy
+ * single-tenant mode without a PUBLIC_ORIGIN).
+ */
+export function canonicalOrigin(
+  env: OriginEnv,
+  tenant: TenantRef,
+): string | null {
+  const id = tenantIdOf(tenant);
+  if (id.trim() === "") throw new Error("publicOrigin needs a tenant id");
+  if (id === TENANT_1_ID) {
+    const fixed = validPublicOrigin(env);
+    if (fixed) return fixed;
+  }
+  const row = tenantRowOf(tenant);
+  if (row.customHost) return validOrigin(`https://${row.customHost}`);
+  const base = parseBaseDomains(env.TENANT_BASE_DOMAIN)?.[0];
+  if (base && row.subdomain && LABEL.test(row.subdomain))
+    return `https://${row.subdomain}.${base}`;
+  return null;
+}
+
+/**
+ * Origin of the links a page of `tenant` carries: its canonical origin, else
+ * (legacy single-tenant mode or tests, where no host is known) the origin of
+ * the request. Tenant #1 stays byte-identical to before.
  */
 export function publicOrigin(
-  env: { PUBLIC_ORIGIN?: string },
-  tenantId: string,
+  env: OriginEnv,
+  tenant: TenantRef,
   request: Request,
 ): string {
-  if (typeof tenantId !== "string" || tenantId.trim() === "")
-    throw new Error("publicOrigin needs a tenant id");
-  const own = new URL(request.url).origin;
-  return tenantId === TENANT_1_ID ? (validPublicOrigin(env) ?? own) : own;
+  return canonicalOrigin(env, tenant) ?? new URL(request.url).origin;
 }
 
 export function publicGalleryUrl(
-  env: { PUBLIC_ORIGIN?: string },
-  tenantId: string,
+  env: OriginEnv,
+  tenant: TenantRef,
   request: Request,
   slug: string,
   clientSlug?: string | null,
 ): string {
-  return `${publicOrigin(env, tenantId, request)}${galleryPath(slug, clientSlug)}`;
+  return `${publicOrigin(env, tenant, request)}${galleryPath(slug, clientSlug)}`;
 }

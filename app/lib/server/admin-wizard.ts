@@ -19,6 +19,7 @@ import { dismissWizard, wizardDismissed } from "./admin-wizard/dismiss";
 import { requireAdmin } from "./auth";
 import { isGoogleConnectedFor } from "./google-auth";
 import { publicOrigin, publicGalleryUrl } from "./public-url";
+import { tenantIdOf, type TenantRef } from "./tenant";
 import { getTenantSetting, SETTINGS_KEYS } from "./settings";
 import { forTenant } from "./tenant-db";
 
@@ -132,18 +133,19 @@ async function newest(env: Env, tenantId: string) {
 export async function wizardData(
   request: Request,
   env: Env,
-  tenantId: string,
+  tenant: TenantRef,
 ): Promise<WizardData> {
-  await requireAdmin(request, env, tenantId);
-  return loadWizard(request, env, tenantId);
+  await requireAdmin(request, env, tenantIdOf(tenant));
+  return loadWizard(request, env, tenant);
 }
 
 /** The state of the wizard, without the login check (the caller did it). */
 export async function loadWizard(
   request: Request,
   env: Env,
-  tenantId: string,
+  tenant: TenantRef,
 ): Promise<WizardData> {
+  const tenantId = tenantIdOf(tenant);
   const mock = env.DRIVE_MODE === "mock";
   const connected = await isGoogleConnectedFor(env, tenantId);
   const rootName =
@@ -186,7 +188,7 @@ export async function loadWizard(
           expiresAt: first.expiresAt,
           url: publicGalleryUrl(
             env,
-            tenantId,
+            tenant,
             request,
             first.slug,
             first.clientSlug,
@@ -195,7 +197,7 @@ export async function loadWizard(
           clientPin: !!first.clientPin,
           clientUrl:
             first.clientSlug && first.pageEnabled
-              ? `${publicOrigin(env, tenantId, request)}${galleryPath(first.clientSlug)}`
+              ? `${publicOrigin(env, tenant, request)}${galleryPath(first.clientSlug)}`
               : null,
         }
       : null,

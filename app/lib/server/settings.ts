@@ -19,11 +19,14 @@ export const SETTINGS_KEYS = {
   driveRootName: "drive_root_name",
   /** Studio name override (admin setup); env STUDIO_NAME is the fallback. */
   studioName: "studio_name",
+  studioTimezone: "studio_timezone",
   /** Uploaded logo metadata `{t: type, v: version}` per variant (file in R2 under brand/). */
   logoOnLight: "logo_on_light",
   logoOnDark: "logo_on_dark",
   /** Albums a sync could not add because their Drive folder is bound to another account (count only; T7.2d). Kept until a run ends with none, so quiet "unchanged" runs never hide it. */
   syncConflicts: "sync_conflicts",
+  /** Folders a sync could not turn into galleries because the tenant reached its gallery cap (count only; T7.7). Kept until a run ends with none. */
+  syncCapped: "sync_capped",
   /** Cache-warm lock `<iso>|<uuid>` (expiry + owner), like sync_lock. */
   warmLock: "warm_lock",
   /** ISO time until which the warm cron skips its scan (nothing was stale). */
@@ -105,4 +108,18 @@ export async function deleteTenantSetting(
     .where(
       and(eq(schema.settings.tenantId, tenantId), eq(schema.settings.key, key)),
     );
+}
+
+/** A positive-integer counter kept as a setting (a note's count); 0 when absent or not a positive number. */
+export function parseCount(raw: string | undefined): number {
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+export async function getTenantCount(
+  env: SettingsEnv,
+  tenantId: string,
+  key: string,
+): Promise<number> {
+  return parseCount(await getTenantSetting(env, tenantId, key));
 }

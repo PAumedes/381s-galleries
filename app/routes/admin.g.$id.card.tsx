@@ -11,6 +11,7 @@ import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
 import { galleryOf } from "../lib/server/admin-galleries/scope";
 import { inTenant } from "../lib/server/tenant-scope";
+import { tenantIdOf, type TenantRef } from "../lib/server/tenant";
 import { forTenant } from "../lib/server/tenant-db";
 import { publicGalleryUrl } from "../lib/server/public-url";
 import type { loader as rootLoader } from "../root";
@@ -32,8 +33,9 @@ export async function cardData(
   request: Request,
   e: Env,
   id: string,
-  tenantId: string,
+  tenant: TenantRef,
 ) {
+  const tenantId = tenantIdOf(tenant);
   await requireAdmin(request, e, tenantId);
   const url = new URL(request.url);
   const [g] = await forTenant(e, tenantId)
@@ -60,15 +62,15 @@ export async function cardData(
   return {
     title: g.title,
     eventDate: g.eventDate,
-    url: publicGalleryUrl(e, tenantId, request, g.slug, g.clientSlug),
+    url: publicGalleryUrl(e, tenant, request, g.slug, g.clientSlug),
     hasPin: g.pinHash !== null,
-    studioName: await getStudioName(e, tenantId, request),
+    studioName: await getStudioName(e, tenant, request),
     lang,
   };
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  return cardData(request, env, params.id, context.get(tenantContext).id);
+  return cardData(request, env, params.id, context.get(tenantContext));
 }
 
 export default function AdminGalleryCard() {

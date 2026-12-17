@@ -248,6 +248,28 @@ Una cuenta con error (Google desconectado o vencido, Drive 403/5xx, sync fallido
 
 **Si algo sale mal:** para volver al comportamiento anterior, revertí el commit de T7.6 (vuelve el cron de 15 minutos y el de 1 minuto por separado).
 
+### Marca, zona horaria y límite de galerías por cuenta (T7.7)
+
+Todo lo que ve cada cuenta sale de **su** cuenta, nunca del entorno del estudio #1:
+
+- **Nombre del estudio.** El admin de cada cuenta lo edita en Ajustes, Marca (máx. 60 caracteres, sin caracteres de control). Sin ese ajuste se usa el nombre de la fila de `tenants` y, si no sirve, "Galleries". Solo el estudio #1 usa `STUDIO_NAME` del entorno como respaldo. El nombre aparece escapado en títulos, etiquetas OG/Twitter, manifest, tarjeta imprimible y QR.
+- **Zona horaria.** Se edita en la misma pantalla (nombre IANA, por ejemplo `America/Montevideo`; se valida y se guarda con su grafía canónica). Orden: ajuste de la cuenta, `tenants.timezone`, `America/Argentina/Buenos_Aires`. El estudio #1 usa `TIMEZONE` del entorno antes que `tenants.timezone`. La usan las fechas del admin, los vencimientos y la planilla de actividad (la columna "Fecha" nombra la zona; la de Buenos Aires sigue llamándose "Fecha (AR)"). Cambiarla no mueve ningún dato guardado (todo se guarda en UTC), solo cómo se muestra y cómo se lee una fecha nueva.
+- **Origen público (links, QR, tarjeta, OG, manifest).** Un solo ayudante (`canonicalOrigin` en `app/lib/server/public-url.ts`) lo arma con datos de la cuenta, no con el `Host` del pedido: estudio #1 = `PUBLIC_ORIGIN` (`gallery.381studios.ar` sigue siendo su dirección canónica mientras vivan los links viejos), después `custom_host` de la cuenta, después `<subdominio>.<primer TENANT_BASE_DOMAIN>`. Sin `TENANT_BASE_DOMAIN` ni `PUBLIC_ORIGIN` (desarrollo) se usa el origen del pedido.
+- **Límite de galerías.** `tenants.max_galleries` (columna que ya existe desde la migración 0028; `NULL` = sin límite, que es lo que tiene el estudio #1: no hace falta migración). Rige solo con `TENANT_BASE_DOMAIN` puesto. El sync **no crea** las carpetas nuevas que pasarían el límite: las cuenta en una nota (`sync_capped`), sigue actualizando las galerías que ya existen y no falla para nadie. El admin de la cuenta ve "Galerías 3 / 10" en la lista y en Ajustes, y un aviso cuando el límite frenó carpetas; no puede cambiarlo. Bajar el límite no borra nada. Al subirlo (o quitarlo) el siguiente sync rehace el escaneo y crea las carpetas que faltaban, sin esperar cambios en Drive (el cron lo hace en unos 14 minutos como máximo, por el sync de seguridad; "Sincronizar ahora" lo hace al instante).
+
+Cómo fija el dueño el límite de una cuenta (hasta que exista la pantalla del dueño, T7.8). Con un respaldo reciente (`wrangler d1 export`):
+
+```sh
+# poner el límite en 10 galerías
+wrangler d1 execute DB --remote --command "UPDATE tenants SET max_galleries = 10 WHERE subdomain = 'ana'"
+# sin límite
+wrangler d1 execute DB --remote --command "UPDATE tenants SET max_galleries = NULL WHERE subdomain = 'ana'"
+# ver cuántas galerías usa cada cuenta
+wrangler d1 execute DB --remote --command "SELECT t.subdomain, t.max_galleries, (SELECT count(*) FROM galleries g WHERE g.tenant_id = t.id) AS galerias FROM tenants t"
+```
+
+El valor tiene que ser un entero mayor o igual a 0 (la tabla lo exige).
+
 ## Apéndice: desde tu PC (opcional)
 
 Solo si preferís no usar GitHub Actions. Requiere Node 22, pnpm y git.

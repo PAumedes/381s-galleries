@@ -1,8 +1,7 @@
 import { crossSite } from "./access";
 import { requireAdmin } from "./auth";
-import { getTenantSetting, SETTINGS_KEYS } from "./settings";
-import { TENANT_1_ID } from "../constants";
-import { DEFAULT_STUDIO_NAME } from "../default-studio-name";
+import type { TenantRef } from "./tenant";
+import { getTenantBrand } from "./tenant-brand";
 import { NOSNIFF, PRIVATE_NO_STORE } from "./http";
 
 /** Response headers every admin page and action must carry. */
@@ -56,61 +55,13 @@ export function parseDriveFolderId(input: string): string | null {
   return id && ID_RE.test(id) ? id : null;
 }
 
-export const STUDIO_NAME_MAX = 60;
+export { STUDIO_NAME_MAX, validStudioName } from "./tenant-brand";
 
-/** Trimmed studio name if valid (1-60 chars, no control characters), else null. */
-export function validStudioName(input: string): string | null {
-  const v = input.trim();
-  if (v.length < 1 || v.length > STUDIO_NAME_MAX) return null;
-  if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(v)) return null;
-  // Needs at least one visible character (letters, marks, numbers, punctuation, symbols).
-  if (
-    !/[\p{L}\p{N}\p{P}\p{S}]/u.test(
-      v.replace(/[\u3164\uFFA0\u115F\u1160]/gu, ""),
-    )
-  )
-    return null;
-  return v;
-}
-
-/**
- * Fallback without its own setting: env STUDIO_NAME is tenant #1's brand, so
- * only tenant #1 may show it (valid, else the neutral default; never raw env
- * text). Every other tenant gets the neutral default (its `tenants.name` is
- * T7.7's: reading it here would add a D1 query).
- */
-function fallbackStudioName(
-  env: { STUDIO_NAME?: string },
-  tenantId: string,
-): string {
-  return tenantId === TENANT_1_ID
-    ? (validStudioName(env.STUDIO_NAME ?? "") ?? DEFAULT_STUDIO_NAME)
-    : DEFAULT_STUDIO_NAME;
-}
-
-/** Per request AND tenant: one request never serves another tenant's name. */
-const nameCache = new WeakMap<Request, Map<string, Promise<string>>>();
-
-/** Studio name of the tenant: its setting first, env STUDIO_NAME fallback; cached per request. */
-export function getStudioName(
-  env: Pick<Env, "DB" | "STUDIO_NAME">,
-  tenantId: string,
+/** Studio name of the tenant (see `getTenantBrand`); cached per request. */
+export async function getStudioName(
+  env: Pick<Env, "DB" | "STUDIO_NAME" | "TIMEZONE">,
+  tenant: TenantRef,
   request?: Request,
 ): Promise<string> {
-  const hit = request && nameCache.get(request)?.get(tenantId);
-  if (hit) return hit;
-  const p = (async () => {
-    try {
-      const v = await getTenantSetting(env, tenantId, SETTINGS_KEYS.studioName);
-      return (v && validStudioName(v)) || fallbackStudioName(env, tenantId);
-    } catch {
-      return fallbackStudioName(env, tenantId);
-    }
-  })();
-  if (request) {
-    const perTenant = nameCache.get(request) ?? new Map();
-    perTenant.set(tenantId, p);
-    nameCache.set(request, perTenant);
-  }
-  return p;
+  return (await getTenantBrand(env, tenant, request)).name;
 }

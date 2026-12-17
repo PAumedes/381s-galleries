@@ -5,5 +5,5 @@ import { tenantContext } from "../lib/server/context";
 import type { Route } from "./+types/manifest";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  return handleGenericManifest(request, env, context.get(tenantContext).id);
+  return handleGenericManifest(request, env, context.get(tenantContext));
 }

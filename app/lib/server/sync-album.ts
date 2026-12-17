@@ -165,6 +165,10 @@ export async function syncAlbum(
   ex: GalleryRow | undefined,
   rows: Row[],
 ): Promise<void> {
+  if (!ex && pass.room !== undefined && pass.room <= 0) {
+    pass.result.capped = (pass.result.capped ?? 0) + 1;
+    return;
+  }
   if (!ex && (pass.result.conflicts ?? 0) >= SYNC_CONFLICT_ATTEMPTS_MAX) return; // over the cap: left for the next run (the conflict note keeps it coming)
   const before = structuredClone(pass.result);
   const pendingBefore = pass.pendingIds;
@@ -185,6 +189,7 @@ export async function syncAlbum(
     undo();
     outcome = await tryWrite(run, pass, a, ex, rows);
   }
+  if (outcome === "ok" && !ex && pass.room !== undefined) pass.room--;
   if (outcome === "conflict") {
     undo();
     // Nothing was created: the slug it reserved is free for the next album.

@@ -52,6 +52,7 @@ import { DriveError } from "./drive-types";
 import type { DriveClient } from "./drive-types";
 import { SETTINGS_KEYS } from "./settings";
 import { forTenant } from "./tenant-db";
+import { capWasLifted, creatableGalleries, recordCapped } from "./sync-cap";
 import { SYNC_SUBREQUEST_BUDGET } from "./d1-limits";
 import type { D1Allowance } from "./d1-meter";
 
@@ -138,18 +139,22 @@ async function detectChanges(
   force: boolean,
 ): Promise<
   | { unchanged: true }
-  | { unchanged: false; nextToken: string; conflictsPending: boolean }
+  | {
+      unchanged: false;
+      nextToken: string;
+      conflictsPending: boolean;
+      cappedPending: boolean;
+    }
 > {
   const { env, tenantId, drive, guard, op } = run;
-  const { stored, conflictsPending } = await getTokenAndConflicts(
-    env,
-    tenantId,
-    op,
-  );
+  const { stored, conflictsPending, cappedPending } =
+    await getTokenAndConflicts(env, tenantId, op);
   let nextToken: string | undefined;
   // A pending conflict note forces a rescan: the other account may have let go
   // of the folder without any change in THIS Drive.
-  if (stored && !force && !conflictsPending) {
+  // A cap note forces a rescan only once the cap allows more galleries.
+  const capLifted = cappedPending && (await capWasLifted(run));
+  if (stored && !force && !conflictsPending && !capLifted) {
     op(2);
     if (!(await hasMaturingMissing(run))) {
       try {
@@ -174,7 +179,7 @@ async function detectChanges(
     nextToken = await drive.getStartPageToken();
     guard.check();
   }
-  return { unchanged: false, nextToken, conflictsPending };
+  return { unchanged: false, nextToken, conflictsPending, cappedPending };
 }
 
 /**
@@ -249,6 +254,11 @@ async function applyLibrary(
     pendingIds: pending,
     versions: new Map(),
   };
+  pass.room = await creatableGalleries(
+    run,
+    allRows.length,
+    albums.some((a) => !byFolder.has(a.folder.id)),
+  );
   const rowsByGallery = await loadPhotoRows(run, albums, byFolder);
   pass.versions = await loadVersionState(
     run,
@@ -377,6 +387,7 @@ export async function runSync(
       result.conflicts ?? 0,
       detected.conflictsPending,
     );
+    await recordCapped(run, result.capped ?? 0, detected.cappedPending);
     await putSetting(env, tenantId, TOKEN_KEY, nextToken, op);
 
     await flushR2(env, tenantId, op, pendingIds);

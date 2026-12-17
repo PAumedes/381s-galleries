@@ -3,6 +3,8 @@ import { requestT } from "../../i18n/dictionaries";
 import { adminAction } from "./admin";
 import { isDeleting } from "./gallery-delete";
 import { forTenant } from "./tenant-db";
+import { tenantIdOf, type TenantRef } from "./tenant";
+import { getTenantBrand } from "./tenant-brand";
 import { galleryOf } from "./admin-galleries/scope";
 import { deleteIntent } from "./admin-galleries/actions/delete";
 import { saveDetails } from "./admin-galleries/actions/details";
@@ -42,10 +44,11 @@ export { REORDER_CHUNK } from "./admin-galleries/actions/reorder";
 export async function galleryAction(
   request: Request,
   env: Env,
-  tenantId: string,
+  tenant: TenantRef,
   id: string,
   deps?: GalleryActionDeps,
 ): Promise<GalleryActionResult> {
+  const tenantId = tenantIdOf(tenant);
   await adminAction(request, env, tenantId);
   const t = requestT(request);
   // An id of another tenant is a missing id: the same 404.
@@ -67,7 +70,14 @@ export async function galleryAction(
     return fail(intent, t("admin.msg.stale"));
   switch (intent) {
     case "details":
-      return saveDetails(env, tenantId, g, form, t);
+      return saveDetails(
+        env,
+        tenantId,
+        g,
+        form,
+        t,
+        (await getTenantBrand(env, tenant, request)).timezone,
+      );
     case "design":
       return saveDesign(env, tenantId, g, form, t);
     case "flags":

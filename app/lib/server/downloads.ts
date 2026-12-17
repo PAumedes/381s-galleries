@@ -366,7 +366,7 @@ export async function handleBulk(
       visitorId: visitor.id,
       variant,
       kind: "bulk",
-      ...(await visitorInfo(request, env, g.id)),
+      ...(await visitorInfo(request, env, g.id, tenantId)),
       ua: rawUserAgent(request),
       bulkScope:
         scope === "set"

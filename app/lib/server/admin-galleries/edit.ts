@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { photoVisible, schema } from "../../../db";
-import { validTimezone } from "../../studio-time";
+import { DEFAULT_TIMEZONE } from "../../studio-time";
 import { groupIssues, ISSUE_LABELS, utcIsoToLocal } from "../../admin-gallery";
 import { adminImageToken } from "../images";
 import { warmProgress } from "../warm";
@@ -153,7 +153,7 @@ function editIssues(
 
 /** The gallery fields the editor shows (never ids of Drive files). */
 function editGallery(
-  env: Env,
+  timezone: string,
   g: GalleryRow,
   clients: Awaited<ReturnType<typeof listClientChoices>>,
   cover: ReturnType<typeof resolveCover>,
@@ -165,7 +165,7 @@ function editGallery(
     clientId: g.clientId,
     clientSlug: clients.find((c) => c.id === g.clientId)?.slug ?? null,
     eventDate: g.eventDate,
-    expires: utcIsoToLocal(g.expiresAt, validTimezone(env.TIMEZONE)),
+    expires: utcIsoToLocal(g.expiresAt, timezone),
     status: g.status,
     allowHighres: g.allowHighres,
     allowWeb: g.allowWeb,
@@ -192,7 +192,12 @@ function editGallery(
   };
 }
 
-export async function loadGalleryEdit(env: Env, tenantId: string, id: string) {
+export async function loadGalleryEdit(
+  env: Env,
+  tenantId: string,
+  id: string,
+  timezone: string = DEFAULT_TIMEZONE,
+) {
   const db = forTenant(env, tenantId).db;
   const [g] = await db
     .select()
@@ -228,7 +233,7 @@ export async function loadGalleryEdit(env: Env, tenantId: string, id: string) {
     g,
   );
   return {
-    gallery: editGallery(env, g, clients, cover),
+    gallery: editGallery(timezone, g, clients, cover),
     /** Client folders for the album select (T6.40c): id, name, public slug. */
     clients,
     /** Deletion started but not finished: the editor only offers to continue it. */

@@ -5,6 +5,7 @@
  * hostile input (headers, `request.cf`): typed, stripped of control
  * characters and length-capped here, and the DB has CHECKs as a second wall.
  */
+import { TENANT_1_ID } from "../constants";
 import { wellFormed } from "../text";
 import { hashIp } from "./crypto";
 import { clientIpHash, type AccessEnv } from "./access";
@@ -132,11 +133,14 @@ export async function visitorInfo(
   request: Request,
   env: AccessEnv & { PUBLIC_ORIGIN?: string },
   galleryId: string,
+  tenantId: string = TENANT_1_ID,
 ): Promise<VisitorInfo> {
   const cf: CfProps = (request as { cf?: CfProps }).cf ?? {};
   const own = [new URL(request.url).hostname];
   try {
-    if (env.PUBLIC_ORIGIN) own.push(new URL(env.PUBLIC_ORIGIN).hostname);
+    // PUBLIC_ORIGIN is tenant #1's host: another tenant's referrer from it is a real one.
+    if (env.PUBLIC_ORIGIN && tenantId === TENANT_1_ID)
+      own.push(new URL(env.PUBLIC_ORIGIN).hostname);
   } catch {
     /* a bad PUBLIC_ORIGIN just means no second own host */
   }

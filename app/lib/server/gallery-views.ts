@@ -79,7 +79,7 @@ export async function recordView(
   if (session?.viewed) return undefined;
   try {
     if (shouldLogView(request)) {
-      const info = await visitorInfo(request, env, g.id);
+      const info = await visitorInfo(request, env, g.id, tenantId);
       if (!session?.visitorId && !info.ipHash) {
         // Cookieless request with no client IP (never happens behind
         // Cloudflare): skip logging rather than allow unbounded inflation.

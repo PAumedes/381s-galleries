@@ -2,7 +2,7 @@ import { allMessages } from "../../../i18n/dictionaries";
 import { DEFAULT_LANG, type Lang } from "../../../i18n/lang";
 import { makeT, type TFunction, type TKey } from "../../../i18n/t";
 import { CSV_BOM, csvLine, fmtStudioSeconds } from "../../admin-activity";
-import { validTimezone } from "../../studio-time";
+import { DEFAULT_TIMEZONE } from "../../studio-time";
 import { activityQuery } from "../activity";
 import { adminHeaders } from "../admin";
 import { forTenant } from "../tenant-db";
@@ -34,6 +34,15 @@ const CSV_COLUMNS = [
 ] as const;
 
 type CsvSource = Awaited<ReturnType<typeof activityQuery>>[number];
+
+/** Header cells: the studio-time column names its zone, except Buenos Aires (the "(AR)" label of tenant #1). */
+function csvHeader(t: TFunction, tz: string) {
+  return CSV_COLUMNS.map((k) =>
+    k === "admin.export.col.when_ar" && tz !== DEFAULT_TIMEZONE
+      ? t("admin.export.col.when_local", { tz })
+      : t(k),
+  );
+}
 
 /** One export row, in CSV_COLUMNS order. */
 function csvRow(
@@ -90,9 +99,9 @@ function csvStream(
   id: string,
   t: TFunction,
   photos: Awaited<ReturnType<typeof photoMap>>,
+  tz: string,
 ) {
   const { db } = forTenant(env, tenantId);
-  const tz = validTimezone(env.TIMEZONE);
   const labels = csvLabels(t);
   const enc = new TextEncoder();
   let cursor: { createdAt: string; id: string } | undefined;
@@ -102,9 +111,7 @@ function csvStream(
     async pull(ctrl) {
       if (!started) {
         started = true;
-        ctrl.enqueue(
-          enc.encode(CSV_BOM + csvLine(CSV_COLUMNS.map((k) => t(k)))),
-        );
+        ctrl.enqueue(enc.encode(CSV_BOM + csvLine(csvHeader(t, tz))));
         return;
       }
       if (done) return ctrl.close();
@@ -134,6 +141,7 @@ export async function activityCsv(
   tenantId: string,
   id: string,
   lang: Lang = DEFAULT_LANG,
+  timezone: string = DEFAULT_TIMEZONE,
 ): Promise<Response | null> {
   const g = await loadGallery(env, tenantId, id);
   if (!g) return null;
@@ -144,6 +152,7 @@ export async function activityCsv(
     id,
     t,
     await photoMap(env, tenantId, id),
+    timezone,
   );
   return new Response(body, {
     headers: {

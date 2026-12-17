@@ -1382,7 +1382,7 @@ describe("T7.2d recorded sync, entry points and routes", () => {
 
   it("the routes pass the request's tenant (wiring)", () => {
     expect(apiSyncRoute).toMatch(/context\.get\(tenantContext\)\.id/);
-    expect(setupRoute).toMatch(/context\.get\(tenantContext\)\.id/);
+    expect(setupRoute).toMatch(/context\.get\(tenantContext\)/);
     expect(apiSyncRoute).not.toMatch(/TENANT_1_ID/);
     expect(setupRoute).not.toMatch(/TENANT_1_ID/);
     void RouterContextProvider;

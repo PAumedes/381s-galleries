@@ -1,3 +1,4 @@
+import { DEFAULT_STUDIO_NAME } from "../default-studio-name";
 import { TENANT_1_ID, type TenantLocale } from "../constants";
 
 /** Tenant #1: the existing studio (fixed id, seeded by migration 0028; defined in constants.ts). */
@@ -14,6 +15,19 @@ export interface Tenant {
   customHost: string | null;
 }
 
+/**
+ * A tenant as callers hold it: the full row of the request (routes pass
+ * `context.get(tenantContext)`) or just its id (no `tenants` fallback known).
+ */
+export type TenantRef = string | (Partial<Tenant> & { id: string });
+
+/** What is known of the tenant row (nothing, for a bare id). */
+export const tenantRowOf = (t: TenantRef): Partial<Tenant> =>
+  typeof t === "string" ? {} : t;
+
+export const tenantIdOf = (t: TenantRef): string =>
+  typeof t === "string" ? t : t.id;
+
 const DEFAULT_TIMEZONE = "America/Argentina/Buenos_Aires";
 const DEFAULT_SUBDOMAIN = "studio";
 
@@ -29,7 +43,7 @@ export function legacyTenant(env: {
   return {
     id: TENANT_1_ID,
     subdomain: DEFAULT_SUBDOMAIN,
-    name: env.STUDIO_NAME?.trim() || "381 Studios",
+    name: env.STUDIO_NAME?.trim() || DEFAULT_STUDIO_NAME,
     timezone: env.TIMEZONE?.trim() || DEFAULT_TIMEZONE,
     locale: "es",
     maxGalleries: null,
