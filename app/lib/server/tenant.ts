@@ -14,6 +14,19 @@ export interface Tenant {
   customHost: string | null;
 }
 
+/**
+ * A tenant as callers hold it: the full row of the request (routes pass
+ * `context.get(tenantContext)`) or just its id (no `tenants` fallback known).
+ */
+export type TenantRef = string | (Partial<Tenant> & { id: string });
+
+/** What is known of the tenant row (nothing, for a bare id). */
+export const tenantRowOf = (t: TenantRef): Partial<Tenant> =>
+  typeof t === "string" ? {} : t;
+
+export const tenantIdOf = (t: TenantRef): string =>
+  typeof t === "string" ? t : t.id;
+
 const DEFAULT_TIMEZONE = "America/Argentina/Buenos_Aires";
 const DEFAULT_SUBDOMAIN = "studio";
 

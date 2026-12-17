@@ -23,14 +23,14 @@ export function headers() {
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   // No tenant on the request fails here (context.get throws): never tenant #1.
-  const tenantId = context.get(tenantContext).id;
+  const tenant = context.get(tenantContext);
   const [studioName, home] = await Promise.all([
-    getStudioName(env, tenantId),
-    loadHome(env, tenantId),
+    getStudioName(env, tenant, request),
+    loadHome(env, tenant.id),
   ]);
   return {
     studioName,
-    origin: publicOrigin(env, tenantId, request),
+    origin: publicOrigin(env, tenant, request),
     items: home.items,
   };
 }

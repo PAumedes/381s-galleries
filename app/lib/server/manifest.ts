@@ -3,6 +3,7 @@ import { getStudioName } from "./admin";
 import { isAvailable, isPinned, type AccessEnv } from "./access";
 import { findGalleryWithClient } from "./gallery-resolve";
 import { NOSNIFF } from "./http";
+import { tenantIdOf, type TenantRef } from "./tenant";
 
 const HEADERS = {
   "Content-Type": "application/manifest+json; charset=utf-8",
@@ -20,10 +21,11 @@ const HEADERS = {
 export async function handleManifest(
   request: Request,
   slug: string,
-  env: AccessEnv & { STUDIO_NAME: string },
-  tenantId: string,
+  env: AccessEnv & Pick<Env, "STUDIO_NAME" | "TIMEZONE">,
+  tenant: TenantRef,
 ): Promise<Response> {
-  const studio = await getStudioName(env, tenantId, request);
+  const tenantId = tenantIdOf(tenant);
+  const studio = await getStudioName(env, tenant, request);
   const hit = slug.includes(".")
     ? undefined
     : await findGalleryWithClient(env, tenantId, slug);
@@ -44,10 +46,10 @@ export async function handleManifest(
 /** Generic studio manifest ("/manifest.webmanifest"): name from STUDIO_NAME/settings. */
 export async function handleGenericManifest(
   request: Request,
-  env: Pick<Env, "DB" | "STUDIO_NAME">,
-  tenantId: string,
+  env: Pick<Env, "DB" | "STUDIO_NAME" | "TIMEZONE">,
+  tenant: TenantRef,
 ): Promise<Response> {
-  const studio = await getStudioName(env, tenantId, request);
+  const studio = await getStudioName(env, tenant, request);
   return new Response(JSON.stringify(buildManifest({ studio })), {
     headers: HEADERS,
   });

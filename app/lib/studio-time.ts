@@ -49,6 +49,38 @@ export function validTimezone(tz: unknown): string {
   }
 }
 
+const TZ_SHAPE = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,2}$/;
+const TZ_MAX = 64;
+
+/**
+ * The canonical IANA name of `tz` when Intl accepts it, else null (strict twin
+ * of `validTimezone`, for input to validate: no default, no offsets like
+ * "+03:00", no control characters, at most 64 characters).
+ */
+export function parseTimezone(tz: unknown): string | null {
+  if (typeof tz !== "string") return null;
+  const name = tz.trim();
+  if (name.length > TZ_MAX || !TZ_SHAPE.test(name)) return null;
+  try {
+    formatter(name);
+  } catch {
+    return null;
+  }
+  return zoneSpelling().get(name.toLowerCase()) ?? name;
+}
+
+let spellings: Map<string, string> | undefined;
+/** Lower case -> the spelling Intl lists (so "america/montevideo" is stored as "America/Montevideo"). */
+function zoneSpelling(): Map<string, string> {
+  spellings ??= new Map(
+    [...Intl.supportedValuesOf("timeZone"), "UTC"].map((z) => [
+      z.toLowerCase(),
+      z,
+    ]),
+  );
+  return spellings;
+}
+
 /** True for a real calendar date `YYYY-MM-DD`. */
 export function isValidDate(date: string): boolean {
   const m = DATE_RE.exec(date);

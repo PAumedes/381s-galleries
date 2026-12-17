@@ -18,7 +18,7 @@ export const meta = ({
 ];
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  return wizardData(request, env, context.get(tenantContext).id);
+  return wizardData(request, env, context.get(tenantContext));
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
