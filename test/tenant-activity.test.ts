@@ -288,8 +288,10 @@ describe("T7.2k admin activity per tenant", () => {
   });
 
   it("every route passes the request's tenant", () => {
-    for (const src of [activityRoute, csvRoute, favRoute, txtRoute])
+    for (const src of [activityRoute, favRoute, txtRoute])
       expect(src).toContain("context.get(tenantContext).id");
+    // The CSV also needs the tenant's zone (T7.7): it takes the whole tenant.
+    expect(csvRoute).toContain("context.get(tenantContext)");
   });
 
   it("a blank tenant throws before any query", async () => {

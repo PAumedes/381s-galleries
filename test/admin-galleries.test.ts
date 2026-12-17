@@ -1054,7 +1054,8 @@ describe("T6.21 expiry uses the configured TIMEZONE", () => {
   it("loadGalleryEdit shows the stored instant in the zone", async () => {
     const g = await gallery({ expiresAt: "2026-07-15T22:30:00Z" });
     expect(
-      (await loadGalleryEdit(ny, TENANT_1_ID, g))!.gallery.expires,
+      (await loadGalleryEdit(ny, TENANT_1_ID, g, "America/New_York"))!.gallery
+        .expires,
     ).toEqual({
       date: "2026-07-15",
       time: "18:30",

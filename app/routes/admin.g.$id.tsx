@@ -8,6 +8,7 @@ import { galleryAction, loadGalleryEdit } from "../lib/server/admin-galleries";
 import { requireAdmin } from "../lib/server/auth";
 import { executionContext, tenantContext } from "../lib/server/context";
 import { getTenantDrive } from "../lib/server/drive-factory";
+import { getTenantBrand } from "../lib/server/tenant-brand";
 import { tenantIdOf, type TenantRef } from "../lib/server/tenant";
 import { publicOrigin } from "../lib/server/public-url";
 import type { Route } from "./+types/admin.g.$id";
@@ -27,7 +28,8 @@ export async function editData(
 ) {
   const tenantId = tenantIdOf(tenant);
   await requireAdmin(request, e, tenantId);
-  const data = await loadGalleryEdit(e, tenantId, id);
+  const { timezone } = await getTenantBrand(e, tenant, request);
+  const data = await loadGalleryEdit(e, tenantId, id, timezone);
   if (!data) throw new Response("Not found", { status: 404 });
   return { ...data, origin: publicOrigin(e, tenant, request) };
 }
@@ -39,7 +41,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 export async function action({ request, params, context }: Route.ActionArgs) {
   // A cover save warms R2 for that photo in the background (never in mock
   // mode: the mock Drive serves placeholders).
-  const tenantId = context.get(tenantContext).id;
+  const tenant = context.get(tenantContext);
+  const tenantId = tenant.id;
   const warm =
     env.DRIVE_MODE === "mock"
       ? undefined
@@ -47,7 +50,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
           ctx: context.get(executionContext),
           drive: getTenantDrive(env, tenantId),
         };
-  return galleryAction(request, env, tenantId, params.id, warm);
+  return galleryAction(request, env, tenant, params.id, warm);
 }
 
 export default function AdminGalleryEdit({ loaderData }: Route.ComponentProps) {

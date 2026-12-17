@@ -1,6 +1,6 @@
 import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
-import { resolveExpiry, validTimezone } from "../../../studio-time";
+import { DEFAULT_TIMEZONE, resolveExpiry } from "../../../studio-time";
 import { isValidDate } from "../../../admin-gallery";
 import { RESERVED_SLUGS, SLUG_MAX, SLUG_RE } from "../../slug";
 import { slugInUseInTenant } from "../../slug-namespace";
@@ -31,7 +31,7 @@ function slugFormatError(slug: string, t: TFunction) {
 
 /** The expiry from the date/time inputs (UTC ISO or null) and the error to show, if any. */
 function parseExpiry(
-  env: Env,
+  timezone: string,
   g: GalleryRow,
   f: FormData,
   t: TFunction,
@@ -50,12 +50,7 @@ function parseExpiry(
     };
   // A date without a time means "until the end of that day" (studio time).
   const expiresAt = expDate
-    ? resolveExpiry(
-        expDate,
-        expTime || "23:59",
-        g.expiresAt,
-        validTimezone(env.TIMEZONE),
-      )
+    ? resolveExpiry(expDate, expTime || "23:59", g.expiresAt, timezone)
     : null;
   if (expiresAt) return { expiresAt };
   return {
@@ -102,6 +97,7 @@ export async function saveDetails(
   g: GalleryRow,
   f: FormData,
   t: TFunction,
+  timezone: string = DEFAULT_TIMEZONE,
 ) {
   const intent = "details";
   const errors: Record<string, string> = {};
@@ -118,7 +114,7 @@ export async function saveDetails(
   if (eventDate && !isValidDate(eventDate))
     errors.eventDate = t("admin.msg.eventDateInvalid");
 
-  const { expiresAt, error: expiryError } = parseExpiry(env, g, f, t);
+  const { expiresAt, error: expiryError } = parseExpiry(timezone, g, f, t);
   if (expiryError) errors.expires = expiryError;
 
   if (

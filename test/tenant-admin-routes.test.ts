@@ -316,9 +316,11 @@ describe("T7.4 every admin route: the admin of tenant 1 is nobody on tenant 2's 
 
 describe("T7.4 root loader: admin strings go only to a verified admin of the Host's tenant", () => {
   it("is wired with the tenant of the request", async () => {
-    const src = (await import("../app/root.tsx?raw")).default;
-    expect(src).toMatch(
-      /isAdmin\(\s*request,\s*env,\s*context\.get\(tenantContext\)\.id/,
+    const root = (await import("../app/root.tsx?raw")).default;
+    expect(root).toMatch(
+      /rootData\(\s*request,\s*env,\s*context\.get\(tenantContext\)/,
     );
+    const src = (await import("../app/lib/server/root-data.ts?raw")).default;
+    expect(src).toMatch(/isAdmin\(\s*request,\s*env,\s*tenantIdOf\(tenant\)/);
   });
 });

@@ -274,6 +274,7 @@ export const esAdmin = {
   "admin.activity.bulkNone": "sin detalle",
   "admin.export.col.when_utc": "Fecha (UTC)",
   "admin.export.col.when_ar": "Fecha (AR)",
+  "admin.export.col.when_local": "Fecha ({tz})",
   "admin.export.col.email": "Email del visitante",
   "admin.export.col.photo": "Foto",
   "admin.export.col.set": "Set",
