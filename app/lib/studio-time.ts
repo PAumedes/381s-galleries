@@ -66,7 +66,13 @@ export function parseTimezone(tz: unknown): string | null {
   } catch {
     return null;
   }
-  return zoneSpelling().get(name.toLowerCase()) ?? name;
+  const listed = zoneSpelling().get(name.toLowerCase());
+  if (listed) return listed;
+  // Zones supportedValuesOf omits (Etc/*, aliases): fix only the letter case.
+  // resolvedOptions may name a different zone (Buenos_Aires for
+  // Argentina/Buenos_Aires), so a changed name is never taken.
+  const resolved = formatter(name).resolvedOptions().timeZone;
+  return resolved.toLowerCase() === name.toLowerCase() ? resolved : name;
 }
 
 let spellings: Map<string, string> | undefined;
