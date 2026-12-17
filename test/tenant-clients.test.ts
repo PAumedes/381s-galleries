@@ -487,9 +487,10 @@ describe("T7.2c routes pass the request's tenant (no hard-coded tenant)", () => 
   it.each([
     ["admin.clients", adminClientsRoute, 2],
     ["admin.clients.$id", adminClientRoute, 2],
-    ["admin.empezar", wizardRoute, 2],
+    ["admin.empezar", wizardRoute, 1],
   ])("%s reads tenantContext", (_n, src, uses) => {
     expect(src.match(/context\.get\(tenantContext\)\.id/g)).toHaveLength(uses);
+    expect(src.match(/context\.get\(tenantContext\)/g)).toHaveLength(2);
     expect(src).not.toContain("TENANT_1_ID");
   });
 });

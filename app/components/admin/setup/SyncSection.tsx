@@ -1,3 +1,4 @@
+import { GalleryCapNotice } from "../GalleryCapNotice";
 import { Form, useNavigation } from "react-router";
 
 import { useFormat } from "../../../i18n/use-format";
@@ -41,6 +42,7 @@ export function SyncSection({
           })}
         </p>
       )}
+      <GalleryCapNotice usage={data.galleryUsage} capped={data.capped} />
       {!!data.conflicts && (
         <p data-testid="sync-conflicts" role="alert" className="text-small">
           {t("admin.setup.sync.conflicts", { n: number(data.conflicts) })}

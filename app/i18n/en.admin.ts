@@ -274,6 +274,12 @@ export const enAdmin = {
   "admin.activity.bulkFavorites": "Favorites",
   "admin.activity.bulkSet": "Section {name}",
   "admin.activity.bulkNone": "no detail",
+  "admin.cap.usage": "Galleries {count} / {max}",
+  "admin.cap.usageUnlimited": "Galleries {count}",
+  "admin.cap.blocked.one":
+    "You reached the limit of {max} galleries: one Drive folder was not created. Ask whoever runs the site to raise the limit.",
+  "admin.cap.blocked.other":
+    "You reached the limit of {max} galleries: {count} Drive folders were not created. Ask whoever runs the site to raise the limit.",
   "admin.export.col.when_utc": "Date (UTC)",
   "admin.export.col.when_ar": "Date (AR)",
   "admin.export.col.when_local": "Date ({tz})",

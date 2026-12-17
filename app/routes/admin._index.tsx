@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 
 import { GalleryList } from "../components/admin/GalleryList";
+import { GalleryCapNotice } from "../components/admin/GalleryCapNotice";
 import { WizardBanner } from "../components/admin/wizard/WizardBanner";
 import { parseClientFilter, parseFilter } from "../lib/admin-gallery";
 import { requestT } from "../i18n/dictionaries";
@@ -14,7 +15,8 @@ import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
 import { isGoogleConnectedFor } from "../lib/server/google-auth";
 import { wizardBannerVisible } from "../lib/server/admin-wizard";
-import { getTenantSetting, SETTINGS_KEYS } from "../lib/server/settings";
+import { galleryCap } from "../lib/server/gallery-cap";
+import { getTenantSettings, SETTINGS_KEYS } from "../lib/server/settings";
 import type { Route } from "./+types/admin._index";
 
 /** `?reason=` codes from the Google callback -> message keys. */
@@ -57,6 +59,10 @@ export async function adminIndexData(
   const clientFilter = parseClientFilter(q.get("cliente"));
   const connected = await isGoogleConnectedFor(env, tenantId);
   const totals = await countGalleryTotals(env, tenantId);
+  const notes = await getTenantSettings(env, tenantId, [
+    SETTINGS_KEYS.driveRootName,
+    SETTINGS_KEYS.syncCapped,
+  ]);
   return {
     connected,
     message,
@@ -71,9 +77,10 @@ export async function adminIndexData(
       connected,
       galleries: totals.active,
     }),
-    rootName:
-      (await getTenantSetting(env, tenantId, SETTINGS_KEYS.driveRootName)) ??
-      null,
+    rootName: notes.get(SETTINGS_KEYS.driveRootName) ?? null,
+    galleryUsage: { count: totals.all, max: await galleryCap(env, tenantId) },
+    capped:
+      Number.parseInt(notes.get(SETTINGS_KEYS.syncCapped) ?? "0", 10) || 0,
   };
 }
 
@@ -89,6 +96,10 @@ export default function AdminIndex({ loaderData }: Route.ComponentProps) {
           {loaderData.message}
         </p>
       )}
+      <GalleryCapNotice
+        usage={loaderData.galleryUsage}
+        capped={loaderData.capped}
+      />
       {loaderData.wizard && <WizardBanner />}
       <GalleryList
         galleries={loaderData.galleries}

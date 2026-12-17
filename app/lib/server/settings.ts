@@ -25,6 +25,8 @@ export const SETTINGS_KEYS = {
   logoOnDark: "logo_on_dark",
   /** Albums a sync could not add because their Drive folder is bound to another account (count only; T7.2d). Kept until a run ends with none, so quiet "unchanged" runs never hide it. */
   syncConflicts: "sync_conflicts",
+  /** Folders a sync could not turn into galleries because the tenant reached its gallery cap (count only; T7.7). Kept until a run ends with none. */
+  syncCapped: "sync_capped",
   /** Cache-warm lock `<iso>|<uuid>` (expiry + owner), like sync_lock. */
   warmLock: "warm_lock",
   /** ISO time until which the warm cron skips its scan (nothing was stale). */

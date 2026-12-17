@@ -32,6 +32,8 @@ export interface AlbumPass {
   pendingIds: string[];
   /** Rounds and version rows of the versioned galleries of this run (T6.53b). */
   versions: Map<string, VersionState>;
+  /** Galleries this run may still create (the tenant's cap, T7.7); absent = no cap. */
+  room?: number;
 }
 
 /** New photos: capture time first (dated before undated), then name, then set. */

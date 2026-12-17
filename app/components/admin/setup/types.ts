@@ -16,6 +16,10 @@ export interface SetupViewData {
   /** Versions of the uploaded logos (null = bundled). */
   logo?: { onLight: string | null; onDark: string | null };
   lastError: { at: string; message: string } | null;
+  /** Galleries used and the cap set by the platform owner (null = none); read-only here. */
+  galleryUsage?: { count: number; max: number | null };
+  /** New Drive folders the last sync left out because the cap was reached. */
+  capped?: number;
   /** Albums the last finished sync could not add (folder bound to another account); 0 = none. */
   conflicts?: number;
   /** Deleted galleries' Drive folders that sync skips (only id + date are kept). */

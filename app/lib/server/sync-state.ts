@@ -34,15 +34,21 @@ export async function getTokenAndConflicts(
   env: SyncEnv,
   tenantId: string,
   op: Op,
-): Promise<{ stored: string | undefined; conflictsPending: boolean }> {
+): Promise<{
+  stored: string | undefined;
+  conflictsPending: boolean;
+  cappedPending: boolean;
+}> {
   op();
   const rows = await settings.getTenantSettings(env, tenantId, [
     TOKEN_KEY,
     SETTINGS_KEYS.syncConflicts,
+    SETTINGS_KEYS.syncCapped,
   ]);
   return {
     stored: rows.get(TOKEN_KEY),
     conflictsPending: rows.has(SETTINGS_KEYS.syncConflicts),
+    cappedPending: rows.has(SETTINGS_KEYS.syncCapped),
   };
 }
 

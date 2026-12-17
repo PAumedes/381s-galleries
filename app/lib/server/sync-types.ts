@@ -18,9 +18,12 @@ export interface SyncResult {
    * when there were none; carries no id, name or owner.
    */
   conflicts?: number;
+  /** New albums not created because the tenant is at its gallery cap (T7.7); absent when none. */
+  capped?: number;
 }
 
-export type SyncEnv = Pick<Env, "DB" | "CACHE" | "DRIVE_MODE">;
+export type SyncEnv = Pick<Env, "DB" | "CACHE" | "DRIVE_MODE"> &
+  Partial<Pick<Env, "TENANT_BASE_DOMAIN">>;
 
 export type Db = TenantDb["db"];
 export type Row = typeof schema.photos.$inferSelect;

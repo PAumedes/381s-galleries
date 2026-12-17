@@ -272,6 +272,12 @@ export const esAdmin = {
   "admin.activity.bulkFavorites": "Favoritos",
   "admin.activity.bulkSet": "Set {name}",
   "admin.activity.bulkNone": "sin detalle",
+  "admin.cap.usage": "Galerías {count} / {max}",
+  "admin.cap.usageUnlimited": "Galerías {count}",
+  "admin.cap.blocked.one":
+    "Llegaste al límite de {max} galerías: una carpeta de Drive no se creó. Pedile a quien administra el sitio que suba el límite.",
+  "admin.cap.blocked.other":
+    "Llegaste al límite de {max} galerías: {count} carpetas de Drive no se crearon. Pedile a quien administra el sitio que suba el límite.",
   "admin.export.col.when_utc": "Fecha (UTC)",
   "admin.export.col.when_ar": "Fecha (AR)",
   "admin.export.col.when_local": "Fecha ({tz})",
