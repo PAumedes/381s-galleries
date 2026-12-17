@@ -10,11 +10,11 @@ export const STUDIO_NAME_MAX = 60;
 export function validStudioName(input: string): string | null {
   const v = input.trim();
   if (v.length < 1 || v.length > STUDIO_NAME_MAX) return null;
-  if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(v)) return null;
+  if (/[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/u.test(v)) return null;
   // Needs at least one visible character (letters, marks, numbers, punctuation, symbols).
   if (
     !/[\p{L}\p{N}\p{P}\p{S}]/u.test(
-      v.replace(/[\u3164\uFFA0\u115F\u1160]/gu, ""),
+      v.replace(/[\u2800\u3164\uFFA0\u115F\u1160]/gu, ""),
     )
   )
     return null;
