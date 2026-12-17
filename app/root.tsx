@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 import {
-  data,
   isRouteErrorResponse,
   Links,
   Meta,
@@ -13,52 +12,19 @@ import {
 import type { Route } from "./+types/root";
 import "./app.css";
 import { nonceContext, tenantContext } from "./lib/server/context";
-import { isAdmin } from "./lib/server/auth";
-import { getStudioName } from "./lib/server/admin";
+import { rootData } from "./lib/server/root-data";
 import { fallbackMessages } from "./i18n/fallback";
-import { messagesForRequest } from "./i18n/dictionaries";
-import { isAdminPath, langCookie } from "./i18n/lang";
-import { validPublicOrigin } from "./lib/server/public-url";
-import { getLogoVersions } from "./lib/server/logo";
 import { pwaMeta } from "./lib/pwa";
 import { DEFAULT_STUDIO_NAME } from "./lib/default-studio-name";
-import { validTimezone } from "./lib/studio-time";
 import { makeT } from "./i18n/t";
 import { PRIVATE_NO_STORE } from "./lib/server/http";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  // /admin (and its .data requests) use the admin_lang cookie; the public
-  // site keeps ?lang= / lang cookie / Accept-Language. Admin strings are sent
-  // only to a verified admin.
-  const url = new URL(request.url);
-  // Admin strings only for a verified admin (the verdict is cached per
-  // request, so the admin route's own requireAdmin does not verify again).
-  const verifiedAdmin =
-    isAdminPath(url.pathname) &&
-    (await isAdmin(request, env, context.get(tenantContext).id));
-  const { lang, messages } = messagesForRequest(request, verifiedAdmin);
-  const payload = {
-    lang,
-    messages,
-    // Public canonical origin (not a secret): used by the client share URL.
-    origin: validPublicOrigin(env) ?? undefined,
-    studioName: await getStudioName(
-      env,
-      context.get(tenantContext).id,
-      request,
-    ),
-    // Studio IANA timezone (env TIMEZONE, validated): admin dates use it.
-    timezone: validTimezone(env.TIMEZONE),
-    // Cache-busting versions of the uploaded logos (null = bundled logo).
-    logo: await getLogoVersions(env, context.get(tenantContext).id),
-    // CSP nonce for the inline A2HS script (the browser hides it from the DOM
-    // after parsing, and only the server render needs it).
-    nonce: context.get(nonceContext),
-  };
-  const explicit = !isAdminPath(url.pathname) && url.searchParams.has("lang");
-  return data(
-    payload,
-    explicit ? { headers: { "Set-Cookie": langCookie(lang) } } : undefined,
+  return rootData(
+    request,
+    env,
+    context.get(tenantContext),
+    context.get(nonceContext),
   );
 }
 
