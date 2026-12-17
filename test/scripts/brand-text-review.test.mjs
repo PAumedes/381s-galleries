@@ -13,6 +13,14 @@ function walk(dir, out = []) {
   }
   return out;
 }
+const PUBLIC = join(ROOT, "..", "public");
+const TEXT_EXT = /\.(ts|tsx|json|webmanifest|txt|html|css)$/;
+const publicFiles = readdirSync(PUBLIC, { recursive: true })
+  .map((f) => join(PUBLIC, String(f)))
+  .filter((f) => statSync(f).isFile() && TEXT_EXT.test(f));
+/** Any read of the env brand: `x.NAME`, `x["NAME"]`, `const { NAME } = env`. */
+const ENV_BRAND =
+  /\b\w+\??\.(STUDIO_NAME|TIMEZONE|PUBLIC_ORIGIN)\b|\[\s*["'`](STUDIO_NAME|TIMEZONE|PUBLIC_ORIGIN)["'`]\s*\]|\{[^}]*\b(STUDIO_NAME|TIMEZONE|PUBLIC_ORIGIN)\b[^}]*\}\s*=|validPublicOrigin\(/;
 const rel = (f) => f.slice(ROOT.length + 1);
 const files = walk(ROOT);
 
@@ -20,12 +28,24 @@ const files = walk(ROOT);
 describe("T7.7 text review", () => {
   it("no UI dictionary, component or route names the owner's studio or host", () => {
     // photo-fit.ts: a localStorage key (invisible; renaming it would reset the saved choice).
-    const allowed = new Set(["components/admin/photo-fit.ts"]);
+    // The rest: internal labels that no tenant sees (crypto domain-separation
+    // strings, a PRNG seed). Visible text must never name the owner.
+    const allowed = new Set([
+      "components/admin/photo-fit.ts",
+      "env.d.ts", // a doc comment on a type
+      "lib/server/crypto.ts",
+      "lib/server/token-crypto.ts",
+      "lib/server/oauth-state.ts",
+      "lib/server/fixtures.ts",
+      "lib/preview-device.ts",
+    ]);
     const hits = files
-      .filter((f) => /^(i18n|components|routes)\//.test(rel(f)))
       .filter((f) => !allowed.has(rel(f)))
       .filter((f) => /381/.test(readFileSync(f, "utf8")));
     expect(hits.map(rel)).toEqual([]);
+    expect(
+      publicFiles.filter((f) => /381/.test(readFileSync(f, "utf8"))),
+    ).toEqual([]);
   });
 
   it("tenant #1's env brand (STUDIO_NAME, TIMEZONE, PUBLIC_ORIGIN) is read in a few places only", () => {
@@ -40,12 +60,25 @@ describe("T7.7 text review", () => {
     ]);
     const hits = files
       .filter((f) => !allowed.has(rel(f)))
-      .filter((f) =>
-        /env\.(STUDIO_NAME|TIMEZONE|PUBLIC_ORIGIN)\b|validPublicOrigin\(/.test(
-          readFileSync(f, "utf8"),
-        ),
-      );
+      .filter((f) => ENV_BRAND.test(readFileSync(f, "utf8")));
     expect(hits.map(rel)).toEqual([]);
+  });
+
+  it("the env-brand pattern bites on each way of reading it", () => {
+    for (const bad of [
+      "const a = env.STUDIO_NAME;",
+      "const a = this.env.TIMEZONE;",
+      "const a = e.PUBLIC_ORIGIN;",
+      "const a = cfg?.TIMEZONE;",
+      'const a = env["STUDIO_NAME"];',
+      "const a = env['PUBLIC_ORIGIN'];",
+      "const { STUDIO_NAME } = env;",
+      "const { DB, TIMEZONE: tz } = env;",
+      "validPublicOrigin(env)",
+    ])
+      expect(ENV_BRAND.test(bad), bad).toBe(true);
+    for (const ok of ["const a = env.DB;", "const TIMEZONES = 1;"])
+      expect(ENV_BRAND.test(ok), ok).toBe(false);
   });
 
   it("the legacy tenant default is neutral, not the owner's name", () => {
