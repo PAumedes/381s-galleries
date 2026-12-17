@@ -99,6 +99,8 @@ export const esTenants = {
     "El estudio principal no se puede eliminar.",
   "admin.tenants.msg.deleteFailed":
     "No se pudo terminar de eliminar (falló un servicio). No se perdió nada más: volvé a enviar para continuar.",
+  "admin.tenants.msg.deleteStuck":
+    "No se pudo avanzar: algo todavía depende de este estudio y no se puede borrar solo. No se perdió nada. Probá de nuevo más tarde o avisá al soporte.",
   "admin.tenants.msg.noBaseDomain":
     "Falta configurar el dominio base de la plataforma (TENANT_BASE_DOMAIN).",
 } as const;

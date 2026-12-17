@@ -98,6 +98,8 @@ export const enTenants = {
   "admin.tenants.msg.ownerProtected": "The main studio cannot be deleted.",
   "admin.tenants.msg.deleteFailed":
     "Deleting could not be finished (a service failed). Nothing else was lost: submit again to continue.",
+  "admin.tenants.msg.deleteStuck":
+    "Could not make progress: something still depends on this studio and cannot be removed automatically. Nothing was lost. Try again later or contact support.",
   "admin.tenants.msg.noBaseDomain":
     "The platform's base domain is not configured (TENANT_BASE_DOMAIN).",
 } as const satisfies Record<keyof typeof esTenants, string>;

@@ -235,11 +235,11 @@ describe("T7.8 tenant delete: refusals", () => {
 });
 
 describe("T7.8 tenant delete: resumable, idempotent, bounded", () => {
-  it("a tiny budget still finishes, step by step, and ends the same", async () => {
+  it("an 8-call budget still finishes, step by step, and ends the same", async () => {
     await putObjects(TA, 3);
-    const perStep = await runAll(env, TA, "alpha", 6);
+    const perStep = await runAll(env, TA, "alpha", 8);
     expect(perStep.length).toBeGreaterThan(3);
-    for (const n of perStep) expect(n).toBeLessThanOrEqual(6);
+    for (const n of perStep) expect(n).toBeLessThanOrEqual(8);
     expect(await tenantRow(TA)).toBeNull();
     expect(await listAll(`t/${TA}/`)).toEqual([]);
   });
@@ -345,6 +345,14 @@ describe("T7.8 tenant delete: resumable, idempotent, bounded", () => {
     const second = await deleteTenantStep(e, TA, "alpha");
     expect(second.done).toBe(true);
     expect(await tenantRow(TA)).toBeNull();
+  });
+
+  it("a step for a tenant that is already gone still sweeps an orphan prefix", async () => {
+    await runAll(env, TA, "alpha");
+    await env.CACHE.put(`t/${TA}/late/thumb`, "x");
+    const r = await deleteTenantStep(env, TA, "alpha");
+    expect(r).toEqual({ done: true, rows: 0, objects: 1 });
+    expect(await listAll(`t/${TA}/`)).toEqual([]);
   });
 
   it("counts what it deleted, numbers only", async () => {

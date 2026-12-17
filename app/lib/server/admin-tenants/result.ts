@@ -13,6 +13,8 @@ export type TenantsActionResult = GalleryActionResult & {
   /** The tenant the answer is about, so its card shows it. */
   tenantId?: string;
   del?: { done: boolean; totals: DeleteTotals };
+  /** A delete step that can make no progress: the page must stop posting it. */
+  stuck?: boolean;
 };
 
 export const refuse = (

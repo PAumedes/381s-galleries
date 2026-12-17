@@ -54,6 +54,12 @@ export async function deleteTenantIntent(
   } catch (err) {
     if (err instanceof TenantDeleteError) {
       if (err.code === "invalid") throw notFound();
+      if (err.code === "stuck")
+        return {
+          ...refuse(INTENT, t("admin.tenants.msg.deleteStuck"), undefined, id),
+          stuck: true,
+          del: resume,
+        };
       return err.code === "owner"
         ? refuse(INTENT, t("admin.tenants.msg.ownerProtected"), undefined, id)
         : refuse(

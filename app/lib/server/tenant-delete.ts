@@ -50,12 +50,16 @@ export const TENANT_DELETE_ORDER = [
 export const TENANT_DELETE_STEP_CALLS = 40;
 /** Rows per DELETE statement: two bound parameters, a bounded write. */
 export const TENANT_DELETE_ROWS = 300;
-/** Calls kept back so a step that empties everything can remove the tenant row too. */
-const FINAL_CALLS = 1;
+/**
+ * Calls kept back so a step that empties everything can remove the tenant row
+ * (1) and sweep the prefix once more afterwards (list + delete: a write already
+ * in flight can land between the first sweep and the row going).
+ */
+const FINAL_CALLS = 3;
 /** `list` + `delete` of one R2 page. */
 const R2_PAGE_CALLS = 2;
 
-export type TenantDeleteErrorCode = "owner" | "confirm" | "invalid";
+export type TenantDeleteErrorCode = "owner" | "confirm" | "invalid" | "stuck";
 
 /** A refusal: tenant #1, a malformed id, or a typed subdomain that does not match. */
 export class TenantDeleteError extends Error {
@@ -145,10 +149,11 @@ async function deleteObjects(
   tenantId: string,
   budget: Budget,
   step: TenantDeleteStep,
+  reserve: number = FINAL_CALLS,
 ): Promise<boolean> {
   const prefix = tenantPrefix(tenantId);
   for (;;) {
-    if (!budget.has(R2_PAGE_CALLS + FINAL_CALLS)) return false;
+    if (!budget.has(R2_PAGE_CALLS + reserve)) return false;
     budget.spend();
     // No cursor: deleted keys are gone, so the next list starts at the first one left.
     const page = await env.CACHE.list({ prefix, limit: R2_DELETE_MAX });
@@ -202,11 +207,22 @@ export async function deleteTenantStep(
     .prepare("SELECT subdomain FROM tenants WHERE id = ?1")
     .bind(tenantId)
     .first<{ subdomain: string }>();
-  if (!row) return { ...step, done: true };
+  // Gone already: only a late R2 write (an orphan prefix) can be left to sweep.
+  if (!row) {
+    step.done = await deleteObjects(env, tenantId, budget, step, 0);
+    return step;
+  }
   if (confirm.trim() !== row.subdomain) throw new TenantDeleteError("confirm");
 
   if (!(await deleteRows(env, tenantId, budget, step))) return step;
   if (!(await deleteObjects(env, tenantId, budget, step))) return step;
-  step.done = await deleteTenantRow(env, tenantId);
+  if (!(await deleteTenantRow(env, tenantId))) {
+    // Nothing deleted and the row still held: something this code does not
+    // know references the tenant. Say so instead of looping forever.
+    if (step.rows === 0 && step.objects === 0)
+      throw new TenantDeleteError("stuck");
+    return step;
+  }
+  step.done = await deleteObjects(env, tenantId, budget, step, 0);
   return step;
 }
