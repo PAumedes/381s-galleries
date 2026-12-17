@@ -13,3 +13,4 @@ coverage/
 worker-configuration.d.ts
 *.tsbuildinfo
 .mf
+node_modules
