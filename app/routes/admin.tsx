@@ -5,6 +5,7 @@ import { metaT, type MetaMatches } from "../i18n/meta";
 
 import { AdminShell } from "../components/admin/AdminShell";
 import { adminHeaders } from "../lib/server/admin";
+import { isPlatformTenant } from "../lib/server/admin-tenants";
 import { tenantContext } from "../lib/server/context";
 import { requireAdmin } from "../lib/server/auth";
 import { isGoogleConnectedFor } from "../lib/server/google-auth";
@@ -62,7 +63,12 @@ export async function adminLayoutData(
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  return adminLayoutData(request, env, context.get(tenantContext).id);
+  const tenantId = context.get(tenantContext).id;
+  return {
+    ...(await adminLayoutData(request, env, tenantId)),
+    // Shows the Studios link; the page itself re-checks on every request.
+    platformOwner: isPlatformTenant(env, tenantId),
+  };
 }
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {

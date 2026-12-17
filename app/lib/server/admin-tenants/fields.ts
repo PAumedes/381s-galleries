@@ -1,0 +1,99 @@
+import type { TFunction } from "../../../i18n/t";
+import { str } from "../admin-galleries/actions/shared";
+import { STUDIO_NAME_MAX, validStudioName } from "../tenant-brand";
+import { parseBaseDomains } from "../tenant-host";
+import {
+  parseAdminEmail,
+  parseCustomHost,
+  parseMaxGalleries,
+  parseSubdomain,
+  type Parsed,
+} from "./validate";
+
+/** Field errors by form field name; empty = every field read was fine. */
+export type FieldErrors = Record<string, string>;
+
+function take<T>(
+  errors: FieldErrors,
+  field: string,
+  parsed: Parsed<T>,
+  message: (reason: string) => string,
+): T | undefined {
+  if (parsed.ok) return parsed.value;
+  errors[field] = message(parsed.reason);
+  return undefined;
+}
+
+export function nameField(
+  form: FormData,
+  t: TFunction,
+  errors: FieldErrors,
+): string | undefined {
+  const v = validStudioName(str(form, "name"));
+  if (v === null)
+    errors.name = t("admin.tenants.msg.nameInvalid", { max: STUDIO_NAME_MAX });
+  return v ?? undefined;
+}
+
+export function subdomainField(
+  form: FormData,
+  t: TFunction,
+  errors: FieldErrors,
+): string | undefined {
+  return take(
+    errors,
+    "subdomain",
+    parseSubdomain(str(form, "subdomain")),
+    (r) =>
+      r === "reserved"
+        ? t("admin.tenants.msg.subdomainReserved")
+        : t("admin.tenants.msg.subdomainInvalid"),
+  );
+}
+
+/** `undefined` = refused (see `errors`); `null` = no custom host. */
+export function customHostField(
+  env: Pick<Env, "TENANT_BASE_DOMAIN" | "LEGACY_HOSTS">,
+  form: FormData,
+  t: TFunction,
+  errors: FieldErrors,
+): string | null | undefined {
+  return take(
+    errors,
+    "customHost",
+    parseCustomHost(str(form, "customHost"), {
+      baseDomains: parseBaseDomains(env.TENANT_BASE_DOMAIN) ?? [],
+      legacyHosts: env.LEGACY_HOSTS,
+    }),
+    (r) =>
+      r === "inBase"
+        ? t("admin.tenants.msg.hostInBase")
+        : r === "reserved"
+          ? t("admin.tenants.msg.hostReserved")
+          : t("admin.tenants.msg.hostInvalid"),
+  );
+}
+
+/** `undefined` = refused; `null` = no cap. */
+export function maxGalleriesField(
+  form: FormData,
+  t: TFunction,
+  errors: FieldErrors,
+): number | null | undefined {
+  return take(
+    errors,
+    "maxGalleries",
+    parseMaxGalleries(str(form, "maxGalleries")),
+    () => t("admin.tenants.msg.maxInvalid"),
+  );
+}
+
+export function emailField(
+  form: FormData,
+  t: TFunction,
+  errors: FieldErrors,
+): string | undefined {
+  return take(errors, "email", parseAdminEmail(str(form, "email")), () =>
+    t("admin.tenants.msg.emailInvalid"),
+  );
+}

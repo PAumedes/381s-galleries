@@ -22,10 +22,14 @@ export const R2_DELETE_MAX = 1000;
 const TENANT_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/** A tenant id as the app mints it: a lowercase uuid, nothing else. */
+export const isTenantId = (value: unknown): value is string =>
+  typeof value === "string" && TENANT_ID.test(value);
+
 /** `t/<tenantId>/`, or throws for anything that is not a lowercase uuid (no `..`, no slash, no blank). */
 export function tenantPrefix(tenantId: unknown): string {
   assertTenantId(tenantId);
-  if (!TENANT_ID.test(tenantId)) throw new Error("invalid tenant id");
+  if (!isTenantId(tenantId)) throw new Error("invalid tenant id");
   return `t/${tenantId}/`;
 }
 
