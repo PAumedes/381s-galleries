@@ -1,0 +1,97 @@
+name: Restore database
+# Manual. Actions > Restore database > Run workflow, then paste the bookmark and type RESTAURAR.
+# Puts the D1 database back exactly as it was at that bookmark (D1 Time Travel). EVERYTHING
+# saved after the bookmark is lost. The restore itself can be undone with the "previous
+# bookmark" this run prints in its summary.
+on:
+  workflow_dispatch:
+    inputs:
+      bookmark:
+        description: "Bookmark de Time Travel a restaurar (de la copia o del paso 'Record database state' de un Deploy)"
+        required: true
+        type: string
+      confirm:
+        description: "Escribí RESTAURAR (en mayúsculas) para confirmar. Se pierde todo lo guardado después del bookmark."
+        required: true
+        type: string
+permissions:
+  contents: read
+# Same queue as Deploy and Setup: never restore in the middle of a migration.
+concurrency:
+  group: cloudflare
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      # Inputs go through env, never into the script text (no injection).
+      - name: Check confirmation and bookmark
+        env:
+          BOOKMARK: ${{ inputs.bookmark }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$CONFIRM" != "RESTAURAR" ]; then
+            echo "::error::No se restauró nada: en 'confirm' hay que escribir exactamente RESTAURAR (mayúsculas, sin espacios)."
+            exit 1
+          fi
+          if ! [[ "$BOOKMARK" =~ ^[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}$ ]]; then
+            echo "::error::No se restauró nada: el bookmark no tiene el formato esperado (cuatro bloques de letras y números separados por guiones). Copialo entero, sin espacios ni comillas."
+            exit 1
+          fi
+      - name: Check Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Faltan los secrets CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID. Agregalos en Settings > Secrets and variables > Actions (ver DEPLOY.md, paso 3)."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Note the bookmark of right now (to undo this restore)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler d1 time-travel info DB | tee before.txt
+          prev=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}' before.txt | head -n 1 || true)
+          rm -f before.txt
+          echo "PREVIOUS_BOOKMARK=$prev" >> "$GITHUB_ENV"
+      - name: Restore
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BOOKMARK: ${{ inputs.bookmark }}
+        run: |
+          pnpm exec wrangler d1 time-travel restore DB --bookmark="$BOOKMARK" | tee restore.txt
+          # wrangler also prints the bookmark to go back to: keep any other one it shows.
+          printed=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}' restore.txt | grep -vxF "$BOOKMARK" | head -n 1 || true)
+          rm -f restore.txt
+          echo "PRINTED_BOOKMARK=$printed" >> "$GITHUB_ENV"
+      - name: Summary
+        env:
+          BOOKMARK: ${{ inputs.bookmark }}
+        run: |
+          undo="${PRINTED_BOOKMARK:-$PREVIOUS_BOOKMARK}"
+          {
+            echo "## Base restaurada"
+            echo
+            echo "La base de datos volvió al estado del bookmark:"
+            echo
+            echo '```'
+            echo "$BOOKMARK"
+            echo '```'
+            echo
+            echo "Se perdió todo lo guardado después de ese momento."
+            echo
+            if [ -n "$undo" ]; then
+              echo "**Para deshacer esta restauración** volvé a ejecutar **Restore database** con este bookmark anterior (el estado justo antes de restaurar):"
+              echo
+              echo '```'
+              echo "$undo"
+              echo '```'
+            else
+              echo "**No se pudo leer el bookmark anterior.** Abrí los pasos \"Note the bookmark of right now\" y \"Restore\" de esta ejecución y copialo de ahí."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
