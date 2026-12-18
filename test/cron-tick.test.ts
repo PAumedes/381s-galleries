@@ -1423,17 +1423,28 @@ describe("T7.6 adversary round", () => {
           return new Promise(() => {});
         },
       };
-      const t0 = Date.now();
+      // The phase deadline reads an injected clock that advances 40 ms per hung
+      // check (what its timeout costs), so the count does not depend on how
+      // fast this machine runs the D1 writes in between.
+      let clock = 0;
+      const hungTicking: DriveClient = {
+        ...hungDrive,
+        listChanges: () => {
+          const r = hungDrive.listChanges("1");
+          clock += 40;
+          return r;
+        },
+      };
       await runCronTick(MULTI, {
         now: new Date(),
         warm: async () => ({ skipped: "idle" }),
-        driveFor: () => hungDrive,
+        driveFor: () => hungTicking,
         checkTimeoutMs: 40,
         checkPhaseMs: 100,
+        clock: () => clock,
       });
-      expect(Date.now() - t0).toBeLessThan(400);
-      expect(calls).toBeGreaterThanOrEqual(2);
-      expect(calls).toBeLessThan(8);
+      // Checks start at 0 and 40 (60 ms left: enough), not at 80 (20 ms left).
+      expect(calls).toBe(2);
       // Only the checks that timed out are recorded; the ones not started are not.
       const recorded = (
         (await all(
@@ -1441,6 +1452,39 @@ describe("T7.6 adversary round", () => {
         )) as { n: number }[]
       )[0].n;
       expect(recorded).toBe(calls);
+    });
+
+    it("the check phase deadline is measured on the injected clock", async () => {
+      for (let i = 0; i < 8; i++) {
+        const id = tenantId(i);
+        await addTenant(id, `c${i}`);
+        await connect(id, {
+          root: `root-${i}`,
+          token: "1",
+          lastOk: ago(3 * MIN),
+          idle: true,
+        });
+      }
+      let clock = 0;
+      let calls = 0;
+      const quick: DriveClient = {
+        ...lib("x", ["X"]),
+        listChanges: async () => {
+          calls++;
+          clock += 30;
+          return { changed: false, newStartPageToken: "1" };
+        },
+      };
+      await runCronTick(MULTI, {
+        now: new Date(),
+        warm: async () => ({ skipped: "idle" }),
+        driveFor: () => quick,
+        checkTimeoutMs: 40,
+        checkPhaseMs: 100,
+        clock: () => clock,
+      });
+      // Checks start at 0, 30, 60 (40 ms left: enough) and not at 90 (10 left).
+      expect(calls).toBe(3);
     });
 
     it("the last check of the phase is cut to the time the phase has left", async () => {

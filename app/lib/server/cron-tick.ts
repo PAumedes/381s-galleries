@@ -108,6 +108,8 @@ export interface TickDeps {
   checkTimeoutMs?: number;
   /** Deadline of the whole check phase (tests shorten it). */
   checkPhaseMs?: number;
+  /** Milliseconds clock of the check-phase deadline (tests inject one; default `Date.now`). */
+  clock?: () => number;
 }
 
 /** The text recorded for a tenant whose connection broke (also what the warm skips on). */
@@ -333,7 +335,8 @@ export async function runCronTick(
   // 3. Otherwise ask Drive about the rest (rotated start: a tight budget starves nobody).
   if (!synced) {
     const checkTimeout = deps.checkTimeoutMs ?? CRON_CHECK_TIMEOUT_MS;
-    const phaseEnd = Date.now() + (deps.checkPhaseMs ?? CRON_CHECK_PHASE_MS);
+    const clock = deps.clock ?? Date.now;
+    const phaseEnd = clock() + (deps.checkPhaseMs ?? CRON_CHECK_PHASE_MS);
     const minStart = Math.min(CRON_CHECK_MIN_START_MS, checkTimeout);
     const changed: CronTenant[] = [];
     for (const st of eligible) {
@@ -353,7 +356,7 @@ export async function runCronTick(
       )
         break;
       // Out of phase time: the rest wait for a later tick (not a failure).
-      const left = phaseEnd - Date.now();
+      const left = phaseEnd - clock();
       if (left < minStart) break;
       try {
         const token = st.token;
