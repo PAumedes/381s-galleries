@@ -36,6 +36,8 @@ describe("DEPLOY.md 'Volver la base atrás'", () => {
     const md = readFileSync("DEPLOY.md", "utf8");
     const s = md.slice(md.indexOf("### Volver la base atrás"));
     const section = s.slice(0, s.indexOf("\n### ", 10));
-    expect(section).toMatch(/(despu[eé]s de restaurar|tras restaurar)[^\n]*Deploy/i);
+    expect(section).toMatch(
+      /(despu[eé]s de restaurar|tras restaurar)[^\n]*Deploy/i,
+    );
   });
 });
