@@ -11,14 +11,31 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Same queue as Deploy, Setup and Restore: an export must not run in the middle of a
+# migration deploy (it could be incomplete). GitHub keeps only ONE pending run per group.
+concurrency:
+  group: cloudflare
+  cancel-in-progress: false
 jobs:
   backup:
+    # Only from main, like Deploy: another branch would bring its own wrangler.jsonc.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: Check the repository is private
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+        shell: bash
+        run: |
+          if [ "$REPO_PRIVATE" != "true" ]; then
+            echo "::error::No se hizo la copia: este repositorio no es privado y el archivo contiene los datos de tu negocio. Pasalo a privado (Settings > General > Danger Zone > Change visibility) o usá solo el bookmark del último Deploy."
+            exit 1
+          fi
       - name: Check Cloudflare credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Faltan los secrets CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID. Agregalos en Settings > Secrets and variables > Actions (ver DEPLOY.md, paso 3)."
@@ -30,17 +47,23 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
           # `DB` is the binding name in wrangler.jsonc, exactly as deploy.yml uses it.
           pnpm exec wrangler d1 time-travel info DB | tee time-travel.txt
           # Bookmarks look like 00000085-0000024c-00004c6d-<32 hex>.
           bookmark=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}' time-travel.txt | head -n 1 || true)
-          echo "BOOKMARK=$bookmark" >> "$GITHUB_ENV"
           rm -f time-travel.txt
+          if [ -z "$bookmark" ]; then
+            echo "::error::No se pudo leer el bookmark de Time Travel en la respuesta de Cloudflare. No se hizo la copia."
+            exit 1
+          fi
+          echo "BOOKMARK=$bookmark" >> "$GITHUB_ENV"
       - name: Export database
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
           file="backup-$(date -u +%Y-%m-%d-%H%M%S).sql"
           pnpm exec wrangler d1 export DB --remote --output "$file"
@@ -48,25 +71,31 @@ jobs:
             echo "::error::La copia salió vacía o sin datos. No la uses."
             exit 1
           fi
+          # An export cut short by a migration would miss whole tables: require the core ones.
+          for t in tenants galleries photos settings; do
+            if ! grep -Eq "CREATE TABLE (IF NOT EXISTS )?[\"\`]?$t[\"\`]?[ (]" "$file"; then
+              echo "::error::La copia no tiene la tabla $t: puede haberse tomado durante un Deploy. No la uses; esperá a que no haya un Deploy en curso y repetí."
+              exit 1
+            fi
+          done
           echo "BACKUP_FILE=$file" >> "$GITHUB_ENV"
       - name: Summary
+        shell: bash
         run: |
           {
             echo "## Copia de seguridad lista"
             echo
-            if [ -n "$BOOKMARK" ]; then
-              echo "**Bookmark de Time Travel** (copialo y guardalo; sirve para volver la base a este momento):"
-              echo
-              echo '```'
-              echo "$BOOKMARK"
-              echo '```'
-            else
-              echo "**No se pudo leer el bookmark** del registro de este paso. Abrí el paso \"Time Travel bookmark\" y copialo de ahí, o usá el que quedó en el último Deploy."
-            fi
+            echo "**Bookmark de Time Travel** (copialo y guardalo; sirve para volver la base a este momento):"
+            echo
+            echo '```'
+            echo "$BOOKMARK"
+            echo '```'
             echo
             echo "**Archivo:** \`$BACKUP_FILE\` (abajo, en **Artifacts**: tocá el nombre para descargarlo)."
             echo
             echo "El archivo contiene los datos de tu negocio. Descargalo, guardalo en un lugar privado y **borralo de esta página** (el tacho a la derecha del nombre). Si no lo borrás, GitHub lo elimina solo a los 7 días."
+            echo
+            echo "No ejecutes este backup mientras corre un **Deploy**: una copia tomada en medio de una migración puede quedar incompleta. Si dudás, repetila cuando Actions no muestre nada en amarillo."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

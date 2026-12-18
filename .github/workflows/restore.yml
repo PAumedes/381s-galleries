@@ -22,6 +22,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   restore:
+    # Only from main, like Deploy: another branch would bring its own wrangler.jsonc.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       # Inputs go through env, never into the script text (no injection).
@@ -29,6 +31,7 @@ jobs:
         env:
           BOOKMARK: ${{ inputs.bookmark }}
           CONFIRM: ${{ inputs.confirm }}
+        shell: bash
         run: |
           if [ "$CONFIRM" != "RESTAURAR" ]; then
             echo "::error::No se restauró nada: en 'confirm' hay que escribir exactamente RESTAURAR (mayúsculas, sin espacios)."
@@ -42,6 +45,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Faltan los secrets CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID. Agregalos en Settings > Secrets and variables > Actions (ver DEPLOY.md, paso 3)."
@@ -53,27 +57,35 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
         run: |
           pnpm exec wrangler d1 time-travel info DB | tee before.txt
           prev=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}' before.txt | head -n 1 || true)
           rm -f before.txt
+          if [ -z "$prev" ]; then
+            echo "::error::No se restauró nada: no se pudo leer el bookmark actual (el que permite deshacer la restauración)."
+            exit 1
+          fi
           echo "PREVIOUS_BOOKMARK=$prev" >> "$GITHUB_ENV"
       - name: Restore
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BOOKMARK: ${{ inputs.bookmark }}
+        shell: bash
         run: |
           pnpm exec wrangler d1 time-travel restore DB --bookmark="$BOOKMARK" | tee restore.txt
-          # wrangler also prints the bookmark to go back to: keep any other one it shows.
-          printed=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}' restore.txt | grep -vxF "$BOOKMARK" | head -n 1 || true)
+          # wrangler also prints the bookmark to go back to, on the line that says "previous".
+          printed=$(grep -i 'previous' restore.txt | grep -oE '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}' | tail -n 1 || true)
           rm -f restore.txt
           echo "PRINTED_BOOKMARK=$printed" >> "$GITHUB_ENV"
       - name: Summary
         env:
           BOOKMARK: ${{ inputs.bookmark }}
+        shell: bash
         run: |
-          undo="${PRINTED_BOOKMARK:-$PREVIOUS_BOOKMARK}"
+          # The one noted BEFORE restoring (validated); wrangler's own line is shown as a second source.
+          undo="$PREVIOUS_BOOKMARK"
           {
             echo "## Base restaurada"
             echo
@@ -85,13 +97,11 @@ jobs:
             echo
             echo "Se perdió todo lo guardado después de ese momento."
             echo
-            if [ -n "$undo" ]; then
-              echo "**Para deshacer esta restauración** volvé a ejecutar **Restore database** con este bookmark anterior (el estado justo antes de restaurar):"
-              echo
-              echo '```'
-              echo "$undo"
-              echo '```'
-            else
-              echo "**No se pudo leer el bookmark anterior.** Abrí los pasos \"Note the bookmark of right now\" y \"Restore\" de esta ejecución y copialo de ahí."
-            fi
+            echo "**Para deshacer esta restauración** volvé a ejecutar **Restore database** con este bookmark anterior (el estado justo antes de restaurar):"
+            echo
+            echo '```'
+            echo "$undo"
+            echo '```'
+            echo
+            echo "**Después de restaurar:** no uses el sitio todavía y no hagas Merge de nada. Seguí \"Después de restaurar\" en DEPLOY.md (puede hacer falta revertir el último cambio y esperar un Deploy en verde)."
           } >> "$GITHUB_STEP_SUMMARY"
