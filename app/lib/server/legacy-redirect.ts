@@ -12,14 +12,6 @@ import { validPublicOrigin } from "./public-url";
 /** Lowercase, one trailing dot removed (FQDN form). */
 const normHost = (h: string) => h.toLowerCase().replace(/\.$/, "");
 
-/** Paths and queries that must never be cached (admin, OAuth callback). */
-function sensitive(url: URL): boolean {
-  const p = url.pathname.toLowerCase();
-  if (p === "/admin" || p.startsWith("/admin/")) return true;
-  if (p === "/api/admin" || p.startsWith("/api/admin/")) return true;
-  return url.searchParams.has("code") || url.searchParams.has("state");
-}
-
 export function legacyRedirect(
   request: Request,
   env: { PUBLIC_ORIGIN?: string; LEGACY_HOSTS?: string },
@@ -58,7 +50,8 @@ export function legacyRedirect(
       status: safe ? 301 : 308,
       headers: {
         Location: target.href,
-        "Cache-Control": sensitive(url) ? "no-store" : "public, max-age=86400",
+        // Never cached: PUBLIC_ORIGIN can change back (T7.10 rollback).
+        "Cache-Control": "no-store",
       },
     }),
   );

@@ -25,7 +25,7 @@ describe("legacyRedirect", () => {
     expect(r.headers.get("Location")).toBe(
       `${CANON_ORIGIN}/boda-ana?lang=en&x=1`,
     );
-    expect(r.headers.get("Cache-Control")).toBe("public, max-age=86400");
+    expect(r.headers.get("Cache-Control")).toBe("no-store");
   });
   it("301s HEAD", () => {
     expect(legacyRedirect(old("/a", { method: "HEAD" }), env)!.status).toBe(
@@ -126,10 +126,10 @@ describe("legacyRedirect", () => {
     );
   });
   it.each(["/boda", "/administrador", "/boda?lang=en", "/img/a?v=1"])(
-    "keeps public cache for %s",
+    "is never cached for %s (PUBLIC_ORIGIN may change back)",
     (p) => {
       expect(legacyRedirect(old(p), env)!.headers.get("Cache-Control")).toBe(
-        "public, max-age=86400",
+        "no-store",
       );
     },
   );

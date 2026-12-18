@@ -6,6 +6,7 @@ import {
 } from "../app/lib/server/context";
 import { serveOAuthCallback } from "../app/lib/server/google-auth";
 import { isOAuthCallbackRequest } from "../app/lib/server/google-oauth-callback";
+import { oldHostRedirect } from "../app/lib/server/old-host-redirect";
 import { gateTenant } from "../app/lib/server/tenant-gate";
 import { assertDistinctSecrets } from "../app/lib/server/crypto";
 import {
@@ -35,6 +36,10 @@ export default {
         mock: env.DRIVE_MODE === "mock",
       });
     }
+    // Opt-in (LEGACY_HOST_REDIRECT=1): tenant #1's old custom host redirects
+    // to its subdomain (T7.10); every other host falls through to the gate.
+    const oldHost = await oldHostRedirect(request, env);
+    if (oldHost) return oldHost;
     // Host -> tenant (T7.1). TENANT_BASE_DOMAIN unset = legacy single-tenant
     // mode: tenant #1, no query. Unknown/apex/reserved hosts get a generic 404.
     const gate = await gateTenant(request, env);

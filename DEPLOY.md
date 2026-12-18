@@ -280,6 +280,115 @@ Solo para **el dueño de la plataforma**: los admins del estudio #1 (sus filas d
 - **Eliminar un estudio.** Hay que escribir su subdominio. Borra **todas** sus filas en todas las tablas (también ajustes, tokens de Google y carpetas ignoradas) y todos los archivos de su carpeta de caché en R2 (`t/<id>/`); **no toca Drive** ni los archivos viejos sin prefijo (esos son del estudio #1). Se hace en **pasos** (el plan gratis permite 50 consultas y llamadas a R2 por pedido): la página manda un paso tras otro sola y muestra cuántos registros y archivos va borrando; si cerrás la pestaña o falla algo, volvé a escribir el subdominio y enviá: sigue donde quedó (lo que falta en la base y en R2 es el progreso, no se guarda nada aparte). **El estudio #1 no se puede eliminar.** Mientras dura, el estudio ya no tiene administradores ni Google conectado; si durante el borrado entra una escritura nueva (una visita), el último paso lo detecta y hace otra vuelta.
 - **Respaldo por SQL.** Los comandos de arriba (admins, `max_galleries`, `custom_host`, `subdomain`) siguen sirviendo si la pantalla no está disponible. Si una escritura que ya estaba en vuelo dejó un archivo bajo `t/<id>/` después de borrar el estudio (raro; el último paso lo barre una vez más, pero no hay garantía), queda un prefijo huérfano sin fila en `tenants`: se puede listar a mano con `npx wrangler r2 object list <bucket> --prefix t/` (un paso de borrado sobre ese id lo limpia: el paso de un estudio que ya no existe solo barre el prefijo). Para borrar un estudio **no** hay SQL de respaldo: usá la pantalla (los datos están en 14 tablas y en R2).
 
+## Pasar a shots.ar (T7.9 + T7.10): un solo recorrido, en orden
+
+Para qué sirve: que tu estudio pase de `gallery.381studios.ar` a `<tu-nombre>.shots.ar` (por ejemplo `studio.shots.ar`), que `gallery.381studios.ar` siga vivo **solo para redirigir** (los links que ya mandaste a tus clientes siguen funcionando), y después crear las cuentas de las otras cuatro personas. **Hacelo en este orden y no saltees pasos.** Cada paso dice qué hacer, cómo comprobar que salió bien y cómo deshacerlo. No pases al paso siguiente si la comprobación falla.
+
+**Antes de empezar (todo tiene que ser verdad):** la migración `0031` ya está aplicada en producción (el run de **Deploy** en verde), `shots.ar` es un dominio de **tu** cuenta de Cloudflare (zona activa), y tenés a mano este repositorio y `npx wrangler` con sesión iniciada. Los cambios de `wrangler.jsonc` y de `vars` se hacen con un cambio al repositorio que se mergea a `main` (corre **Deploy**); si preferís, pedime que te los prepare. **Un valor de `vars` nunca va entre comillas de más ni con espacios.**
+
+Palabras que se repiten: *tu estudio* = el estudio #1, id `00000000-0000-4000-8000-000000000001`, subdominio `studio`. *Host viejo* = `gallery.381studios.ar`. *Host de Google* = `app.shots.ar` (una dirección fija y reservada que **no** es de ningún estudio: solo recibe la vuelta de Google).
+
+### Paso 1. Copia de seguridad (no se saltea)
+
+1. Exportá la base: `npx wrangler d1 export DB --remote --output backup-antes-de-shots.sql`. Guardá el archivo **fuera** del repositorio.
+2. Anotá el *bookmark* de Time Travel de hoy: `npx wrangler d1 time-travel info DB`. Copiá el texto largo que dice `bookmark` en un papel o nota.
+3. En Google Drive no hay nada que copiar: la app nunca escribe en tu Drive.
+
+**Comprobá:** `backup-antes-de-shots.sql` pesa más de unos pocos KB y tiene líneas `INSERT INTO`. **Deshacer:** no hay nada que deshacer; para volver la base atrás usá `npx wrangler d1 time-travel restore DB --bookmark=<el que anotaste>` (cuidado: también borra lo que se haya guardado después).
+
+### Paso 2. Tu acceso como administrador de tu estudio (antes de cambiar nada)
+
+Hoy entrás al admin porque tu email es `ADMIN_EMAIL`. Con varias cuentas, **además** conviene que estés en la lista de admins de tu estudio (así no dependés de un solo camino):
+
+```sh
+npx wrangler d1 execute DB --remote --command "INSERT OR IGNORE INTO tenant_admins (email, tenant_id) VALUES ('tu@email.com', '00000000-0000-4000-8000-000000000001');"
+```
+
+(el email en minúsculas y sin espacios). **Comprobá:** `npx wrangler d1 execute DB --remote --command "SELECT * FROM tenant_admins;"` te muestra la fila. **Deshacer:** `DELETE FROM tenant_admins WHERE email = 'tu@email.com' AND tenant_id = '00000000-0000-4000-8000-000000000001';` (seguís entrando por `ADMIN_EMAIL`).
+
+### Paso 3. Cloudflare: DNS, Access y Google (todavía nada cambia para tus clientes)
+
+**3a. DNS comodín.** Cloudflare → la zona `shots.ar` → **DNS** → **Add record**: tipo `A`, nombre `*`, dirección `192.0.2.1` (una dirección de relleno: el Worker contesta antes de llegar), **Proxied** (nube naranja) **activada**. **Comprobá:** `nslookup studio.shots.ar` devuelve una dirección de Cloudflare. **Deshacer:** borrar ese registro.
+
+**3b. Cloudflare Access.** Zero Trust → **Access controls** → **Applications** → **Configure** en `381 Galerías Admin` (la **misma** aplicación de siempre, así el `ACCESS_AUD` no cambia). **Add public hostname** tres veces, con subdominio `*`, dominio `shots.ar` y path `admin`, `api/admin` y `admin.data` (como en la sección 2, pero con `*.shots.ar`). **No borres los de `gallery.381studios.ar`.** En **Access policies**, editá la policy y en **Include → Emails** poné **los cinco emails** (el tuyo y los de las otras cuatro personas). **Importante:** esa misma policy protege también el host viejo, y **todos los administradores de todas las cuentas** tienen que estar en ella, o no pueden volver de Google (el callback pasa por Access). **Comprobá:** abrí `https://studio.shots.ar/admin` más adelante (paso 5): tiene que pedirte el login de Cloudflare. **Deshacer:** sacá los hostnames `*.shots.ar` y dejá solo tu email.
+
+**3c. Google Cloud.** Google Auth Platform → **Clients** → tu cliente **Web application** → **Authorized redirect URIs** → **Add URI**: `https://app.shots.ar/admin/google/callback`. **Dejá también la vieja** (`https://gallery.381studios.ar/admin/google/callback`). **Comprobá:** quedan las dos URIs guardadas. **Deshacer:** borrar la nueva.
+
+### Paso 4. Activar el modo multi-cuenta (el cambio de código/configuración)
+
+En `wrangler.jsonc`:
+
+1. En `routes`, **agregá** (no reemplaces las que están) dos **rutas de Worker** (no "Custom Domains": un dominio personalizado no admite comodines):
+   `{ "pattern": "*.shots.ar/*", "zone_name": "shots.ar" }` y `{ "pattern": "app.shots.ar/*", "zone_name": "shots.ar" }`.
+2. En `vars`, agregá `"TENANT_BASE_DOMAIN": "shots.ar"` y `"OAUTH_CALLBACK_ORIGIN": "https://app.shots.ar"`. **No pongas todavía** `LEGACY_HOST_REDIRECT` ni `TOKEN_V2_TENANT1`.
+3. Mergeá a `main` y esperá el **Deploy** en verde.
+
+**Efecto inmediato:** tu sitio viejo **sigue andando igual**: `gallery.381studios.ar` sigue siendo tu estudio (se reconoce por su "dominio propio" guardado en la base). Lo único que cambia: Conectar Google ahora vuelve por `app.shots.ar`, y las páginas del sitio viejo y de `studio.shots.ar` funcionan las dos. **Comprobá:** `https://gallery.381studios.ar/` abre tu portada; `https://studio.shots.ar/` abre **la misma** portada. **Deshacer:** revertí el commit (o sacá las dos variables y las dos rutas) y mergeá; todo vuelve a ser un solo estudio.
+
+### Paso 5. Comprobar que tu estudio anda en su subdominio, y volver a conectar Google
+
+1. Entrá a `https://studio.shots.ar/admin` (login de Cloudflare): ves tu panel y tus galerías. Abrí una galería pública y una foto en `https://studio.shots.ar/<tu-galería>`.
+2. **Ajustes → Conectar Google** otra vez (desde `https://studio.shots.ar/admin/setup`). Elegís tu cuenta, aceptás solo lectura y volvés a `https://studio.shots.ar/admin` con el aviso de "conectado". Esto prueba el callback nuevo de punta a punta.
+3. En **Ajustes** ves "Google conectado" y la última sincronización se actualiza en uno o dos minutos.
+
+**Si falla:** "400" al conectar = la URI de Google (3c) o `OAUTH_CALLBACK_ORIGIN` está mal escrita; "401" = tu email no está en la policy de Access (3b) o en `tenant_admins` (paso 2). **No sigas** hasta que ande. **Deshacer:** el paso 4.
+
+### Paso 6. Imágenes guardadas: copiar y después borrar las viejas (T7.3)
+
+Seguí "Después del deploy de T7.3" (sección 8): **Paso 1: copiar** hasta "Pendientes (con error): 0", revisá el sitio (una galería, una portada, el logo) y recién entonces **Paso 2: borrar los archivos viejos ya copiados**. Confiá en el paso 2 solo con "copia distinta", "no comparables" y "con error" en 0. **Deshacer:** copiar no destruye nada; borrar lo viejo **no se deshace**, pero solo borra lo que ya tiene copia idéntica, y la app puede volver a generar lo que falte desde Drive.
+
+### Paso 7. Dejar el host viejo solo para redirigir (T7.10)
+
+Primero, **mirá que tus links sigan andando** con el host viejo todavía normal (paso 4 en pie). Después, en `vars` de `wrangler.jsonc`, agregá `"LEGACY_HOST_REDIRECT": "1"` (exactamente `1`; cualquier otro valor lo deja apagado) y mergeá.
+
+**Qué hace:** `https://gallery.381studios.ar/<lo-que-sea>?<lo-que-sea>` responde un redireccionamiento permanente (308) a `https://studio.shots.ar/<lo-que-sea>?<lo-que-sea>`. Los links que ya mandaste a tus clientes siguen funcionando. La dirección de destino sale de tu estudio guardado en la base, **nunca** de lo que mande el navegador. Solo se redirige el host viejo de **tu** estudio: el de otras cuentas, o `studio.shots.ar`, no. Otros métodos que no son GET/HEAD (por ejemplo un formulario) reciben "421 Misdirected Request": **se pierde ese envío y hay que recargar la página**; un formulario enviado a otro host no llevaría sus cookies. **El callback de Google en el host viejo (`/admin/google/callback`) no se redirige** mientras sea el callback fijo (si pusiste `OAUTH_CALLBACK_ORIGIN` en el paso 4 ya no lo es, y entonces también se redirige).
+
+**Qué no se redirige:** `/manifest.webmanifest` se sigue sirviendo en el host viejo (un redireccionamiento a otro origen rompe la instalación de la app en el teléfono). Los **archivos estáticos** (`/assets/*`, el ícono `favicon`, `robots.txt`) los contesta Cloudflare **antes** de que corra el Worker, así que **tampoco se redirigen** (siguen sirviéndose desde el host viejo; no es un problema para los links de galerías). Varias barras al principio de la ruta (`//algo`) se reducen a una.
+
+**Lo que NO se mantiene al cambiar de host:** las cookies son por host. Un cliente que ya había puesto su PIN en `gallery.381studios.ar` **tiene que ponerlo otra vez** en `studio.shots.ar`; los "favoritos" guardados en su navegador y la sesión del admin tampoco pasan (volvés a entrar por Access). Las descargas y los links con firma (`/dl/...`) siguen valiendo en el host nuevo si no vencieron.
+
+**Comprobá:** `curl -I "https://gallery.381studios.ar/algo?x=1"` muestra `HTTP/2 308` y `location: https://studio.shots.ar/algo?x=1`; abrí un link viejo de verdad (de un mail a un cliente) en una ventana privada: termina en `studio.shots.ar` y abre la galería. **Deshacer:** sacá la variable `LEGACY_HOST_REDIRECT` (o ponela en `0`) y mergeá. Un navegador no guarda el redireccionamiento (se manda `no-store`), así que el efecto desaparece en el siguiente pedido.
+
+**Después (recomendado, en otro deploy):** cambiá `PUBLIC_ORIGIN` a `https://studio.shots.ar` para que los links, el QR y la tarjeta que genera la app usen el host nuevo (y `session.381studios.ar` redirija en un solo salto). Antes de hacerlo, verificá que `OAUTH_CALLBACK_ORIGIN` ya está puesto (paso 4): si no, el callback se movería con `PUBLIC_ORIGIN`. El redireccionamiento de `session.381studios.ar` se manda sin caché (`no-store`), así que al volver `PUBLIC_ORIGIN` atrás los navegadores no siguen yendo al host nuevo. **Deshacer:** volver `PUBLIC_ORIGIN` al valor anterior (efecto desde el siguiente pedido).
+
+### Paso 8. Formato nuevo de los tokens de Google de tu estudio (solo cuando ya no haya vuelta atrás)
+
+Poné `"TOKEN_V2_TENANT1": "1"` en `vars` **solamente** cuando el cambio de arriba lleve días funcionando y no pienses volver a una versión anterior. **Volver a una versión anterior después de esto obliga a reconectar Google** (la versión previa toma el formato nuevo por corrupto y te desconecta). **Comprobá:** en la próxima hora tu sitio sigue sincronizando. **Deshacer:** poner la variable en `0` o sacarla (los tokens ya escritos se siguen leyendo; solo se deja de escribir el formato nuevo); si ya habías vuelto a una versión vieja, tocá **Conectar Google** otra vez.
+
+### Paso 9. Crear las otras cuatro cuentas
+
+Con tu estudio ya estable en `studio.shots.ar`, entrá desde **`https://studio.shots.ar/admin/tenants`** (la pantalla **Estudios**; solo vos ves eso):
+
+1. **Crear estudio** (nombre y una sola palabra de subdominio, por ejemplo `ana`).
+2. En la ficha de cada estudio: **Administradores** → agregá el email de esa persona (en minúsculas; sin esto Access la deja entrar y el admin le responde 401), y el **tope de galerías** si querés ponerle uno.
+3. Cada persona ya está en la policy de Access (paso 3b). Si una persona nueva **no** está, agregala ahí **antes** de avisarle.
+4. Que cada persona entre a `https://<su-subdominio>.shots.ar/admin/setup`, toque **Conectar con Google** y elija **su** cuenta (verá el aviso "Google no verificó esta app": Avanzado → continuar).
+
+**Comprobá:** cada persona ve su panel vacío y **no** ve nada de las otras; tu panel no cambia. **Deshacer:** en **Estudios**, eliminar ese estudio (hay que escribir su subdominio; borra sus datos y su carpeta de caché, **no** su Drive).
+
+### Paso 10. Revisar el límite de CPU del plan gratis (el cron de cada minuto)
+
+El plan Workers Free da **10 ms de CPU por ejecución**. El cron de cada minuto (T7.6) mira hasta 10 cuentas por minuto, y no se midió en la plataforma real. **Una vez con las cinco cuentas conectadas:** Cloudflare → **Workers & Pages** → tu Worker → **Metrics**: mirá **CPU time** (p99) y, en **Observability → Logs**, filtrá por errores de la ejecución programada ("Exceeded CPU Limit" / "exceededCpu"). Si ves esos errores de forma repetida: (1) probá con menos cuentas conectadas a la vez, o (2) pasá a **Workers Paid** (USD 5/mes) y en ese caso agregá además la variable `D1_QUERIES_PER_INVOCATION` (ver "El cron de un minuto"). **Deshacer:** nada que deshacer; es solo una revisión.
+
+### Qué hacer si algo sale mal en cualquier momento (resumen de reversas)
+
+| Si fallás en… | Volvé así |
+| --- | --- |
+| Paso 4 | Revertí el commit del paso 4 (sacás `TENANT_BASE_DOMAIN`, `OAUTH_CALLBACK_ORIGIN` y las rutas). Vuelve el modo de un solo estudio. |
+| Paso 6 | Copiar es seguro de repetir. Borrar lo viejo no se deshace; las imágenes se regeneran desde Drive. |
+| Paso 7 | Sacá `LEGACY_HOST_REDIRECT`; el host viejo vuelve a servir el sitio entero. |
+| Paso 8 | Poné `TOKEN_V2_TENANT1` en `0`; si habías vuelto a una versión vieja, reconectá Google. |
+| Datos | `npx wrangler d1 time-travel restore DB --bookmark=<el del paso 1>` (pierde todo lo guardado después). |
+
+### Qué **no** está verificado (se descubre recién con la plataforma real)
+
+- Que Cloudflare Access acepte el hostname comodín `*.shots.ar` con esos paths en la **misma** aplicación y que las cinco personas entren (los tests usan un Access simulado).
+- Que `wrangler deploy` cree las rutas comodín `*.shots.ar/*` sin tocar las que ya existen, que el certificado universal cubra `*.shots.ar` en tu zona y cuánto tardan en propagar.
+- El flujo de Google de punta a punta con la URI nueva y con cuentas distintas (los tests simulan a Google).
+- Que un navegador real siga el 308 de un link viejo igual que `curl` (el código y los tests comprueban la respuesta, no un navegador).
+- El límite de CPU del cron en el plan gratis (paso 10) y el costo real en filas escritas de D1 con cinco cuentas.
+- Que un cliente con el PIN ya puesto en el host viejo lo tenga que escribir otra vez (es lo esperado por las cookies; no se probó con un navegador).
+
 ## Apéndice: desde tu PC (opcional)
 
 Solo si preferís no usar GitHub Actions. Requiere Node 22, pnpm y git.
