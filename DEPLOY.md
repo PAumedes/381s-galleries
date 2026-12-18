@@ -333,6 +333,8 @@ No editás ningún archivo. Cada vez:
 
 ### Paso 1. Copia de seguridad (no se saltea)
 
+**Mientras corre un Deploy no ejecutes Backup** (un export tomado en medio de una migración puede quedar incompleto; el workflow lo rechaza si falta una tabla principal). Backup y Deploy comparten fila de espera, pero GitHub guarda un solo run pendiente: si dudás, repetí la copia cuando **Actions** no tenga nada en amarillo. Backup se niega a correr si el repositorio no es privado y solo corre desde `main`.
+
 **Qué tenés siempre, aunque te saltees este paso:** D1 Time Travel guarda el historial de tu base automáticamente (siempre está activo; la ventana es de 7 días en Workers Free y de 30 días en Workers Paid). Y **cada Deploy** ya anota un *bookmark* en su paso **"Record database state before migrations"**, justo antes de aplicar las migraciones. Es decir: existe un punto de retorno incluso si no hacés el archivo. Igual hacé este paso: te da un **archivo** guardado fuera de Cloudflare y un bookmark de hoy.
 
 1. Entrá a GitHub, a tu repositorio de la galería.
@@ -514,6 +516,10 @@ Solo si algo salió mal con los **datos** (por ejemplo una migración rota). **A
 3. Se abre un cuadro con dos campos: **bookmark** (pegá el código entero, sin comillas ni espacios) y **confirm** (escribí exactamente `RESTAURAR`, en mayúsculas). Tocá el botón verde **Run workflow**.
 4. Esperá al tilde verde, abrí la fila y mirá el **Summary**: dice **"Base restaurada"**, con el bookmark al que volvió y **el bookmark anterior**, que es el estado justo antes de restaurar. **Copialo y guardalo:** si te arrepentís, volvés a ejecutar **Restore database** con ese bookmark.
 5. Si queda en rojo: "No se restauró nada…" significa que `confirm` no era exactamente `RESTAURAR` o que el bookmark está mal copiado; no se tocó nada. Corregilo y ejecutá de nuevo.
+
+6. **No hagas Merge de nada mientras corre Restore.** Restore comparte fila de espera con Deploy, y GitHub guarda **un solo** run pendiente por fila: si Restore está esperando y un Merge dispara un Deploy, el Deploy puede **reemplazarlo** y la restauración no ocurre. Al terminar, abrí **Actions** y comprobá que la fila de **Restore database** tiene tilde verde y que el Summary dice "Base restaurada"; si no la ves, no se hizo.
+
+**Después de restaurar (importante).** Si volviste a un bookmark **anterior a una migración**, la base quedó con el esquema viejo (y la lista de migraciones aplicadas también), pero el sitio publicado es el nuevo y puede fallar contra ella. Hacé esto, en orden: (1) **no uses el sitio** todavía; (2) pedile a Claude el PR que **revierte el último cambio** y esperá a que **Actions → Deploy** termine con tilde verde (Deploy vuelve a aplicar las migraciones que falten); (3) recién ahí abrí el sitio y comprobá una galería. **Restore solo toca la base de datos:** no toca las imágenes guardadas (R2) ni tu Drive, y no deshace cambios de configuración.
 
 > **Alternativa para quien usa terminal:** `npx wrangler d1 time-travel restore DB --bookmark=<bookmark>`.
 
