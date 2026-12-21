@@ -65,7 +65,9 @@ export function AdminGalleryPreview({ data }: { data: AdminPreviewData }) {
           {t("admin.preview.back")}
         </a>
       </div>
-      <GalleryView gallery={data.gallery} photos={data.photos} preview />
+      <div data-admin-preview="" className="contents">
+        <GalleryView gallery={data.gallery} photos={data.photos} preview />
+      </div>
     </ImgUrlProvider>
   );
 }
