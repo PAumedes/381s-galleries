@@ -57,7 +57,8 @@ export function classifyHost(
   baseDomains: readonly string[],
 ): HostClass {
   if (!rawHost || rawHost.length > MAX_RAW) return { kind: "invalid" };
-  const portless = rawHost.replace(PORT, "");
+  // One trailing dot is the FQDN form of the same host (legacyRedirect does the same).
+  const portless = rawHost.replace(PORT, "").replace(/\.$/, "");
   const host = cleanHostname(asciiLower(portless));
   if (host === null) return { kind: "invalid" };
   // Longest base first: with "shots.ar" and "a.shots.ar", x.a.shots.ar is a

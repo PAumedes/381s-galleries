@@ -1,6 +1,7 @@
 import { NO_STORE, textResponse } from "./http";
 import { secureBareResponse } from "./security-headers";
 import type { Tenant } from "./tenant";
+import { adminLookupUnavailable } from "./tenant-admin";
 import { resolveTenant } from "./tenant-resolve";
 
 /**
@@ -17,6 +18,9 @@ export async function gateTenant(
 ): Promise<{ tenant: Tenant } | { response: Response }> {
   const r = await resolveTenant(env, new URL(request.url).host);
   if (typeof r !== "string") return r;
+  // A failed host lookup is not "no such studio": retryable, never cached.
+  if (r === "unavailable")
+    return { response: secureBareResponse(adminLookupUnavailable()) };
   return {
     response: secureBareResponse(
       textResponse("Not found", 404, { "Cache-Control": NO_STORE }),

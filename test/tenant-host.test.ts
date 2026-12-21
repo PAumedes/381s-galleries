@@ -50,6 +50,16 @@ describe("T7.1 classifyHost", () => {
   ])("rejects a malformed port: %s", (h) =>
     expect(c(h)).toEqual({ kind: "invalid" }),
   );
+  it("one trailing dot (FQDN form) is dropped, like legacyRedirect does", () => {
+    expect(c("alice.shots.ar.")).toEqual({ kind: "label", label: "alice" });
+    expect(c("alice.shots.ar.:443")).toEqual({ kind: "label", label: "alice" });
+    expect(c("shots.ar.")).toEqual({ kind: "apex" });
+    expect(c("app.shots.ar.")).toEqual({ kind: "reserved" });
+    expect(c("gallery.381studios.ar.")).toEqual({
+      kind: "external",
+      host: "gallery.381studios.ar",
+    });
+  });
   it("apex is the bare base domain", () => {
     expect(c("shots.ar")).toEqual({ kind: "apex" });
     expect(c("SHOTS.ar:8787")).toEqual({ kind: "apex" });
@@ -98,8 +108,7 @@ describe("T7.1 classifyHost", () => {
     ["empty", ""],
     ["null", null],
     ["undefined", undefined],
-    ["trailing dot", "alice.shots.ar."],
-    ["apex trailing dot", "shots.ar."],
+    ["double trailing dot", "alice.shots.ar.."],
     ["only a dot", "."],
     ["leading dot", ".shots.ar"],
     ["double dot", "alice..shots.ar"],
