@@ -16,15 +16,16 @@ export const isValidPin = (pin: string) =>
   pin.length >= PIN_MIN && pin.length <= PIN_MAX && !CONTROL_RE.test(pin);
 
 /**
- * True when, with no album PIN, nothing else gates the album: it is published,
- * not expired and its client (if any) has no PIN. Read after the update, so the
- * "open to anyone with the link" message is only shown when it is true.
+ * What still gates the album once its own PIN is gone: "client" (its client has
+ * a PIN, so visitors are still asked), "open" (published, not expired, no client
+ * PIN: anyone with the link) or "closed" (draft, archived or expired). Read after
+ * the update, so the message never promises more than is true.
  */
-async function opensToAnyone(
+async function gateAfterRemoval(
   env: Env,
   tenantId: string,
   galleryId: string,
-): Promise<boolean> {
+): Promise<"client" | "open" | "closed"> {
   const [row] = await forTenant(env, tenantId)
     .db.select({
       status: schema.galleries.status,
@@ -41,13 +42,17 @@ async function opensToAnyone(
       ),
     )
     .where(galleryOf(tenantId, galleryId));
-  return (
-    !!row &&
-    row.status === "published" &&
-    !isExpired(row.expiresAt) &&
-    row.clientPin === null
-  );
+  if (row?.clientPin) return "client";
+  return row && row.status === "published" && !isExpired(row.expiresAt)
+    ? "open"
+    : "closed";
 }
+
+const REMOVED_MESSAGE = {
+  open: "admin.msg.pinRemovedOpen",
+  client: "admin.msg.pinRemovedClient",
+  closed: "admin.msg.pinRemoved",
+} as const;
 
 export async function savePin(
   env: Env,
@@ -64,11 +69,8 @@ export async function savePin(
       .update(schema.galleries)
       .set({ pinHash: null })
       .where(galleryOf(tenantId, g.id));
-    const open = await opensToAnyone(env, tenantId, g.id);
-    return done(
-      intent,
-      t(open ? "admin.msg.pinRemovedOpen" : "admin.msg.pinRemoved"),
-    );
+    const gate = await gateAfterRemoval(env, tenantId, g.id);
+    return done(intent, t(REMOVED_MESSAGE[gate]));
   }
   if (mode !== "set") return fail(intent, t("admin.msg.unknownAction"));
   const pin = str(f, "pin");

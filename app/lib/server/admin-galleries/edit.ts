@@ -178,6 +178,8 @@ function editGallery(
     gridStyle: g.gridStyle,
     gridGap: g.gridGap,
     hasPin: g.pinHash !== null,
+    /** The album's client has a PIN: visitors are asked for it whatever the album has. */
+    clientPinned: clients.some((c) => c.id === g.clientId && c.hasPin),
     showOnHome: g.showOnHome,
     versioning: g.versioning,
     slideshow: g.slideshow,
