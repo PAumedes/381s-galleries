@@ -16,9 +16,10 @@ export const isValidPin = (pin: string) =>
   pin.length >= PIN_MIN && pin.length <= PIN_MAX && !CONTROL_RE.test(pin);
 
 /**
- * What still gates the album once its own PIN is gone: "client" (its client has
- * a PIN, so visitors are still asked), "open" (published, not expired, no client
- * PIN: anyone with the link) or "closed" (draft, archived or expired). Read after
+ * What still gates the album once its own PIN is gone: "closed" first (draft,
+ * archived or expired: visitors get the unavailable page whatever PINs exist),
+ * then "client" (its client has a PIN, so visitors are still asked), else
+ * "open" (anyone with the link). Read after
  * the update, so the message never promises more than is true.
  */
 async function gateAfterRemoval(
@@ -42,10 +43,10 @@ async function gateAfterRemoval(
       ),
     )
     .where(galleryOf(tenantId, galleryId));
-  if (row?.clientPin) return "client";
-  return row && row.status === "published" && !isExpired(row.expiresAt)
-    ? "open"
-    : "closed";
+  // Unavailable albums show the unavailable page, never a PIN prompt.
+  if (!row || row.status !== "published" || isExpired(row.expiresAt))
+    return "closed";
+  return row.clientPin ? "client" : "open";
 }
 
 const REMOVED_MESSAGE = {

@@ -6,6 +6,7 @@ import { adminImageToken } from "../images";
 import { warmProgress } from "../warm";
 import { hasWmSql, focusOf, resolveCover } from "../cover";
 import { hasPreview } from "../tiff";
+import { isExpired } from "../time";
 import { isDeleting } from "../gallery-delete";
 import { forTenant, type TenantDb } from "../tenant-db";
 import { atLatestVersion, loadGalleryVersions } from "../photo-versions";
@@ -182,6 +183,8 @@ function editGallery(
     /** The album's client has a PIN: visitors are asked for it whatever the album has. */
     clientPinned,
     /** Anyone is asked for a PIN here: the album's own or its client's (share text, card, previews). */
+    /** Published and not expired: visitors can reach the album (and so meet a PIN prompt). */
+    reachable: g.status === "published" && !isExpired(g.expiresAt),
     gatedByPin: g.pinHash !== null || clientPinned,
     showOnHome: g.showOnHome,
     versioning: g.versioning,

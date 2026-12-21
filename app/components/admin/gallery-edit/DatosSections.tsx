@@ -49,7 +49,9 @@ export function DatosSections(p: DatosSectionsProps) {
       <PinSection
         hasPin={g.hasPin}
         clientPin={
-          g.clientPinned && g.clientId ? { clientId: g.clientId } : null
+          g.clientPinned && g.reachable && g.clientId
+            ? { clientId: g.clientId }
+            : null
         }
         errors={fieldErrorsOf(actionData, "pin")}
         busy={busy}
