@@ -22,8 +22,12 @@ beforeAll(migrateDb);
 beforeEach(async () => {
   clearTenantCache();
   access = await installAccess();
-  await env.DB.prepare("DELETE FROM tenants WHERE id <> ?1").bind(TENANT_1_ID).run();
-  await env.DB.prepare("UPDATE tenants SET subdomain='studio' WHERE id=?1").bind(TENANT_1_ID).run();
+  await env.DB.prepare("DELETE FROM tenants WHERE id <> ?1")
+    .bind(TENANT_1_ID)
+    .run();
+  await env.DB.prepare("UPDATE tenants SET subdomain='studio' WHERE id=?1")
+    .bind(TENANT_1_ID)
+    .run();
 });
 
 describe("ORIGIN: the PUBLIC_ORIGIN host is protected against another tenant", () => {
@@ -31,12 +35,18 @@ describe("ORIGIN: the PUBLIC_ORIGIN host is protected against another tenant", (
     const r = await tenantsAction(
       await access.as(HOME, "admin@example.com", {
         method: "POST",
-        body: new URLSearchParams({ intent: "create", name: "B", subdomain: "pato" }),
+        body: new URLSearchParams({
+          intent: "create",
+          name: "B",
+          subdomain: "pato",
+        }),
       }),
       multi,
       TENANT_1_ID,
     );
-    const row = await env.DB.prepare("SELECT id FROM tenants WHERE subdomain='pato'").first();
+    const row = await env.DB.prepare(
+      "SELECT id FROM tenants WHERE subdomain='pato'",
+    ).first();
     expect(row).toBeNull();
     expect(r.ok).toBe(false);
   });
