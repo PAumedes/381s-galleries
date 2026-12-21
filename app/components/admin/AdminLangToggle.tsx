@@ -37,7 +37,12 @@ export function AdminLangToggle() {
     if (busy || next === lang) return;
     setPending(next);
     storeAdminLang(next);
-    void revalidator.revalidate().finally(() => setPending(null));
+    void revalidator
+      .revalidate()
+      .catch(() => {
+        /* the next navigation retries; the cookie is already set */
+      })
+      .finally(() => setPending(null));
   }
 
   return (
