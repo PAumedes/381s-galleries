@@ -86,23 +86,41 @@ function canonicalHost(origin: unknown): string | null {
  * its zone and under it; the wildcard is required, and so is the callback
  * host's own route when OAUTH_CALLBACK_ORIGIN is under the base domain.
  */
-function zoneRouteProblems(c: HostConfig, zoneRoutes: Route[]): string[] {
-  const base = (c.vars.TENANT_BASE_DOMAIN ?? "").trim().toLowerCase();
-  if (zoneRoutes.length === 0 && base === "") return [];
-  if (base === "") return ["zone routes need TENANT_BASE_DOMAIN"];
+/** TENANT_BASE_DOMAIN is a comma list: every entry, lowercase. */
+const basesOf = (c: HostConfig) =>
+  (c.vars.TENANT_BASE_DOMAIN ?? "")
+    .split(",")
+    .map((b) => b.trim().toLowerCase())
+    .filter(Boolean);
+
+function zoneRouteProblems(
+  c: HostConfig,
+  zoneRoutes: Route[],
+  domains: string[],
+): string[] {
+  const bases = basesOf(c);
+  if (zoneRoutes.length === 0 && bases.length === 0) return [];
+  if (bases.length === 0) return ["zone routes need TENANT_BASE_DOMAIN"];
   const out: string[] = [];
   for (const r of zoneRoutes) {
     const host = normHost(r.pattern.replace(/\/\*$/, ""));
-    if (host !== `*.${base}` && !host.endsWith(`.${base}`))
+    const base = bases.find((b) => host === `*.${b}` || host.endsWith(`.${b}`));
+    if (base === undefined)
       out.push(`zone route ${r.pattern} is not under TENANT_BASE_DOMAIN`);
-    if (r.zone_name !== base)
+    else if (r.zone_name !== base)
       out.push(`zone route ${r.pattern} needs zone_name ${base}`);
   }
   const has = (pattern: string) =>
     zoneRoutes.some((r) => r.pattern === pattern);
-  if (!has(`*.${base}/*`)) out.push(`no route for *.${base}/*`);
+  for (const base of bases)
+    if (!has(`*.${base}/*`)) out.push(`no route for *.${base}/*`);
   const cb = canonicalHost(c.vars.OAUTH_CALLBACK_ORIGIN);
-  if (cb !== null && cb.endsWith(`.${base}`) && !has(`${cb}/*`))
+  if (
+    cb !== null &&
+    bases.some((b) => cb.endsWith(`.${b}`)) &&
+    !has(`${cb}/*`) &&
+    !domains.includes(cb)
+  )
     out.push(`no route for ${cb}/*`);
   return out;
 }
@@ -128,15 +146,17 @@ export function hostConfigProblems(
     .filter((r) => r.custom_domain === true)
     .map((r) => normHost(r.pattern));
   const zoneRoutes = c.routes.filter((r) => r.custom_domain !== true);
-  out.push(...zoneRouteProblems(c, zoneRoutes));
+  out.push(...zoneRouteProblems(c, zoneRoutes, domains));
   // Under TENANT_BASE_DOMAIN the wildcard zone route serves the host (only
   // this check is relaxed; the custom-domain routes below stay exact).
-  const base = (c.vars.TENANT_BASE_DOMAIN ?? "").trim().toLowerCase();
-  const underBase = canon !== null && base !== "" && canon.endsWith(`.${base}`);
+  const bases = basesOf(c);
+  const base =
+    canon === null ? undefined : bases.find((b) => canon.endsWith(`.${b}`));
+  const underBase = base !== undefined;
   const wildcard = zoneRoutes.some((r) => r.pattern === `*.${base}/*`);
   if (canon !== null && !(underBase ? wildcard : domains.includes(canon)))
     out.push("no route for the PUBLIC_ORIGIN host");
-  if (underBase) {
+  if (canon !== null && underBase) {
     // A tenant host: never the OAuth callback host or a reserved subdomain.
     const label = canon.slice(0, -(base.length + 1));
     const callback = canonicalHost(c.vars.OAUTH_CALLBACK_ORIGIN);
