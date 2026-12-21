@@ -41,34 +41,36 @@ export function AdminLangToggle() {
   }
 
   return (
-    <div
-      role="group"
-      aria-label={t("admin.lang.label")}
-      aria-busy={busy}
-      className={`text-micro flex items-center gap-2 ${busy ? "animate-pulse motion-reduce:animate-none" : ""}`}
-    >
-      {OPTIONS.map(({ code, label }, i) => (
-        <span key={code} className="flex items-center gap-2">
-          {i > 0 && <span aria-hidden="true">·</span>}
-          <button
-            type="button"
-            lang={code}
-            aria-pressed={code === shown}
-            disabled={busy}
-            onClick={() => pick(code)}
-            className={`disabled:cursor-wait focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2 ${
-              code === shown
-                ? "text-ink underline underline-offset-4"
-                : "text-grey-600 hover:text-ink"
-            }`}
-          >
-            {label}
-          </button>
-        </span>
-      ))}
+    <>
+      <div
+        role="group"
+        aria-label={t("admin.lang.label")}
+        className={`text-micro flex items-center gap-2 ${busy ? "animate-pulse motion-reduce:animate-none" : ""}`}
+      >
+        {OPTIONS.map(({ code, label }, i) => (
+          <span key={code} className="flex items-center gap-2">
+            {i > 0 && <span aria-hidden="true">·</span>}
+            <button
+              type="button"
+              lang={code}
+              aria-pressed={code === shown}
+              disabled={busy}
+              onClick={() => pick(code)}
+              className={`disabled:cursor-wait focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                code === shown
+                  ? "text-ink underline underline-offset-4"
+                  : "text-grey-600 hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          </span>
+        ))}
+      </div>
+      {/* Sibling, not child: assistive tech ignores live regions inside aria-busy. */}
       <span role="status" className="sr-only">
         {busy ? t("admin.lang.changing") : ""}
       </span>
-    </div>
+    </>
   );
 }

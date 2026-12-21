@@ -39,10 +39,10 @@ describe("AdminLangToggle (lang-toggle fix)", () => {
   it("shows a pending state and optimistic selection while revalidating", async () => {
     const { release } = setup();
     const group = await screen.findByRole("group");
-    expect(group.getAttribute("aria-busy")).toBe("false");
+    expect(group.className).not.toContain("animate-pulse");
     fireEvent.click(screen.getByRole("button", { name: "EN" }));
     const en$ = await screen.findByRole("button", { name: "EN" });
-    expect(group.getAttribute("aria-busy")).toBe("true");
+    expect(group.className).toContain("animate-pulse");
     expect(en$.getAttribute("aria-pressed")).toBe("true");
     expect(
       screen.getByRole("button", { name: "ES" }).getAttribute("aria-pressed"),
@@ -58,7 +58,7 @@ describe("AdminLangToggle (lang-toggle fix)", () => {
     );
     await act(async () => release());
     await screen.findByRole("group", { name: "Language" });
-    expect(screen.getByRole("group").getAttribute("aria-busy")).toBe("false");
+    expect(screen.getByRole("group").className).not.toContain("animate-pulse");
     expect(
       (screen.getByRole("button", { name: "ES" }) as HTMLButtonElement)
         .disabled,
