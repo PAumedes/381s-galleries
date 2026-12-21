@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useRevalidator } from "react-router";
 
 import {
@@ -27,18 +28,24 @@ export function AdminLangToggle() {
   const lang = useLang();
   const t = useT();
   const revalidator = useRevalidator();
+  // Optimistic choice while the loaders re-run in the new language.
+  const [pending, setPending] = useState<Lang | null>(null);
+  const busy = pending !== null || revalidator.state === "loading";
+  const shown = pending ?? lang;
 
   function pick(next: Lang) {
-    if (next === lang) return;
+    if (busy || next === lang) return;
+    setPending(next);
     storeAdminLang(next);
-    void revalidator.revalidate();
+    void revalidator.revalidate().finally(() => setPending(null));
   }
 
   return (
     <div
       role="group"
       aria-label={t("admin.lang.label")}
-      className="text-micro flex items-center gap-2"
+      aria-busy={busy}
+      className={`text-micro flex items-center gap-2 ${busy ? "animate-pulse motion-reduce:animate-none" : ""}`}
     >
       {OPTIONS.map(({ code, label }, i) => (
         <span key={code} className="flex items-center gap-2">
@@ -46,10 +53,11 @@ export function AdminLangToggle() {
           <button
             type="button"
             lang={code}
-            aria-pressed={code === lang}
+            aria-pressed={code === shown}
+            disabled={busy}
             onClick={() => pick(code)}
-            className={`focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2 ${
-              code === lang
+            className={`cursor-pointer disabled:cursor-wait focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              code === shown
                 ? "text-ink underline underline-offset-4"
                 : "text-grey-600 hover:text-ink"
             }`}
@@ -58,6 +66,9 @@ export function AdminLangToggle() {
           </button>
         </span>
       ))}
+      <span role="status" className="sr-only">
+        {busy ? t("admin.lang.changing") : ""}
+      </span>
     </div>
   );
 }

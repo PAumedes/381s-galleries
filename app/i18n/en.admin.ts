@@ -8,6 +8,7 @@ export const enAdmin = {
   "admin.nav.menu": "Menu",
   "admin.backToGalleries": "← Galleries",
   "admin.lang.label": "Language",
+  "admin.lang.changing": "Changing language…",
   "admin.status.demo": "Demo mode",
   "admin.status.connected": "Google connected",
   "admin.status.disconnected": "Google not connected",
