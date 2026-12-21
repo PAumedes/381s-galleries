@@ -25,7 +25,7 @@ export function ShareSections({
           slug={g.slug}
           title={g.title}
           status={g.status}
-          hasPin={g.hasPin}
+          hasPin={g.gatedByPin}
           cardHref={`/admin/g/${g.id}/card`}
         />
       </Section>

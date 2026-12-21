@@ -158,6 +158,7 @@ function editGallery(
   clients: Awaited<ReturnType<typeof listClientChoices>>,
   cover: ReturnType<typeof resolveCover>,
 ) {
+  const clientPinned = clients.some((c) => c.id === g.clientId && c.hasPin);
   return {
     id: g.id,
     title: g.title,
@@ -179,7 +180,9 @@ function editGallery(
     gridGap: g.gridGap,
     hasPin: g.pinHash !== null,
     /** The album's client has a PIN: visitors are asked for it whatever the album has. */
-    clientPinned: clients.some((c) => c.id === g.clientId && c.hasPin),
+    clientPinned,
+    /** Anyone is asked for a PIN here: the album's own or its client's (share text, card, previews). */
+    gatedByPin: g.pinHash !== null || clientPinned,
     showOnHome: g.showOnHome,
     versioning: g.versioning,
     slideshow: g.slideshow,
