@@ -131,17 +131,25 @@ function scrubIps(v: string | null | undefined): string | null | undefined {
     : v;
 }
 
+/** Tenant #1's extra own hosts are cached per isolate (like tenant resolution): an external referrer must not cost a query per view. */
+const OWN_HOSTS_TTL_MS = 60_000;
+let ownHostsCache: { at: number; hosts: string[] } | undefined;
+
 /** Hosts tenant #1 answers on, besides the request's own and PUBLIC_ORIGIN's (its old custom host, its subdomain). */
 async function tenantOneHosts(env: VisitorEnv): Promise<string[]> {
+  const hit = ownHostsCache;
+  if (hit && Date.now() - hit.at < OWN_HOSTS_TTL_MS) return hit.hosts;
   try {
     const row = await forPlatform(env as Env)
       .prepare("SELECT subdomain, custom_host FROM tenants WHERE id = ?1")
       .bind(TENANT_1_ID)
       .first<{ subdomain: string; custom_host: string | null }>();
     const sub = subdomainOrigin(env, row?.subdomain);
-    return [row?.custom_host, sub && new URL(sub).hostname].filter(
+    const hosts = [row?.custom_host, sub && new URL(sub).hostname].filter(
       (h): h is string => typeof h === "string" && h !== "",
     );
+    ownHostsCache = { at: Date.now(), hosts };
+    return hosts;
   } catch {
     return []; // no DB here: just no extra own host
   }

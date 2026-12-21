@@ -233,6 +233,9 @@ describe("T6.50 cost", () => {
     return c.count();
   }
   it("the Referer check adds no D1 query (the client row comes with the album lookup)", async () => {
+    // Tenant #1's own hosts (for the referrer rule) are read once per 60 s per
+    // isolate; the steady state is what costs nothing.
+    await count("https://warm.example/x");
     const without = await count();
     const withRef = await count(`${ORIGIN}/acme?pagina=2`);
     const forged = await count("https://evil.com/acme");
