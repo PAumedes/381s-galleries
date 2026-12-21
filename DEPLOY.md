@@ -423,6 +423,10 @@ Seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "multi-
 
 **Comprobá:** (1) **Actions → Deploy** con tilde verde; (2) abrí `https://gallery.381studios.ar/` en el navegador: sale tu portada de siempre; (3) abrí `https://studio.shots.ar/` (el nombre provisorio): sale **la misma** portada. **Deshacer:** pedile a Claude el PR que **revierte** el del paso 3 (saca esas dos rutas y esas dos variables) y hacé Merge: todo vuelve a ser un solo estudio.
 
+> **Después de revertir, borrá también las dos rutas a mano:** en Cloudflare → **Workers & Pages** → tu Worker → **Settings** → **Domains & Routes**, borrá `*.shots.ar/*` y `app.shots.ar/*` (ícono de tacho). **No se comprobó si wrangler las borra solo al desplegar el revert**, y si quedan, el Worker (ya en modo de un solo estudio) respondería con tu estudio en **cualquier** nombre de `shots.ar`.
+
+> **Opcional, más adelante (no hace falta):** como `*.shots.ar` recibe pedidos de cualquier nombre, podés agregar una regla de límite de pedidos (Cloudflare → `shots.ar` → **Security** → **WAF** → **Rate limiting rules**) para esa zona. Es una decisión tuya; la app no la necesita para funcionar.
+
 ### Paso 3b. Ponerle a tu estudio el nombre `pato` (desde tu panel, sin PR)
 
 **Hacelo apenas termine el Deploy del paso 3, antes del paso 4 y de cualquier redirección (paso 7).** Tu estudio nació con el subdominio provisorio `studio`; el definitivo es `pato`.
@@ -443,7 +447,8 @@ Seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "multi-
 
 1. Abrí `https://pato.shots.ar/admin`. Tiene que aparecer **la pantalla de inicio de sesión de Cloudflare Access** (pide tu email y te manda un código, o te deja pasar con Google, según cómo lo configuraste). Entrá con tu email. Ves tu panel y tus galerías de siempre.
 2. Abrí una galería pública y una foto: `https://pato.shots.ar/<tu-galería>`.
-3. Entrá a **Ajustes** (menú del panel; dirección `https://pato.shots.ar/admin/setup`). En la sección de Google, tocá **Reconectar**. Se abre Google: elegí tu cuenta, aceptá el permiso de **solo lectura** y volvés a `https://pato.shots.ar/admin` con un aviso de "conectado".
+3. Entrá a **Ajustes** (menú del panel; dirección `https://pato.shots.ar/admin/setup`). En la sección de Google, tocá **Reconectar**. Se abre Google: elegí tu cuenta, aceptá el permiso de **solo lectura** y volvés a **`https://gallery.381studios.ar/admin`** (la dirección vieja, no `pato.shots.ar`) con un aviso de "conectado". Es lo esperado: tu estudio vuelve a la dirección guardada como pública (`PUBLIC_ORIGIN`) hasta el PR posterior "dirección pública" del paso 7. Después podés seguir en `https://pato.shots.ar/admin`.
+   **Vas a ver una vez más la pantalla de inicio de sesión de Cloudflare Access, ahora en `app.shots.ar`** (la sesión de Access es por dirección y la vuelta de Google entra por `app.shots.ar`): entrá con el mismo email. El intento de conexión vale 10 minutos; si tardás más, repetí **Reconectar**.
 4. En **Ajustes** tiene que decir **Conectado**; la última sincronización se actualiza en uno o dos minutos.
 
 **Si falla:** pantalla de error de Google "redirect_uri_mismatch" o "400" = la dirección del paso 2d está mal escrita o Google todavía no la aplicó (esperá 5 minutos y probá); "401" = tu email no está en la política de Access (2c). **No sigas** hasta que ande. **Deshacer:** el paso 3.
@@ -544,7 +549,7 @@ Solo si algo salió mal con los **datos** (por ejemplo una migración rota). **A
 | Si fallás en… | Volvé así (todo con clics) |
 | --- | --- |
 | Paso 2 (Cloudflare/Google) | Cada alta se borra donde la creaste (registro DNS, hostnames de Access, fila del token, URI de Google). Tu sitio actual no cambió. |
-| Paso 3 | Pedí a Claude el PR que revierte el paso 3 y hacé Merge; esperá **Actions → Deploy** en verde. Vuelve el modo de un solo estudio. |
+| Paso 3 | Pedí a Claude el PR que revierte el paso 3 y hacé Merge; esperá **Actions → Deploy** en verde. Después borrá a mano las rutas `*.shots.ar/*` y `app.shots.ar/*` (Workers & Pages → tu Worker → Settings → Domains & Routes): no está comprobado que wrangler las saque. Vuelve el modo de un solo estudio. |
 | Paso 3b | En **Estudios**, el mismo campo **Subdominio** con el valor anterior (`studio`) y **Guardar** (entrás por `gallery.381studios.ar/admin/tenants`). |
 | Paso 5 | **Estudios** → **Quitar** junto a tu email (seguís entrando por `ADMIN_EMAIL`). |
 | Paso 6 | Copiar es seguro de repetir. Borrar lo viejo no se deshace; las imágenes se regeneran desde Drive. |
