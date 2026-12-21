@@ -30,7 +30,7 @@ export function AdminLangToggle() {
   const revalidator = useRevalidator();
   // Optimistic choice while the loaders re-run in the new language.
   const [pending, setPending] = useState<Lang | null>(null);
-  const busy = pending !== null || revalidator.state === "loading";
+  const busy = pending !== null;
   const shown = pending ?? lang;
 
   function pick(next: Lang) {
