@@ -16,7 +16,7 @@ export function HomeSection({
 }) {
   const t = useT();
   // Not offered while the home query would hide the gallery anyway.
-  const homeBlocked = g.hasPin || g.status !== "published";
+  const homeBlocked = g.hasPin || g.clientPinned || g.status !== "published";
 
   return (
     <Section title={t("admin.edit.section.home")} help="albums-home">
@@ -43,7 +43,7 @@ export function HomeSection({
               {t("admin.edit.home.label")}
             </label>
             <p id="show-on-home-hint" className="text-small text-grey-600">
-              {g.hasPin
+              {g.hasPin || g.clientPinned
                 ? t("admin.edit.home.hintPin")
                 : g.status !== "published"
                   ? t("admin.edit.home.hintUnpublished")
