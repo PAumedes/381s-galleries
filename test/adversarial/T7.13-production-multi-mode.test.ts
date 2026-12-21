@@ -60,7 +60,7 @@ describe("T7.13 gallery.381studios.ar behaves like legacy mode", () => {
         },
       },
     } as unknown as Env;
-    let status: number | "threw" = "threw";
+    let status: number | "threw";
     try {
       status = (await callWith(broken, "https://gallery.381studios.ar/"))
         .status;
