@@ -18,7 +18,7 @@ import { migrateDb, resetTables } from "./support/d1";
 import { parseWrangler } from "./support/wrangler-config";
 
 /**
- * "Public address" change (DEPLOY.md step 7b): with the production vars exactly
+ * "Public address" change (DEPLOY.md step 6b): with the production vars exactly
  * as wrangler.jsonc declares them, every link / QR / print card / OG / root
  * origin of every kind of tenant carries ITS canonical origin, whatever host
  * the visitor or the admin is browsing from. Tenant #1's is pato.shots.ar; its
@@ -128,10 +128,39 @@ describe("the old host keeps working", () => {
     expect(r.status).toBe(301);
     expect(r.headers.get("Location")).toBe("https://pato.shots.ar/boda?x=1");
   });
-  it("Connect Google returns tenant #1 to the new address", async () => {
+  it("Connect Google returns tenant #1 to the new address once its subdomain is pato", async () => {
+    const req = new Request("https://app.shots.ar/admin/google/callback");
+    await env.DB.prepare("UPDATE tenants SET subdomain = 'pato' WHERE id = ?1")
+      .bind(TENANT_1_ID)
+      .run();
+    try {
+      expect(await tenantReturnOrigin(prod, TENANT_1_ID, req)).toBe(
+        "https://pato.shots.ar",
+      );
+    } finally {
+      await env.DB.prepare(
+        "UPDATE tenants SET subdomain = 'studio' WHERE id = ?1",
+      )
+        .bind(TENANT_1_ID)
+        .run();
+    }
+  });
+  it("before the rename (subdomain still studio) it returns to the host that resolves, never to a 404", async () => {
     const req = new Request("https://app.shots.ar/admin/google/callback");
     expect(await tenantReturnOrigin(prod, TENANT_1_ID, req)).toBe(
-      "https://pato.shots.ar",
+      "https://gallery.381studios.ar",
+    );
+  });
+});
+
+describe("canonical origin self-heals (merge before the rename, later rename)", () => {
+  const T = { id: TENANT_1_ID, customHost: "gallery.381studios.ar" };
+  it("a subdomain that is not PUBLIC_ORIGIN's falls to the custom host, then to its own subdomain", () => {
+    expect(canonicalOrigin(prod, { ...T, subdomain: "studio" })).toBe(
+      "https://gallery.381studios.ar",
+    );
+    expect(canonicalOrigin(prod, { id: TENANT_1_ID, subdomain: "foo" })).toBe(
+      "https://foo.shots.ar",
     );
   });
 });
