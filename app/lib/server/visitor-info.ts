@@ -9,6 +9,7 @@ import { TENANT_1_ID } from "../constants";
 import { wellFormed } from "../text";
 import { subdomainOrigin } from "./public-url";
 import { forPlatform } from "./tenant-db";
+import { parseBaseDomains } from "./tenant-host";
 import { hashIp } from "./crypto";
 import { clientIpHash, type AccessEnv } from "./access";
 import { parseUserAgent, type Device } from "./user-agent";
@@ -135,8 +136,15 @@ function scrubIps(v: string | null | undefined): string | null | undefined {
 const OWN_HOSTS_TTL_MS = 60_000;
 let ownHostsCache: { at: number; hosts: string[] } | undefined;
 
+/** Forget the cached own hosts (tests). */
+export function clearOwnHostsCache(): void {
+  ownHostsCache = undefined;
+}
+
 /** Hosts tenant #1 answers on, besides the request's own and PUBLIC_ORIGIN's (its old custom host, its subdomain). */
 async function tenantOneHosts(env: VisitorEnv): Promise<string[]> {
+  // Legacy single-tenant mode: no host comes of the row, so no query.
+  if (parseBaseDomains(env.TENANT_BASE_DOMAIN) === null) return [];
   const hit = ownHostsCache;
   if (hit && Date.now() - hit.at < OWN_HOSTS_TTL_MS) return hit.hosts;
   try {

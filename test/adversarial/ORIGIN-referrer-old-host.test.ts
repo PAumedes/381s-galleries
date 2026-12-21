@@ -12,7 +12,11 @@ describe("ORIGIN: a referrer from the tenant's own old custom host is not extern
       new Request("https://pato.shots.ar/boda", {
         headers: { Referer: "https://gallery.381studios.ar/boda" },
       }),
-      { ...env, PUBLIC_ORIGIN: "https://pato.shots.ar" } as never,
+      {
+        ...env,
+        PUBLIC_ORIGIN: "https://pato.shots.ar",
+        TENANT_BASE_DOMAIN: "shots.ar", // multi-tenant mode: the row is data
+      } as never,
       "g1",
     );
     expect(info.referrerHost).toBeNull();
