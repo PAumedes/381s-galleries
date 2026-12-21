@@ -49,7 +49,9 @@ describe("LANG adversarial", () => {
 
   it("an unrelated revalidation does not disable the toggle nor announce a language change", async () => {
     const { release } = setup();
-    fireEvent.click(await screen.findByRole("button", { name: "other-refresh" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "other-refresh" }),
+    );
     await screen.findByRole("group");
     expect(screen.getByRole("status").textContent).toBe("");
     expect(
