@@ -56,7 +56,8 @@ export function parseCustomHost(
 ): Parsed<string | null> {
   const host = asciiLower(raw.trim());
   if (host === "") return ok(null);
-  if (!HOST_CHARS.test(host) || !host.includes(".")) return refuse("invalid");
+  if (!HOST_CHARS.test(host) || !host.includes(".") || host.endsWith("."))
+    return refuse("invalid");
   if (NUMERIC_LABEL.test(host.slice(host.lastIndexOf(".") + 1)))
     return refuse("invalid");
   const kind = classifyHost(host, ctx.baseDomains).kind;

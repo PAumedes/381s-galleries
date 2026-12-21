@@ -283,7 +283,7 @@ Solo para **el dueño de la plataforma**: los admins del estudio #1 (sus filas d
 
 > **Este recorrido está pensado para hacerlo sin abrir nunca una terminal.** Todo es hacer clic en GitHub, Cloudflare, Google y en tu propio panel. Los cambios de configuración (rutas, variables) **no los editás vos**: le pedís a Claude que prepare un *pull request* y vos solo apretás **Merge** (ver "Cómo se hace un cambio de configuración"). Los comandos de consola quedan al final de cada tema, solo en una nota "Alternativa para quien usa terminal".
 
-Para qué sirve: que tu estudio pase de `gallery.381studios.ar` a `<tu-nombre>.shots.ar` (por ejemplo `studio.shots.ar`), que `gallery.381studios.ar` siga vivo **solo para redirigir** (los links que ya mandaste a tus clientes siguen funcionando), y después crear las cuentas de las otras cuatro personas. **Hacelo en este orden y no saltees pasos.** Cada paso dice qué hacer, cómo comprobar que salió bien y cómo deshacerlo. **No pases al paso siguiente si la comprobación falla.**
+Para qué sirve: que tu estudio pase de `gallery.381studios.ar` a `<tu-nombre>.shots.ar` (el tuyo va a ser `pato.shots.ar`), que `gallery.381studios.ar` siga vivo **solo para redirigir** (los links que ya mandaste a tus clientes siguen funcionando), y después crear las cuentas de las otras cuatro personas. **Hacelo en este orden y no saltees pasos.** Cada paso dice qué hacer, cómo comprobar que salió bien y cómo deshacerlo. **No pases al paso siguiente si la comprobación falla.**
 
 ### Antes de empezar (una página)
 
@@ -312,7 +312,7 @@ Tildá cada línea. Si algo no es verdad, resolvelo primero.
 - **Time Travel:** la función de Cloudflare que guarda el historial de tu base de datos para poder volver atrás.
 - **Base de datos (D1):** donde la app guarda galerías, clientes, ajustes y visitas (tus fotos originales no: esas están en tu Drive).
 - **DNS / registro DNS:** la agenda de direcciones de internet; un registro dice "este nombre va a este lugar".
-- **Registro comodín (`*`):** un registro DNS que vale para cualquier nombre delante de `shots.ar` (`ana.shots.ar`, `studio.shots.ar`, etc.).
+- **Registro comodín (`*`):** un registro DNS que vale para cualquier nombre delante de `shots.ar` (`ana.shots.ar`, `pato.shots.ar`, etc.).
 - **Worker:** el programa de tu galería, que corre dentro de Cloudflare.
 - **Ruta del Worker (Worker route):** la regla que le dice a Cloudflare "los pedidos a esta dirección los atiende mi Worker".
 - **Cloudflare Access:** el portero que pide iniciar sesión antes de dejar entrar a `/admin`.
@@ -411,23 +411,44 @@ No editás ningún archivo. Cada vez:
 
 Seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "multi-cuenta"**.
 
-**Qué cambia este PR (todo en `wrangler.jsonc`; tiene que ser solo esto):**
+**Qué cambia este PR (en `wrangler.jsonc`, solo esto):**
 
 - [ ] En `routes`: **se agregan** dos rutas de Worker (las que ya estaban no se tocan): `*.shots.ar/*` y `app.shots.ar/*`, ambas con la zona `shots.ar`.
 - [ ] En `vars`: se agrega `TENANT_BASE_DOMAIN` = `shots.ar`.
 - [ ] En `vars`: se agrega `OAUTH_CALLBACK_ORIGIN` = `https://app.shots.ar`.
 - [ ] **No** aparecen `LEGACY_HOST_REDIRECT` ni `TOKEN_V2_TENANT1` (vienen en los pasos 7 y 8).
-- [ ] Ningún otro archivo cambia.
+- [ ] Ningún otro archivo **de la aplicación** cambia. Además de `wrangler.jsonc`, este PR trae solo archivos que no cambian el sitio: pruebas automáticas (`test/…`, `vitest.config.ts`) y esta guía (`DEPLOY.md`).
 
-**Efecto inmediato:** tu sitio viejo **sigue andando igual**: `gallery.381studios.ar` sigue siendo tu estudio. Lo único que cambia: Conectar Google ahora vuelve por `app.shots.ar`, y las páginas del sitio viejo y de `studio.shots.ar` funcionan las dos. Aparece el menú **Estudios** en tu panel.
+**Efecto inmediato:** tu sitio viejo **sigue andando igual**: `gallery.381studios.ar` sigue siendo tu estudio (el sistema lo reconoce por su dominio propio, que ya está guardado en tu estudio). Lo único que cambia: Conectar Google ahora vuelve por `app.shots.ar`, y las páginas del sitio viejo y de tu dirección nueva funcionan las dos (hasta el paso 3b, tu estudio todavía tiene el subdominio provisorio `studio`: `studio.shots.ar`). Aparece el menú **Estudios** en tu panel. Cualquier otro nombre de `shots.ar` (por ejemplo `nadie.shots.ar`) contesta "Not found" (404), igual que `app.shots.ar` salvo la vuelta de Google.
 
-**Comprobá:** (1) **Actions → Deploy** con tilde verde; (2) abrí `https://gallery.381studios.ar/` en el navegador: sale tu portada de siempre; (3) abrí `https://studio.shots.ar/`: sale **la misma** portada. **Deshacer:** pedile a Claude el PR que **revierte** el del paso 3 (saca esas tres líneas) y hacé Merge: todo vuelve a ser un solo estudio.
+**Comprobá:** (1) **Actions → Deploy** con tilde verde; (2) abrí `https://gallery.381studios.ar/` en el navegador: sale tu portada de siempre; (3) abrí `https://studio.shots.ar/` (el nombre provisorio): sale **la misma** portada. **Deshacer:** pedile a Claude el PR que **revierte** el del paso 3 (saca esas dos rutas y esas dos variables) y hacé Merge: todo vuelve a ser un solo estudio.
 
-### Paso 4. Comprobar `studio.shots.ar` y volver a conectar Google
+> **Después de revertir, borrá también las dos rutas a mano:** en Cloudflare → **Workers & Pages** → tu Worker → **Settings** → **Domains & Routes**, borrá `*.shots.ar/*` y `app.shots.ar/*` (ícono de tacho). **No se comprobó si wrangler las borra solo al desplegar el revert**, y si quedan, el Worker (ya en modo de un solo estudio) respondería con tu estudio en **cualquier** nombre de `shots.ar`.
 
-1. Abrí `https://studio.shots.ar/admin`. Tiene que aparecer **la pantalla de inicio de sesión de Cloudflare Access** (pide tu email y te manda un código, o te deja pasar con Google, según cómo lo configuraste). Entrá con tu email. Ves tu panel y tus galerías de siempre.
-2. Abrí una galería pública y una foto: `https://studio.shots.ar/<tu-galería>`.
-3. Entrá a **Ajustes** (menú del panel; dirección `https://studio.shots.ar/admin/setup`). En la sección de Google, tocá **Reconectar**. Se abre Google: elegí tu cuenta, aceptá el permiso de **solo lectura** y volvés a `https://studio.shots.ar/admin` con un aviso de "conectado".
+> **Opcional, más adelante (no hace falta):** como `*.shots.ar` recibe pedidos de cualquier nombre, podés agregar una regla de límite de pedidos (Cloudflare → `shots.ar` → **Security** → **WAF** → **Rate limiting rules**) para esa zona. Es una decisión tuya; la app no la necesita para funcionar.
+
+### Paso 3b. Ponerle a tu estudio el nombre `pato` (desde tu panel, sin PR)
+
+**Hacelo apenas termine el Deploy del paso 3, antes del paso 4 y de cualquier redirección (paso 7).** Tu estudio nació con el subdominio provisorio `studio`; el definitivo es `pato`.
+
+1. Abrí `https://gallery.381studios.ar/admin/tenants` (el **host viejo**: sigue siendo tu estudio, así que no te quedás afuera). Cloudflare Access te pide el email como siempre.
+2. En la lista de tarjetas, buscá la que lleva la etiqueta **Tu estudio** (la tuya; si solo hay una, es esa). Bajá hasta la sección **Datos del estudio**.
+3. En el campo **Subdominio** reemplazá `studio` por `pato` (una sola palabra, minúsculas, sin `.shots.ar`). Debajo, el texto de ayuda dice *"Cambiarlo rompe los links que ya compartieron: dejan de abrir."*: solo afecta a los links que usen `studio.shots.ar`, y todavía no mandaste ninguno (los de tus clientes usan `gallery.381studios.ar`, que no cambia).
+4. Dejá **Dominio propio** como está (el del estudio principal no se cambia desde esa pantalla) y tocá **Guardar**. Sale el aviso *"Cambios guardados."*. Cada servidor tarda **hasta 60 segundos** en enterarse del cambio.
+5. Abrí `https://pato.shots.ar/admin`: Access te pide el email y entrás a tu panel de siempre.
+
+**Qué pasa con `studio.shots.ar`:** deja de funcionar (contesta "Not found", 404) en cuanto se enteran los servidores (hasta 60 s): el subdominio pertenece a un solo estudio y ahora es `pato`.
+
+**Por qué no te podés quedar afuera:** tu acceso al panel se decide por el **estudio** (su identificador interno), no por el nombre de la dirección, y por tu email (`ADMIN_EMAIL` más la lista de administradores); Access ya cubre `*.shots.ar` (paso 2c), así que `pato.shots.ar/admin` pasa por el mismo portero. Las cookies son por dirección: `gallery.381studios.ar` no se toca. Si `pato.shots.ar` no abriera, seguís entrando por `gallery.381studios.ar/admin/tenants` y corregís el subdominio.
+
+**Comprobá:** `https://pato.shots.ar/admin` muestra tu panel y `https://pato.shots.ar/` tu portada. **Deshacer:** la misma pantalla, el mismo campo, otra vez el valor anterior.
+
+### Paso 4. Comprobar `pato.shots.ar` y volver a conectar Google
+
+1. Abrí `https://pato.shots.ar/admin`. Tiene que aparecer **la pantalla de inicio de sesión de Cloudflare Access** (pide tu email y te manda un código, o te deja pasar con Google, según cómo lo configuraste). Entrá con tu email. Ves tu panel y tus galerías de siempre.
+2. Abrí una galería pública y una foto: `https://pato.shots.ar/<tu-galería>`.
+3. Entrá a **Ajustes** (menú del panel; dirección `https://pato.shots.ar/admin/setup`). En la sección de Google, tocá **Reconectar**. Se abre Google: elegí tu cuenta, aceptá el permiso de **solo lectura** y volvés a **`https://gallery.381studios.ar/admin`** (la dirección vieja, no `pato.shots.ar`) con un aviso de "conectado". Es lo esperado: tu estudio vuelve a la dirección guardada como pública (`PUBLIC_ORIGIN`) hasta el PR posterior "dirección pública" del paso 7. Después podés seguir en `https://pato.shots.ar/admin`.
+   **Vas a ver una vez más la pantalla de inicio de sesión de Cloudflare Access, ahora en `app.shots.ar`** (la sesión de Access es por dirección y la vuelta de Google entra por `app.shots.ar`): entrá con el mismo email. El intento de conexión vale 10 minutos; si tardás más, repetí **Reconectar**.
 4. En **Ajustes** tiene que decir **Conectado**; la última sincronización se actualiza en uno o dos minutos.
 
 **Si falla:** pantalla de error de Google "redirect_uri_mismatch" o "400" = la dirección del paso 2d está mal escrita o Google todavía no la aplicó (esperá 5 minutos y probá); "401" = tu email no está en la política de Access (2c). **No sigas** hasta que ande. **Deshacer:** el paso 3.
@@ -436,7 +457,7 @@ Seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "multi-
 
 **Por qué ahora y no antes:** la pantalla **Estudios** solo existe con el modo multi-cuenta (paso 3). **Y no es obligatorio para entrar:** hoy ya entrás porque tu email es `ADMIN_EMAIL` (un valor guardado en el sistema), y eso sigue valiendo siempre en tu estudio. Agregarte también a la lista es una segunda puerta para no depender de un solo camino.
 
-1. En el menú de tu panel, tocá **Estudios** (o abrí `https://studio.shots.ar/admin/tenants`). **Solo vos la ves**, entrando por la dirección de tu estudio (`studio.shots.ar` o `gallery.381studios.ar`).
+1. En el menú de tu panel, tocá **Estudios** (o abrí `https://pato.shots.ar/admin/tenants`). **Solo vos la ves**, entrando por la dirección de tu estudio (`pato.shots.ar` o `gallery.381studios.ar`).
 2. Vas a ver una lista de tarjetas, una por estudio; por ahora hay una sola: la tuya, marcada con la etiqueta **TU ESTUDIO**. La tarjeta muestra arriba: *Dirección*, *Galerías: N (sin tope)*, *Google conectado: sí* y *Administradores: N* (probablemente 0).
 3. Bajando dentro de la tarjeta, la sección **Administradores** dice: *"El mail configurado como dueño (ADMIN_EMAIL) siempre entra al estudio principal."* y *"Además de acá, la persona tiene que estar en la política de Cloudflare Access."* Después hay un campo **Email** y un botón **Agregar**.
 4. Escribí tu email en minúsculas y tocá **Agregar**. Aparece el aviso *"Administrador agregado."* y el contador de administradores sube a 1; tu email queda listado con un botón **Quitar**.
@@ -445,7 +466,7 @@ Seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "multi-
 
 ### Paso 6. Imágenes guardadas: copiar y después borrar las viejas (T7.3, desde botones de la app)
 
-Esto se hace **dentro de tu panel**, sin consola. Abrí **Ajustes** (`https://studio.shots.ar/admin/setup`) y bajá hasta la sección **"Mantenimiento: archivos de la versión anterior"** (solo la ves en tu estudio).
+Esto se hace **dentro de tu panel**, sin consola. Abrí **Ajustes** (`https://pato.shots.ar/admin/setup`) y bajá hasta la sección **"Mantenimiento: archivos de la versión anterior"** (solo la ves en tu estudio).
 
 1. **Botón "Paso 1: copiar archivos".** Tocalo. La página sigue sola de a tandas y va mostrando "Revisados N archivos. Copiados N, ya estaban N, con error N". No borra nada. Cuando termina muestra: *"Listo: copiados N… Pendientes (con error): N. Requieren atención: N."* Qué significa cada número:
    - **Copiados:** archivos que se pasaron ahora al lugar nuevo.
@@ -469,17 +490,17 @@ Esto se hace **dentro de tu panel**, sin consola. Abrí **Ajustes** (`https://st
 - [ ] En `vars`: se agrega `LEGACY_HOST_REDIRECT` = `1` (exactamente `1`).
 - [ ] Nada más cambia.
 
-**Qué hace:** cualquier link de `gallery.381studios.ar/lo-que-sea` te lleva (redirección permanente, 308) a `studio.shots.ar/lo-que-sea`. Los links que ya mandaste a tus clientes siguen funcionando. La dirección de destino sale de tu estudio guardado en la base, nunca de lo que mande el navegador. Solo se redirige el host viejo de **tu** estudio. Un formulario enviado al host viejo (que no sea una visita normal) recibe "421 Misdirected Request": se pierde ese envío y hay que recargar la página. El callback de Google en el host viejo no se redirige mientras sea el callback fijo (con `OAUTH_CALLBACK_ORIGIN` puesto en el paso 3 ya no lo es; entonces también se redirige).
+**Qué hace:** cualquier link de `gallery.381studios.ar/lo-que-sea` te lleva (redirección permanente, 308) a `pato.shots.ar/lo-que-sea`. Los links que ya mandaste a tus clientes siguen funcionando. La dirección de destino sale de tu estudio guardado en la base, nunca de lo que mande el navegador. Solo se redirige el host viejo de **tu** estudio. Un formulario enviado al host viejo (que no sea una visita normal) recibe "421 Misdirected Request": se pierde ese envío y hay que recargar la página. El callback de Google en el host viejo no se redirige mientras sea el callback fijo (con `OAUTH_CALLBACK_ORIGIN` puesto en el paso 3 ya no lo es; entonces también se redirige).
 
 **Qué no se redirige:** `/manifest.webmanifest` se sigue sirviendo en el host viejo (un redireccionamiento a otro origen rompe la instalación de la app en el teléfono). Los **archivos estáticos** (`/assets/*`, `favicon`, `robots.txt`) los contesta Cloudflare antes del Worker, así que tampoco se redirigen (no afecta a los links de galerías).
 
-**Lo que NO se mantiene al cambiar de host:** las cookies son por host. Un cliente que ya había puesto su PIN en `gallery.381studios.ar` **tiene que ponerlo otra vez** en `studio.shots.ar`; los "favoritos" guardados en su navegador y tu sesión del admin tampoco pasan (volvés a entrar por Access). Las descargas y links con firma siguen valiendo si no vencieron.
+**Lo que NO se mantiene al cambiar de host:** las cookies son por host. Un cliente que ya había puesto su PIN en `gallery.381studios.ar` **tiene que ponerlo otra vez** en `pato.shots.ar`; los "favoritos" guardados en su navegador y tu sesión del admin tampoco pasan (volvés a entrar por Access). Las descargas y links con firma siguen valiendo si no vencieron.
 
-**Comprobá:** (1) **Actions → Deploy** en verde; (2) abrí una **ventana privada** del navegador y pegá un link viejo real: la barra de direcciones termina en `studio.shots.ar/...` y abre la galería. **Deshacer:** pedile a Claude el PR que quita `LEGACY_HOST_REDIRECT` (o lo pone en `0`) y hacé Merge. Los navegadores no recuerdan la redirección (se manda sin caché): el efecto desaparece en el siguiente pedido.
+**Comprobá:** (1) **Actions → Deploy** en verde; (2) abrí una **ventana privada** del navegador y pegá un link viejo real: la barra de direcciones termina en `pato.shots.ar/...` y abre la galería. **Deshacer:** pedile a Claude el PR que quita `LEGACY_HOST_REDIRECT` (o lo pone en `0`) y hacé Merge. Los navegadores no recuerdan la redirección (se manda sin caché): el efecto desaparece en el siguiente pedido.
 
-> **Alternativa para quien usa terminal:** `curl -I "https://gallery.381studios.ar/algo?x=1"` muestra `HTTP/2 308` y `location: https://studio.shots.ar/algo?x=1`.
+> **Alternativa para quien usa terminal:** `curl -I "https://gallery.381studios.ar/algo?x=1"` muestra `HTTP/2 308` y `location: https://pato.shots.ar/algo?x=1`.
 
-**Después (recomendado, en otro PR, "dirección pública"):** cambiar `PUBLIC_ORIGIN` a `https://studio.shots.ar` para que los links, el QR y la tarjeta que genera la app usen el host nuevo (y `session.381studios.ar` redirija en un solo salto). Qué cambia ese PR: **solo** el valor de `PUBLIC_ORIGIN` en `vars`. Antes de pedirlo, confirmá que `OAUTH_CALLBACK_ORIGIN` está puesto (paso 3): si no, el callback de Google se movería con `PUBLIC_ORIGIN`. **Deshacer:** un PR que devuelve `PUBLIC_ORIGIN` al valor anterior.
+**Después (recomendado, en otro PR, "dirección pública"):** cambiar `PUBLIC_ORIGIN` a `https://pato.shots.ar` para que los links, el QR y la tarjeta que genera la app usen el host nuevo (y `session.381studios.ar` redirija en un solo salto). Qué cambia ese PR: **solo** el valor de `PUBLIC_ORIGIN` en `vars`. Antes de pedirlo, confirmá que `OAUTH_CALLBACK_ORIGIN` está puesto (paso 3): si no, el callback de Google se movería con `PUBLIC_ORIGIN`. **Deshacer:** un PR que devuelve `PUBLIC_ORIGIN` al valor anterior.
 
 ### Paso 8. Formato nuevo de los tokens de Google de tu estudio (cambio de configuración: PR, solo cuando ya no haya vuelta atrás)
 
@@ -494,7 +515,7 @@ Pedí este PR **solamente** cuando el paso 7 lleve **días** funcionando y no pi
 
 ### Paso 9. Crear las otras cuatro cuentas
 
-Con tu estudio ya estable en `studio.shots.ar`, entrá a **Estudios** (`https://studio.shots.ar/admin/tenants`; solo vos la ves):
+Con tu estudio ya estable en `pato.shots.ar`, entrá a **Estudios** (`https://pato.shots.ar/admin/tenants`; solo vos la ves):
 
 1. En el bloque **Nuevo estudio**: **Nombre** y **Subdominio** (una sola palabra, sin tildes ni puntos; por ejemplo `ana`; quedará `ana.shots.ar`) → **Crear estudio**. Aparece el aviso *"Estudio «…» creado. Agregá un administrador para que pueda entrar."*
 2. En la tarjeta del estudio nuevo, sección **Administradores**: escribí el email de esa persona (minúsculas) → **Agregar**. Sin este paso la persona pasa Access pero el admin le contesta 401. Si querés ponerle un límite, en **Datos del estudio** completá **Tope de galerías** y tocá **Guardar**.
@@ -528,7 +549,8 @@ Solo si algo salió mal con los **datos** (por ejemplo una migración rota). **A
 | Si fallás en… | Volvé así (todo con clics) |
 | --- | --- |
 | Paso 2 (Cloudflare/Google) | Cada alta se borra donde la creaste (registro DNS, hostnames de Access, fila del token, URI de Google). Tu sitio actual no cambió. |
-| Paso 3 | Pedí a Claude el PR que revierte el paso 3 y hacé Merge; esperá **Actions → Deploy** en verde. Vuelve el modo de un solo estudio. |
+| Paso 3 | Pedí a Claude el PR que revierte el paso 3 y hacé Merge; esperá **Actions → Deploy** en verde. Después borrá a mano las rutas `*.shots.ar/*` y `app.shots.ar/*` (Workers & Pages → tu Worker → Settings → Domains & Routes): no está comprobado que wrangler las saque. Vuelve el modo de un solo estudio. |
+| Paso 3b | En **Estudios**, el mismo campo **Subdominio** con el valor anterior (`studio`) y **Guardar** (entrás por `gallery.381studios.ar/admin/tenants`). |
 | Paso 5 | **Estudios** → **Quitar** junto a tu email (seguís entrando por `ADMIN_EMAIL`). |
 | Paso 6 | Copiar es seguro de repetir. Borrar lo viejo no se deshace; las imágenes se regeneran desde Drive. |
 | Paso 7 | PR que quita `LEGACY_HOST_REDIRECT`; Merge. El host viejo vuelve a servir el sitio entero. |

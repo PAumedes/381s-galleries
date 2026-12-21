@@ -118,7 +118,7 @@ describe("T7.1 resolveTenant: multi-tenant mode", () => {
     "sub.bob.example.org",
     "unknown.example.net",
     "",
-    "alice.shots.ar.",
+    "alice.shots.ar..",
     "al_ice.shots.ar",
     "аlice.shots.ar",
   ])("unknown: %j", async (h) => {
@@ -185,6 +185,14 @@ describe("T7.1 resolveTenant: D1 cost and cache", () => {
       SLUG_LOADER_D1_QUERIES + TENANT_LOOKUP_D1_QUERIES,
     ).toBeLessThanOrEqual(D1_FREE_QUERIES_PER_INVOCATION - INVOCATION_SAFETY);
   });
+  it("a trailing dot resolves to the same tenant (FQDN form)", async () => {
+    expect(await resolveTenant(base(), "alice.shots.ar.")).toMatchObject({
+      tenant: { id: ALICE },
+    });
+    expect(await resolveTenant(base(), "bob.example.org.")).toMatchObject({
+      tenant: { id: BOB },
+    });
+  });
   it("custom host: one query, then cached", async () => {
     const m = meterD1(base());
     await resolveTenant(m.env, "bob.example.org");
@@ -196,7 +204,7 @@ describe("T7.1 resolveTenant: D1 cost and cache", () => {
     for (const h of [
       "",
       "a b.shots.ar",
-      "alice.shots.ar.",
+      "alice.shots.ar..",
       "аlice.shots.ar",
       "x".repeat(300),
     ])
@@ -249,5 +257,67 @@ describe("T7.1 resolveTenant: D1 cost and cache", () => {
   it("the positive cache is bounded too", async () => {
     expect(POSITIVE_CACHE_MAX).toBeGreaterThanOrEqual(5);
     expect(POSITIVE_CACHE_MAX).toBeLessThanOrEqual(256);
+  });
+});
+
+describe("T7.13 resolveTenant: lookup failures and label shape", () => {
+  const failing = (over: Partial<Env> = {}): Env =>
+    base({
+      DB: {
+        prepare() {
+          throw new Error("D1 unavailable");
+        },
+      } as unknown as D1Database,
+      ...over,
+    });
+  it("a failed lookup is 'unavailable' and is not cached as a miss", async () => {
+    const t0 = Date.now();
+    expect(await resolveTenant(failing(), "alice.shots.ar", t0)).toBe(
+      "unavailable",
+    );
+    // The database is back: the very next call finds the tenant (no negative entry).
+    expect(await resolveTenant(base(), "alice.shots.ar", t0 + 1)).toMatchObject(
+      {
+        tenant: { id: ALICE },
+      },
+    );
+  });
+  it("a failed lookup serves a stale positive entry instead", async () => {
+    const t0 = Date.now();
+    await resolveTenant(base(), "alice.shots.ar", t0);
+    const late = t0 + POSITIVE_TTL_MS + 1;
+    expect(
+      await resolveTenant(failing(), "alice.shots.ar", late),
+    ).toMatchObject({ tenant: { id: ALICE } });
+    // Stale is only a fallback: with the database back, the row is read again.
+    const m = meterD1(env);
+    await resolveTenant(base({ DB: m.env.DB }), "alice.shots.ar", late + 1);
+    expect(m.used()).toBe(TENANT_LOOKUP_D1_QUERIES);
+  });
+  it("700 distinct long or malformed labels make no query", async () => {
+    const m = meterD1(env);
+    const e = base({ DB: m.env.DB });
+    for (let i = 0; i < 700; i++) {
+      // Over 32 characters, or the IDN form (`xx--`) the tenant forms refuse.
+      const label = i % 2 ? `${"a".repeat(33)}${i}` : `ab--c${i}`;
+      const host = `${label}.shots.ar`;
+      expect(await resolveTenant(e, host)).toBe("unknown");
+    }
+    expect(m.used()).toBe(0);
+  });
+  it("a valid-shaped unknown label queries once and is negative-cached", async () => {
+    const m = meterD1(env);
+    const e = base({ DB: m.env.DB });
+    expect(await resolveTenant(e, "nobody-here.shots.ar")).toBe("unknown");
+    expect(await resolveTenant(e, "nobody-here.shots.ar")).toBe("unknown");
+    expect(m.used()).toBe(TENANT_LOOKUP_D1_QUERIES);
+  });
+  it("a 32-char label is looked up, a 33-char one is not", async () => {
+    const m = meterD1(env);
+    const e = base({ DB: m.env.DB });
+    await resolveTenant(e, `${"a".repeat(32)}.shots.ar`);
+    expect(m.used()).toBe(TENANT_LOOKUP_D1_QUERIES);
+    await resolveTenant(e, `${"a".repeat(33)}.shots.ar`);
+    expect(m.used()).toBe(TENANT_LOOKUP_D1_QUERIES);
   });
 });

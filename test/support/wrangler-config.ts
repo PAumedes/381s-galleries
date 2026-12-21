@@ -1,9 +1,16 @@
-export type Route = { pattern: string; custom_domain: boolean };
+export type Route = {
+  pattern: string;
+  custom_domain?: boolean;
+  /** Worker route on a zone (wildcards allowed), the multi-tenant `*.<base>/*`. */
+  zone_name?: string;
+};
 export type HostConfig = {
   routes: Route[];
   vars: {
     PUBLIC_ORIGIN: string;
     LEGACY_HOSTS?: string;
+    TENANT_BASE_DOMAIN?: string;
+    OAUTH_CALLBACK_ORIGIN?: string;
     STUDIO_NAME: string;
     TIMEZONE?: string;
   };
@@ -72,6 +79,32 @@ function canonicalHost(origin: unknown): string | null {
   }
 }
 
+/**
+ * Routes that are not custom domains (T7.9): only with TENANT_BASE_DOMAIN, on
+ * its zone and under it; the wildcard is required, and so is the callback
+ * host's own route when OAUTH_CALLBACK_ORIGIN is under the base domain.
+ */
+function zoneRouteProblems(c: HostConfig, zoneRoutes: Route[]): string[] {
+  const base = (c.vars.TENANT_BASE_DOMAIN ?? "").trim().toLowerCase();
+  if (zoneRoutes.length === 0 && base === "") return [];
+  if (base === "") return ["zone routes need TENANT_BASE_DOMAIN"];
+  const out: string[] = [];
+  for (const r of zoneRoutes) {
+    const host = normHost(r.pattern.replace(/\/\*$/, ""));
+    if (host !== `*.${base}` && !host.endsWith(`.${base}`))
+      out.push(`zone route ${r.pattern} is not under TENANT_BASE_DOMAIN`);
+    if (r.zone_name !== base)
+      out.push(`zone route ${r.pattern} needs zone_name ${base}`);
+  }
+  const has = (pattern: string) =>
+    zoneRoutes.some((r) => r.pattern === pattern);
+  if (!has(`*.${base}/*`)) out.push(`no route for *.${base}/*`);
+  const cb = canonicalHost(c.vars.OAUTH_CALLBACK_ORIGIN);
+  if (cb !== null && cb.endsWith(`.${base}`) && !has(`${cb}/*`))
+    out.push(`no route for ${cb}/*`);
+  return out;
+}
+
 /** Structural problems of a wrangler host config (owner- and fork-agnostic). */
 export function hostConfigProblems(c: HostConfig): string[] {
   const out: string[] = [];
@@ -84,8 +117,8 @@ export function hostConfigProblems(c: HostConfig): string[] {
   const domains = c.routes
     .filter((r) => r.custom_domain === true)
     .map((r) => normHost(r.pattern));
-  if (domains.length !== c.routes.length)
-    out.push("every route must be custom_domain: true");
+  const zoneRoutes = c.routes.filter((r) => r.custom_domain !== true);
+  out.push(...zoneRouteProblems(c, zoneRoutes));
   if (canon !== null && !domains.includes(canon))
     out.push("no route for the PUBLIC_ORIGIN host");
   const seen = new Set<string>();

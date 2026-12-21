@@ -239,11 +239,14 @@ describe("T7.10 oldHostRedirect: who is never redirected", () => {
       await oldHostRedirect(req("https://photos.bob.test/a"), on),
     ).toBeNull();
   });
-  it("an unknown host and a host with a trailing dot are not redirected", async () => {
+  it("an unknown host is not redirected; the FQDN form (one trailing dot) of the old host is the same host and redirects", async () => {
     expect(
       await oldHostRedirect(req("https://nobody.example/a"), on),
     ).toBeNull();
-    expect(await oldHostRedirect(req(`https://${OLD}./a`), on)).toBeNull();
+    const r = await oldHostRedirect(req(`https://${OLD}./a`), on);
+    expect(r?.status).toBe(308);
+    expect(r?.headers.get("Location")).toBe(`${NEW_ORIGIN}/a`);
+    expect(await oldHostRedirect(req(`https://${OLD}../a`), on)).toBeNull();
   });
   it("tenant #1 without a custom_host: nothing to redirect", async () => {
     await setTenant1("studio", null);

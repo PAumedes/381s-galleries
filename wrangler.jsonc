@@ -16,6 +16,10 @@
     { "pattern": "gallery.381studios.ar", "custom_domain": true },
     // Legacy host: still routed to the Worker so old links get redirected.
     { "pattern": "session.381studios.ar", "custom_domain": true },
+    // Multi-tenant (T7.9): every tenant subdomain, and the ONE OAuth callback
+    // host (also covered by the wildcard; listed so it stays routed on its own).
+    { "pattern": "*.shots.ar/*", "zone_name": "shots.ar" },
+    { "pattern": "app.shots.ar/*", "zone_name": "shots.ar" },
   ],
   // Admin-only JS (build/client/admin-assets) is never served publicly: Workers
   // Static Assets runs the Worker first for that path, and the Worker only
@@ -34,13 +38,16 @@
     "PUBLIC_ORIGIN": "https://gallery.381studios.ar",
     // Comma-separated hosts that 301 to PUBLIC_ORIGIN (unset = no redirect).
     "LEGACY_HOSTS": "session.381studios.ar",
+    // Multi-tenant mode (T7.1): the Host picks the tenant. Never leave it blank:
+    // a blank or whitespace value is multi-tenant with no valid domain, so every
+    // host answers 404 (fail closed); removing it returns to single-tenant mode.
+    "TENANT_BASE_DOMAIN": "shots.ar",
+    // The ONE origin Google redirects every tenant to (T7.5); register
+    // https://app.shots.ar/admin/google/callback in Google Cloud.
+    "OAUTH_CALLBACK_ORIGIN": "https://app.shots.ar",
     // LEGACY_HOST_REDIRECT ("1" exactly, T7.10) is deliberately NOT set: with
     // TENANT_BASE_DOMAIN it makes tenant #1's old custom_host redirect (308)
     // to its subdomain. See DEPLOY.md "Pasar a shots.ar".
-    // TENANT_BASE_DOMAIN (e.g. "shots.ar", T7.1) is deliberately NOT set: an
-    // ABSENT variable is legacy single-tenant mode. If you add it, never leave
-    // it blank: a blank or whitespace value is multi-tenant with no valid
-    // domain, so every host answers 404 (fail closed).
   },
   "d1_databases": [
     {

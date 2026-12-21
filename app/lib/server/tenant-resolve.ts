@@ -1,9 +1,11 @@
 import { classifyHost, parseBaseDomains } from "./tenant-host";
 import { forPlatform } from "./tenant-db";
 import { legacyTenant, type Tenant } from "./tenant";
+import { parseSubdomain } from "./admin-tenants/validate";
 
+/** "unavailable": the lookup itself failed (D1 error); never a statement about the host. */
 export type TenantResolution =
-  { tenant: Tenant } | "unknown" | "reserved" | "apex";
+  { tenant: Tenant } | "unknown" | "reserved" | "apex" | "unavailable";
 
 /** Found tenants are cached this long per isolate (a changed row shows up within it). */
 export const POSITIVE_TTL_MS = 60_000;
@@ -30,9 +32,16 @@ function cached(key: string, now: number): Entry | null {
     const e = m.get(key);
     if (!e) continue;
     if (e.expires > now) return e;
-    m.delete(key);
+    // An expired found-tenant stays (bounded by POSITIVE_CACHE_MAX) as the
+    // fallback when the next lookup fails; an expired miss is just dropped.
+    if (m === negative) m.delete(key);
   }
   return null;
+}
+
+/** An expired found-tenant, served only while the database is failing. */
+function stalePositive(key: string): Tenant | null {
+  return positive.get(key)?.tenant ?? null;
 }
 
 function remember(key: string, tenant: Tenant | null, now: number): void {
@@ -40,6 +49,8 @@ function remember(key: string, tenant: Tenant | null, now: number): void {
     ? ([positive, POSITIVE_CACHE_MAX, POSITIVE_TTL_MS] as const)
     : ([negative, NEGATIVE_CACHE_MAX, NEGATIVE_TTL_MS] as const);
   map.delete(key);
+  // A miss replaces any (expired) found-tenant: a removed row must not come back as "stale".
+  if (!tenant) positive.delete(key);
   // Map keeps insertion order: the first key is the oldest.
   while (map.size >= max) map.delete(map.keys().next().value as string);
   map.set(key, { tenant, expires: now + ttl });
@@ -105,12 +116,23 @@ export async function resolveTenant(
       return "unknown";
     case "label":
     case "external": {
+      // A label no tenant can have (the 0028 CHECK, the create/edit validator)
+      // never reaches the database: random labels cost no query.
+      if (c.kind === "label" && !parseSubdomain(c.label).ok) return "unknown";
       const by = c.kind === "label" ? "subdomain" : "custom_host";
       const value = c.kind === "label" ? c.label : c.host;
       const key = `${by}:${value}`;
       const hit = cached(key, now);
       if (hit) return hit.tenant ? { tenant: hit.tenant } : "unknown";
-      const tenant = await lookup(env, by, value);
+      let tenant: Tenant | null;
+      try {
+        tenant = await lookup(env, by, value);
+      } catch {
+        // D1 error: never remembered as a miss; the last known tenant of this
+        // host (even expired) beats an error page.
+        const stale = stalePositive(key);
+        return stale ? { tenant: stale } : "unavailable";
+      }
       remember(key, tenant, now);
       return tenant ? { tenant } : "unknown";
     }
