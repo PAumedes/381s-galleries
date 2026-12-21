@@ -34,8 +34,11 @@
     "STUDIO_NAME": "381 Studios",
     // IANA timezone of the studio (admin dates, expiry, CSV). Invalid = Buenos Aires.
     "TIMEZONE": "America/Argentina/Buenos_Aires",
-    // Canonical origin for public links/QR (never derived from the Host header).
-    "PUBLIC_ORIGIN": "https://gallery.381studios.ar",
+    // Canonical origin of tenant #1 for public links/QR/print card/OG (never
+    // derived from the Host header): its subdomain under TENANT_BASE_DOMAIN.
+    // Its old custom_host (gallery.381studios.ar) keeps serving; its route
+    // above stays. DEPLOY.md "Dirección pública".
+    "PUBLIC_ORIGIN": "https://pato.shots.ar",
     // Comma-separated hosts that 301 to PUBLIC_ORIGIN (unset = no redirect).
     "LEGACY_HOSTS": "session.381studios.ar",
     // Multi-tenant mode (T7.1): the Host picks the tenant. Never leave it blank:

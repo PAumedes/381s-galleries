@@ -154,11 +154,27 @@ const appFiles = import.meta.glob("../app/**/*.{ts,tsx,css}", {
   eager: true,
 }) as Record<string, string>;
 
+/** A single-tenant (fork) shape: canonical host and legacy host, both custom domains. */
+const single = (): HostConfig => ({
+  routes: [
+    { pattern: "galeria.estudio.example", custom_domain: true },
+    { pattern: "vieja.estudio.example", custom_domain: true },
+  ],
+  vars: {
+    STUDIO_NAME: "Estudio",
+    PUBLIC_ORIGIN: "https://galeria.estudio.example",
+    LEGACY_HOSTS: "vieja.estudio.example",
+  },
+});
+
 describe("config", () => {
   it("has both custom-domain routes and the vars", () => {
     expect(hostConfigProblems(cfg)).toEqual([]);
+    expect(hostConfigProblems(single())).toEqual([]);
   });
   it("detects a missing route", () => {
+    const cfg = single();
+    const CANON = new URL(cfg.vars.PUBLIC_ORIGIN).host;
     const c = structuredClone(cfg);
     c.routes = c.routes.filter((r) => r.pattern !== CANON);
     expect(hostConfigProblems(c)).not.toEqual([]);
@@ -169,6 +185,8 @@ describe("config", () => {
     );
   });
   it("detects a PUBLIC_ORIGIN host mismatch, bad legacy host, non custom domain, empty name", () => {
+    const cfg = single();
+    const CANON = new URL(cfg.vars.PUBLIC_ORIGIN).host;
     const m = structuredClone(cfg);
     m.vars.PUBLIC_ORIGIN = "https://elsewhere.example.test";
     expect(hostConfigProblems(m)).toContain(
@@ -263,12 +281,29 @@ describe("config", () => {
       c.routes = c.routes.filter((r) => r.pattern !== "app.shots.ar/*");
       expect(hostConfigProblems(c)).toContain("no route for app.shots.ar/*");
     });
-    it("a custom-domain route is still needed for the PUBLIC_ORIGIN host", () => {
+    it("a PUBLIC_ORIGIN outside the base domain still needs its custom-domain route", () => {
       const c = multi();
-      c.routes = c.routes.filter((r) => r.pattern !== CANON);
+      c.vars.PUBLIC_ORIGIN = "https://gallery.381studios.ar";
+      expect(hostConfigProblems(c)).toEqual([]);
+      c.routes = c.routes.filter((r) => r.pattern !== "gallery.381studios.ar");
       expect(hostConfigProblems(c)).toContain(
         "no route for the PUBLIC_ORIGIN host",
       );
+    });
+    it("a PUBLIC_ORIGIN under the base domain is covered by the wildcard route, and by nothing else", () => {
+      const c = multi();
+      c.vars.PUBLIC_ORIGIN = "https://pato.shots.ar";
+      expect(hostConfigProblems(c)).toEqual([]);
+      c.routes = c.routes.filter((r) => r.pattern !== "*.shots.ar/*");
+      expect(hostConfigProblems(c)).toContain(
+        "no route for the PUBLIC_ORIGIN host",
+      );
+    });
+    it("a PUBLIC_ORIGIN under the base domain tolerates tenants' custom-domain routes", () => {
+      const c = multi();
+      c.vars.PUBLIC_ORIGIN = "https://pato.shots.ar";
+      c.routes.push({ pattern: "fotos.tres.example", custom_domain: true });
+      expect(hostConfigProblems(c)).toEqual([]);
     });
   });
   it("worker entry runs the redirect before anything else", () => {

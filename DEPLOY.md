@@ -253,7 +253,7 @@ Todo lo que ve cada cuenta sale de **su** cuenta, nunca del entorno del estudio 
 
 - **Nombre del estudio.** El admin de cada cuenta lo edita en Ajustes, Marca (máx. 60 caracteres, sin caracteres de control). Sin ese ajuste se usa el nombre de la fila de `tenants` y, si no sirve, "Galleries". Solo el estudio #1 usa `STUDIO_NAME` del entorno como respaldo. El nombre aparece escapado en títulos, etiquetas OG/Twitter, manifest, tarjeta imprimible y QR.
 - **Zona horaria.** Se edita en la misma pantalla (nombre IANA, por ejemplo `America/Montevideo`; se valida y se guarda con su grafía canónica). Orden: ajuste de la cuenta, `tenants.timezone`, `America/Argentina/Buenos_Aires`. El estudio #1 usa `TIMEZONE` del entorno antes que `tenants.timezone`. La usan las fechas del admin, los vencimientos y la planilla de actividad (la columna "Fecha" nombra la zona; la de Buenos Aires sigue llamándose "Fecha (AR)"). Cambiarla no mueve ningún dato guardado (todo se guarda en UTC), solo cómo se muestra y cómo se lee una fecha nueva.
-- **Origen público (links, QR, tarjeta, OG, manifest).** Un solo ayudante (`canonicalOrigin` en `app/lib/server/public-url.ts`) lo arma con datos de la cuenta, no con el `Host` del pedido: estudio #1 = `PUBLIC_ORIGIN` (`gallery.381studios.ar` sigue siendo su dirección canónica mientras vivan los links viejos), después `custom_host` de la cuenta, después `<subdominio>.<primer TENANT_BASE_DOMAIN>`. Sin `TENANT_BASE_DOMAIN` ni `PUBLIC_ORIGIN` (desarrollo) se usa el origen del pedido.
+- **Origen público (links, QR, tarjeta, OG, manifest).** Un solo ayudante (`canonicalOrigin` en `app/lib/server/public-url.ts`) lo arma con datos de la cuenta, no con el `Host` del pedido: estudio #1 = `PUBLIC_ORIGIN` (hoy `https://pato.shots.ar`; `gallery.381studios.ar` sigue sirviendo el sitio pero ya no es la que se reparte), después `custom_host` de la cuenta, después `<subdominio>.<primer TENANT_BASE_DOMAIN>`. Sin `TENANT_BASE_DOMAIN` ni `PUBLIC_ORIGIN` (desarrollo) se usa el origen del pedido.
 - **Límite de galerías.** `tenants.max_galleries` (columna que ya existe desde la migración 0028; `NULL` = sin límite, que es lo que tiene el estudio #1: no hace falta migración). Rige solo con `TENANT_BASE_DOMAIN` puesto. El sync **no crea** las carpetas nuevas que pasarían el límite: las cuenta en una nota (`sync_capped`), sigue actualizando las galerías que ya existen y no falla para nadie. El admin de la cuenta ve "Galerías 3 / 10" en la lista y en Ajustes, y un aviso cuando el límite frenó carpetas; no puede cambiarlo. Bajar el límite no borra nada. Al subirlo (o quitarlo) el siguiente sync rehace el escaneo y crea las carpetas que faltaban, sin esperar cambios en Drive (el cron lo hace en unos 14 minutos como máximo, por el sync de seguridad; "Sincronizar ahora" lo hace al instante).
 
 Cómo fija el dueño el límite de una cuenta: desde T7.8 se hace en **Estudios** (campo "Tope de galerías", ver la sección siguiente); este SQL queda como **respaldo**. Con un respaldo reciente (`wrangler d1 export`):
@@ -447,7 +447,7 @@ Seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "multi-
 
 1. Abrí `https://pato.shots.ar/admin`. Tiene que aparecer **la pantalla de inicio de sesión de Cloudflare Access** (pide tu email y te manda un código, o te deja pasar con Google, según cómo lo configuraste). Entrá con tu email. Ves tu panel y tus galerías de siempre.
 2. Abrí una galería pública y una foto: `https://pato.shots.ar/<tu-galería>`.
-3. Entrá a **Ajustes** (menú del panel; dirección `https://pato.shots.ar/admin/setup`). En la sección de Google, tocá **Reconectar**. Se abre Google: elegí tu cuenta, aceptá el permiso de **solo lectura** y volvés a **`https://gallery.381studios.ar/admin`** (la dirección vieja, no `pato.shots.ar`) con un aviso de "conectado". Es lo esperado: tu estudio vuelve a la dirección guardada como pública (`PUBLIC_ORIGIN`) hasta el PR posterior "dirección pública" del paso 7. Después podés seguir en `https://pato.shots.ar/admin`.
+3. Entrá a **Ajustes** (menú del panel; dirección `https://pato.shots.ar/admin/setup`). En la sección de Google, tocá **Reconectar**. Se abre Google: elegí tu cuenta, aceptá el permiso de **solo lectura** y volvés a **`https://pato.shots.ar/admin`** con un aviso de "conectado": tu estudio vuelve a su dirección pública guardada (`PUBLIC_ORIGIN`, que desde el paso 6b es `https://pato.shots.ar`). (Si todavía no desplegaste el cambio del paso 6b, volvés a `https://gallery.381studios.ar/admin`, la dirección vieja: es lo esperado; seguí en `pato.shots.ar/admin`.)
    **Vas a ver una vez más la pantalla de inicio de sesión de Cloudflare Access, ahora en `app.shots.ar`** (la sesión de Access es por dirección y la vuelta de Google entra por `app.shots.ar`): entrá con el mismo email. El intento de conexión vale 10 minutos; si tardás más, repetí **Reconectar**.
 4. En **Ajustes** tiene que decir **Conectado**; la última sincronización se actualiza en uno o dos minutos.
 
@@ -481,6 +481,28 @@ Esto se hace **dentro de tu panel**, sin consola. Abrí **Ajustes** (`https://pa
 
 **Deshacer:** copiar no destruye nada; **borrar lo viejo no se deshace**, pero solo borra lo que ya tiene copia idéntica, y la app puede volver a generar lo que falte desde Drive. (Más detalle en la sección 8.)
 
+### Paso 6b. Dirección pública: links, QR y tarjeta con `pato.shots.ar` (cambio de configuración: PR, **ya hecho por el PR "dirección pública"**)
+
+**Qué problema resuelve:** después del paso 3b la app seguía repartiendo `https://gallery.381studios.ar/...` en el botón de copiar/compartir, el QR, la tarjeta imprimible, las vistas previas de WhatsApp (OG) y la vuelta de Google. Ahora reparte **`https://pato.shots.ar/...`**.
+
+**Qué cambia el PR:**
+
+- [ ] En `wrangler.jsonc`, `vars`: `PUBLIC_ORIGIN` pasa de `https://gallery.381studios.ar` a `https://pato.shots.ar`. Nada más en la configuración (la ruta `gallery.381studios.ar` **se queda**).
+- [ ] El código no cambia de comportamiento (la dirección pública de cada estudio ya salía de un solo ayudante, `canonicalOrigin`; solo cambia el valor). Los otros estudios no cambian: usan su `custom_host` o su `<subdominio>.shots.ar`.
+
+**Qué NO cambia (lo viejo sigue andando):**
+
+- `https://gallery.381studios.ar/<lo-que-sea>` sigue abriendo tu estudio con sus galerías (el sistema lo reconoce por el dominio propio guardado en tu estudio, no por `PUBLIC_ORIGIN`). Los links y QR que ya mandaste (o imprimiste) siguen funcionando, igual que los links de descarga con firma que no vencieron y las cookies/PIN ya puestos en ese host.
+- `session.381studios.ar/<slug>` ahora redirige (301) en **un** salto a `pato.shots.ar/<slug>` (antes iba a `gallery.381studios.ar`).
+- Conectar Google sigue usando `https://app.shots.ar/admin/google/callback` (`OAUTH_CALLBACK_ORIGIN`, paso 3; **no lo saques**: sin él el callback se movería con `PUBLIC_ORIGIN`) y ahora te devuelve a `https://pato.shots.ar/admin`.
+- No se activa la redirección del host viejo (`LEGACY_HOST_REDIRECT`): eso es el paso 7.
+
+**Qué tenés que hacer:** nada en Google ni en Cloudflare (`*.shots.ar` ya está en la ruta, en Access y en el certificado). Solo mergear el PR y esperar **Actions → Deploy** en verde.
+
+**Comprobá:** (1) abrí `https://pato.shots.ar/admin`, una galería, pestaña **Compartir**: el link y el QR dicen `pato.shots.ar` (probá entrando también por `gallery.381studios.ar/admin`: tiene que decir lo mismo); (2) **Imprimir tarjeta**: el QR escanea a `https://pato.shots.ar/<galería>`; (3) en una ventana privada, un link **viejo** `https://gallery.381studios.ar/<galería>` abre la galería; (4) `https://session.381studios.ar/<galería>` llega a `pato.shots.ar/<galería>`. Lo que ya compartiste antes por WhatsApp puede seguir mostrando la vista previa vieja (WhatsApp la guarda en caché): es normal.
+
+**Deshacer:** un PR que devuelve `PUBLIC_ORIGIN` a `https://gallery.381studios.ar` y Merge. Los links ya repartidos con `pato.shots.ar` siguen abriendo (ese host es de tu estudio).
+
 ### Paso 7. Dejar el host viejo solo para redirigir (T7.10; cambio de configuración: PR)
 
 **Antes:** probá un link viejo real (de un mail a un cliente) con el host viejo todavía normal: tiene que abrir. Después seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "redirección"**.
@@ -500,7 +522,7 @@ Esto se hace **dentro de tu panel**, sin consola. Abrí **Ajustes** (`https://pa
 
 > **Alternativa para quien usa terminal:** `curl -I "https://gallery.381studios.ar/algo?x=1"` muestra `HTTP/2 308` y `location: https://pato.shots.ar/algo?x=1`.
 
-**Después (recomendado, en otro PR, "dirección pública"):** cambiar `PUBLIC_ORIGIN` a `https://pato.shots.ar` para que los links, el QR y la tarjeta que genera la app usen el host nuevo (y `session.381studios.ar` redirija en un solo salto). Qué cambia ese PR: **solo** el valor de `PUBLIC_ORIGIN` en `vars`. Antes de pedirlo, confirmá que `OAUTH_CALLBACK_ORIGIN` está puesto (paso 3): si no, el callback de Google se movería con `PUBLIC_ORIGIN`. **Deshacer:** un PR que devuelve `PUBLIC_ORIGIN` al valor anterior.
+**Antes de este paso:** el paso 6b (dirección pública) ya tiene que estar desplegado: así los links nuevos ya salen con `pato.shots.ar` y `session.381studios.ar` redirige en un solo salto.
 
 ### Paso 8. Formato nuevo de los tokens de Google de tu estudio (cambio de configuración: PR, solo cuando ya no haya vuelta atrás)
 
@@ -553,6 +575,7 @@ Solo si algo salió mal con los **datos** (por ejemplo una migración rota). **A
 | Paso 3b | En **Estudios**, el mismo campo **Subdominio** con el valor anterior (`studio`) y **Guardar** (entrás por `gallery.381studios.ar/admin/tenants`). |
 | Paso 5 | **Estudios** → **Quitar** junto a tu email (seguís entrando por `ADMIN_EMAIL`). |
 | Paso 6 | Copiar es seguro de repetir. Borrar lo viejo no se deshace; las imágenes se regeneran desde Drive. |
+| Paso 6b | PR que devuelve `PUBLIC_ORIGIN` a `https://gallery.381studios.ar`; Merge. Los links ya repartidos con `pato.shots.ar` siguen abriendo. |
 | Paso 7 | PR que quita `LEGACY_HOST_REDIRECT`; Merge. El host viejo vuelve a servir el sitio entero. |
 | Paso 8 | PR que pone `TOKEN_V2_TENANT1` en `0`; si habías vuelto a una versión vieja, **Ajustes → Reconectar**. |
 | Los datos | **Actions → Restore database** con el bookmark del paso 1 y `RESTAURAR` (pierde todo lo guardado después). |

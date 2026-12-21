@@ -119,7 +119,11 @@ export function hostConfigProblems(c: HostConfig): string[] {
     .map((r) => normHost(r.pattern));
   const zoneRoutes = c.routes.filter((r) => r.custom_domain !== true);
   out.push(...zoneRouteProblems(c, zoneRoutes));
-  if (canon !== null && !domains.includes(canon))
+  // Under TENANT_BASE_DOMAIN the wildcard zone route serves the host.
+  const base = (c.vars.TENANT_BASE_DOMAIN ?? "").trim().toLowerCase();
+  const underBase = canon !== null && base !== "" && canon.endsWith(`.${base}`);
+  const wildcard = zoneRoutes.some((r) => r.pattern === `*.${base}/*`);
+  if (canon !== null && !(underBase ? wildcard : domains.includes(canon)))
     out.push("no route for the PUBLIC_ORIGIN host");
   const seen = new Set<string>();
   for (const h of legacy) {
@@ -130,7 +134,8 @@ export function hostConfigProblems(c: HostConfig): string[] {
       out.push(`legacy host is not a hostname: ${h}`);
     if (!domains.includes(h)) out.push(`no route for legacy host ${h}`);
   }
-  if (domains.length !== 1 + new Set(legacy).size)
+  // Under the base domain the other custom domains are tenants' own hosts.
+  if (!underBase && domains.length !== 1 + new Set(legacy).size)
     out.push("routes must be the canonical host plus each legacy host");
   if (typeof c.vars.STUDIO_NAME !== "string" || !c.vars.STUDIO_NAME.trim())
     out.push("STUDIO_NAME must be a non-empty string");
