@@ -54,9 +54,9 @@ export function AdminLangToggle() {
               type="button"
               lang={code}
               aria-pressed={code === shown}
-              disabled={busy}
+              aria-disabled={busy}
               onClick={() => pick(code)}
-              className={`disabled:cursor-wait focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              className={`aria-disabled:cursor-wait focus-visible:outline-ink focus-visible:outline-2 focus-visible:outline-offset-2 ${
                 code === shown
                   ? "text-ink underline underline-offset-4"
                   : "text-grey-600 hover:text-ink"

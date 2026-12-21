@@ -33,7 +33,7 @@ describe("AdminLangToggle (lang-toggle fix)", () => {
     setup();
     const btn = await screen.findByRole("button", { name: "EN" });
     expect(btn.className).toContain("hover:text-ink");
-    expect(btn.className).toContain("disabled:cursor-wait");
+    expect(btn.className).toContain("aria-disabled:cursor-wait");
   });
 
   it("shows a pending state and optimistic selection while revalidating", async () => {
@@ -47,11 +47,12 @@ describe("AdminLangToggle (lang-toggle fix)", () => {
     expect(
       screen.getByRole("button", { name: "ES" }).getAttribute("aria-pressed"),
     ).toBe("false");
-    expect((en$ as HTMLButtonElement).disabled).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "ES" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(en$.getAttribute("aria-disabled")).toBe("true");
+    expect((en$ as HTMLButtonElement).disabled).toBe(false);
+    const es$ = screen.getByRole("button", { name: "ES" });
+    expect(es$.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(es$); // ignored while pending
+    expect(document.cookie).toContain("admin_lang=en");
     expect(group.className).toContain("motion-reduce:animate-none");
     expect(screen.getByRole("status").textContent).toBe(
       es["admin.lang.changing"],
@@ -60,9 +61,8 @@ describe("AdminLangToggle (lang-toggle fix)", () => {
     await screen.findByRole("group", { name: "Language" });
     expect(screen.getByRole("group").className).not.toContain("animate-pulse");
     expect(
-      (screen.getByRole("button", { name: "ES" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
+      screen.getByRole("button", { name: "ES" }).getAttribute("aria-disabled"),
+    ).toBe("false");
     expect(document.cookie).toContain("admin_lang=en");
   });
 });
