@@ -259,7 +259,7 @@ describe("gallery editor characterization: snapshots per state", () => {
       {
         tab: "compartir",
         lang: "en",
-        gallery: { status: "published", hasPin: true },
+        gallery: { status: "published", hasPin: true, gatedByPin: true },
       },
     ],
     ["unknown tab falls back to datos", { tab: "nope" }],
@@ -1043,5 +1043,38 @@ describe("gallery editor characterization: design", () => {
     await ready();
     await user.click(screen.getByRole("radio", { name: /Oscuro/ }));
     expect(add.mock.calls.some(([e]) => e === "beforeunload")).toBe(true);
+  });
+});
+
+describe("PIN section under a client PIN", () => {
+  const pinned = {
+    status: "published" as const,
+    clientId: "c-acme",
+    clientPinned: true,
+    reachable: true,
+  };
+
+  it("points to the client PIN, with a link to the client page", async () => {
+    show({ gallery: pinned });
+    await ready();
+    const note = screen.getByText(/protegido por el PIN de su cliente/);
+    const link = within(note.closest("p")!).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/admin/clients/c-acme");
+  });
+
+  it("says it in English too", async () => {
+    show({ gallery: pinned, lang: "en" });
+    await ready();
+    expect(screen.getByText(/protected by its client's PIN/)).toBeTruthy();
+  });
+
+  it("shows no note without a client PIN, nor for an album nobody can reach", async () => {
+    show({ gallery: { ...pinned, clientPinned: false } });
+    await ready();
+    expect(screen.queryByText(/PIN de su cliente/)).toBeNull();
+    document.body.innerHTML = "";
+    show({ gallery: { ...pinned, reachable: false, status: "draft" } });
+    await ready();
+    expect(screen.queryByText(/PIN de su cliente/)).toBeNull();
   });
 });
