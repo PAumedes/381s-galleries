@@ -1,3 +1,5 @@
+import { RESERVED_SUBDOMAINS as RESERVED } from "../../app/lib/constants";
+
 export type Route = {
   pattern: string;
   custom_domain?: boolean;
@@ -105,8 +107,16 @@ function zoneRouteProblems(c: HostConfig, zoneRoutes: Route[]): string[] {
   return out;
 }
 
-/** Structural problems of a wrangler host config (owner- and fork-agnostic). */
-export function hostConfigProblems(c: HostConfig): string[] {
+/**
+ * Structural problems of a wrangler host config (owner- and fork-agnostic).
+ * `extraCustomDomains`: the custom-domain routes expected besides the canonical
+ * and legacy hosts (a tenant's own host, e.g. tenant #1's old address); any
+ * other custom-domain route is a problem.
+ */
+export function hostConfigProblems(
+  c: HostConfig,
+  extraCustomDomains: readonly string[] = [],
+): string[] {
   const out: string[] = [];
   const canon = canonicalHost(c.vars.PUBLIC_ORIGIN);
   if (canon === null)
@@ -119,12 +129,20 @@ export function hostConfigProblems(c: HostConfig): string[] {
     .map((r) => normHost(r.pattern));
   const zoneRoutes = c.routes.filter((r) => r.custom_domain !== true);
   out.push(...zoneRouteProblems(c, zoneRoutes));
-  // Under TENANT_BASE_DOMAIN the wildcard zone route serves the host.
+  // Under TENANT_BASE_DOMAIN the wildcard zone route serves the host (only
+  // this check is relaxed; the custom-domain routes below stay exact).
   const base = (c.vars.TENANT_BASE_DOMAIN ?? "").trim().toLowerCase();
   const underBase = canon !== null && base !== "" && canon.endsWith(`.${base}`);
   const wildcard = zoneRoutes.some((r) => r.pattern === `*.${base}/*`);
   if (canon !== null && !(underBase ? wildcard : domains.includes(canon)))
     out.push("no route for the PUBLIC_ORIGIN host");
+  if (underBase) {
+    // A tenant host: never the OAuth callback host or a reserved subdomain.
+    const label = canon.slice(0, -(base.length + 1));
+    const callback = canonicalHost(c.vars.OAUTH_CALLBACK_ORIGIN);
+    if (canon === callback || label.includes(".") || RESERVED.includes(label))
+      out.push("PUBLIC_ORIGIN is not a tenant host under TENANT_BASE_DOMAIN");
+  }
   const seen = new Set<string>();
   for (const h of legacy) {
     if (seen.has(h)) out.push(`duplicate legacy host: ${h}`);
@@ -134,9 +152,15 @@ export function hostConfigProblems(c: HostConfig): string[] {
       out.push(`legacy host is not a hostname: ${h}`);
     if (!domains.includes(h)) out.push(`no route for legacy host ${h}`);
   }
-  // Under the base domain the other custom domains are tenants' own hosts.
-  if (!underBase && domains.length !== 1 + new Set(legacy).size)
-    out.push("routes must be the canonical host plus each legacy host");
+  const expected = new Set([
+    ...(canon !== null && !underBase ? [canon] : []),
+    ...legacy,
+    ...extraCustomDomains.map(normHost),
+  ]);
+  for (const d of domains)
+    if (!expected.has(d)) out.push(`unexpected custom-domain route: ${d}`);
+  if (domains.length !== new Set(domains).size)
+    out.push("duplicate custom-domain route");
   if (typeof c.vars.STUDIO_NAME !== "string" || !c.vars.STUDIO_NAME.trim())
     out.push("STUDIO_NAME must be a non-empty string");
   return out;

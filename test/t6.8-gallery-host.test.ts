@@ -10,6 +10,8 @@ import {
 } from "./support/wrangler-config";
 
 const cfg = parseWrangler(wranglerRaw);
+/** Tenant #1's old custom host: its route stays next to the wildcard. */
+const OLD_HOST = "gallery.381studios.ar";
 const CANON_ORIGIN = cfg.vars.PUBLIC_ORIGIN;
 const CANON = new URL(CANON_ORIGIN).host;
 // Any hostname different from the canonical one works for the redirect tests.
@@ -169,7 +171,7 @@ const single = (): HostConfig => ({
 
 describe("config", () => {
   it("has both custom-domain routes and the vars", () => {
-    expect(hostConfigProblems(cfg)).toEqual([]);
+    expect(hostConfigProblems(cfg, [OLD_HOST])).toEqual([]);
     expect(hostConfigProblems(single())).toEqual([]);
   });
   it("detects a missing route", () => {
@@ -249,12 +251,12 @@ describe("config", () => {
       return c;
     };
     it("accepts the wildcard and callback zone routes next to the custom domains", () => {
-      expect(hostConfigProblems(multi())).toEqual([]);
+      expect(hostConfigProblems(multi(), [OLD_HOST])).toEqual([]);
     });
     it("zone routes need TENANT_BASE_DOMAIN", () => {
       const c = multi();
       delete c.vars.TENANT_BASE_DOMAIN;
-      expect(hostConfigProblems(c)).toContain(
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
         "zone routes need TENANT_BASE_DOMAIN",
       );
     });
@@ -264,38 +266,42 @@ describe("config", () => {
         pattern: "*.other.example/*",
         zone_name: "other.example",
       };
-      expect(hostConfigProblems(c).join()).toContain(
+      expect(hostConfigProblems(c, [OLD_HOST]).join()).toContain(
         "not under TENANT_BASE_DOMAIN",
       );
       const z = multi();
       z.routes[2] = { pattern: "*.shots.ar/*", zone_name: "381studios.ar" };
-      expect(hostConfigProblems(z).join()).toContain("zone_name");
+      expect(hostConfigProblems(z, [OLD_HOST]).join()).toContain("zone_name");
     });
     it("multi-tenant mode needs the wildcard route", () => {
       const c = multi();
       c.routes = c.routes.filter((r) => r.pattern !== "*.shots.ar/*");
-      expect(hostConfigProblems(c)).toContain("no route for *.shots.ar/*");
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
+        "no route for *.shots.ar/*",
+      );
     });
     it("OAUTH_CALLBACK_ORIGIN under the base domain needs its own route", () => {
       const c = multi();
       c.routes = c.routes.filter((r) => r.pattern !== "app.shots.ar/*");
-      expect(hostConfigProblems(c)).toContain("no route for app.shots.ar/*");
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
+        "no route for app.shots.ar/*",
+      );
     });
     it("a PUBLIC_ORIGIN outside the base domain still needs its custom-domain route", () => {
       const c = multi();
       c.vars.PUBLIC_ORIGIN = "https://gallery.381studios.ar";
       expect(hostConfigProblems(c)).toEqual([]);
       c.routes = c.routes.filter((r) => r.pattern !== "gallery.381studios.ar");
-      expect(hostConfigProblems(c)).toContain(
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
         "no route for the PUBLIC_ORIGIN host",
       );
     });
     it("a PUBLIC_ORIGIN under the base domain is covered by the wildcard route, and by nothing else", () => {
       const c = multi();
       c.vars.PUBLIC_ORIGIN = "https://pato.shots.ar";
-      expect(hostConfigProblems(c)).toEqual([]);
+      expect(hostConfigProblems(c, [OLD_HOST])).toEqual([]);
       c.routes = c.routes.filter((r) => r.pattern !== "*.shots.ar/*");
-      expect(hostConfigProblems(c)).toContain(
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
         "no route for the PUBLIC_ORIGIN host",
       );
     });
@@ -303,7 +309,13 @@ describe("config", () => {
       const c = multi();
       c.vars.PUBLIC_ORIGIN = "https://pato.shots.ar";
       c.routes.push({ pattern: "fotos.tres.example", custom_domain: true });
-      expect(hostConfigProblems(c)).toEqual([]);
+      expect(hostConfigProblems(c, [OLD_HOST, "fotos.tres.example"])).toEqual(
+        [],
+      );
+      // ...but only the ones declared as expected.
+      expect(hostConfigProblems(c, [OLD_HOST]).join()).toContain(
+        "unexpected custom-domain route: fotos.tres.example",
+      );
     });
   });
   it("worker entry runs the redirect before anything else", () => {
