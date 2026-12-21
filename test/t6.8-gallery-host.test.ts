@@ -218,6 +218,59 @@ describe("config", () => {
     };
     expect(hostConfigProblems(fork)).toEqual([]);
   });
+  describe("T7.9 multi-tenant config (zone routes for TENANT_BASE_DOMAIN)", () => {
+    const multi = (): HostConfig => {
+      const c = structuredClone(cfg);
+      c.routes = [
+        ...c.routes.filter((r) => r.custom_domain),
+        { pattern: "*.shots.ar/*", zone_name: "shots.ar" },
+        { pattern: "app.shots.ar/*", zone_name: "shots.ar" },
+      ];
+      c.vars.TENANT_BASE_DOMAIN = "shots.ar";
+      c.vars.OAUTH_CALLBACK_ORIGIN = "https://app.shots.ar";
+      return c;
+    };
+    it("accepts the wildcard and callback zone routes next to the custom domains", () => {
+      expect(hostConfigProblems(multi())).toEqual([]);
+    });
+    it("zone routes need TENANT_BASE_DOMAIN", () => {
+      const c = multi();
+      delete c.vars.TENANT_BASE_DOMAIN;
+      expect(hostConfigProblems(c)).toContain(
+        "zone routes need TENANT_BASE_DOMAIN",
+      );
+    });
+    it("zone routes must be under TENANT_BASE_DOMAIN with that zone_name", () => {
+      const c = multi();
+      c.routes[2] = {
+        pattern: "*.other.example/*",
+        zone_name: "other.example",
+      };
+      expect(hostConfigProblems(c).join()).toContain(
+        "not under TENANT_BASE_DOMAIN",
+      );
+      const z = multi();
+      z.routes[2] = { pattern: "*.shots.ar/*", zone_name: "381studios.ar" };
+      expect(hostConfigProblems(z).join()).toContain("zone_name");
+    });
+    it("multi-tenant mode needs the wildcard route", () => {
+      const c = multi();
+      c.routes = c.routes.filter((r) => r.pattern !== "*.shots.ar/*");
+      expect(hostConfigProblems(c)).toContain("no route for *.shots.ar/*");
+    });
+    it("OAUTH_CALLBACK_ORIGIN under the base domain needs its own route", () => {
+      const c = multi();
+      c.routes = c.routes.filter((r) => r.pattern !== "app.shots.ar/*");
+      expect(hostConfigProblems(c)).toContain("no route for app.shots.ar/*");
+    });
+    it("a custom-domain route is still needed for the PUBLIC_ORIGIN host", () => {
+      const c = multi();
+      c.routes = c.routes.filter((r) => r.pattern !== CANON);
+      expect(hostConfigProblems(c)).toContain(
+        "no route for the PUBLIC_ORIGIN host",
+      );
+    });
+  });
   it("worker entry runs the redirect before anything else", () => {
     const src = workerSrc as string;
     const i = src.indexOf("legacyRedirect(");

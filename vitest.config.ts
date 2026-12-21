@@ -46,7 +46,10 @@ export default defineConfig(async () => {
             // passed locally but hit the 5 s default there (flaky deploys).
             testTimeout: 20_000,
             // T7.2z: statements through forTenant must name tenant_id.
-            setupFiles: ["test/support/tenant-sql-guard-setup.ts"],
+            setupFiles: [
+              "test/support/tenant-sql-guard-setup.ts",
+              "test/support/legacy-mode-setup.ts",
+            ],
           },
         },
         {
