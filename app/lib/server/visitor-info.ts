@@ -7,7 +7,7 @@
  */
 import { TENANT_1_ID } from "../constants";
 import { wellFormed } from "../text";
-import { subdomainOrigin } from "./public-url";
+import { subdomainOrigins } from "./public-url";
 import { forPlatform } from "./tenant-db";
 import { parseBaseDomains } from "./tenant-host";
 import { hashIp } from "./crypto";
@@ -152,8 +152,10 @@ async function tenantOneHosts(env: VisitorEnv): Promise<string[]> {
       .prepare("SELECT subdomain, custom_host FROM tenants WHERE id = ?1")
       .bind(TENANT_1_ID)
       .first<{ subdomain: string; custom_host: string | null }>();
-    const sub = subdomainOrigin(env, row?.subdomain);
-    const hosts = [row?.custom_host, sub && new URL(sub).hostname].filter(
+    const subs = subdomainOrigins(env, row?.subdomain).map(
+      (o) => new URL(o).hostname,
+    );
+    const hosts = [row?.custom_host, ...subs].filter(
       (h): h is string => typeof h === "string" && h !== "",
     );
     ownHostsCache = { at: Date.now(), hosts };

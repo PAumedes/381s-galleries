@@ -61,7 +61,7 @@ function resolvesToRow(
   if (parseBaseDomains(env.TENANT_BASE_DOMAIN) === null) return true;
   if (!row.subdomain && !row.customHost) return true;
   const own = [
-    subdomainOrigin(env, row.subdomain),
+    ...subdomainOrigins(env, row.subdomain),
     row.customHost ? validOrigin(`https://${row.customHost}`) : null,
   ];
   return own.includes(fixed);
@@ -89,6 +89,17 @@ export function canonicalOrigin(
   }
   if (row.customHost) return validOrigin(`https://${row.customHost}`);
   return subdomainOrigin(env, row.subdomain);
+}
+
+/** `https://<subdomain>.<b>` for EVERY base domain b (the hosts the tenant answers on). */
+export function subdomainOrigins(
+  env: { TENANT_BASE_DOMAIN?: string },
+  subdomain: string | null | undefined,
+): string[] {
+  if (!subdomain || !LABEL.test(subdomain)) return [];
+  return (parseBaseDomains(env.TENANT_BASE_DOMAIN) ?? []).map(
+    (b) => `https://${subdomain}.${b}`,
+  );
 }
 
 /**
