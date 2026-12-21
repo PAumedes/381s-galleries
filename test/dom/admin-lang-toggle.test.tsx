@@ -32,7 +32,6 @@ describe("AdminLangToggle (lang-toggle fix)", () => {
   it("buttons show a pointer cursor and a hover state", async () => {
     setup();
     const btn = await screen.findByRole("button", { name: "EN" });
-    expect(btn.className).toContain("cursor-pointer");
     expect(btn.className).toContain("hover:text-ink");
     expect(btn.className).toContain("disabled:cursor-wait");
   });

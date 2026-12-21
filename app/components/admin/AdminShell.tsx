@@ -149,7 +149,7 @@ export function AdminShell({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((o) => !o)}
-            className="text-micro border-grey-300 min-h-tap cursor-pointer border px-4 uppercase md:hidden"
+            className="text-micro border-grey-300 min-h-tap border px-4 uppercase md:hidden"
           >
             {t("admin.nav.menu")}
           </button>
