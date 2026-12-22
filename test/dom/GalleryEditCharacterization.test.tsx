@@ -552,7 +552,7 @@ describe("gallery editor characterization: pin", () => {
 describe("gallery editor: versions toggle (T6.53b2)", () => {
   const box = () =>
     screen.getByRole("checkbox", {
-      name: /versiones/i,
+      name: "Mostrar la foto nueva y guardar la anterior",
     }) as HTMLInputElement;
   const save = () =>
     screen
@@ -561,15 +561,20 @@ describe("gallery editor: versions toggle (T6.53b2)", () => {
         b.closest("form")?.querySelector("[name=intent][value=versioning]"),
       )!;
 
-  it("unchecked by default with a hint about IMG_v2 and the next sync; posts versioning 0 then 1", async () => {
+  it("unchecked by default, explained and warned next to the box; posts versioning 0 then 1", async () => {
     const user = userEvent.setup();
     show();
     await ready();
     expect(box().checked).toBe(false);
-    expect(
-      document.getElementById(box().getAttribute("aria-describedby")!)
-        ?.textContent,
-    ).toMatch(/IMG_v2[\s\S]*sincroniz/i);
+    const described = box()
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    // What it is for, the example and the data-loss warning, before saving.
+    expect(described).toHaveLength(3);
+    expect(described.join(" ")).toMatch(
+      /mayoría[\s\S]*IMG_0123_v2\.jpg[\s\S]*favoritas/i,
+    );
     await user.click(box());
     await user.click(save());
     await waitFor(() => expect(posted.length).toBe(1));

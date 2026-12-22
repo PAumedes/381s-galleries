@@ -54,7 +54,7 @@ describe("T6.53c admin: Prueba falls back to an earlier version (count warning, 
     const w = data.issues.groups.find((g) => g.type === "version_wm_fallback");
     expect(w?.items.map((i) => i.name)).toEqual(["A"]);
     expect(w?.label).toBe(
-      "Última versión sin preview-wm: se muestra una versión anterior",
+      "A la foto nueva le falta la copia con marca de agua (preview-wm): el cliente ve una anterior",
     );
     // C has no preview-wm in any version: the existing "missing_wm" group, not this one.
     expect(

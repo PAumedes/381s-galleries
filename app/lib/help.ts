@@ -473,8 +473,18 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
         approvals: "admin.edit.section.approvals",
         photos: PHOTOS,
       }),
-      item("versions-tiff", { highres: "admin.edit.opt.highres" }),
+    ],
+  },
+  {
+    id: "tiff",
+    items: [
+      item("versions-tiff", {
+        delivery: DELIVERY,
+        highres: "admin.edit.opt.highres",
+      }),
       item("versions-tiff-client", {
+        delivery: DELIVERY,
+        highres: "admin.edit.opt.highres",
         tiffCard: "preview.tiff",
         tiffDownload: "preview.download",
         tiffDelivery: "client.tiffDelivery",

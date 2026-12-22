@@ -69,7 +69,7 @@ export const esAdmin = {
   "admin.edit.section.status": "Estado",
   "admin.edit.section.pin": "PIN de acceso",
   "admin.edit.section.home": "Portada pública",
-  "admin.edit.section.versions": "Versiones",
+  "admin.edit.section.versions": "Fotos retocadas otra vez",
   "admin.edit.section.slideshow": "Presentación",
   "admin.edit.section.options": "Opciones",
   "admin.edit.section.photos": "Fotos",
@@ -131,10 +131,14 @@ export const esAdmin = {
   "admin.edit.home.hint":
     "Aparece en la página de inicio con su portada. Con PIN o sin publicar se oculta sola.",
   "admin.edit.home.save": "Guardar portada pública",
-  "admin.edit.versions.label": "Versiones de retoque",
+  "admin.edit.versions.label": "Mostrar la foto nueva y guardar la anterior",
   "admin.edit.versions.hint":
-    "Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.",
-  "admin.edit.versions.save": "Guardar versiones",
+    "Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.",
+  "admin.edit.versions.example":
+    "Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.",
+  "admin.edit.versions.warning":
+    "Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).",
+  "admin.edit.versions.save": "Guardar esta opción",
   "admin.edit.slideshow.label": "Permitir la presentación",
   "admin.edit.slideshow.hint":
     "Los visitantes ven un botón para pasar las fotos solas, una tras otra.",
@@ -183,10 +187,10 @@ export const esAdmin = {
   "admin.issue.missing_thumb": "Falta la miniatura (thumb)",
   "admin.issue.highres_empty": "La carpeta high-res está vacía o no existe",
   "admin.issue.version_conflict":
-    "Versión en conflicto: el mismo archivo llegó por sufijo (_v2) y por carpeta (v2/); gana el sufijo",
+    "El número del nombre (_v2) y el de la carpeta (v2/) se pisan: se usa el del nombre",
   "admin.issue.missing_wm": "Falta preview-wm",
   "admin.issue.version_wm_fallback":
-    "Última versión sin preview-wm: se muestra una versión anterior",
+    "A la foto nueva le falta la copia con marca de agua (preview-wm): el cliente ve una anterior",
   "admin.issue.tiff_no_preview":
     "Solo TIFF, sin vista previa: la galería muestra “Vista previa no disponible” (agregá un JPEG web)",
   "admin.issue.tiff_album_unlisted":
@@ -411,9 +415,9 @@ export const esAdmin = {
     "Solo las galerías publicadas pueden estar en la portada.",
   "admin.msg.homeOn": "Visible en la portada.",
   "admin.msg.homeOff": "Fuera de la portada.",
-  "admin.msg.versionsOn":
-    "Versiones activadas: se leen en la próxima sincronización.",
-  "admin.msg.versionsOff": "Versiones desactivadas.",
+  "admin.msg.versionsOn": "Prendido. Se aplica en la próxima sincronización.",
+  "admin.msg.versionsOff":
+    "Apagado. Los archivos se vuelven a leer en la próxima sincronización.",
   "admin.msg.slideshowOn": "Presentación activada.",
   "admin.msg.slideshowOff": "Presentación desactivada.",
   "admin.msg.paletteInvalid": "Paleta inválida.",

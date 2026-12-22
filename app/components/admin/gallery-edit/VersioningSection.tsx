@@ -31,7 +31,7 @@ export function VersioningSection({
             name="versioning"
             value="1"
             defaultChecked={g.versioning}
-            aria-describedby="versioning-hint"
+            aria-describedby="versioning-hint versioning-example versioning-warning"
             className="mt-2.5 size-6 md:mt-1 md:size-4"
           />
           <div>
@@ -43,6 +43,12 @@ export function VersioningSection({
             </label>
             <p id="versioning-hint" className="text-small text-grey-600">
               {t("admin.edit.versions.hint")}
+            </p>
+            <p id="versioning-example" className="text-small text-grey-600">
+              {t("admin.edit.versions.example")}
+            </p>
+            <p id="versioning-warning" className="text-small mt-2">
+              {t("admin.edit.versions.warning")}
             </p>
           </div>
         </div>
