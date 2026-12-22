@@ -49,6 +49,7 @@ function data(
 }
 const target = {
   id: "g1",
+  slug: "boda",
   title: "Boda de Ana",
   status: "draft" as const,
   mode: "delivery" as const,
@@ -172,7 +173,9 @@ describe("T6.58 WizardView: frame", () => {
           galleries: {
             count: 1,
             published: 0,
-            recent: [{ id: "g1", title: "Boda", status: "draft" }],
+            recent: [
+              { id: "g1", slug: "boda", title: "Boda", status: "draft" },
+            ],
           },
         }),
       );
@@ -269,7 +272,9 @@ describe("T6.58 WizardView: steps", () => {
           galleries: {
             count: 1,
             published: 0,
-            recent: [{ id: "g1", title: "Boda de Ana", status: "draft" }],
+            recent: [
+              { id: "g1", slug: "boda", title: "Boda de Ana", status: "draft" },
+            ],
           },
           target,
         },
@@ -284,7 +289,7 @@ describe("T6.58 WizardView: steps", () => {
     expect(within(form).getByRole("button").textContent).toBe(
       es["admin.setup.sync.now"],
     );
-    expect(hrefs()).toContain("/admin/g/g1");
+    expect(hrefs()).toContain("/admin/galleries/boda");
     expect(document.body.textContent).toContain("Boda de Ana");
   });
 
@@ -310,7 +315,7 @@ describe("T6.58 WizardView: steps", () => {
         { driveReady: true, clients: 0, galleries: 1, published: 0 },
       ),
     );
-    expect(hrefs()).toContain("/admin/g/g1");
+    expect(hrefs()).toContain("/admin/galleries/boda");
     const helps = hrefs().filter((h) => h?.startsWith("/admin/ayuda#"));
     for (const id of [
       "albums-publish",

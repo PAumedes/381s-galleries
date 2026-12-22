@@ -59,7 +59,11 @@ export function AdminGalleryPreview({ data }: { data: AdminPreviewData }) {
           )}
         </p>
         <a
-          href={editorHref(data.id, device, isEditorTab(tab) ? tab : undefined)}
+          href={editorHref(
+            data.gallery.slug,
+            device,
+            isEditorTab(tab) ? tab : undefined,
+          )}
           className="border-paper flex min-h-12 w-full items-center justify-center border px-5 sm:w-auto underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
         >
           {t("admin.preview.back")}

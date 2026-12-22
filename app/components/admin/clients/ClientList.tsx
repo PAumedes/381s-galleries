@@ -5,6 +5,7 @@ import type { ClientActionResult } from "../../../lib/server/admin-clients";
 import { Feedback, Field } from "../gallery-edit/ui";
 import { SubmitButton } from "./SubmitButton";
 import { CLIENT_INPUT, WRAP } from "./ui";
+import { adminClientPath } from "../../../lib/admin-paths";
 
 export interface ClientListItem {
   id: string;
@@ -78,7 +79,7 @@ function ClientRow({ c }: { c: ClientListItem }) {
   const t = useT();
   return (
     <li>
-      <Link to={`/admin/clients/${c.id}`} className={ROW}>
+      <Link to={adminClientPath(c.slug)} className={ROW}>
         <span className={`${WRAP} font-medium`}>{c.name}</span>
         <span className={`${WRAP} text-small text-grey-600`}>/{c.slug}</span>
         <span className="text-small">

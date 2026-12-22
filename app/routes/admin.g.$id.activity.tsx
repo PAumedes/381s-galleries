@@ -6,6 +6,7 @@ import { adminHeaders } from "../lib/server/admin";
 import { loadActivity } from "../lib/server/admin-activity";
 import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
+import type { RowRef } from "../lib/server/tenant-scope";
 import type { Route } from "./+types/admin.g.$id.activity";
 
 export const headers = () => adminHeaders();
@@ -18,14 +19,14 @@ export const meta = ({ matches }: MetaMatches) => [
 export async function activityData(
   request: Request,
   e: Env,
-  id: string,
+  ref: RowRef,
   tenantId: string,
 ) {
   await requireAdmin(request, e, tenantId);
   const data = await loadActivity(
     e,
     tenantId,
-    id,
+    ref,
     new URL(request.url).searchParams,
   );
   if (!data) throw new Response("Not found", { status: 404 });
@@ -33,7 +34,12 @@ export async function activityData(
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  return activityData(request, env, params.id, context.get(tenantContext).id);
+  return activityData(
+    request,
+    env,
+    { slug: params.slug },
+    context.get(tenantContext).id,
+  );
 }
 
 export default function AdminActivity({ loaderData }: Route.ComponentProps) {

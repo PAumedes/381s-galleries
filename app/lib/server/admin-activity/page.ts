@@ -4,7 +4,7 @@ import { schema } from "../../../db";
 import { visitorDisplay, type VisitorDisplay } from "../../admin-activity";
 import { activityQuery, visitorFields } from "../activity";
 import { forTenant } from "../tenant-db";
-import { inTenant } from "../tenant-scope";
+import { inTenant, type RowRef } from "../tenant-scope";
 import { loadGallery, photoMap } from "./shared";
 
 export const ACTIVITY_PAGE = 50;
@@ -220,11 +220,12 @@ async function loadPageRows(
 export async function loadActivity(
   env: Env,
   tenantId: string,
-  id: string,
+  ref: RowRef,
   q: URLSearchParams,
 ) {
-  const g = await loadGallery(env, tenantId, id);
+  const g = await loadGallery(env, tenantId, ref);
   if (!g) return null;
+  const { id } = g;
   const f = parseFilters(q);
   const { pageRows, next } = await loadTopPage(env, tenantId, id, f);
   const rows = await loadPageRows(env, tenantId, id, pageRows);

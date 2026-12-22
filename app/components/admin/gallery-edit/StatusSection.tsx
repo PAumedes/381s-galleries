@@ -5,6 +5,7 @@ import type { MessageKey } from "../../../i18n/t";
 import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
 import type { EditGallery, GalleryEditData } from "./types";
 import { btn, btnPrimary, Feedback, Section } from "./ui";
+import { RowIdField } from "../RowId";
 
 export function StatusSection({
   status,
@@ -49,6 +50,7 @@ export function StatusSection({
           >
         )[status].map(([to, label]) => (
           <Form method="post" key={to}>
+            <RowIdField />
             <input type="hidden" name="intent" value="status" />
             <input type="hidden" name="to" value={to} />
             <button

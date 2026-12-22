@@ -5,6 +5,7 @@ import type { ClientActionResult } from "../../../lib/server/admin-clients";
 import { Feedback, Field } from "../gallery-edit/ui";
 import { SubmitButton } from "./SubmitButton";
 import { CLIENT_INPUT } from "./ui";
+import { RowIdField } from "../RowId";
 
 /** "Apply defaults to all albums": confirmed in the browser and again on the server. */
 export function ApplyDefaultsForm({
@@ -23,6 +24,7 @@ export function ApplyDefaultsForm({
           ev.preventDefault();
       }}
     >
+      <RowIdField />
       <input type="hidden" name="intent" value="applyDefaults" />
       <input type="hidden" name="confirm" value="1" />
       <p className="text-small text-grey-700">
@@ -75,6 +77,7 @@ export function DeleteClientForm({
           ev.preventDefault();
       }}
     >
+      <RowIdField />
       <input type="hidden" name="intent" value="delete" />
       <p className="text-small text-grey-700">
         {t("admin.clients.delete.warning")}

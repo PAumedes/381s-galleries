@@ -5,6 +5,7 @@ import { useT } from "../../../i18n/use-t";
 import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
 import type { EditGallery, FieldErrors, GalleryEditData } from "./types";
 import { btnPrimary, Check, Feedback, Section } from "./ui";
+import { RowIdField } from "../RowId";
 
 /** The download-size checkboxes (off in proofing, which serves watermarked previews only). */
 const DOWNLOAD_OPTIONS = [
@@ -170,6 +171,7 @@ export function OptionsSection({
   return (
     <Section title={t("admin.edit.section.options")} help="proof-sizes">
       <Form method="post" className="flex flex-col gap-3">
+        <RowIdField />
         <input type="hidden" name="intent" value="flags" />
         <ModeFieldset proofing={proofing} onMode={onMode} />
         {fe.mode && (

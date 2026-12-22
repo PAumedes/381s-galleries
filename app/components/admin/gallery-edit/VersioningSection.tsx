@@ -4,6 +4,7 @@ import { useT } from "../../../i18n/use-t";
 import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
 import type { EditGallery } from "./types";
 import { btnPrimary, Feedback, Section } from "./ui";
+import { RowIdField } from "../RowId";
 
 /** Opt-in to photo versions (T6.53b2): names like IMG_v2 become versions of IMG. */
 export function VersioningSection({
@@ -19,6 +20,7 @@ export function VersioningSection({
   return (
     <Section title={t("admin.edit.section.versions")} help="versions-on">
       <Form method="post" className="flex flex-col gap-3">
+        <RowIdField />
         <input type="hidden" name="intent" value="versioning" />
         {/* A checkbox submits nothing when off: the hidden 0 comes first. */}
         <input type="hidden" name="versioning" value="0" />

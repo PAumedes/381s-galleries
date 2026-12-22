@@ -43,6 +43,8 @@ export interface GalleryActionDeps {
   ctx?: Pick<ExecutionContext, "waitUntil">;
   /** Present = warm R2 after a cover save; the route passes none in mock mode. */
   drive?: DriveClient;
+  /** Which row the action was on, and its slug afterwards. */
+  onRow?: (row: { rowId: string; rowSlug: string }) => void;
 }
 
 export type GalleryRow = typeof schema.galleries.$inferSelect;

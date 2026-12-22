@@ -1,3 +1,4 @@
+import { getClient } from "../app/lib/server/clients";
 import { TENANT_1_ID } from "../app/lib/constants";
 import { env } from "cloudflare:workers";
 import { RouterContextProvider } from "react-router";
@@ -192,7 +193,9 @@ describe("T6.40f client folders end to end", () => {
       ),
     );
     expect(created.status).toBe(303);
-    const clientId = created.headers.get("Location")!.split("/").pop()!;
+    const clientId = (await getClient(env, TENANT_1_ID, {
+      slug: created.headers.get("Location")!.split("/").pop()!,
+    }))!.id;
     const saved = await clientAction(
       post(`/admin/clients/${clientId}`, {
         intent: "save",
@@ -392,7 +395,9 @@ describe("T6.40f client folders end to end", () => {
         TENANT_1_ID,
       ),
     );
-    const clientId = created.headers.get("Location")!.split("/").pop()!;
+    const clientId = (await getClient(env, TENANT_1_ID, {
+      slug: created.headers.get("Location")!.split("/").pop()!,
+    }))!.id;
     await addAlbum("boda");
     await env.DB.prepare(
       "UPDATE galleries SET client_id = ?1 WHERE id = 'g-boda'",
@@ -446,7 +451,9 @@ describe("T6.40f client folders end to end", () => {
         TENANT_1_ID,
       ),
     );
-    const clientId = created.headers.get("Location")!.split("/").pop()!;
+    const clientId = (await getClient(env, TENANT_1_ID, {
+      slug: created.headers.get("Location")!.split("/").pop()!,
+    }))!.id;
     await addAlbum("boda");
     await addAlbum("fiesta");
     await addAlbum("vip", { pinHash: await hashPin("own-pin-123") });

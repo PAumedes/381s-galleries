@@ -7,7 +7,7 @@ import { makeT } from "../../../i18n/t";
 import { isAnon } from "../access";
 import { adminHeaders } from "../admin";
 import { forTenant } from "../tenant-db";
-import { inTenant } from "../tenant-scope";
+import { inTenant, type RowRef } from "../tenant-scope";
 import { loadGallery } from "./shared";
 
 export interface FavPhoto {
@@ -139,12 +139,12 @@ function picksView(
 export async function loadFavoritesAdmin(
   env: Env,
   tenantId: string,
-  id: string,
+  ref: RowRef,
 ) {
-  const g = await loadGallery(env, tenantId, id);
+  const g = await loadGallery(env, tenantId, ref);
   if (!g) return null;
   const { by, picks } = groupFavoriteRows(
-    await favoriteRows(env, tenantId, id),
+    await favoriteRows(env, tenantId, g.id),
   );
   return { gallery: g, visitors: visitorsView(by), all: picksView(picks) };
 }
@@ -153,14 +153,14 @@ export async function loadFavoritesAdmin(
 export async function favoritesTxt(
   env: Env,
   tenantId: string,
-  id: string,
+  ref: RowRef,
   visitorId: string | null,
   lang: Lang = DEFAULT_LANG,
 ): Promise<Response | null> {
-  const g = await loadGallery(env, tenantId, id);
+  const g = await loadGallery(env, tenantId, ref);
   if (!g) return null;
   const t = makeT(lang, allMessages(lang));
-  let rows = await favoriteRows(env, tenantId, id);
+  let rows = await favoriteRows(env, tenantId, g.id);
   if (visitorId) {
     // `visitorId` is a person key: an anonymous visitor id or a (lowercased) email.
     const key = visitorId.toLowerCase();

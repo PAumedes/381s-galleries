@@ -7,6 +7,7 @@ import { Feedback, Field, Section } from "../gallery-edit/ui";
 import { CurrentPin } from "../CurrentPin";
 import { SubmitButton } from "./SubmitButton";
 import { CLIENT_INPUT } from "./ui";
+import { RowIdField } from "../RowId";
 
 const SET_FORM_ID = "client-pin-set";
 const PIN_BTN = "w-full sm:w-auto";
@@ -33,6 +34,7 @@ export function ClientPinSection({
       {hasPin && <CurrentPin pin={pin} />}
       <p className="text-small text-grey-600">{t("admin.clients.pin.note")}</p>
       <Form id={SET_FORM_ID} method="post" className="flex flex-col gap-3">
+        <RowIdField />
         <input type="hidden" name="intent" value="pinSet" />
         <Field
           label={t("admin.clients.pin.new")}
@@ -74,6 +76,7 @@ export function ClientPinSection({
                 ev.preventDefault();
             }}
           >
+            <RowIdField />
             <input type="hidden" name="intent" value="pinRemove" />
             <SubmitButton
               intent="pinRemove"

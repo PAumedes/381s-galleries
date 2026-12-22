@@ -4,6 +4,7 @@ import { useT } from "../../../i18n/use-t";
 import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
 import type { EditGallery } from "./types";
 import { btnPrimary, Feedback, Section } from "./ui";
+import { RowIdField } from "../RowId";
 
 export function HomeSection({
   g,
@@ -21,6 +22,7 @@ export function HomeSection({
   return (
     <Section title={t("admin.edit.section.home")} help="albums-home">
       <Form method="post" className="flex flex-col gap-3">
+        <RowIdField />
         <input type="hidden" name="intent" value="home" />
         {/* A checkbox submits nothing when off: the hidden 0 comes first. */}
         <input type="hidden" name="showOnHome" value="0" />

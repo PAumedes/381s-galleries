@@ -18,6 +18,7 @@ import {
   useFocalDrag,
   type Focus,
 } from "./use-focal-drag";
+import { useRowId } from "./RowId";
 
 type Size = { w: number; h: number };
 
@@ -91,6 +92,7 @@ function useSavedFocalDrag(
   editing: "desktop" | "mobile",
 ) {
   const submit = useSubmit();
+  const rowId = useRowId();
   return useFocalDrag({
     point: cur,
     onPoint: setCur,
@@ -98,6 +100,7 @@ function useSavedFocalDrag(
       submit(
         {
           intent: "focus",
+          rowId,
           device: editing,
           focusX: String(f.x),
           focusY: String(f.y),

@@ -11,6 +11,7 @@ import { FocalPicker } from "../FocalPicker";
 import type { PreviewDevice } from "../LivePreview";
 import type { ChooserPhoto } from "./types";
 import type { useCoverEditor } from "./use-cover-editor";
+import { RowIdField } from "../RowId";
 
 const seg =
   "text-micro flex min-h-tap flex-1 items-center justify-center gap-2 px-3 uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-9";
@@ -177,6 +178,7 @@ function FocalSaveForm({
   const { editing, pickId, cur, setCur } = editor;
   return (
     <Form method="post" className="flex flex-wrap items-center gap-2">
+      <RowIdField />
       <input type="hidden" name="intent" value="focus" />
       <input type="hidden" name="device" value={editing} />
       <input type="hidden" name="focusX" value={cur ? String(cur.x) : ""} />

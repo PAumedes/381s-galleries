@@ -1,10 +1,13 @@
 import { and, asc, eq, sql } from "drizzle-orm";
+import { redirect } from "react-router";
 import { schema } from "../../db";
 import { requestT } from "../../i18n/dictionaries";
 import type { TFunction } from "../../i18n/t";
-import { adminAction } from "./admin";
+import { adminClientPath } from "../admin-paths";
+import { adminAction, adminHeaders } from "./admin";
+import { readFlash } from "./admin-flash";
 import { fail, str } from "./admin-galleries/actions/shared";
-import { inTenant } from "./admin-galleries/scope";
+import { inTenant, type RowRef } from "./admin-galleries/scope";
 import { applyDefaultsIntent } from "./admin-clients/apply-defaults";
 import { createIntent } from "./admin-clients/create";
 import { deleteIntent } from "./admin-clients/delete";
@@ -51,11 +54,20 @@ export async function clientEditData(
   request: Request,
   env: Env,
   tenantId: string,
-  id: string,
+  ref: RowRef,
 ) {
   await requireAdmin(request, env, tenantId);
-  const c = await getClient(env, tenantId, id);
+  const c = await getClient(env, tenantId, ref);
   if (!c) throw new Response("Not found", { status: 404 });
+  // An old `/admin/clients/<id>` address: redirect to the slug one.
+  if (
+    typeof ref !== "string" &&
+    c.slug.toLowerCase() !== ref.slug.toLowerCase()
+  )
+    throw redirect(adminClientPath(c.slug) + new URL(request.url).search, {
+      status: 302,
+      headers: adminHeaders(),
+    });
   const g = schema.galleries;
   const rows = await forTenant(env, tenantId)
     .db.select({
@@ -70,7 +82,7 @@ export async function clientEditData(
       tiffOnly: allTiffNoPreviewSql(),
     })
     .from(g)
-    .where(and(inTenant(g, tenantId), eq(g.clientId, id)))
+    .where(and(inTenant(g, tenantId), eq(g.clientId, c.id)))
     .orderBy(asc(g.title), asc(g.slug));
   const now = Date.now();
   // A client PIN locks every album tile on the client page (T6.52).
@@ -87,7 +99,9 @@ export async function clientEditData(
     status,
     mode,
   }));
+  const flash = readFlash<ClientActionResult>(request, c.id);
   return {
+    ...(flash && { flash }),
     publicPage: {
       visible,
       ...(capped ? { capped: true as const } : {}),
@@ -132,25 +146,53 @@ export async function createClientAction(
   return createIntent(env, tenantId, form, t);
 }
 
-/** POST /admin/clients/:id: save | applyDefaults | pinSet | pinRemove | delete. */
+/** POST /admin/clients/:slug: save | applyDefaults | pinSet | pinRemove | logo | delete. */
 export async function clientAction(
   request: Request,
   env: Env,
   tenantId: string,
   id: string,
 ): Promise<ClientActionResult> {
+  return (await clientRowAction(request, env, tenantId, id)).result;
+}
+
+/**
+ * `clientAction` on the row `id`, or (null) on the one the form names in
+ * `rowId`; then it also tells the row's slug once the action is done.
+ */
+export async function clientRowAction(
+  request: Request,
+  env: Env,
+  tenantId: string,
+  id: string | null,
+) {
   await adminAction(request, env, tenantId);
   const t = requestT(request);
   // Body cap first: the logo upload is the one large body (same cap as
   // Ajustes), and the only multipart form; anything else over the cap is invalid.
   const form = await readLogoForm(request);
-  if (!form)
-    return (request.headers.get("Content-Type") ?? "").startsWith(
+  if (!form) {
+    const result = (request.headers.get("Content-Type") ?? "").startsWith(
       "multipart/form-data",
     )
       ? fail("logoSet", t("admin.msg.logoTooLarge"))
       : fail("", t("admin.msg.invalidRequest"));
-  return runIntent(env, tenantId, id, form, t);
+    return { result, rowId: id ?? "", rowSlug: null };
+  }
+  const rowId = id ?? str(form, "rowId");
+  let slug: string | null = null;
+  if (id === null) {
+    const c = await getClient(env, tenantId, rowId);
+    if (!c) throw new Response("Not found", { status: 404 });
+    slug = c.slug;
+  }
+  const result = await runIntent(env, tenantId, rowId, form, t);
+  const renamed = slug !== null && result.intent === "save" && result.ok;
+  return {
+    result,
+    rowId,
+    rowSlug: renamed ? str(form, "slug").trim().toLowerCase() : slug,
+  };
 }
 
 async function runIntent(

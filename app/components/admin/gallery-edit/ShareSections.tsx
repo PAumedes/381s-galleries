@@ -5,6 +5,7 @@ import { External } from "../../icons";
 import { SharePanel } from "../SharePanel";
 import type { EditGallery } from "./types";
 import { btn, Section } from "./ui";
+import { adminGalleryPath } from "../../../lib/admin-paths";
 
 /** Compartir tab: public link and QR, and the real client view. */
 export function ShareSections({
@@ -26,7 +27,7 @@ export function ShareSections({
           title={g.title}
           status={g.status}
           hasPin={g.gatedByPin}
-          cardHref={`/admin/g/${g.id}/card`}
+          cardHref={adminGalleryPath(g.slug, "card")}
         />
       </Section>
 
@@ -36,7 +37,7 @@ export function ShareSections({
         </p>
         <div>
           <a
-            href={previewHref(g.id, device, "compartir")}
+            href={previewHref(g.slug, device, "compartir")}
             target="_blank"
             rel="noopener noreferrer"
             className={`${btn} inline-flex items-center gap-2`}

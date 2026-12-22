@@ -97,7 +97,7 @@ function show(o: Opts = {}) {
       Component: () => <Outlet />,
       children: [
         {
-          path: "admin/g/g1",
+          path: "admin/galleries/boda-ana",
           action: async ({ request }) => {
             const fd = await request.formData();
             posted.push([...fd.entries()].map(([k, v]) => [k, String(v)]));
@@ -115,7 +115,7 @@ function show(o: Opts = {}) {
       ],
     },
   ]);
-  const url = `/admin/g/g1${o.tab ? `?tab=${o.tab}` : ""}`;
+  const url = `/admin/galleries/boda-ana${o.tab ? `?tab=${o.tab}` : ""}`;
   return render(<Stub initialEntries={[url]} />);
 }
 
@@ -300,7 +300,9 @@ describe("gallery editor characterization: header and tabs", () => {
       screen.getByRole("link", { name: "← Galerías" }).getAttribute("href"),
     ).toBe("/admin");
     const pv = screen.getByRole("link", { name: /Vista previa/ });
-    expect(pv.getAttribute("href")).toBe("/admin/g/g1/preview?device=desktop");
+    expect(pv.getAttribute("href")).toBe(
+      "/admin/galleries/boda-ana/preview?device=desktop",
+    );
     expect(pv.getAttribute("target")).toBe("_blank");
     expect(pv.getAttribute("rel")).toBe("noopener noreferrer");
   });
@@ -328,6 +330,7 @@ describe("gallery editor characterization: details", () => {
     await user.click(screen.getByRole("button", { name: "Guardar datos" }));
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "details"],
       ["title", "Boda Ana"],
       ["slug", "boda-ana"],
@@ -468,6 +471,7 @@ describe("gallery editor characterization: status", () => {
     await user.click(screen.getByRole("button", { name: label }));
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "status"],
       ["to", to],
     ]);
@@ -514,6 +518,7 @@ describe("gallery editor characterization: pin", () => {
     await user.click(screen.getByRole("button", { name: "Cambiar PIN" }));
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "pin"],
       ["mode", "set"],
       ["pin", "123456"],
@@ -521,6 +526,7 @@ describe("gallery editor characterization: pin", () => {
     await user.click(screen.getByRole("button", { name: "Quitar PIN" }));
     await waitFor(() => expect(posted.length).toBe(2));
     expect(posted[1]).toEqual([
+      ["rowId", "g1"],
       ["intent", "pin"],
       ["mode", "remove"],
     ]);
@@ -568,6 +574,7 @@ describe("gallery editor: versions toggle (T6.53b2)", () => {
     await user.click(save());
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "versioning"],
       ["versioning", "0"],
       ["versioning", "1"],
@@ -606,6 +613,7 @@ describe("gallery editor: slideshow toggle (T6.60)", () => {
     await user.click(save());
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "slideshow"],
       ["slideshow", "0"],
       ["slideshow", "1"],
@@ -663,6 +671,7 @@ describe("gallery editor characterization: home toggle", () => {
     );
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "home"],
       ["showOnHome", "0"],
       ["showOnHome", "1"],
@@ -684,6 +693,7 @@ describe("gallery editor characterization: home toggle", () => {
     );
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "home"],
       ["showOnHome", "0"],
     ]);
@@ -794,6 +804,7 @@ describe("gallery editor characterization: options and proofing warnings", () =>
     await user.click(within(form).getByRole("button", { name: /^Guardar/ }));
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "flags"],
       ["mode", "delivery"],
       ["allowHighres", "1"],
@@ -811,6 +822,7 @@ describe("gallery editor characterization: options and proofing warnings", () =>
     await user.click(within(form).getByRole("button", { name: /^Guardar/ }));
     await waitFor(() => expect(posted.length).toBe(1));
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "flags"],
       ["mode", "proofing"],
       ["requireEmail", "1"],
@@ -847,6 +859,7 @@ describe("gallery editor characterization: danger zone", () => {
     await waitFor(() => expect(posted.length).toBe(1));
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(posted[0]).toEqual([
+      ["rowId", "g1"],
       ["intent", "delete"],
       ["slug", "boda-ana"],
     ]);
@@ -958,17 +971,21 @@ describe("gallery editor characterization: share", () => {
       (screen.getByDisplayValue("https://x.test/boda-ana") as HTMLInputElement)
         .readOnly,
     ).toBe(true);
-    expect(document.querySelector('a[href="/admin/g/g1/card"]')).toBeTruthy();
+    expect(
+      document.querySelector('a[href="/admin/galleries/boda-ana/card"]'),
+    ).toBeTruthy();
   });
 
   it("falls back to window.location.origin without origin", async () => {
     const Stub = createRoutesStub([
       {
-        path: "/admin/g/g1",
+        path: "/admin/galleries/boda-ana",
         Component: () => <GalleryEditView data={base} actionData={undefined} />,
       },
     ]);
-    render(<Stub initialEntries={["/admin/g/g1?tab=compartir"]} />);
+    render(
+      <Stub initialEntries={["/admin/galleries/boda-ana?tab=compartir"]} />,
+    );
     await screen.findByRole("heading", { level: 1 });
     expect(
       screen.getByDisplayValue(`${window.location.origin}/boda-ana`),
@@ -986,7 +1003,7 @@ describe("gallery editor characterization: share", () => {
     await ready();
     const a = screen.getByRole("link", { name: /Abrir/ });
     expect(a.getAttribute("href")).toBe(
-      "/admin/g/g1/preview?device=desktop&tab=compartir",
+      "/admin/galleries/boda-ana/preview?device=desktop&tab=compartir",
     );
     expect(a.getAttribute("rel")).toBe("noopener noreferrer");
   });
@@ -1032,7 +1049,8 @@ describe("gallery editor characterization: design", () => {
     await user.click(screen.getByRole("radio", { name: /Oscuro/ }));
     await user.click(screen.getByRole("button", { name: "Guardar diseño" }));
     await waitFor(() => expect(posted.length).toBe(1));
-    expect(posted[0]![0]).toEqual(["intent", "design"]);
+    expect(posted[0]![0]).toEqual(["rowId", "g1"]);
+    expect(posted[0]![1]).toEqual(["intent", "design"]);
     expect(posted[0]).toContainEqual(["palette", "oscuro"]);
   });
 
@@ -1050,6 +1068,7 @@ describe("PIN section under a client PIN", () => {
   const pinned = {
     status: "published" as const,
     clientId: "c-acme",
+    clientSlug: "acme",
     clientPinned: true,
     reachable: true,
   };
@@ -1059,7 +1078,7 @@ describe("PIN section under a client PIN", () => {
     await ready();
     const note = screen.getByText(/protegido por el PIN de su cliente/);
     const link = within(note.closest("p")!).getByRole("link");
-    expect(link.getAttribute("href")).toBe("/admin/clients/c-acme");
+    expect(link.getAttribute("href")).toBe("/admin/clients/acme");
   });
 
   it("says it in English too", async () => {

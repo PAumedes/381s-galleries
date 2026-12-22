@@ -245,8 +245,8 @@ describe("T6.40b admin clients: create", () => {
     const res = await thrown(create({ name: "Coca Cola", slug: "" }));
     expect(res.status).toBe(303);
     const loc = res.headers.get("Location")!;
-    const id = loc.replace("/admin/clients/", "");
-    const c = await getClient(e, TENANT_1_ID, id);
+    const slug = loc.replace("/admin/clients/", "");
+    const c = await getClient(e, TENANT_1_ID, { slug });
     expect(c?.name).toBe("Coca Cola");
     expect(c?.slug).not.toBe("coca-cola");
     expect(c?.slug.startsWith("coca-cola")).toBe(true);
@@ -254,11 +254,9 @@ describe("T6.40b admin clients: create", () => {
 
   it("explicit slug is used (lower-cased, trimmed)", async () => {
     const res = await thrown(create({ name: "Acme", slug: " Acme-Co " }));
-    const c = await getClient(
-      e,
-      TENANT_1_ID,
-      res.headers.get("Location")!.split("/").pop()!,
-    );
+    const c = await getClient(e, TENANT_1_ID, {
+      slug: res.headers.get("Location")!.split("/").pop()!,
+    });
     expect(c?.slug).toBe("acme-co");
   });
 
@@ -486,12 +484,12 @@ describe("T6.40b admin clients: delete", () => {
 });
 
 describe("T6.40b admin clients: routes", () => {
-  it("registers admin/clients and admin/clients/:id inside the admin layout", () => {
+  it("registers admin/clients and admin/clients/:slug inside the admin layout", () => {
     const admin = routes.find((r) => "path" in r && r.path === "admin") as {
       children?: { path?: string; file: string }[];
     };
     const paths = admin.children?.map((c) => c.path);
     expect(paths).toContain("clients");
-    expect(paths).toContain("clients/:id");
+    expect(paths).toContain("clients/:slug");
   });
 });

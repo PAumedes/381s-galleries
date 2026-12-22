@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { schema } from "../../../db";
 import { forTenant } from "../tenant-db";
+import { galleryOf, type RowRef } from "../admin-galleries/scope";
 import { inTenant } from "../tenant-scope";
 
-export async function loadGallery(env: Env, tenantId: string, id: string) {
+export async function loadGallery(env: Env, tenantId: string, ref: RowRef) {
   const [g] = await forTenant(env, tenantId)
     .db.select({
       id: schema.galleries.id,
@@ -11,9 +12,7 @@ export async function loadGallery(env: Env, tenantId: string, id: string) {
       slug: schema.galleries.slug,
     })
     .from(schema.galleries)
-    .where(
-      and(inTenant(schema.galleries, tenantId), eq(schema.galleries.id, id)),
-    );
+    .where(galleryOf(tenantId, ref));
   return g ?? null;
 }
 

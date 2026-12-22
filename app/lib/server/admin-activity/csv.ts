@@ -6,6 +6,7 @@ import { DEFAULT_TIMEZONE } from "../../studio-time";
 import { activityQuery } from "../activity";
 import { adminHeaders } from "../admin";
 import { forTenant } from "../tenant-db";
+import type { RowRef } from "../tenant-scope";
 import { loadGallery, photoMap } from "./shared";
 
 const CSV_CHUNK = 200;
@@ -139,19 +140,19 @@ function csvStream(
 export async function activityCsv(
   env: Env,
   tenantId: string,
-  id: string,
+  ref: RowRef,
   lang: Lang = DEFAULT_LANG,
   timezone: string = DEFAULT_TIMEZONE,
 ): Promise<Response | null> {
-  const g = await loadGallery(env, tenantId, id);
+  const g = await loadGallery(env, tenantId, ref);
   if (!g) return null;
   const t = makeT(lang, allMessages(lang));
   const body = csvStream(
     env,
     tenantId,
-    id,
+    g.id,
     t,
-    await photoMap(env, tenantId, id),
+    await photoMap(env, tenantId, g.id),
     timezone,
   );
   return new Response(body, {

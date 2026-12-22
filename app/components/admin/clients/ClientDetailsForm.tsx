@@ -7,6 +7,7 @@ import { Feedback, Field } from "../gallery-edit/ui";
 import { SubmitButton } from "./SubmitButton";
 import { CLIENT_INPUT } from "./ui";
 import type { ClientEditItem } from "./ClientEditView";
+import { RowIdField } from "../RowId";
 
 function CheckRow({
   name,
@@ -135,6 +136,7 @@ export function ClientDetailsForm({
   const errs = mine?.fieldErrors;
   return (
     <Form method="post" className="flex flex-col gap-4">
+      <RowIdField />
       <input type="hidden" name="intent" value="save" />
       <NameAndSlug client={client} errors={errs} />
       <CheckRow

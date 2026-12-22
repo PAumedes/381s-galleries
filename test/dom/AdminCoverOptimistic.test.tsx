@@ -254,6 +254,7 @@ describe("Portada: the choice shows at once (optimistic)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Usar IMG_3" }));
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(Object.fromEntries(posted[0]!)).toEqual({
+      rowId: "g1",
       intent: "cover",
       device: "mobile",
       photoId: "p3",

@@ -4,6 +4,7 @@ import { useT } from "../../../i18n/use-t";
 import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
 import type { EditGallery } from "./types";
 import { btnPrimary, Feedback, Section } from "./ui";
+import { RowIdField } from "../RowId";
 
 /** Opt-in to the visitors' slideshow (T6.60). */
 export function SlideshowSection({
@@ -19,6 +20,7 @@ export function SlideshowSection({
   return (
     <Section title={t("admin.edit.section.slideshow")} help="slideshow-on">
       <Form method="post" className="flex flex-col gap-3">
+        <RowIdField />
         <input type="hidden" name="intent" value="slideshow" />
         {/* A checkbox submits nothing when off: the hidden 0 comes first. */}
         <input type="hidden" name="slideshow" value="0" />

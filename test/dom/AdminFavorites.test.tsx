@@ -71,11 +71,13 @@ afterEach(() => vi.restoreAllMocks());
 function show(d: FavoritesViewData = data) {
   const Stub = createRoutesStub([
     {
-      path: "/admin/g/g1/favorites",
+      path: "/admin/galleries/boda-ana/favorites",
       Component: () => <FavoritesView data={d} />,
     },
   ]);
-  return render(<Stub initialEntries={["/admin/g/g1/favorites"]} />);
+  return render(
+    <Stub initialEntries={["/admin/galleries/boda-ana/favorites"]} />,
+  );
 }
 
 describe("FavoritesView", () => {
@@ -161,13 +163,15 @@ describe("FavoritesView", () => {
       "section",
     )!;
     const a = within(ana).getByRole("link", { name: "Descargar .txt" });
-    expect(a.getAttribute("href")).toBe("/admin/g/g1/favorites.txt?visitor=v1");
+    expect(a.getAttribute("href")).toBe(
+      "/admin/galleries/boda-ana/favorites.txt?visitor=v1",
+    );
     const all = screen.getByRole("region", { name: "Todos los favoritos" });
     expect(
       within(all)
         .getByRole("link", { name: "Descargar .txt" })
         .getAttribute("href"),
-    ).toBe("/admin/g/g1/favorites.txt");
+    ).toBe("/admin/galleries/boda-ana/favorites.txt");
   });
 
   it("copy failure shows an error instead of success", async () => {
@@ -190,7 +194,7 @@ describe("FavoritesView", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Actividad" }).getAttribute("href"),
-    ).toBe("/admin/g/g1/activity");
+    ).toBe("/admin/galleries/boda-ana/activity");
     expect(
       screen
         .getByRole("link", { name: "Favoritos" })

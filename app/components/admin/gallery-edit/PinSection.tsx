@@ -6,6 +6,8 @@ import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
 import { CurrentPin } from "../CurrentPin";
 import type { FieldErrors } from "./types";
 import { btn, btnPrimary, Feedback, Field, inputCls, Section } from "./ui";
+import { RowIdField } from "../RowId";
+import { adminClientPath } from "../../../lib/admin-paths";
 
 const SET_FORM_ID = "album-pin-set";
 const PIN_BTN = "w-full sm:w-auto";
@@ -21,8 +23,8 @@ export function PinSection({
   hasPin: boolean;
   /** The readable PIN; null when there is none to show. */
   pin: string | null;
-  /** The album's client has a PIN: set when pinned by it, with the client id for the link. */
-  clientPin?: { clientId: string } | null;
+  /** The album's client has a PIN: set when pinned by it, with the client slug for the link. */
+  clientPin?: { clientSlug: string } | null;
   errors: FieldErrors;
   busy: boolean;
   actionData: GalleryActionResult | undefined;
@@ -39,7 +41,7 @@ export function PinSection({
         <p role="note" className="text-body">
           {t("admin.edit.pin.fromClient")}{" "}
           <Link
-            to={`/admin/clients/${clientPin.clientId}`}
+            to={adminClientPath(clientPin.clientSlug)}
             className="underline"
           >
             {t("admin.edit.pin.fromClientLink")}
@@ -48,6 +50,7 @@ export function PinSection({
       )}
       <p className="text-small text-grey-600">{t("admin.edit.pin.note")}</p>
       <Form id={SET_FORM_ID} method="post" className="flex flex-col gap-3">
+        <RowIdField />
         <input type="hidden" name="intent" value="pin" />
         <input type="hidden" name="mode" value="set" />
         <Field
@@ -81,6 +84,7 @@ export function PinSection({
         </button>
         {hasPin && (
           <Form method="post" className="contents">
+            <RowIdField />
             <input type="hidden" name="intent" value="pin" />
             <input type="hidden" name="mode" value="remove" />
             <button

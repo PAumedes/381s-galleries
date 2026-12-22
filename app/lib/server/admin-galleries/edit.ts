@@ -13,7 +13,7 @@ import { forTenant, type TenantDb } from "../tenant-db";
 import { atLatestVersion, loadGalleryVersions } from "../photo-versions";
 import { approvalsSummary } from "./approvals-summary";
 import { listClientChoices } from "./client-choices";
-import { galleryOf, inTenant } from "./scope";
+import { galleryOf, inTenant, type RowRef } from "./scope";
 
 /** Hash of the visible photo ids (order independent): changes when the photo set changes. */
 export async function photoSetVersion(ids: readonly string[]): Promise<string> {
@@ -207,21 +207,21 @@ function editGallery(
 export async function loadGalleryEdit(
   env: Env,
   tenantId: string,
-  id: string,
+  ref: RowRef,
   timezone: string = DEFAULT_TIMEZONE,
 ) {
   const db = forTenant(env, tenantId).db;
   const [g] = await db
     .select()
     .from(schema.galleries)
-    .where(galleryOf(tenantId, id));
+    .where(galleryOf(tenantId, ref));
   if (!g) return null;
   const clients = await listClientChoices(env, tenantId, g.clientId);
   const {
     rows: ps,
     fellBack,
     shown,
-  } = await atShownVersions(env, g, await editPhotoRows(db, tenantId, id));
+  } = await atShownVersions(env, g, await editPhotoRows(db, tenantId, g.id));
   const photos: EditPhoto[] = await Promise.all(
     ps.map(async (p) => ({
       id: p.id,

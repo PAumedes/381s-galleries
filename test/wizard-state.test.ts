@@ -348,13 +348,14 @@ describe("T6.58 wizard data: the gallery the last steps talk about", () => {
     ).toBeNull();
   });
 
-  it("lists up to 5 detected galleries by name, with ids only for admin links", async () => {
+  it("lists up to 5 detected galleries by name, with id and slug only, for admin links", async () => {
     for (let i = 0; i < 7; i++) await addGallery(`g${i}`, `s${i}`);
     const d = await loadWizard(get(), live, TENANT_1_ID);
     expect(d.galleries.count).toBe(7);
     expect(d.galleries.recent).toHaveLength(5);
     expect(Object.keys(d.galleries.recent[0]!).sort()).toEqual([
       "id",
+      "slug",
       "status",
       "title",
     ]);

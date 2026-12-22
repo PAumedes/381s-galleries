@@ -11,6 +11,7 @@ import { StepFrame } from "../StepFrame";
 import { WIZ_BTN_PRIMARY, WIZ_WRAP } from "../ui";
 import { WizardText } from "../WizardText";
 import { wizardStepKeys } from "../../../../lib/wizard";
+import { adminGalleryPath } from "../../../../lib/admin-paths";
 
 /** The five key settings of the gallery as they are today, one short word each. */
 function useCurrentValues(g: WizardTarget): string[] {
@@ -72,7 +73,7 @@ export function SettingsStep({
           </StatusNote>
           <SettingsList step={step} g={g} />
           <div>
-            <a href={`/admin/g/${g.id}`} className={WIZ_BTN_PRIMARY}>
+            <a href={adminGalleryPath(g.slug)} className={WIZ_BTN_PRIMARY}>
               {t("admin.wizard.settings.open")}
             </a>
           </div>

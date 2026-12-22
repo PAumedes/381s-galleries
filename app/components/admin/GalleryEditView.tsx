@@ -4,6 +4,7 @@ import { EditorHeader } from "./gallery-edit/EditorHeader";
 import type { GalleryEditData } from "./gallery-edit/types";
 import { useGalleryEditorState } from "./gallery-edit/useEditorState";
 import { GalleryTabs } from "./GalleryTabs";
+import { RowIdProvider } from "./RowId";
 
 export type { GalleryEditData };
 
@@ -18,7 +19,12 @@ type GalleryEditViewProps = {
  * must not survive a navigation between two galleries.
  */
 export function GalleryEditView(props: GalleryEditViewProps) {
-  return <GalleryEditViewInner key={props.data.gallery.id} {...props} />;
+  const { id } = props.data.gallery;
+  return (
+    <RowIdProvider value={id}>
+      <GalleryEditViewInner key={id} {...props} />
+    </RowIdProvider>
+  );
 }
 
 function GalleryEditViewInner(props: GalleryEditViewProps) {
@@ -32,7 +38,7 @@ function GalleryEditViewInner(props: GalleryEditViewProps) {
     >
       <EditorHeader g={g} device={st.device} tab={tab} />
       <GalleryTabs
-        id={g.id}
+        slug={g.slug}
         current={tab}
         unsaved={designDirty ? ["diseno"] : []}
       />

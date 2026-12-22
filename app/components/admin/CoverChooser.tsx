@@ -5,6 +5,7 @@ import { ChevronDown } from "../icons";
 import { adminImgSrc, type Versions } from "../img-url";
 import { btn } from "./gallery-edit/ui";
 import type { ChooserPhoto } from "./CoverPreview";
+import { RowIdField } from "./RowId";
 
 type CoverChooserProps = {
   photos: readonly ChooserPhoto[];
@@ -32,6 +33,7 @@ function ResetButtons({
     <div className="flex flex-wrap gap-2">
       {device === "desktop" && !coverAuto && (
         <Form method="post">
+          <RowIdField />
           <input type="hidden" name="intent" value="cover" />
           <input type="hidden" name="photoId" value="" />
           <button type="submit" className={btn} disabled={busy}>
@@ -41,6 +43,7 @@ function ResetButtons({
       )}
       {device === "mobile" && hasMobileCover && (
         <Form method="post">
+          <RowIdField />
           <input type="hidden" name="intent" value="cover" />
           <input type="hidden" name="device" value="mobile" />
           <input type="hidden" name="photoId" value="" />
@@ -71,6 +74,7 @@ function PickPhoto({
   return (
     <li className="list-none">
       <Form method="post">
+        <RowIdField />
         <input type="hidden" name="intent" value="cover" />
         {device === "mobile" && (
           <input type="hidden" name="device" value="mobile" />

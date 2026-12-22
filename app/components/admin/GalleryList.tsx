@@ -14,6 +14,7 @@ import { GalleryRow } from "./GalleryRow";
 import { GalleryListHead, SearchForm, StatusPill } from "./GalleryListParts";
 import { PendingList } from "./PendingList";
 import { usePendingFilters } from "./use-pending-filters";
+import { adminGalleryPath } from "../../lib/admin-paths";
 
 export { StatusPill };
 
@@ -166,7 +167,7 @@ export function GalleryList(props: GalleryListProps) {
                   <GalleryRow
                     key={g.id}
                     g={g}
-                    onOpen={() => void navigate(`/admin/g/${g.id}`)}
+                    onOpen={() => void navigate(adminGalleryPath(g.slug))}
                     expiry={expiry}
                   />
                 ))}
