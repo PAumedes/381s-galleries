@@ -98,12 +98,10 @@ describe("T7.9 production behaviour with the real vars", () => {
     expect(r.status).toBe(200);
     expect(await r.text()).toBe("app");
   });
-  it("session.381studios.ar still 301s to PUBLIC_ORIGIN", async () => {
+  it("session.381studios.ar still 301s to PUBLIC_ORIGIN (tenant #1's new address: one hop)", async () => {
     const r = await call("https://session.381studios.ar/x?y=1");
     expect(r.status).toBe(301);
-    expect(r.headers.get("Location")).toBe(
-      "https://gallery.381studios.ar/x?y=1",
-    );
+    expect(r.headers.get("Location")).toBe("https://pato.shots.ar/x?y=1");
   });
   it.each([
     "https://app.shots.ar/anything",

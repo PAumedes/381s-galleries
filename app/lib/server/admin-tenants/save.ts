@@ -39,7 +39,7 @@ export async function saveTenantIntent(
 
   const errors: FieldErrors = {};
   const name = nameField(form, t, errors);
-  const subdomain = subdomainField(form, t, errors);
+  const subdomain = subdomainField(env, id, form, t, errors);
   const customHost = customHostField(env, id, form, t, errors);
   const max = maxGalleriesField(form, t, errors);
   if (

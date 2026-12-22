@@ -60,14 +60,20 @@ export async function tenantReturnOrigin(
   tenantId: string,
   request: Request,
 ): Promise<string | null> {
+  const row = await forPlatform(env)
+    .prepare("SELECT subdomain, custom_host FROM tenants WHERE id = ?1")
+    .bind(tenantId)
+    .first<{ subdomain: string; custom_host: string | null }>();
   if (tenantId === TENANT_1_ID) {
-    return validOrigin(publicOrigin(env, TENANT_1_ID, request));
+    // Its fixed origin only while the row still resolves there (see canonicalOrigin).
+    const tenant = {
+      id: TENANT_1_ID,
+      subdomain: row?.subdomain,
+      customHost: row?.custom_host,
+    };
+    return validOrigin(publicOrigin(env, tenant, request));
   }
   const base = parseBaseDomains(env.TENANT_BASE_DOMAIN)?.[0];
   if (!base) return null;
-  const row = await forPlatform(env)
-    .prepare("SELECT subdomain FROM tenants WHERE id = ?1")
-    .bind(tenantId)
-    .first<{ subdomain: string }>();
   return row ? `https://${row.subdomain}.${base}` : null;
 }

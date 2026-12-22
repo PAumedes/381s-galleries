@@ -10,6 +10,8 @@ import {
 } from "./support/wrangler-config";
 
 const cfg = parseWrangler(wranglerRaw);
+/** Tenant #1's old custom host: its route stays next to the wildcard. */
+const OLD_HOST = "gallery.381studios.ar";
 const CANON_ORIGIN = cfg.vars.PUBLIC_ORIGIN;
 const CANON = new URL(CANON_ORIGIN).host;
 // Any hostname different from the canonical one works for the redirect tests.
@@ -154,11 +156,27 @@ const appFiles = import.meta.glob("../app/**/*.{ts,tsx,css}", {
   eager: true,
 }) as Record<string, string>;
 
+/** A single-tenant (fork) shape: canonical host and legacy host, both custom domains. */
+const single = (): HostConfig => ({
+  routes: [
+    { pattern: "galeria.estudio.example", custom_domain: true },
+    { pattern: "vieja.estudio.example", custom_domain: true },
+  ],
+  vars: {
+    STUDIO_NAME: "Estudio",
+    PUBLIC_ORIGIN: "https://galeria.estudio.example",
+    LEGACY_HOSTS: "vieja.estudio.example",
+  },
+});
+
 describe("config", () => {
   it("has both custom-domain routes and the vars", () => {
-    expect(hostConfigProblems(cfg)).toEqual([]);
+    expect(hostConfigProblems(cfg, [OLD_HOST])).toEqual([]);
+    expect(hostConfigProblems(single())).toEqual([]);
   });
   it("detects a missing route", () => {
+    const cfg = single();
+    const CANON = new URL(cfg.vars.PUBLIC_ORIGIN).host;
     const c = structuredClone(cfg);
     c.routes = c.routes.filter((r) => r.pattern !== CANON);
     expect(hostConfigProblems(c)).not.toEqual([]);
@@ -169,6 +187,8 @@ describe("config", () => {
     );
   });
   it("detects a PUBLIC_ORIGIN host mismatch, bad legacy host, non custom domain, empty name", () => {
+    const cfg = single();
+    const CANON = new URL(cfg.vars.PUBLIC_ORIGIN).host;
     const m = structuredClone(cfg);
     m.vars.PUBLIC_ORIGIN = "https://elsewhere.example.test";
     expect(hostConfigProblems(m)).toContain(
@@ -231,12 +251,12 @@ describe("config", () => {
       return c;
     };
     it("accepts the wildcard and callback zone routes next to the custom domains", () => {
-      expect(hostConfigProblems(multi())).toEqual([]);
+      expect(hostConfigProblems(multi(), [OLD_HOST])).toEqual([]);
     });
     it("zone routes need TENANT_BASE_DOMAIN", () => {
       const c = multi();
       delete c.vars.TENANT_BASE_DOMAIN;
-      expect(hostConfigProblems(c)).toContain(
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
         "zone routes need TENANT_BASE_DOMAIN",
       );
     });
@@ -246,28 +266,55 @@ describe("config", () => {
         pattern: "*.other.example/*",
         zone_name: "other.example",
       };
-      expect(hostConfigProblems(c).join()).toContain(
+      expect(hostConfigProblems(c, [OLD_HOST]).join()).toContain(
         "not under TENANT_BASE_DOMAIN",
       );
       const z = multi();
       z.routes[2] = { pattern: "*.shots.ar/*", zone_name: "381studios.ar" };
-      expect(hostConfigProblems(z).join()).toContain("zone_name");
+      expect(hostConfigProblems(z, [OLD_HOST]).join()).toContain("zone_name");
     });
     it("multi-tenant mode needs the wildcard route", () => {
       const c = multi();
       c.routes = c.routes.filter((r) => r.pattern !== "*.shots.ar/*");
-      expect(hostConfigProblems(c)).toContain("no route for *.shots.ar/*");
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
+        "no route for *.shots.ar/*",
+      );
     });
     it("OAUTH_CALLBACK_ORIGIN under the base domain needs its own route", () => {
       const c = multi();
       c.routes = c.routes.filter((r) => r.pattern !== "app.shots.ar/*");
-      expect(hostConfigProblems(c)).toContain("no route for app.shots.ar/*");
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
+        "no route for app.shots.ar/*",
+      );
     });
-    it("a custom-domain route is still needed for the PUBLIC_ORIGIN host", () => {
+    it("a PUBLIC_ORIGIN outside the base domain still needs its custom-domain route", () => {
       const c = multi();
-      c.routes = c.routes.filter((r) => r.pattern !== CANON);
-      expect(hostConfigProblems(c)).toContain(
+      c.vars.PUBLIC_ORIGIN = "https://gallery.381studios.ar";
+      expect(hostConfigProblems(c)).toEqual([]);
+      c.routes = c.routes.filter((r) => r.pattern !== "gallery.381studios.ar");
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
         "no route for the PUBLIC_ORIGIN host",
+      );
+    });
+    it("a PUBLIC_ORIGIN under the base domain is covered by the wildcard route, and by nothing else", () => {
+      const c = multi();
+      c.vars.PUBLIC_ORIGIN = "https://pato.shots.ar";
+      expect(hostConfigProblems(c, [OLD_HOST])).toEqual([]);
+      c.routes = c.routes.filter((r) => r.pattern !== "*.shots.ar/*");
+      expect(hostConfigProblems(c, [OLD_HOST])).toContain(
+        "no route for the PUBLIC_ORIGIN host",
+      );
+    });
+    it("a PUBLIC_ORIGIN under the base domain tolerates tenants' custom-domain routes", () => {
+      const c = multi();
+      c.vars.PUBLIC_ORIGIN = "https://pato.shots.ar";
+      c.routes.push({ pattern: "fotos.tres.example", custom_domain: true });
+      expect(hostConfigProblems(c, [OLD_HOST, "fotos.tres.example"])).toEqual(
+        [],
+      );
+      // ...but only the ones declared as expected.
+      expect(hostConfigProblems(c, [OLD_HOST]).join()).toContain(
+        "unexpected custom-domain route: fotos.tres.example",
       );
     });
   });

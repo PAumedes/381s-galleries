@@ -80,12 +80,12 @@ describe("T7.13 runbook step 4 after the step 3b rename", () => {
     await testEnv.DB.prepare(SQL).bind(TENANT_1_ID, "studio").run();
   });
 
-  it("Connect Google returns tenant #1 to PUBLIC_ORIGIN (gallery.381studios.ar) until the later PUBLIC_ORIGIN change (DEPLOY.md step 4.3)", async () => {
+  it("Connect Google returns tenant #1 to its public address, pato.shots.ar (DEPLOY.md step 6b moved PUBLIC_ORIGIN there)", async () => {
     const req = new Request("https://app.shots.ar/admin/google/callback");
     // Decision: tenantReturnOrigin(tenant #1) is its configured PUBLIC_ORIGIN,
-    // not its subdomain; the runbook says so.
+    // not its subdomain; the value is now the new address.
     expect(await tenantReturnOrigin(prod, TENANT_1_ID, req)).toBe(
-      "https://gallery.381studios.ar",
+      "https://pato.shots.ar",
     );
   });
 });

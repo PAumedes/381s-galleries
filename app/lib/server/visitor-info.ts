@@ -7,6 +7,9 @@
  */
 import { TENANT_1_ID } from "../constants";
 import { wellFormed } from "../text";
+import { subdomainOrigins } from "./public-url";
+import { forPlatform } from "./tenant-db";
+import { parseBaseDomains } from "./tenant-host";
 import { hashIp } from "./crypto";
 import { clientIpHash, type AccessEnv } from "./access";
 import { parseUserAgent, type Device } from "./user-agent";
@@ -129,9 +132,60 @@ function scrubIps(v: string | null | undefined): string | null | undefined {
     : v;
 }
 
+/** Tenant #1's extra own hosts are cached per isolate (like tenant resolution): an external referrer must not cost a query per view. */
+const OWN_HOSTS_TTL_MS = 60_000;
+let ownHostsCache: { at: number; hosts: string[] } | undefined;
+
+/** Forget the cached own hosts (tests). */
+export function clearOwnHostsCache(): void {
+  ownHostsCache = undefined;
+}
+
+/** Hosts tenant #1 answers on, besides the request's own and PUBLIC_ORIGIN's (its old custom host, its subdomain). */
+async function tenantOneHosts(env: VisitorEnv): Promise<string[]> {
+  // Legacy single-tenant mode: no host comes of the row, so no query.
+  if (parseBaseDomains(env.TENANT_BASE_DOMAIN) === null) return [];
+  const hit = ownHostsCache;
+  if (hit && Date.now() - hit.at < OWN_HOSTS_TTL_MS) return hit.hosts;
+  try {
+    const row = await forPlatform(env as Env)
+      .prepare("SELECT subdomain, custom_host FROM tenants WHERE id = ?1")
+      .bind(TENANT_1_ID)
+      .first<{ subdomain: string; custom_host: string | null }>();
+    const subs = subdomainOrigins(env, row?.subdomain).map(
+      (o) => new URL(o).hostname,
+    );
+    const hosts = [row?.custom_host, ...subs].filter(
+      (h): h is string => typeof h === "string" && h !== "",
+    );
+    ownHostsCache = { at: Date.now(), hosts };
+    return hosts;
+  } catch {
+    return []; // no DB here: just no extra own host
+  }
+}
+
+type VisitorEnv = AccessEnv & {
+  PUBLIC_ORIGIN?: string;
+  TENANT_BASE_DOMAIN?: string;
+};
+
+/** The Referer's host unless it is the site itself; tenant #1's other hosts count as itself (one lookup, only for an external-looking referrer). */
+async function externalReferrer(
+  request: Request,
+  env: VisitorEnv,
+  own: string[],
+  tenantId: string,
+): Promise<string | null> {
+  const referer = request.headers.get("Referer");
+  const host = referrerHost(referer, own);
+  if (host === null || tenantId !== TENANT_1_ID) return host;
+  return referrerHost(referer, [...own, ...(await tenantOneHosts(env))]);
+}
+
 export async function visitorInfo(
   request: Request,
-  env: AccessEnv & { PUBLIC_ORIGIN?: string },
+  env: VisitorEnv,
   galleryId: string,
   tenantId: string = TENANT_1_ID,
 ): Promise<VisitorInfo> {
@@ -159,7 +213,7 @@ export async function visitorInfo(
     asn: asNumber(cf.asn),
     asOrg: cleanText(cf.asOrganization, CAPS.asOrg),
     lang: primaryLanguage(request.headers.get("Accept-Language")),
-    referrerHost: referrerHost(request.headers.get("Referer"), own),
+    referrerHost: await externalReferrer(request, env, own, tenantId),
     ...ua,
   };
 }

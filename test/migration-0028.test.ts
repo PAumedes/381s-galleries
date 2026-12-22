@@ -69,7 +69,7 @@ describe("migration 0028_tenants (T7.1)", () => {
     expect(await triggers()).toEqual(before);
   });
 
-  it("seeds tenant #1 with the fixed id, the studio defaults and the PUBLIC_ORIGIN host", async () => {
+  it("seeds tenant #1 with the fixed id, the studio defaults and the old public host as its custom_host", async () => {
     await applyD1Migrations(env.DB, all);
     const rows = (await env.DB.prepare("SELECT * FROM tenants").all()).results;
     const t1 = rows.find(
@@ -82,7 +82,10 @@ describe("migration 0028_tenants (T7.1)", () => {
       timezone: cfg.vars.TIMEZONE,
       locale: "es",
       max_galleries: null,
-      custom_host: new URL(cfg.vars.PUBLIC_ORIGIN).host,
+      // The migration froze the host that PUBLIC_ORIGIN had when it ran. Since
+      // the "public address" change PUBLIC_ORIGIN is pato.shots.ar, but the
+      // row keeps the old host so the links already shared keep resolving.
+      custom_host: "gallery.381studios.ar",
     });
     expect(t1!.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     // No admin emails or secrets are copied by a migration.

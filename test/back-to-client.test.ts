@@ -9,6 +9,7 @@ import { SLUG_LOADER_D1_QUERIES } from "../app/lib/server/d1-limits";
 import { galleryLoader } from "../app/lib/server/gallery-route";
 import { migrateDb, resetTables } from "./support/d1";
 import { countingEnv } from "./support/warm";
+import { clearOwnHostsCache } from "../app/lib/server/visitor-info";
 
 // T6.50: the "back to the client page" link travels in the album payload only
 // when the Referer is that client's own page (same origin, exact path).
@@ -239,6 +240,23 @@ describe("T6.50 cost", () => {
     expect(withRef).toBe(without);
     expect(forged).toBe(without);
     expect(without).toBeLessThanOrEqual(SLUG_LOADER_D1_QUERIES);
+  });
+});
+
+describe("T6.50 cost in multi-tenant mode: tenant #1's own hosts", () => {
+  const multi = { ...e, TENANT_BASE_DOMAIN: "shots.ar" } as Env;
+  async function count(referer?: string) {
+    const c = countingEnv(multi);
+    await load("acme", "pub", referer, {}, c.e);
+    return c.count();
+  }
+  it("cold: the first external referrer costs exactly one query; then none (60 s cache)", async () => {
+    clearOwnHostsCache();
+    const without = await count();
+    expect(await count(`${ORIGIN}/acme`)).toBe(without); // own host: no lookup
+    expect(await count("https://evil.com/acme")).toBe(without + 1);
+    expect(await count("https://evil.com/acme")).toBe(without);
+    expect(await count()).toBe(without);
   });
 });
 

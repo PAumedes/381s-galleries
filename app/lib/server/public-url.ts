@@ -1,6 +1,6 @@
 import { galleryPath } from "../gallery-path";
 import { TENANT_1_ID } from "../constants";
-import { tenantIdOf, tenantRowOf, type TenantRef } from "./tenant";
+import { tenantIdOf, tenantRowOf, type Tenant, type TenantRef } from "./tenant";
 import { parseBaseDomains } from "./tenant-host";
 
 /**
@@ -48,9 +48,31 @@ const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 type OriginEnv = { PUBLIC_ORIGIN?: string; TENANT_BASE_DOMAIN?: string };
 
 /**
+ * Whether `fixed` is a host this tenant row answers on. A row with neither
+ * subdomain nor custom host (a bare id, nothing to contradict it) accepts it,
+ * and so does legacy single-tenant mode (no TENANT_BASE_DOMAIN).
+ */
+function resolvesToRow(
+  env: OriginEnv,
+  row: Partial<Tenant>,
+  fixed: string,
+): boolean {
+  // Legacy single-tenant mode never looks a host up: the fixed origin is the site.
+  if (parseBaseDomains(env.TENANT_BASE_DOMAIN) === null) return true;
+  if (!row.subdomain && !row.customHost) return true;
+  const own = [
+    ...subdomainOrigins(env, row.subdomain),
+    row.customHost ? validOrigin(`https://${row.customHost}`) : null,
+  ];
+  return own.includes(fixed);
+}
+
+/**
  * THE canonical origin of a tenant, from data we hold (never from a request):
- * tenant #1 its fixed `PUBLIC_ORIGIN` (the old host stays canonical while
- * its clients' links are alive); then the tenant's `custom_host`; then its
+ * tenant #1 its fixed `PUBLIC_ORIGIN`, but only while that host is one the
+ * tenant row resolves (its subdomain under the base domain or its
+ * `custom_host`): a rename, a restored DB or a deploy before the rename then
+ * never hands out a host that answers 404; then the tenant's `custom_host`; then its
  * `<subdomain>.<first TENANT_BASE_DOMAIN>`. Null when none applies (legacy
  * single-tenant mode without a PUBLIC_ORIGIN).
  */
@@ -60,13 +82,24 @@ export function canonicalOrigin(
 ): string | null {
   const id = tenantIdOf(tenant);
   if (id.trim() === "") throw new Error("publicOrigin needs a tenant id");
+  const row = tenantRowOf(tenant);
   if (id === TENANT_1_ID) {
     const fixed = validPublicOrigin(env);
-    if (fixed) return fixed;
+    if (fixed && resolvesToRow(env, row, fixed)) return fixed;
   }
-  const row = tenantRowOf(tenant);
   if (row.customHost) return validOrigin(`https://${row.customHost}`);
   return subdomainOrigin(env, row.subdomain);
+}
+
+/** `https://<subdomain>.<b>` for EVERY base domain b (the hosts the tenant answers on). */
+export function subdomainOrigins(
+  env: { TENANT_BASE_DOMAIN?: string },
+  subdomain: string | null | undefined,
+): string[] {
+  if (!subdomain || !LABEL.test(subdomain)) return [];
+  return (parseBaseDomains(env.TENANT_BASE_DOMAIN) ?? []).map(
+    (b) => `https://${subdomain}.${b}`,
+  );
 }
 
 /**

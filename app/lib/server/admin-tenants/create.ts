@@ -19,7 +19,7 @@ export async function createTenantIntent(
     return refuse(INTENT, t("admin.tenants.msg.noBaseDomain"));
   const errors: FieldErrors = {};
   const name = nameField(form, t, errors);
-  const subdomain = subdomainField(form, t, errors);
+  const subdomain = subdomainField(env, undefined, form, t, errors);
   const taken = t("admin.tenants.msg.subdomainTaken");
   if (
     subdomain !== undefined &&

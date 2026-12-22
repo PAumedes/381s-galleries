@@ -39,19 +39,35 @@ export function nameField(
   return v ?? undefined;
 }
 
+/**
+ * A tenant subdomain. Another tenant than #1 may never take the label whose
+ * `<label>.<base>` is the host of PUBLIC_ORIGIN (tenant #1's public address):
+ * its links would land on a stranger. Tenant #1 itself may (and may leave it:
+ * `canonicalOrigin` then follows its row). `forTenantId` is undefined on create.
+ */
 export function subdomainField(
+  env: Pick<Env, "TENANT_BASE_DOMAIN" | "PUBLIC_ORIGIN">,
+  forTenantId: string | undefined,
   form: FormData,
   t: TFunction,
   errors: FieldErrors,
 ): string | undefined {
-  return take(
-    errors,
-    "subdomain",
-    parseSubdomain(str(form, "subdomain")),
-    (r) =>
-      r === "reserved"
-        ? t("admin.tenants.msg.subdomainReserved")
-        : t("admin.tenants.msg.subdomainInvalid"),
+  const parsed = parseSubdomain(str(form, "subdomain"));
+  const owner = ownerHost(env);
+  const bases = parseBaseDomains(env.TENANT_BASE_DOMAIN) ?? [];
+  if (
+    parsed.ok &&
+    forTenantId !== TENANT_1_ID &&
+    owner !== null &&
+    bases.some((b) => `${parsed.value}.${b}` === owner)
+  )
+    return take(errors, "subdomain", { ok: false, reason: "reserved" }, () =>
+      t("admin.tenants.msg.subdomainReserved"),
+    );
+  return take(errors, "subdomain", parsed, (r) =>
+    r === "reserved"
+      ? t("admin.tenants.msg.subdomainReserved")
+      : t("admin.tenants.msg.subdomainInvalid"),
   );
 }
 
