@@ -31,15 +31,25 @@ export function BrandSection({
         </label>
         <label className="text-small flex flex-col gap-1">
           {t("admin.setup.brand.timezone")}
-          <input
+          <select
             name="timezone"
-            maxLength={64}
             defaultValue={data.timezone}
             className={input}
-            autoComplete="off"
-            spellCheck={false}
             aria-describedby="brand-timezone-hint"
-          />
+          >
+            {data.timezoneGroups?.map((group) => (
+              <optgroup
+                key={group.key}
+                label={t(`admin.setup.brand.zones.${group.key}`)}
+              >
+                {group.zones.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
           <span id="brand-timezone-hint" className="text-muted">
             {t("admin.setup.brand.timezoneHint")}
           </span>

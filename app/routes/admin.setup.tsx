@@ -11,7 +11,9 @@ import { galleryUsage } from "../lib/server/gallery-cap";
 import { saveBrand } from "../lib/server/admin-setup/brand";
 import { tenantIdOf, type TenantRef } from "../lib/server/tenant";
 import { getTenantBrand } from "../lib/server/tenant-brand";
+import { timezoneGroups } from "../lib/server/timezone-options";
 import { requestT } from "../i18n/dictionaries";
+import { getRequestLang } from "../i18n/lang";
 import type { TFunction } from "../i18n/t";
 import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
@@ -85,6 +87,7 @@ export async function setupData(request: Request, e: Env, tenant: TenantRef) {
       null,
     studioName: brand.name,
     timezone: brand.timezone,
+    timezoneGroups: timezoneGroups(brand.timezone, getRequestLang(request)),
     lastSyncAt:
       (await getTenantSetting(e, tenantId, SETTINGS_KEYS.syncLastOk)) ?? null,
     cacheWarm: await warmProgress(e, tenantId),

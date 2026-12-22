@@ -383,7 +383,12 @@ export const enAdmin = {
   "admin.setup.brand.name": "Studio name",
   "admin.setup.brand.timezone": "Time zone",
   "admin.setup.brand.timezoneHint":
-    "Sets the time of dates, expiries and the activity spreadsheet. Example: America/Argentina/Buenos_Aires.",
+    "Sets the time of dates, expiries and the activity spreadsheet. Pick the nearest city that keeps your time.",
+  "admin.setup.brand.zones.current": "Current zone",
+  "admin.setup.brand.zones.home": "Argentina and neighbours",
+  "admin.setup.brand.zones.americas": "Rest of the Americas",
+  "admin.setup.brand.zones.europe": "Europe",
+  "admin.setup.brand.zones.other": "Others",
   "admin.setup.brand.save": "Save",
   "admin.msg.invalidRequest": "Invalid request.",
   "admin.msg.unknownAction": "Unknown action.",
@@ -525,7 +530,7 @@ export const enAdmin = {
   "admin.msg.driveDisconnected": "Google Drive disconnected.",
   "admin.msg.nameSaved": "Name saved.",
   "admin.msg.timezoneInvalid":
-    "That time zone is not valid. Use a name like America/Argentina/Buenos_Aires.",
+    "That time zone is not valid. Pick one from the list.",
   "admin.msg.nameLength": "The name must be 1 to 60 characters.",
   "admin.google.connected": "Google Drive connected successfully.",
   "admin.google.denied": "Google authorization was cancelled.",
