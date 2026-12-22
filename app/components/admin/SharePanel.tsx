@@ -5,6 +5,7 @@ import { useT } from "../../i18n/use-t";
 import { downloadBlob, qrPngBlob } from "../../lib/qr";
 import { canNativeShare, nativeShare, whatsappHref } from "../../lib/share";
 import { QrCode } from "./QrCode";
+import { useCopyText } from "./use-copy-text";
 
 const btn =
   "text-micro uppercase border border-ink px-4 py-2 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -62,21 +63,6 @@ function ShareTargets({
   );
 }
 
-/** Copies `url` to the clipboard; `copied` shows the result for 2.5 seconds. */
-function useCopyLink(url: string) {
-  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied("ok");
-    } catch {
-      setCopied("fail");
-    }
-    setTimeout(() => setCopied(null), 2500);
-  }
-  return { copied, copy };
-}
-
 /** Link field, copy, native share (when available) and WhatsApp. */
 function LinkShare({
   url,
@@ -86,7 +72,7 @@ function LinkShare({
 }: Pick<SharePanelProps, "url" | "slug" | "title"> & { published: boolean }) {
   const t = useT();
   const id = useId();
-  const { copied, copy } = useCopyLink(url);
+  const { copied, copy } = useCopyText(url);
   const sharing = useRef(false);
   const native = useSyncExternalStore(
     () => () => {},
