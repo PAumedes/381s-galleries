@@ -442,24 +442,30 @@ export const esHelp = {
   "admin.help.clients-delete.s4": "Tocá {deleteClient}.",
 
   // Versiones y TIFF
-  "admin.help.versions-what.q": "¿Para qué sirven las versiones?",
+  "admin.help.versions-what.q":
+    "¿Para qué sirven las fotos retocadas otra vez?",
   "admin.help.versions-what.k":
     "retoque agencia rondas versiones aprobar ronda retocar de nuevo corregir reemplazar foto",
   "admin.help.versions-what.a":
     "Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. La mayoría de las galerías va con esto apagado. Las fotos corregidas en la última tanda dicen {newInRound}.",
-  "admin.help.versions-on.q": "¿Cómo activo las versiones en una galería?",
+  "admin.help.versions-on.q":
+    "¿Cómo activo las fotos retocadas otra vez en una galería?",
   "admin.help.versions-on.k": "activar versiones v2 retoque",
   "admin.help.versions-on.a":
-    "Viene apagado. Ojo si ya está cargada: las fotos terminadas en `_v` y un número pierden favoritas y portada. Al apagarlo, le pasa a la que no tiene archivo sin `_v`.",
+    "Viene apagado. Ojo si la galería ya está cargada: al prenderlo, las fotos que terminan en `_v` y un número, como `IMG_0123_v2.jpg`, pierden favoritas y portada.",
   "admin.help.versions-on.s1": "Abrí la galería, pestaña {details}.",
   "admin.help.versions-on.s2": "En {versionsSection}, marcá {versionsLabel}.",
   "admin.help.versions-on.s3": "Tocá {versionsSave}.",
   "admin.help.versions-on.s4":
     "Para aplicarlo ya, tocá {syncNow} en {settings}. Si no, se aplica en la próxima sincronización automática.",
+  "admin.help.versions-on.s5":
+    "Si después lo apagás, lo que está en `v2/` o `v3/` no se ve más. Vuelve la foto original.",
+  "admin.help.versions-on.s6":
+    "Una foto sin original (solo en `v2/`, o solo como `IMG_0123_v2.jpg`) pierde favoritas y portada.",
   "admin.help.versions-names.q": "¿Cómo nombro la foto retocada?",
   "admin.help.versions-names.k": "nombrar v2 v3 sufijo carpeta versiones",
   "admin.help.versions-names.a":
-    "Usá el nombre de la original y agregá `_v2`: `IMG_0123_v2.jpg`. Ponela en las mismas carpetas; la próxima es `_v3`. También sirve una carpeta `v2/` con las mismas carpetas de tamaño adentro. Si están las dos formas, gana el nombre.",
+    "Usá el nombre de la original y agregá `_v2`: `IMG_0123_v2.jpg`, en las mismas carpetas. La próxima es `_v3`. También sirve una carpeta `v2/` con las carpetas de tamaño adentro; si están las dos, gana el nombre. En {proofing}, la nueva necesita su `preview-wm`.",
   "admin.help.versions-compare.q": "¿Cómo ve el cliente las fotos anteriores?",
   "admin.help.versions-compare.k":
     "comparar historial anteriores antes después",
@@ -469,7 +475,7 @@ export const esHelp = {
     "¿Cómo aprueba el cliente una foto y cómo lo veo?",
   "admin.help.versions-approvals.k": "aprobar aprobación revisar",
   "admin.help.versions-approvals.a":
-    "El cliente abre la foto y la aprueba con un botón. Si mandás una nueva, vuelve a quedar por revisar. Cuántas hay aprobadas lo ves en {photos}, sección {approvals}. Aprobar no hace falta para descargar.",
+    "Solo con la opción {versionsLabel} prendida: el cliente abre la foto y toca el botón de aprobar. Si mandás una nueva, vuelve a quedar por revisar. Las aprobadas las ves en {photos}, sección {approvals}. No hace falta aprobar para descargar.",
   "admin.help.versions-tiff.q": "¿Cómo entrego archivos TIFF?",
   "admin.help.versions-tiff.k": "tiff original entregar archivos",
   "admin.help.versions-tiff.a":

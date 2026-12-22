@@ -139,7 +139,7 @@ export const enAdmin = {
   "admin.edit.versions.example":
     "Example: you deliver IMG_0123.jpg, then IMG_0123_v2.jpg. On, it is one photo. Off, they are two.",
   "admin.edit.versions.warning":
-    "Careful if the gallery is already loaded: turning it on, photos whose name ends in _v and a number (IMG_0123_v2) lose their favorites and stop being the cover. Turning it off does that to a photo with no file without the _v (IMG_0123.jpg).",
+    "Careful if the gallery is already loaded. Turning it on, photos whose name ends in _v and a number (IMG_0123_v2) lose their favorites and stop being the cover. Turning it off, whatever is in v2/ or v3/ folders is no longer shown and the original comes back. A photo with no original loses its favorites and cover. No original means: it is only in v2/, or there is IMG_0123_v2.jpg but no IMG_0123.jpg.",
   "admin.edit.versions.save": "Save this option",
   "admin.edit.slideshow.label": "Allow the slideshow",
   "admin.edit.slideshow.hint":

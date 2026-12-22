@@ -141,7 +141,7 @@ exports[`gallery editor characterization: snapshots per state > pending state (s
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -155,7 +155,7 @@ exports[`gallery editor characterization: snapshots per state > pending state (s
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -821,7 +821,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos ar
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -835,7 +835,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos ar
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -1171,7 +1171,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -1185,7 +1185,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -1522,7 +1522,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -1536,7 +1536,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -1873,7 +1873,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos dr
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -1887,7 +1887,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos dr
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -2223,7 +2223,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos en
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Photos you retouched again</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Help: How do I turn on versions in a gallery?" title="Help: How do I turn on versions in a gallery?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Help: How do I turn on retouched photos in a gallery?" title="Help: How do I turn on retouched photos in a gallery?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -2237,7 +2237,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos en
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Show the new photo and keep the old one</label>
 <p id="versioning-hint" class="text-small text-grey-600">For sending a photo again after retouching it: the client sees the new one and can look at the old one. Most galleries should leave this off.</p>
 <p id="versioning-example" class="text-small text-grey-600">Example: you deliver IMG_0123.jpg, then IMG_0123_v2.jpg. On, it is one photo. Off, they are two.</p>
-<p id="versioning-warning" class="text-small mt-2">Careful if the gallery is already loaded: turning it on, photos whose name ends in _v and a number (IMG_0123_v2) lose their favorites and stop being the cover. Turning it off does that to a photo with no file without the _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Careful if the gallery is already loaded. Turning it on, photos whose name ends in _v and a number (IMG_0123_v2) lose their favorites and stop being the cover. Turning it off, whatever is in v2/ or v3/ folders is no longer shown and the original comes back. A photo with no original loses its favorites and cover. No original means: it is only in v2/, or there is IMG_0123_v2.jpg but no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -2577,7 +2577,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos fi
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -2591,7 +2591,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos fi
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -2927,7 +2927,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos no
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -2941,7 +2941,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos no
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -3277,7 +3277,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos ok
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -3291,7 +3291,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos ok
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -3629,7 +3629,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pi
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -3643,7 +3643,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pi
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -3979,7 +3979,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -3993,7 +3993,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -4338,7 +4338,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -4352,7 +4352,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -4697,7 +4697,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -4711,7 +4711,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -5055,7 +5055,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -5069,7 +5069,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -5413,7 +5413,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -5427,7 +5427,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -5763,7 +5763,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -5777,7 +5777,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -6120,7 +6120,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -6134,7 +6134,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
@@ -8627,7 +8627,7 @@ exports[`gallery editor characterization: snapshots per state > renders unknown 
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
 <h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -8641,7 +8641,7 @@ exports[`gallery editor characterization: snapshots per state > renders unknown 
 <label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
 <p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
 <p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
-<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>

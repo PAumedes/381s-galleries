@@ -67,3 +67,45 @@ describe("versions copy: TIFF is its own help section", () => {
     expect(section("versions")).not.toContain("versions-tiff");
   });
 });
+
+describe.each(LANGS)("versions copy, adversary round ($lang)", (c) => {
+  const items = () => HELP_SECTIONS.find((s) => s.id === "versions")!.items;
+  const help = (id: string) =>
+    resolveHelpItem(
+      items().find((i) => i.id === id)!,
+      c.t,
+    );
+
+  it("switching off names the folders and the file that must exist, in the warning and the help", () => {
+    const on = help("versions-on");
+    for (const text of [
+      c.dict["admin.edit.versions.warning"],
+      [on.a, ...on.steps].join(" "),
+    ]) {
+      expect(text).toMatch(/v2\//);
+      expect(text).toMatch(/IMG_0123_v2\.jpg/);
+      expect(text).not.toMatch(/le pasa a|does that to/i);
+    }
+  });
+
+  it("no help question still says versions", () => {
+    for (const i of items()) {
+      expect(resolveHelpItem(i, c.t).q, i.id).not.toMatch(/versi[oó]n/i);
+    }
+  });
+
+  it("the naming answer says Proofing needs the watermarked copy", () => {
+    const a = help("versions-names").a!;
+    expect(a).toContain(`«${c.t("admin.mode.proofing")}»`);
+    expect(a).toContain("preview-wm");
+  });
+});
+
+describe("versions copy: the last step (en)", () => {
+  it("says the change waits for the next automatic synchronization", () => {
+    // "sync" alone is a word the help never uses (help-content.test.ts).
+    expect(en["admin.help.versions-on.s4" as keyof typeof en]).toMatch(
+      /at the next automatic synchronization/,
+    );
+  });
+});

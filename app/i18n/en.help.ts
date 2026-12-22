@@ -421,24 +421,28 @@ export const enHelp = {
   "admin.help.clients-delete.s4": "Tap {deleteClient}.",
 
   // Versions and TIFF
-  "admin.help.versions-what.q": "What are versions for?",
+  "admin.help.versions-what.q": "What is sending a retouched photo again for?",
   "admin.help.versions-what.k":
     "retouch agency rounds versions approve round again fix replace photo",
   "admin.help.versions-what.a":
     "For sending a photo again after retouching it: the client sees the new one and can look at the old one. Most galleries leave it off. Photos fixed in the latest batch say {newInRound}.",
-  "admin.help.versions-on.q": "How do I turn on versions in a gallery?",
+  "admin.help.versions-on.q": "How do I turn on retouched photos in a gallery?",
   "admin.help.versions-on.k": "turn on versions v2 retouch",
   "admin.help.versions-on.a":
-    "It is off by default. Careful if already loaded: photos ending in `_v` and a number lose favorites and cover. Turning it off does that to one with no file without `_v`.",
+    "It is off by default. Careful if the gallery is already loaded: turning it on, photos ending in `_v` and a number, like `IMG_0123_v2.jpg`, lose favorites and cover.",
   "admin.help.versions-on.s1": "Open the gallery, {details} tab.",
   "admin.help.versions-on.s2": "In {versionsSection}, tick {versionsLabel}.",
   "admin.help.versions-on.s3": "Tap {versionsSave}.",
   "admin.help.versions-on.s4":
-    "To apply it now, tap {syncNow} in {settings}. Otherwise it applies by itself a little later.",
+    "To apply it now, tap {syncNow} in {settings}. Otherwise it applies at the next automatic synchronization.",
+  "admin.help.versions-on.s5":
+    "If you turn it off later, what is in `v2/` or `v3/` is no longer shown. The original comes back.",
+  "admin.help.versions-on.s6":
+    "A photo with no original (only in `v2/`, or only as `IMG_0123_v2.jpg`) loses favorites and cover.",
   "admin.help.versions-names.q": "How do I name the retouched photo?",
   "admin.help.versions-names.k": "naming v2 v3 suffix folder versions",
   "admin.help.versions-names.a":
-    "Use the name of the original and add `_v2`: `IMG_0123_v2.jpg`. Put it in the same folders; the next one is `_v3`. A `v2/` folder with the same size folders inside also works. If both exist, the name wins.",
+    "Use the name of the original and add `_v2`: `IMG_0123_v2.jpg`, in the same folders. The next one is `_v3`. A `v2/` folder with the size folders inside also works; if both exist, the name wins. In {proofing}, the new one needs its `preview-wm`.",
   "admin.help.versions-compare.q":
     "How does the client see the earlier photos?",
   "admin.help.versions-compare.k": "compare history earlier before after",
@@ -448,7 +452,7 @@ export const enHelp = {
     "How does the client approve a photo, and how do I see it?",
   "admin.help.versions-approvals.k": "approve approval review",
   "admin.help.versions-approvals.a":
-    "The client opens the photo and approves it with a button. If you send a new one, it waits for review again. You see how many are approved in {photos}, section {approvals}. Approving is not needed to download.",
+    "Only with the option {versionsLabel} turned on: the client opens the photo and taps the approve button. If you send a new one, it waits for review again. You see the approved ones in {photos}, section {approvals}. No need to approve to download.",
   "admin.help.versions-tiff.q": "How do I deliver TIFF files?",
   "admin.help.versions-tiff.k": "tiff original deliver files",
   "admin.help.versions-tiff.a":

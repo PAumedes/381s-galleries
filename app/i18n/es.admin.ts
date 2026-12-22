@@ -137,7 +137,7 @@ export const esAdmin = {
   "admin.edit.versions.example":
     "Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.",
   "admin.edit.versions.warning":
-    "Ojo, si la galería ya está cargada: al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, le pasa a la foto que no tiene archivo sin el _v (IMG_0123.jpg).",
+    "Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.",
   "admin.edit.versions.save": "Guardar esta opción",
   "admin.edit.slideshow.label": "Permitir la presentación",
   "admin.edit.slideshow.hint":

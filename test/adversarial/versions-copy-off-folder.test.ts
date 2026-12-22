@@ -38,8 +38,11 @@ it("behaviour: turning it off drops everything delivered in v2/ (passes, documen
 it.each([
   ["es", es],
   ["en", en],
-])("the warning (%s) says that photos in v2/ folders are lost on turning it off", (_l, d) => {
-  expect((d as Record<string, string>)["admin.edit.versions.warning"]).toMatch(
-    /v2\/|carpeta|folder/i,
-  );
-});
+])(
+  "the warning (%s) says that photos in v2/ folders are lost on turning it off",
+  (_l, d) => {
+    expect(
+      (d as Record<string, string>)["admin.edit.versions.warning"],
+    ).toMatch(/v2\/|carpeta|folder/i);
+  },
+);
