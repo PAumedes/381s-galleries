@@ -1,4 +1,5 @@
 import { useT } from "../../i18n/use-t";
+import { Spinner } from "./Spinner";
 
 /**
  * The list area while new filters load: dimmed and busy, with a spinner and
@@ -21,11 +22,7 @@ export function PendingList({
       >
         {pending && (
           <span className="bg-paper border-ink text-small flex items-center gap-2 border px-3 py-2">
-            <span
-              data-spinner
-              aria-hidden="true"
-              className="size-4 shrink-0 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
-            />
+            <Spinner />
             {t("admin.list.loading")}
           </span>
         )}
