@@ -240,6 +240,33 @@ html:has([data-page][data-theme="gris"]) {
   }
 }
 
+/* Admin only: Tailwind v4 preflight leaves buttons on the default cursor. Every
+   clickable control in the admin shows a pointer, disabled ones not-allowed.
+   Zero specificity (:where) in the base layer, so any cursor-* utility still
+   wins; public pages have no [data-admin] ancestor and are untouched. The
+   gallery preview (the public page inside the admin shell, [data-admin-preview])
+   keeps the public cursors; a label wrapping a disabled input is left alone. */
+@layer base {
+  :where([data-admin])
+    :where(
+      button:not(:disabled),
+      [role="button"]:not([aria-disabled="true"]),
+      summary,
+      label[for]:not(:has(:disabled)),
+      select:not(:disabled)
+    ):not(:where([data-admin-preview] *)) {
+    cursor: pointer;
+  }
+  :where([data-admin])
+    :where(
+      button:disabled,
+      [role="button"][aria-disabled="true"],
+      select:disabled
+    ):not(:where([data-admin-preview] *)) {
+    cursor: not-allowed;
+  }
+}
+
 /* Proofing (Prueba): no long-press "Save image" menu, no text/image selection. */
 .img-protect {
   -webkit-touch-callout: none;

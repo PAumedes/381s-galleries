@@ -6,6 +6,7 @@ export const esAdmin = {
   "admin.nav.menu": "Menú",
   "admin.backToGalleries": "← Galerías",
   "admin.lang.label": "Idioma",
+  "admin.lang.changing": "Cambiando idioma…",
   "admin.status.demo": "Modo demo",
   "admin.status.connected": "Google conectado",
   "admin.status.disconnected": "Google sin conectar",
