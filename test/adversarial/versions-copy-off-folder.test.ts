@@ -1,4 +1,3 @@
-import { TENANT_1_ID } from "../../app/lib/constants";
 import { expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { schema } from "../../app/db";
