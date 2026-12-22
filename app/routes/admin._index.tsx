@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { GalleryList } from "../components/admin/GalleryList";
 import { GalleryCapNotice } from "../components/admin/GalleryCapNotice";
 import { WizardBanner } from "../components/admin/wizard/WizardBanner";
-import { parseClientFilter, parseFilter } from "../lib/admin-gallery";
+import { parseListQuery } from "../lib/admin-gallery";
 import { requestT } from "../i18n/dictionaries";
 import { useT } from "../i18n/use-t";
 import type { MessageKey } from "../i18n/t";
@@ -58,9 +58,7 @@ export async function adminIndexData(
                 : "admin.google.error",
             )
           : null;
-  const filter = parseFilter(q.get("estado"));
-  const search = (q.get("q") ?? "").trim().slice(0, 100);
-  const clientFilter = parseClientFilter(q.get("cliente"));
+  const { filter, q: search, clientFilter } = parseListQuery(q);
   const connected = await isGoogleConnectedFor(env, tenantId);
   const totals = await countGalleryTotals(env, tenantId);
   const notes = await getTenantSettings(env, tenantId, [

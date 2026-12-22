@@ -12,6 +12,8 @@ import { ClientFilter } from "./ClientFilter";
 import type { ClientChoice } from "../../lib/server/admin-galleries/client-choices";
 import { GalleryRow } from "./GalleryRow";
 import { GalleryListHead, SearchForm, StatusPill } from "./GalleryListParts";
+import { PendingList } from "./PendingList";
+import { usePendingFilters } from "./use-pending-filters";
 
 export { StatusPill };
 
@@ -121,6 +123,8 @@ export function GalleryList(props: GalleryListProps) {
   const t = useT();
   const fmt = useFormat();
   const tz = useStudioTimezone();
+  // The controls follow the newest choice; the rows are still the old ones.
+  const { shown, pending } = usePendingFilters({ filter, q, clientFilter });
   const expiry = (iso: string | null) => {
     if (!iso) return t("admin.list.noExpiry");
     const l = utcIsoToLocal(iso, tz);
@@ -131,40 +135,46 @@ export function GalleryList(props: GalleryListProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <SearchForm filter={filter} q={q} clientFilter={clientFilter} />
+        <SearchForm
+          filter={shown.filter}
+          q={q}
+          clientFilter={shown.clientFilter}
+        />
         {(clients.length > 0 || clientFilter) && (
           <ClientFilter
             clients={clients}
-            value={clientFilter}
-            hrefFor={(c) => filterHref(filter, q, c)}
+            value={shown.clientFilter}
+            hrefFor={(c) => filterHref(shown.filter, shown.q, c)}
           />
         )}
       </div>
-      <FilterChips filter={filter} q={q} clientFilter={clientFilter} />
-      {galleries.length === 0 ? (
-        <p className="text-body text-grey-600">
-          {q ? t("admin.list.noMatch") : t("admin.list.noneInFilter")}
-        </p>
-      ) : (
-        <div className="xl:overflow-x-auto">
-          <table
-            role="table"
-            className="text-small block w-full text-left xl:table xl:min-w-[56rem]"
-          >
-            <GalleryListHead />
-            <tbody role="rowgroup" className="block xl:table-row-group">
-              {galleries.map((g) => (
-                <GalleryRow
-                  key={g.id}
-                  g={g}
-                  onOpen={() => void navigate(`/admin/g/${g.id}`)}
-                  expiry={expiry}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <FilterChips {...shown} />
+      <PendingList pending={pending}>
+        {galleries.length === 0 ? (
+          <p className="text-body text-grey-600">
+            {q ? t("admin.list.noMatch") : t("admin.list.noneInFilter")}
+          </p>
+        ) : (
+          <div className="xl:overflow-x-auto">
+            <table
+              role="table"
+              className="text-small block w-full text-left xl:table xl:min-w-[56rem]"
+            >
+              <GalleryListHead />
+              <tbody role="rowgroup" className="block xl:table-row-group">
+                {galleries.map((g) => (
+                  <GalleryRow
+                    key={g.id}
+                    g={g}
+                    onOpen={() => void navigate(`/admin/g/${g.id}`)}
+                    expiry={expiry}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </PendingList>
     </div>
   );
 }

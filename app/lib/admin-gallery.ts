@@ -34,6 +34,21 @@ export function parseClientFilter(v: string | null | undefined): string {
   return (v ?? "").slice(0, CLIENT_FILTER_MAX);
 }
 
+export interface ListQuery {
+  filter: Filter;
+  q: string;
+  clientFilter: string;
+}
+
+/** The album list's filters as its URL holds them (server and client). */
+export function parseListQuery(params: URLSearchParams): ListQuery {
+  return {
+    filter: parseFilter(params.get("estado")),
+    q: (params.get("q") ?? "").trim().slice(0, 100),
+    clientFilter: parseClientFilter(params.get("cliente")),
+  };
+}
+
 // ----------------------------------------------------- Buenos Aires time
 export { localToUtcIso, isValidDate, utcIsoToLocal } from "./studio-time";
 
