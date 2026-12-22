@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
+import { isPinned } from "../lib/server/access";
 import { useLoaderData, useRouteLoaderData } from "react-router";
 
 import { schema } from "../db";
@@ -44,6 +45,7 @@ export async function cardData(
       title: schema.galleries.title,
       eventDate: schema.galleries.eventDate,
       pinHash: schema.galleries.pinHash,
+      clientPinHash: schema.clients.pinHash,
       clientSlug: schema.clients.slug,
     })
     .from(schema.galleries)
@@ -63,7 +65,7 @@ export async function cardData(
     title: g.title,
     eventDate: g.eventDate,
     url: publicGalleryUrl(e, tenant, request, g.slug, g.clientSlug),
-    hasPin: g.pinHash !== null,
+    hasPin: isPinned(g),
     studioName: await getStudioName(e, tenant, request),
     lang,
   };

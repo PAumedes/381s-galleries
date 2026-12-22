@@ -1,4 +1,4 @@
-import { Form } from "react-router";
+import { Form, Link } from "react-router";
 
 import { useT } from "../../../i18n/use-t";
 import { PIN_MAX, PIN_MIN } from "../../../lib/pin-rules";
@@ -11,11 +11,14 @@ const PIN_BTN = "w-full sm:w-auto";
 
 export function PinSection({
   hasPin,
+  clientPin,
   errors: pe,
   busy,
   actionData,
 }: {
   hasPin: boolean;
+  /** The album's client has a PIN: set when pinned by it, with the client id for the link. */
+  clientPin?: { clientId: string } | null;
   errors: FieldErrors;
   busy: boolean;
   actionData: GalleryActionResult | undefined;
@@ -27,6 +30,17 @@ export function PinSection({
       <p className="text-body">
         {hasPin ? t("admin.edit.pin.active") : t("admin.edit.pin.none")}
       </p>
+      {clientPin && (
+        <p role="note" className="text-body">
+          {t("admin.edit.pin.fromClient")}{" "}
+          <Link
+            to={`/admin/clients/${clientPin.clientId}`}
+            className="underline"
+          >
+            {t("admin.edit.pin.fromClientLink")}
+          </Link>
+        </p>
+      )}
       <p className="text-small text-grey-600">{t("admin.edit.pin.note")}</p>
       <Form id={SET_FORM_ID} method="post" className="flex flex-col gap-3">
         <input type="hidden" name="intent" value="pin" />

@@ -112,6 +112,9 @@ export const esAdmin = {
   "admin.edit.pin.change": "Cambiar PIN",
   "admin.edit.pin.save": "Guardar PIN",
   "admin.edit.pin.remove": "Quitar PIN",
+  "admin.edit.pin.fromClient":
+    "Este álbum también está protegido por el PIN de su cliente: se lo piden a los visitantes aunque el álbum no tenga PIN propio.",
+  "admin.edit.pin.fromClientLink": "Administrar el PIN del cliente",
   "admin.edit.home.label": "Mostrar en la portada",
   "admin.edit.home.hintPin": "No disponible: la galería tiene PIN.",
   "admin.edit.home.hintUnpublished":
@@ -412,6 +415,8 @@ export const esAdmin = {
     "Ese cambio no es posible desde el estado actual. Recargá la página.",
   "admin.msg.pinRemoved":
     "PIN eliminado. Los enlaces de descarga enviados antes dejan de funcionar.",
+  "admin.msg.pinRemovedClient":
+    "PIN del álbum eliminado, pero el PIN de su cliente sigue vigente: se les sigue pidiendo a los visitantes. Quitalo desde la página del cliente. Los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.msg.pinRemovedOpen":
     "PIN eliminado. La galería queda abierta para quien tenga el enlace y los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.msg.pinCheck": "Revisá el PIN.",

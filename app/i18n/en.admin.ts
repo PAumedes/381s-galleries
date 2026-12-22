@@ -114,6 +114,9 @@ export const enAdmin = {
   "admin.edit.pin.change": "Change PIN",
   "admin.edit.pin.save": "Save PIN",
   "admin.edit.pin.remove": "Remove PIN",
+  "admin.edit.pin.fromClient":
+    "This album is also protected by its client's PIN: visitors are asked for it even without an album PIN.",
+  "admin.edit.pin.fromClientLink": "Manage the client PIN",
   "admin.edit.home.label": "Show on the home page",
   "admin.edit.home.hintPin": "Not available: the gallery has a PIN.",
   "admin.edit.home.hintUnpublished":
@@ -412,6 +415,8 @@ export const enAdmin = {
     "That change isn't possible from the current state. Reload the page.",
   "admin.msg.pinRemoved":
     "PIN removed. Download links sent earlier stop working.",
+  "admin.msg.pinRemovedClient":
+    "Album PIN removed, but its client's PIN still applies: visitors are still asked for it. Remove it on the client page. Download links sent earlier stop working.",
   "admin.msg.pinRemovedOpen":
     "PIN removed. The gallery is open to anyone with the link and download links sent earlier stop working.",
   "admin.msg.pinCheck": "Check the PIN.",

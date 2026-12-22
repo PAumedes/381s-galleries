@@ -8,6 +8,12 @@ import { galleryOf } from "../lib/server/admin-galleries/scope";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
 import { requireAdmin } from "../lib/server/auth";
+import {
+  accessSelect,
+  clientOfGallery,
+  isPinned,
+  withClientPin,
+} from "../lib/server/access";
 import { buildOpenData } from "../lib/server/gallery";
 import { isExpired } from "../lib/server/time";
 import type { Route } from "./+types/admin.g.$id.preview";
@@ -37,16 +43,18 @@ export async function previewData(
   tenantId: string,
 ) {
   await requireAdmin(request, e, tenantId);
-  const [g] = await forTenant(e, tenantId)
-    .db.select()
+  const [row] = await forTenant(e, tenantId)
+    .db.select(accessSelect)
     .from(schema.galleries)
+    .leftJoin(schema.clients, clientOfGallery(tenantId))
     .where(galleryOf(tenantId, id));
-  if (!g) throw new Response("Not found", { status: 404 });
+  if (!row) throw new Response("Not found", { status: 404 });
+  const g = withClientPin(row);
   const { gallery, photos } = await buildOpenData(e, tenantId, g);
   return {
     id: g.id,
     status: g.status,
-    hasPin: g.pinHash !== null,
+    hasPin: isPinned(g),
     expired: isExpired(g.expiresAt),
     gallery,
     photos,
