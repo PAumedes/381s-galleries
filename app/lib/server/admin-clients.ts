@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { schema } from "../../db";
 import { requestT } from "../../i18n/dictionaries";
+import type { TFunction } from "../../i18n/t";
 import { adminAction } from "./admin";
 import { fail, str } from "./admin-galleries/actions/shared";
 import { inTenant } from "./admin-galleries/scope";
@@ -149,6 +150,16 @@ export async function clientAction(
     )
       ? fail("logoSet", t("admin.msg.logoTooLarge"))
       : fail("", t("admin.msg.invalidRequest"));
+  return runIntent(env, tenantId, id, form, t);
+}
+
+async function runIntent(
+  env: Env,
+  tenantId: string,
+  id: string,
+  form: FormData,
+  t: TFunction,
+): Promise<ClientActionResult> {
   const intent = str(form, "intent");
   switch (intent) {
     case "save":

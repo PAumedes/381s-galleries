@@ -22,6 +22,7 @@ import { fail, str } from "./admin-galleries/actions/shared";
 import type {
   GalleryActionDeps,
   GalleryActionResult,
+  GalleryRow,
 } from "./admin-galleries/actions/shared";
 
 // Public facade: the intents live one per file in admin-galleries/.
@@ -32,6 +33,7 @@ export type { EditPhoto } from "./admin-galleries/edit";
 export type {
   GalleryActionDeps,
   GalleryActionResult,
+  GalleryRow,
 } from "./admin-galleries/actions/shared";
 export {
   isConstraintError,
@@ -63,6 +65,19 @@ export async function galleryAction(
   } catch {
     return fail("", t("admin.msg.invalidRequest"));
   }
+  return runIntent(request, env, tenant, g, form, deps);
+}
+
+async function runIntent(
+  request: Request,
+  env: Env,
+  tenant: TenantRef,
+  g: GalleryRow,
+  form: FormData,
+  deps?: GalleryActionDeps,
+): Promise<GalleryActionResult> {
+  const tenantId = tenantIdOf(tenant);
+  const t = requestT(request);
   const intent = str(form, "intent");
   if (intent === "delete") return deleteIntent(env, tenantId, g, form, t);
   // A gallery being deleted accepts nothing else.
