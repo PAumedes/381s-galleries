@@ -295,6 +295,35 @@ describe("admin gallery list: pending filter change", () => {
     expectIdle();
   });
 
+  const box = () => screen.getByRole<HTMLInputElement>("searchbox");
+  const type = (value: string) =>
+    fireEvent.change(box(), { target: { value } });
+
+  it("a searched box follows later navigations and keeps its focus", async () => {
+    const { list } = await show();
+    const el = box();
+    el.focus();
+    type("boda");
+    await click(screen.getByRole("button", { name: "Buscar" }));
+    await list.release();
+    expect(box().value).toBe("boda");
+    await act(async () => void router.go("/admin"));
+    expect(box().value).toBe("");
+    expect(box()).toBe(el);
+    expect(document.activeElement).toBe(el);
+  });
+
+  it("text still being typed survives a load that keeps the search", async () => {
+    const { list } = await show("/admin?q=boda");
+    type("boda de an");
+    await choose("c1");
+    expect(box().value).toBe("boda de an");
+    await list.release();
+    await act(async () => void router.revalidate());
+    await list.release();
+    expect(box().value).toBe("boda de an");
+  });
+
   it("speaks English with the admin in English", async () => {
     await show("/admin", "en");
     await choose("c1");

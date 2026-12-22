@@ -137,7 +137,7 @@ export function GalleryList(props: GalleryListProps) {
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <SearchForm
           filter={shown.filter}
-          q={q}
+          q={shown.q}
           clientFilter={shown.clientFilter}
         />
         {(clients.length > 0 || clientFilter) && (
