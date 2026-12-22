@@ -31,25 +31,7 @@ export function BrandSection({
         </label>
         <label className="text-small flex flex-col gap-1">
           {t("admin.setup.brand.timezone")}
-          <select
-            name="timezone"
-            defaultValue={data.timezone}
-            className={input}
-            aria-describedby="brand-timezone-hint"
-          >
-            {data.timezoneGroups?.map((group) => (
-              <optgroup
-                key={group.key}
-                label={t(`admin.setup.brand.zones.${group.key}`)}
-              >
-                {group.zones.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          <TimezoneSelect value={data.timezone} groups={data.timezoneGroups} />
           <span id="brand-timezone-hint" className="text-muted">
             {t("admin.setup.brand.timezoneHint")}
           </span>
@@ -62,5 +44,36 @@ export function BrandSection({
       </Form>
       <Feedback data={actionData} intent="studio" />
     </Section>
+  );
+}
+
+function TimezoneSelect({
+  value,
+  groups,
+}: {
+  value: string;
+  groups: SetupViewData["timezoneGroups"];
+}) {
+  const t = useT();
+  return (
+    <select
+      name="timezone"
+      defaultValue={value}
+      className={input}
+      aria-describedby="brand-timezone-hint"
+    >
+      {groups?.map((group) => (
+        <optgroup
+          key={group.key}
+          label={t(`admin.setup.brand.zones.${group.key}`)}
+        >
+          {group.zones.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
   );
 }
