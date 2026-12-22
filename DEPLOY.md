@@ -228,6 +228,10 @@ npx wrangler d1 execute DB --remote --command "INSERT OR IGNORE INTO tenant_admi
 - **Access y el callback por defecto.** `gallery.381studios.ar` (el callback por defecto) está detrás de la aplicación de Cloudflare Access del estudio #1: Access corre **antes** que la app, así que su policy tiene que listar **a todos los admins de todos los estudios** (si no, la persona no llega al callback aunque sea admin de su estudio; la app igual verifica en cada pedido que sea admin de ese estudio). Es una **precondición de T7.9**.
 - **Cookies de sesión (`SESSION_SECRET`).** Decisión: un solo secreto para todas las cuentas; cada cookie firmada lleva el estudio (`t`) y solo vale en ese estudio. No se deriva una clave por estudio: cambiaría la firma del estudio #1 y cerraría las sesiones de todos sus visitantes.
 
+### Ver el PIN actual en el admin
+
+La migración `0032_pin_copy.sql` agrega una columna `pin_enc` a `galleries` y `clients` (solo `ADD`, no reconstruye tablas; se aplica sola en el Deploy). No hay variables nuevas. El PIN se sigue verificando con el hash; `pin_enc` es una copia cifrada (AES-GCM, clave por estudio derivada de `TOKEN_KEY`) que solo sirve para mostrarlo en el editor del álbum y en la página del cliente. **Los PIN definidos antes de este cambio no se pueden ver:** hay que volver a definirlos. Si `TOKEN_KEY` cambia, el admin deja de mostrarlos (los visitantes entran igual) hasta que los definas de nuevo. Ojo: con esto, quien tenga la base de datos **y** `TOKEN_KEY` puede leer los PIN.
+
 ### El cron de un minuto (T7.6)
 
 Desde T7.6 hay **un solo Cron Trigger: `* * * * *` (cada minuto)**. Reemplaza al de `*/15 * * * *` y al de precalentamiento por separado. Cada minuto, en una sola ejecución (plan gratis: 50 consultas a D1 y 50 subrequests por ejecución):

@@ -21,6 +21,8 @@ export interface ClientEditItem {
   defaultShowOnHome: boolean;
   /** A client PIN is set (the hash never reaches the browser). */
   hasPin: boolean;
+  /** The readable PIN; null when there is none to show. */
+  pin: string | null;
   /** Version token of the client's logo; null/absent = none (T6.61). */
   logoV?: string | null;
 }
@@ -137,7 +139,11 @@ export function ClientEditView({
         hasPin={client.hasPin}
         data={actionData}
       />
-      <ClientPinSection hasPin={client.hasPin} data={actionData} />
+      <ClientPinSection
+        hasPin={client.hasPin}
+        pin={client.pin}
+        data={actionData}
+      />
       <Section title={t("admin.clients.section.apply")} help="clients-defaults">
         <ApplyDefaultsForm data={actionData} />
       </Section>

@@ -66,6 +66,7 @@ describe("migration 0020_clients (T6.40a)", () => {
       "logo_v",
       "name",
       "page_enabled",
+      "pin_enc", // added by 0032
       "pin_epoch",
       "pin_hash", // added by 0021 (T6.52)
       "slug",

@@ -4,18 +4,22 @@ import { useT } from "../../../i18n/use-t";
 import { PIN_MAX, PIN_MIN } from "../../../lib/pin-rules";
 import type { ClientActionResult } from "../../../lib/server/admin-clients";
 import { Feedback, Field, Section } from "../gallery-edit/ui";
+import { CurrentPin } from "../CurrentPin";
 import { SubmitButton } from "./SubmitButton";
 import { CLIENT_INPUT } from "./ui";
 
 const SET_FORM_ID = "client-pin-set";
 const PIN_BTN = "w-full sm:w-auto";
 
-/** Set / change / remove the client PIN (T6.52). The PIN and its hash are never rendered. */
+/** Show / set / change / remove the client PIN (T6.52). The hash is never sent here. */
 export function ClientPinSection({
   hasPin,
+  pin,
   data,
 }: {
   hasPin: boolean;
+  /** The readable PIN; null when there is none to show. */
+  pin: string | null;
   data: ClientActionResult | undefined;
 }) {
   const t = useT();
@@ -26,6 +30,7 @@ export function ClientPinSection({
       <p className="text-body">
         {hasPin ? t("admin.clients.pin.active") : t("admin.clients.pin.none")}
       </p>
+      {hasPin && <CurrentPin pin={pin} />}
       <p className="text-small text-grey-600">{t("admin.clients.pin.note")}</p>
       <Form id={SET_FORM_ID} method="post" className="flex flex-col gap-3">
         <input type="hidden" name="intent" value="pinSet" />

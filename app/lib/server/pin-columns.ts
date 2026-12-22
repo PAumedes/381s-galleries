@@ -1,0 +1,38 @@
+import { hashPin } from "./crypto";
+import { openPinCopy, sealPinCopy, type PinCopyRef } from "./token-crypto";
+
+type PinRow = Omit<PinCopyRef, "pinHash">;
+
+/** Both PIN columns of a removed PIN. */
+export const NO_PIN = { pinHash: null, pinEnc: null };
+
+/**
+ * Both PIN columns of a new PIN, written together by every writer. The readable
+ * copy is display only: if it cannot be made (TOKEN_KEY misconfigured) the PIN
+ * is still set, with no copy.
+ */
+export async function pinColumns(env: Env, row: PinRow, pin: string) {
+  const pinHash = await hashPin(pin);
+  const pinEnc = await sealPinCopy(pin, env.TOKEN_KEY, {
+    ...row,
+    pinHash,
+  }).catch(() => null);
+  return { pinHash, pinEnc };
+}
+
+/**
+ * The PIN for the admin page, or null when there is nothing readable: no PIN,
+ * set before the copy existed, TOKEN_KEY changed, or a copy that does not
+ * belong to this row and hash.
+ */
+export async function readablePin(
+  env: Env,
+  row: PinRow,
+  stored: { pinHash: string | null; pinEnc: string | null },
+): Promise<string | null> {
+  const { pinHash, pinEnc } = stored;
+  if (!pinHash || !pinEnc) return null;
+  return openPinCopy(pinEnc, env.TOKEN_KEY, { ...row, pinHash }).catch(
+    () => null,
+  );
+}

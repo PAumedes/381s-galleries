@@ -3,6 +3,7 @@ import { Form, Link } from "react-router";
 import { useT } from "../../../i18n/use-t";
 import { PIN_MAX, PIN_MIN } from "../../../lib/pin-rules";
 import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
+import { CurrentPin } from "../CurrentPin";
 import type { FieldErrors } from "./types";
 import { btn, btnPrimary, Feedback, Field, inputCls, Section } from "./ui";
 
@@ -11,12 +12,15 @@ const PIN_BTN = "w-full sm:w-auto";
 
 export function PinSection({
   hasPin,
+  pin,
   clientPin,
   errors: pe,
   busy,
   actionData,
 }: {
   hasPin: boolean;
+  /** The readable PIN; null when there is none to show. */
+  pin: string | null;
   /** The album's client has a PIN: set when pinned by it, with the client id for the link. */
   clientPin?: { clientId: string } | null;
   errors: FieldErrors;
@@ -30,6 +34,7 @@ export function PinSection({
       <p className="text-body">
         {hasPin ? t("admin.edit.pin.active") : t("admin.edit.pin.none")}
       </p>
+      {hasPin && <CurrentPin pin={pin} />}
       {clientPin && (
         <p role="note" className="text-body">
           {t("admin.edit.pin.fromClient")}{" "}

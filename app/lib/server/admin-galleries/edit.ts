@@ -8,6 +8,7 @@ import { hasWmSql, focusOf, resolveCover } from "../cover";
 import { hasPreview } from "../tiff";
 import { isExpired } from "../time";
 import { isDeleting } from "../gallery-delete";
+import { readablePin } from "../pin-columns";
 import { forTenant, type TenantDb } from "../tenant-db";
 import { atLatestVersion, loadGalleryVersions } from "../photo-versions";
 import { approvalsSummary } from "./approvals-summary";
@@ -158,6 +159,7 @@ function editGallery(
   g: GalleryRow,
   clients: Awaited<ReturnType<typeof listClientChoices>>,
   cover: ReturnType<typeof resolveCover>,
+  pin: string | null,
 ) {
   const clientPinned = clients.some((c) => c.id === g.clientId && c.hasPin);
   return {
@@ -180,6 +182,8 @@ function editGallery(
     gridStyle: g.gridStyle,
     gridGap: g.gridGap,
     hasPin: g.pinHash !== null,
+    /** Readable PIN for this admin page only; null = none, or not recoverable. */
+    pin,
     /** The album's client has a PIN: visitors are asked for it whatever the album has. */
     clientPinned,
     /** Anyone is asked for a PIN here: the album's own or its client's (share text, card, previews). */
@@ -241,7 +245,13 @@ export async function loadGalleryEdit(
     g,
   );
   return {
-    gallery: editGallery(timezone, g, clients, cover),
+    gallery: editGallery(
+      timezone,
+      g,
+      clients,
+      cover,
+      await readablePin(env, { tenantId, table: "galleries", rowId: g.id }, g),
+    ),
     /** Client folders for the album select (T6.40c): id, name, public slug. */
     clients,
     /** Deletion started but not finished: the editor only offers to continue it. */
