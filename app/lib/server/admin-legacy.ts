@@ -29,13 +29,15 @@ export async function legacyGalleryRedirect(
   page: string,
 ): Promise<never> {
   await requireAdmin(request, env, tenantId);
-  const [g] = PAGES.includes(page)
+  // `/admin/g/:id/card/` is the card page too.
+  const sub = page.replace(/\/+$/, "");
+  const [g] = PAGES.includes(sub)
     ? await forTenant(env, tenantId)
         .db.select({ slug: schema.galleries.slug })
         .from(schema.galleries)
         .where(galleryOf(tenantId, id))
     : [];
   if (!g) throw new Response("Not found", { status: 404 });
-  const to = adminGalleryPath(g.slug, page) + new URL(request.url).search;
+  const to = adminGalleryPath(g.slug, sub) + new URL(request.url).search;
   throw redirect(to, { status: 302, headers: adminHeaders() });
 }

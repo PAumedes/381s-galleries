@@ -39,3 +39,16 @@ describe("admin slug URLs: every editor POST carries the row id", () => {
       if (src.includes("useSubmit()")) expect(src, file).toContain("rowId");
   });
 });
+
+describe("admin slug URLs: the latency check script posts like the forms", () => {
+  it("names the gallery by rowId in its posts", () => {
+    const [src] = Object.values(
+      import.meta.glob<string>("../scripts/check-cover-latency.mjs", {
+        query: "?raw",
+        import: "default",
+        eager: true,
+      }),
+    );
+    expect(src).toMatch(/form: \{ rowId, \.\.\.fields \}/);
+  });
+});

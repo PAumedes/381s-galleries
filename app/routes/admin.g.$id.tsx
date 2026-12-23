@@ -4,7 +4,7 @@ import { useActionData } from "react-router";
 import { GalleryEditView } from "../components/admin/GalleryEditView";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
-import { readFlash } from "../lib/server/admin-flash";
+import { takeFlash, withInit } from "../lib/server/admin-flash";
 import {
   loadGalleryEdit,
   type GalleryActionResult,
@@ -37,17 +37,16 @@ export async function editData(
   const { timezone } = await getTenantBrand(e, tenant, request);
   const data = await loadGalleryEdit(e, tenantId, ref, timezone);
   if (!data) throw new Response("Not found", { status: 404 });
-  const flash = readFlash<GalleryActionResult>(request, data.gallery.id);
   return {
     ...data,
     origin: publicOrigin(e, tenant, request),
-    ...(flash && { flash }),
+    ...takeFlash<GalleryActionResult>(request, data.gallery.id),
   };
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const tenant = context.get(tenantContext);
-  return editData(request, env, { slug: params.slug }, tenant);
+  return withInit(await editData(request, env, { slug: params.slug }, tenant));
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {

@@ -5,7 +5,7 @@ import { requestT } from "../../i18n/dictionaries";
 import type { TFunction } from "../../i18n/t";
 import { adminClientPath } from "../admin-paths";
 import { adminAction, adminHeaders } from "./admin";
-import { readFlash } from "./admin-flash";
+import { takeFlash } from "./admin-flash";
 import { fail, str } from "./admin-galleries/actions/shared";
 import { inTenant, type RowRef } from "./admin-galleries/scope";
 import { applyDefaultsIntent } from "./admin-clients/apply-defaults";
@@ -99,9 +99,8 @@ export async function clientEditData(
     status,
     mode,
   }));
-  const flash = readFlash<ClientActionResult>(request, c.id);
   return {
-    ...(flash && { flash }),
+    ...takeFlash<ClientActionResult>(request, c.id),
     publicPage: {
       visible,
       ...(capped ? { capped: true as const } : {}),

@@ -89,7 +89,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---- gallery with several photos --------------------------------------------
 const probe = await browser.newPage();
 await probe.goto(`${BASE}/admin`, { waitUntil: "networkidle" });
-const galleries = await probe.$$eval('a[href^="/admin/g/"]', (as) => [
+const galleries = await probe.$$eval('a[href^="/admin/galleries/"]', (as) => [
   ...new Set(as.map((a) => a.getAttribute("href").split("/")[3])),
 ]);
 await probe.close();
@@ -141,25 +141,33 @@ await ctx.route(
 );
 const page = await ctx.newPage();
 
-let gid = "";
-for (const id of galleries) {
-  await page.goto(`${BASE}/admin/g/${id}?tab=fotos`, {
+let gallery = "";
+for (const slug of galleries) {
+  await page.goto(`${BASE}/admin/galleries/${slug}?tab=fotos`, {
     waitUntil: "networkidle",
   });
   const n = await page.locator('img[src^="/admin/img/"]').count();
   if (n >= 8) {
-    gid = id;
+    gallery = slug;
     break;
   }
 }
-if (!gid) {
+if (!gallery) {
   console.error("Need a gallery with at least 8 photos (pnpm seed).");
   process.exit(2);
 }
+// Every editor post names its row by id (the address is only the slug).
+await page.goto(`${BASE}/admin/galleries/${gallery}?tab=portada`, {
+  waitUntil: "networkidle",
+});
+const rowId = await page
+  .locator('input[name="rowId"]')
+  .first()
+  .getAttribute("value");
 const post = async (fields) =>
   (
-    await ctx.request.post(`${BASE}/admin/g/${gid}`, {
-      form: fields,
+    await ctx.request.post(`${BASE}/admin/galleries/${gallery}`, {
+      form: { rowId, ...fields },
       headers: { Origin: BASE, "Sec-Fetch-Site": "same-origin" },
     })
   ).status();
@@ -168,7 +176,7 @@ await post({ intent: "cover", photoId: "", device: "mobile" });
 await post({ intent: "cover", photoId: "" });
 
 // ---- the scenario ---------------------------------------------------------------
-await page.goto(`${BASE}/admin/g/${gid}?tab=portada`, {
+await page.goto(`${BASE}/admin/galleries/${gallery}?tab=portada`, {
   waitUntil: "networkidle",
 });
 // Click until the page (hydrated) has switched to the mobile cover.
@@ -360,7 +368,7 @@ const check = (ok, msg) => {
 };
 
 console.log(
-  `gallery ${gid.slice(0, 8)}, image latency ${LATENCY} ms, save latency ${ACTION_LATENCY} ms, old cover ${oldId.slice(0, 8)}`,
+  `gallery ${gallery}, image latency ${LATENCY} ms, save latency ${ACTION_LATENCY} ms, old cover ${oldId.slice(0, 8)}`,
 );
 console.log("A. cold: choose a mobile cover");
 const a = await choose(pickA, idA, "cold");

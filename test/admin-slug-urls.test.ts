@@ -13,6 +13,7 @@ import {
 } from "../app/lib/server/admin-clients";
 import { clientPost, galleryPost } from "../app/lib/server/admin-post";
 import { legacyGalleryRedirect } from "../app/lib/server/admin-legacy";
+import { withInit } from "../app/lib/server/admin-flash";
 import { editData } from "../app/routes/admin.g.$id";
 import { activityData } from "../app/routes/admin.g.$id.activity";
 import { csvResponse } from "../app/routes/admin.g.$id.activity-csv";
@@ -470,5 +471,18 @@ describe("admin slug URLs: client form posts", () => {
       expect((await response(cPost("acme", fields as never))).status).toBe(404);
     }
     expect((await clientRow(theirs))!.name).toBe("acme@two");
+  });
+});
+
+describe("admin slug URLs: what a route returns to clear the flash", () => {
+  it("sends the loader's headers along with the payload", () => {
+    const init = { headers: { "Set-Cookie": "a=; Max-Age=0" } };
+    const out = withInit({ n: 1, init }) as unknown as {
+      data: unknown;
+      init: unknown;
+    };
+    expect(out.data).toEqual({ n: 1 });
+    expect(out.init).toEqual(init);
+    expect(withInit({ n: 1 })).toEqual({ n: 1 });
   });
 });

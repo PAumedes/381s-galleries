@@ -5,6 +5,7 @@ import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
 import { tenantContext } from "../lib/server/context";
 import { clientEditData } from "../lib/server/admin-clients";
+import { withInit } from "../lib/server/admin-flash";
 import { clientPost } from "../lib/server/admin-post";
 import type { Route } from "./+types/admin.clients.$id";
 
@@ -16,7 +17,8 @@ export const meta = ({ matches }: MetaMatches) => [
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const tenantId = context.get(tenantContext).id;
-  return clientEditData(request, env, tenantId, { slug: params.slug });
+  const ref = { slug: params.slug };
+  return withInit(await clientEditData(request, env, tenantId, ref));
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {

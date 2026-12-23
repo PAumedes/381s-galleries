@@ -145,31 +145,31 @@ const browser = await chromium
 // Discover galleries from the list (the dev server must be seeded).
 const probe = await browser.newPage();
 await probe.goto(`${BASE}/admin`);
-const ids = await probe.$$eval('a[href^="/admin/g/"]', (as) => [
+const slugs = await probe.$$eval('a[href^="/admin/galleries/"]', (as) => [
   ...new Set(as.map((a) => a.getAttribute("href").split("/")[3])),
 ]);
 await probe.close();
-if (!ids.length) {
+if (!slugs.length) {
   console.error(
     "No galleries found at /admin. Is the dev server running and seeded (pnpm seed)?",
   );
   process.exit(2);
 }
-const g = ids[0];
+const g = slugs[0];
 const SCREENS = [
   ["list", "/admin"],
   ["list-filtered", "/admin?estado=archivadas"],
   ["list-empty-search", "/admin?q=zzzzzz-no-match"],
-  ["editor", `/admin/g/${g}`],
-  ["editor-fotos", `/admin/g/${g}?tab=fotos`],
-  ["editor-portada", `/admin/g/${g}?tab=portada`],
-  ["editor-diseno", `/admin/g/${g}?tab=diseno`],
-  ["editor-compartir", `/admin/g/${g}?tab=compartir`],
-  ["activity", `/admin/g/${g}/activity`],
-  ["favorites", `/admin/g/${g}/favorites`],
-  ["card", `/admin/g/${g}/card`],
+  ["editor", `/admin/galleries/${g}`],
+  ["editor-fotos", `/admin/galleries/${g}?tab=fotos`],
+  ["editor-portada", `/admin/galleries/${g}?tab=portada`],
+  ["editor-diseno", `/admin/galleries/${g}?tab=diseno`],
+  ["editor-compartir", `/admin/galleries/${g}?tab=compartir`],
+  ["activity", `/admin/galleries/${g}/activity`],
+  ["favorites", `/admin/galleries/${g}/favorites`],
+  ["card", `/admin/galleries/${g}/card`],
   ["setup", "/admin/setup"],
-  ["not-found", "/admin/g/00000000-0000-0000-0000-000000000000"],
+  ["not-found", "/admin/galleries/no-such-gallery"],
 ];
 
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
