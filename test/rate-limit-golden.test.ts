@@ -34,10 +34,16 @@ const shape = (v: unknown): unknown => {
 
 beforeAll(migrateDb);
 beforeEach(() => resetTables("rate_limits"));
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe("T7.2g rate limiter of tenant #1 (golden)", () => {
   it("hit, prune, retry-after, refund and reset statements", async () => {
+    // window_start is stored in whole seconds, so on the real clock one second
+    // boundary between the first hit and retryAfterFor turns 600 into 599.
+    vi.useFakeTimers({ toFake: ["Date"] });
     const { e, seen } = recordingEnv(env);
     const call = (f: () => Promise<unknown>) => f();
     const out: unknown[] = [];
