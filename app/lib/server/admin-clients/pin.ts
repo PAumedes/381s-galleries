@@ -5,7 +5,7 @@ import { PIN_MAX, PIN_MIN, isValidPin } from "../admin-galleries/actions/pin";
 import { done, fail, str } from "../admin-galleries/actions/shared";
 import { clientOf, inTenant } from "../admin-galleries/scope";
 import { withSharedPinWarning } from "../pin-clash";
-import { NO_PIN, pinColumns, readablePin } from "../pin-columns";
+import { firstWithPin, NO_PIN, pinColumns } from "../pin-columns";
 import { forTenant } from "../tenant-db";
 import type { ClientActionResult } from "./errors";
 
@@ -51,11 +51,8 @@ async function albumUsing(
     .where(
       and(inTenant(g, tenantId), eq(g.clientId, clientId), isNotNull(g.pinEnc)),
     );
-  for (const album of albums) {
-    const row = { tenantId, table: "galleries" as const, rowId: album.id };
-    if ((await readablePin(env, row, album)) === pin) return album.title;
-  }
-  return null;
+  const same = await firstWithPin(env, tenantId, "galleries", albums, pin);
+  return same?.title ?? null;
 }
 
 /**

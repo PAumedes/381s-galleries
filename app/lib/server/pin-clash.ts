@@ -1,7 +1,7 @@
 import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
 import { schema } from "../../db";
 import type { TFunction } from "../../i18n/t";
-import { readablePin } from "./pin-columns";
+import { firstWithPin } from "./pin-columns";
 import { forTenant } from "./tenant-db";
 import { inTenant } from "./tenant-scope";
 
@@ -33,11 +33,8 @@ async function otherClientUsing(
       ),
     )
     .orderBy(asc(c.name), asc(c.id));
-  for (const other of others) {
-    const row = { tenantId, table: "clients" as const, rowId: other.id };
-    if ((await readablePin(env, row, other)) === pin) return other.name;
-  }
-  return null;
+  const same = await firstWithPin(env, tenantId, "clients", others, pin);
+  return same?.name ?? null;
 }
 
 /**

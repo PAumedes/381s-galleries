@@ -58,3 +58,23 @@ export async function isStoredPin(
   const copy = await readablePin(env, row, stored);
   return copy === null ? verifyPin(pin, stored.pinHash) : copy === pin;
 }
+
+/**
+ * The first of `rows` whose readable copy is `pin`, else undefined. Copies
+ * only, never a PBKDF2: a row without one does not match.
+ */
+export async function firstWithPin<
+  R extends { id: string; pinHash: string | null; pinEnc: string | null },
+>(
+  env: Env,
+  tenantId: string,
+  table: PinRow["table"],
+  rows: R[],
+  pin: string,
+): Promise<R | undefined> {
+  for (const stored of rows) {
+    const row = { tenantId, table, rowId: stored.id };
+    if ((await readablePin(env, row, stored)) === pin) return stored;
+  }
+  return undefined;
+}
