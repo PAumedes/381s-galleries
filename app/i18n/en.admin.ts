@@ -71,7 +71,7 @@ export const enAdmin = {
   "admin.edit.section.status": "Status",
   "admin.edit.section.pin": "Access PIN",
   "admin.edit.section.home": "Public home",
-  "admin.edit.section.versions": "Versions",
+  "admin.edit.section.versions": "Photos you retouched again",
   "admin.edit.section.slideshow": "Slideshow",
   "admin.edit.section.options": "Options",
   "admin.edit.section.photos": "Photos",
@@ -133,10 +133,14 @@ export const enAdmin = {
   "admin.edit.home.hint":
     "Shown on the home page with its cover. It hides itself if it has a PIN or isn't published.",
   "admin.edit.home.save": "Save public home",
-  "admin.edit.versions.label": "Retouch versions",
+  "admin.edit.versions.label": "Show the new photo and keep the old one",
   "admin.edit.versions.hint":
-    "Names like IMG_v2 become versions of IMG (and v2/ folders, rounds); the first sync after switching this on re-reads the versions. Warning: in an album that was already synced, the existing IMG_v2 photo is replaced by version 2 of IMG, and its favorites and cover use are lost.",
-  "admin.edit.versions.save": "Save versions",
+    "For sending a photo again after retouching it: the client sees the new one and can look at the old one. Most galleries should leave this off.",
+  "admin.edit.versions.example":
+    "Example: you deliver IMG_0123.jpg, then IMG_0123_v2.jpg. On, it is one photo. Off, they are two.",
+  "admin.edit.versions.warning":
+    "Careful if the gallery is already loaded. Turning it on, photos whose name ends in _v and a number (IMG_0123_v2) lose their favorites and stop being the cover. Turning it off, whatever is in v2/ or v3/ folders is no longer shown and the original comes back. A photo with no original loses its favorites and cover. No original means: it is only in v2/, or there is IMG_0123_v2.jpg but no IMG_0123.jpg.",
+  "admin.edit.versions.save": "Save this option",
   "admin.edit.slideshow.label": "Allow the slideshow",
   "admin.edit.slideshow.hint":
     "Visitors get a button that plays the photos one after another.",
@@ -185,10 +189,10 @@ export const enAdmin = {
   "admin.issue.missing_thumb": "Missing thumbnail (thumb)",
   "admin.issue.highres_empty": "The high-res folder is empty or missing",
   "admin.issue.version_conflict":
-    "Version conflict: the same file arrived by suffix (_v2) and by folder (v2/); the suffix wins",
+    "The number in the name (_v2) and the folder (v2/) clash: the name wins",
   "admin.issue.missing_wm": "Missing preview-wm",
   "admin.issue.version_wm_fallback":
-    "Latest version without preview-wm: an earlier version is shown",
+    "The new photo has no watermarked copy (preview-wm): the client sees an earlier one",
   "admin.issue.tiff_no_preview":
     "TIFF only, no preview: the gallery shows “Preview not available” (add a web JPEG)",
   "admin.issue.tiff_album_unlisted":
@@ -412,8 +416,8 @@ export const enAdmin = {
     "Only published galleries can be on the home page.",
   "admin.msg.homeOn": "Shown on the home page.",
   "admin.msg.homeOff": "Hidden from the home page.",
-  "admin.msg.versionsOn": "Versions on: they are read at the next sync.",
-  "admin.msg.versionsOff": "Versions off.",
+  "admin.msg.versionsOn": "On. It applies at the next sync.",
+  "admin.msg.versionsOff": "Off. The files are read again at the next sync.",
   "admin.msg.slideshowOn": "Slideshow on.",
   "admin.msg.slideshowOff": "Slideshow off.",
   "admin.msg.paletteInvalid": "Invalid palette.",

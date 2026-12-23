@@ -24,7 +24,8 @@ export const enHelp = {
   "admin.help.section.access": "PIN and access",
   "admin.help.section.proof": "Proofs, downloads and favorites",
   "admin.help.section.clients": "Clients",
-  "admin.help.section.versions": "Versions and TIFF",
+  "admin.help.section.versions": "Photos you retouched again",
+  "admin.help.section.tiff": "TIFF files",
   "admin.help.section.trouble": "Something is wrong",
   "admin.help.linkTo": "Help: {title}",
 
@@ -420,41 +421,47 @@ export const enHelp = {
   "admin.help.clients-delete.s4": "Tap {deleteClient}.",
 
   // Versions and TIFF
-  "admin.help.versions-what.q": "What are versions for?",
-  "admin.help.versions-what.k": "retouch agency rounds versions approve round",
+  "admin.help.versions-what.q": "What is sending a retouched photo again for?",
+  "admin.help.versions-what.k":
+    "retouch agency rounds versions approve round again fix replace photo",
   "admin.help.versions-what.a":
-    "They are for retouching agencies that send several rounds of the same photo. Each round brings only the photos that changed, marked {newInRound}. The client sees the latest version, looks at older ones, compares them and approves.",
-  "admin.help.versions-on.q": "How do I turn on versions in a gallery?",
+    "For sending a photo again after retouching it: the client sees the new one and can look at the old one. Most galleries leave it off. Photos fixed in the latest batch say {newInRound}.",
+  "admin.help.versions-on.q": "How do I turn on retouched photos in a gallery?",
   "admin.help.versions-on.k": "turn on versions v2 retouch",
   "admin.help.versions-on.a":
-    "It is off by default. Careful: if the gallery was already loaded, a photo called `IMG_v2` is replaced by version 2 of `IMG`. It loses its favorites and its use as cover.",
+    "It is off by default. Careful if the gallery is already loaded: turning it on, photos ending in `_v` and a number, like `IMG_0123_v2.jpg`, lose favorites and cover.",
   "admin.help.versions-on.s1": "Open the gallery, {details} tab.",
   "admin.help.versions-on.s2": "In {versionsSection}, tick {versionsLabel}.",
   "admin.help.versions-on.s3": "Tap {versionsSave}.",
   "admin.help.versions-on.s4":
-    "Tap {syncNow} in {settings}: the first time it reads the versions again.",
-  "admin.help.versions-names.q": "How do I name the versions?",
+    "To apply it now, tap {syncNow} in {settings}. Otherwise it applies at the next automatic synchronization.",
+  "admin.help.versions-on.s5":
+    "If you turn it off later, what is in `v2/` or `v3/` is no longer shown. The original comes back.",
+  "admin.help.versions-on.s6":
+    "A photo with no original (only in `v2/`, or only as `IMG_0123_v2.jpg`) loses favorites and cover.",
+  "admin.help.versions-names.q": "How do I name the retouched photo?",
   "admin.help.versions-names.k": "naming v2 v3 suffix folder versions",
   "admin.help.versions-names.a":
-    "Add `_v2`, `_v3` and so on to the name: `IMG_0123_v2.jpg`. No suffix means version 1. A `v2/` folder with the same size folders inside also works. If both exist, the suffix wins.",
-  "admin.help.versions-compare.q": "How does the client see earlier versions?",
+    "Use the name of the original and add `_v2`: `IMG_0123_v2.jpg`, in the same folders. The next one is `_v3`. A `v2/` folder with the size folders inside also works; if both exist, the name wins. In {proofing}, the new one needs its `preview-wm`.",
+  "admin.help.versions-compare.q":
+    "How does the client see the earlier photos?",
   "admin.help.versions-compare.k": "compare history earlier before after",
   "admin.help.versions-compare.a":
-    "Opening a photo with several versions shows its history. There they can see each version and compare it with the previous one: {flip} to go back and forth, or {slide} to see before and after on the same photo.",
+    "Opening the photo gives them the history. They can compare the latest with the one before: {flip} to go back and forth, or {slide} to see before and after. If they can download, they get only the latest.",
   "admin.help.versions-approvals.q":
     "How does the client approve a photo, and how do I see it?",
   "admin.help.versions-approvals.k": "approve approval review",
   "admin.help.versions-approvals.a":
-    "The client opens the photo and taps the approve button, which shows the version. A new version goes back to waiting for review. You see how many are approved in {photos}, section {approvals}. Approving is not needed to download.",
+    "Only with the option {versionsLabel} turned on: the client opens the photo and taps the approve button. If you send a new one, it waits for review again. You see the approved ones in {photos}, section {approvals}. No need to approve to download.",
   "admin.help.versions-tiff.q": "How do I deliver TIFF files?",
   "admin.help.versions-tiff.k": "tiff original deliver files",
   "admin.help.versions-tiff.a":
-    "Put the TIFF files in a `tiff` folder (or in `high-res`). Browsers cannot show TIFF: also export a JPEG into `web`. They download one at a time, with {highres} ticked. Photos with a TIFF do not go in the download of everything.",
+    "Put the TIFF files in a `tiff` folder (or in `high-res`). Browsers cannot show them: also export a JPEG into `web`. They download one at a time, in {delivery} mode with {highres} ticked. They are left out of the high-res ZIP.",
   "admin.help.versions-tiff-client.q":
     "What does the client see if there is only a TIFF?",
   "admin.help.versions-tiff-client.k": "tiff card no preview",
   "admin.help.versions-tiff-client.a":
-    "A card that says {tiffCard} and the {tiffDownload} button: there is no picture to look at. If everything is TIFF, the gallery has no cover and does not show on the home page. On the client's page it shows only with its title and {tiffDelivery}.",
+    "A card that says {tiffCard}, with no picture. In {delivery} with {highres}, it has {tiffDownload}. If everything is TIFF, there is no cover and it is not on the home page. On the client page, in {delivery} with no PIN, it shows the title and {tiffDelivery}.",
 
   // Something is wrong
   "admin.help.trouble-photo-missing.q": "I cannot see a photo in the gallery",

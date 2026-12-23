@@ -140,8 +140,8 @@ exports[`gallery editor characterization: snapshots per state > pending state (s
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -150,14 +150,16 @@ exports[`gallery editor characterization: snapshots per state > pending state (s
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper" disabled="">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper" disabled="">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -818,8 +820,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos ar
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -828,14 +830,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos ar
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -1166,8 +1170,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -1176,14 +1180,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -1515,8 +1521,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -1525,14 +1531,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -1864,8 +1872,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos dr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -1874,14 +1882,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos dr
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -2212,8 +2222,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos en
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versions</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Help: How do I turn on versions in a gallery?" title="Help: How do I turn on versions in a gallery?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Photos you retouched again</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Help: How do I turn on retouched photos in a gallery?" title="Help: How do I turn on retouched photos in a gallery?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -2222,14 +2232,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos en
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Retouch versions</label>
-<p id="versioning-hint" class="text-small text-grey-600">Names like IMG_v2 become versions of IMG (and v2/ folders, rounds); the first sync after switching this on re-reads the versions. Warning: in an album that was already synced, the existing IMG_v2 photo is replaced by version 2 of IMG, and its favorites and cover use are lost.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Show the new photo and keep the old one</label>
+<p id="versioning-hint" class="text-small text-grey-600">For sending a photo again after retouching it: the client sees the new one and can look at the old one. Most galleries should leave this off.</p>
+<p id="versioning-example" class="text-small text-grey-600">Example: you deliver IMG_0123.jpg, then IMG_0123_v2.jpg. On, it is one photo. Off, they are two.</p>
+<p id="versioning-warning" class="text-small mt-2">Careful if the gallery is already loaded. Turning it on, photos whose name ends in _v and a number (IMG_0123_v2) lose their favorites and stop being the cover. Turning it off, whatever is in v2/ or v3/ folders is no longer shown and the original comes back. A photo with no original loses its favorites and cover. No original means: it is only in v2/, or there is IMG_0123_v2.jpg but no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Save versions</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Save this option</button>
 </div>
 </form>
 </section>
@@ -2564,8 +2576,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos fi
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -2574,14 +2586,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos fi
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -2912,8 +2926,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos no
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -2922,14 +2936,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos no
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -3260,8 +3276,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos ok
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -3270,14 +3286,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos ok
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -3610,8 +3628,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pi
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -3620,14 +3638,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pi
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -3958,8 +3978,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -3968,14 +3988,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -4315,8 +4337,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -4325,14 +4347,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -4672,8 +4696,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -4682,14 +4706,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -5028,8 +5054,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -5038,14 +5064,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -5384,8 +5412,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -5394,14 +5422,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -5732,8 +5762,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -5742,14 +5772,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -6087,8 +6119,8 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -6097,14 +6129,16 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>
@@ -8592,8 +8626,8 @@ exports[`gallery editor characterization: snapshots per state > renders unknown 
 </section>
 <section class="border-grey-200 flex flex-col gap-3 border-t pt-6 first:border-t-0 first:pt-0">
 <div class="flex items-center gap-3">
-<h2 class="text-micro text-grey-700 uppercase">Versiones</h2>
-<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las versiones en una galería?" title="Ayuda: ¿Cómo activo las versiones en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
+<h2 class="text-micro text-grey-700 uppercase">Fotos retocadas otra vez</h2>
+<a href="/admin/ayuda#versions-on" target="_blank" rel="noopener" aria-label="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" title="Ayuda: ¿Cómo activo las fotos retocadas otra vez en una galería?" data-compact="true" class="group focus-visible:outline-ink -my-3 inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 md:my-0 md:min-h-8 md:min-w-8">
 <span aria-hidden="true" class="border-grey-500 text-grey-800 text-small group-hover:border-ink group-hover:text-ink inline-flex size-6 items-center justify-center rounded-full border">?</span>
 </a>
 </div>
@@ -8602,14 +8636,16 @@ exports[`gallery editor characterization: snapshots per state > renders unknown 
 <input type="hidden" value="versioning" name="intent">
 <input type="hidden" value="0" name="versioning">
 <div class="flex items-start gap-2">
-<input id="versioning" aria-describedby="versioning-hint" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
+<input id="versioning" aria-describedby="versioning-hint versioning-example versioning-warning" class="mt-2.5 size-6 md:mt-1 md:size-4" type="checkbox" value="1" name="versioning">
 <div>
-<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Versiones de retoque</label>
-<p id="versioning-hint" class="text-small text-grey-600">Los nombres como IMG_v2 pasan a ser versiones de IMG (y las carpetas v2/, rondas); la primera sincronización después de activarlo vuelve a leer las versiones. Atención: en un álbum que ya estaba sincronizado, la foto IMG_v2 existente se reemplaza por la versión 2 de IMG y se pierden sus favoritas y su uso como portada.</p>
+<label for="versioning" class="text-small flex min-h-tap items-center md:min-h-0">Mostrar la foto nueva y guardar la anterior</label>
+<p id="versioning-hint" class="text-small text-grey-600">Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. En la mayoría de las galerías, dejalo apagado.</p>
+<p id="versioning-example" class="text-small text-grey-600">Ejemplo: entregás IMG_0123.jpg y después IMG_0123_v2.jpg. Prendido, es una sola foto. Apagado, son dos.</p>
+<p id="versioning-warning" class="text-small mt-2">Ojo, si la galería ya está cargada. Al prender esto, las fotos cuyo nombre termina en _v y un número (IMG_0123_v2) pierden sus favoritas y dejan de ser portada. Al apagarlo, lo que está en carpetas v2/ o v3/ no se ve más y vuelve la foto original. Una foto sin original pierde favoritas y portada. Sin original quiere decir: solo está en v2/, o existe IMG_0123_v2.jpg pero no IMG_0123.jpg.</p>
 </div>
 </div>
 <div>
-<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar versiones</button>
+<button type="submit" class="text-micro uppercase border border-ink min-h-tap px-4 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:min-h-10 bg-ink text-paper">Guardar esta opción</button>
 </div>
 </form>
 </section>

@@ -462,9 +462,9 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
           syncNow: SYNC_NOW,
           settings: SETTINGS,
         },
-        { steps: 4, lead: true },
+        { steps: 6, lead: true },
       ),
-      item("versions-names"),
+      item("versions-names", { proofing: PROOFING }),
       item("versions-compare", {
         flip: "compare.flip",
         slide: "compare.slide",
@@ -472,9 +472,20 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
       item("versions-approvals", {
         approvals: "admin.edit.section.approvals",
         photos: PHOTOS,
+        versionsLabel: "admin.edit.versions.label",
       }),
-      item("versions-tiff", { highres: "admin.edit.opt.highres" }),
+    ],
+  },
+  {
+    id: "tiff",
+    items: [
+      item("versions-tiff", {
+        delivery: DELIVERY,
+        highres: "admin.edit.opt.highres",
+      }),
       item("versions-tiff-client", {
+        delivery: DELIVERY,
+        highres: "admin.edit.opt.highres",
         tiffCard: "preview.tiff",
         tiffDownload: "preview.download",
         tiffDelivery: "client.tiffDelivery",

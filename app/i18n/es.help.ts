@@ -23,7 +23,8 @@ export const esHelp = {
   "admin.help.section.access": "PIN y acceso",
   "admin.help.section.proof": "Prueba, descargas y favoritas",
   "admin.help.section.clients": "Clientes",
-  "admin.help.section.versions": "Versiones y TIFF",
+  "admin.help.section.versions": "Fotos retocadas otra vez",
+  "admin.help.section.tiff": "Archivos TIFF",
   "admin.help.section.trouble": "Algo no anda",
   "admin.help.linkTo": "Ayuda: {title}",
 
@@ -441,43 +442,48 @@ export const esHelp = {
   "admin.help.clients-delete.s4": "Tocá {deleteClient}.",
 
   // Versiones y TIFF
-  "admin.help.versions-what.q": "¿Para qué sirven las versiones?",
+  "admin.help.versions-what.q":
+    "¿Para qué sirven las fotos retocadas otra vez?",
   "admin.help.versions-what.k":
-    "retoque agencia rondas versiones aprobar ronda",
+    "retoque agencia rondas versiones aprobar ronda retocar de nuevo corregir reemplazar foto",
   "admin.help.versions-what.a":
-    "Son para agencias de retoque que mandan varias rondas de la misma foto. Cada ronda trae solo las fotos que cambiaron, con la marca {newInRound}. El cliente ve la última versión, mira las anteriores, las compara y aprueba.",
-  "admin.help.versions-on.q": "¿Cómo activo las versiones en una galería?",
+    "Para mandar otra vez una foto que retocaste: el cliente ve la nueva y puede mirar la anterior. La mayoría de las galerías va con esto apagado. Las fotos corregidas en la última tanda dicen {newInRound}.",
+  "admin.help.versions-on.q":
+    "¿Cómo activo las fotos retocadas otra vez en una galería?",
   "admin.help.versions-on.k": "activar versiones v2 retoque",
   "admin.help.versions-on.a":
-    "Viene apagado. Atención: si la galería ya estaba cargada, una foto llamada `IMG_v2` se reemplaza por la versión 2 de `IMG`. Pierde sus favoritas y su uso como portada.",
+    "Viene apagado. Ojo si la galería ya está cargada: al prenderlo, las fotos que terminan en `_v` y un número, como `IMG_0123_v2.jpg`, pierden favoritas y portada.",
   "admin.help.versions-on.s1": "Abrí la galería, pestaña {details}.",
   "admin.help.versions-on.s2": "En {versionsSection}, marcá {versionsLabel}.",
   "admin.help.versions-on.s3": "Tocá {versionsSave}.",
   "admin.help.versions-on.s4":
-    "Tocá {syncNow} en {settings}: la primera vez vuelve a leer las versiones.",
-  "admin.help.versions-names.q": "¿Cómo nombro las versiones?",
+    "Para aplicarlo ya, tocá {syncNow} en {settings}. Si no, se aplica en la próxima sincronización automática.",
+  "admin.help.versions-on.s5":
+    "Si después lo apagás, lo que está en `v2/` o `v3/` no se ve más. Vuelve la foto original.",
+  "admin.help.versions-on.s6":
+    "Una foto sin original (solo en `v2/`, o solo como `IMG_0123_v2.jpg`) pierde favoritas y portada.",
+  "admin.help.versions-names.q": "¿Cómo nombro la foto retocada?",
   "admin.help.versions-names.k": "nombrar v2 v3 sufijo carpeta versiones",
   "admin.help.versions-names.a":
-    "Agregá `_v2`, `_v3` y así al nombre: `IMG_0123_v2.jpg`. Sin sufijo es la versión 1. También sirve una carpeta `v2/` con las mismas carpetas de tamaño adentro. Si están las dos formas, gana el sufijo.",
-  "admin.help.versions-compare.q":
-    "¿Cómo ve el cliente las versiones anteriores?",
+    "Usá el nombre de la original y agregá `_v2`: `IMG_0123_v2.jpg`, en las mismas carpetas. La próxima es `_v3`. También sirve una carpeta `v2/` con las carpetas de tamaño adentro; si están las dos, gana el nombre. En {proofing}, la nueva necesita su `preview-wm`.",
+  "admin.help.versions-compare.q": "¿Cómo ve el cliente las fotos anteriores?",
   "admin.help.versions-compare.k":
     "comparar historial anteriores antes después",
   "admin.help.versions-compare.a":
-    "Al abrir una foto con varias versiones aparece su historial. Ahí puede ver cada versión y compararla con la anterior: {flip} para ir de una a otra, o {slide} para ver el antes y el después en la misma foto.",
+    "Al abrir la foto tiene el historial. Puede comparar la última con la anterior: {flip} para ir de una a otra, o {slide} para ver antes y después. Si puede descargar, baja solo la última.",
   "admin.help.versions-approvals.q":
     "¿Cómo aprueba el cliente una foto y cómo lo veo?",
   "admin.help.versions-approvals.k": "aprobar aprobación revisar",
   "admin.help.versions-approvals.a":
-    "El cliente abre la foto y toca el botón de aprobar, que dice la versión. Una versión nueva vuelve a quedar por revisar. Vos ves cuántas hay aprobadas en {photos}, sección {approvals}. Aprobar no hace falta para descargar.",
+    "Solo con la opción {versionsLabel} prendida: el cliente abre la foto y toca el botón de aprobar. Si mandás una nueva, vuelve a quedar por revisar. Las aprobadas las ves en {photos}, sección {approvals}. No hace falta aprobar para descargar.",
   "admin.help.versions-tiff.q": "¿Cómo entrego archivos TIFF?",
   "admin.help.versions-tiff.k": "tiff original entregar archivos",
   "admin.help.versions-tiff.a":
-    "Poné los TIFF en una carpeta `tiff` (o en `high-res`). Los navegadores no muestran TIFF: exportá también un JPEG en `web`. Se bajan de a uno, con la opción {highres} marcada. Las fotos con TIFF no entran en la descarga de todo junto.",
+    "Poné los TIFF en una carpeta `tiff` (o en `high-res`). El navegador no los muestra: exportá también un JPEG en `web`. Se bajan de a uno, en modo {delivery} y con {highres} marcada. No entran en el ZIP de alta resolución.",
   "admin.help.versions-tiff-client.q": "¿Qué ve el cliente si solo hay TIFF?",
   "admin.help.versions-tiff-client.k": "tiff tarjeta sin vista previa",
   "admin.help.versions-tiff-client.a":
-    "Una tarjeta que dice {tiffCard} y el botón {tiffDownload}: no hay imagen para mirar. Si todo es TIFF, la galería no tiene portada ni sale en la página de inicio. En la página del cliente aparece solo con su título y {tiffDelivery}.",
+    "Una tarjeta que dice {tiffCard}, sin imagen. En {delivery} y con {highres}, trae {tiffDownload}. Si todo es TIFF, no hay portada ni sale en la página de inicio. En la página del cliente, en {delivery} y sin PIN, queda el título y {tiffDelivery}.",
 
   // Algo no anda
   "admin.help.trouble-photo-missing.q": "No veo una foto en la galería",
