@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import {
   createRoutesStub,
   useLoaderData,
@@ -75,7 +75,9 @@ function Page() {
   };
   const go = useNavigate();
   const { revalidate } = useRevalidator();
-  useEffect(() => {
+  // Layout effect: it runs in the commit that puts the rows in the DOM, so the
+  // hooks are there once a test sees a row (a passive effect may still be due).
+  useLayoutEffect(() => {
     Object.assign(router, { go, revalidate });
   });
   return (
