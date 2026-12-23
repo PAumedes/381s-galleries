@@ -2,7 +2,15 @@
 // loader) so the browser renders exactly these labels: its own Intl data could
 // differ and break hydration.
 import type { Lang } from "../../i18n/lang";
-import { COUNTRY_ZONES, MODERN_ID } from "./timezone-countries";
+import {
+  AMERICAS,
+  COUNTRIES,
+  EUROPE,
+  HOME,
+  OTHER,
+  type Name,
+  type ZoneEntry,
+} from "./timezone-list";
 
 export type ZoneGroupKey = "current" | "home" | "americas" | "europe" | "other";
 
@@ -12,70 +20,45 @@ export interface ZoneGroup {
   zones: [string, string][];
 }
 
-/** Argentina and its neighbours, in the order they are offered. */
-const HOME_COUNTRIES = ["AR", "UY", "CL", "PY", "BO", "BR"];
-const HOME_FIRST = "America/Argentina/Buenos_Aires";
-
-/** City names that differ from the id's last segment: [both languages] or [es, en]. */
-const CITY: Record<string, string | [string, string]> = {
-  Asuncion: "Asunción",
-  Athens: ["Atenas", "Athens"],
-  Berlin: ["Berlín", "Berlin"],
-  Bogota: "Bogotá",
-  Brussels: ["Bruselas", "Brussels"],
-  Bucharest: ["Bucarest", "Bucharest"],
-  Cairo: ["El Cairo", "Cairo"],
-  Copenhagen: ["Copenhague", "Copenhagen"],
-  Cordoba: "Córdoba",
-  Dubai: ["Dubái", "Dubai"],
-  Dublin: ["Dublín", "Dublin"],
-  Havana: ["La Habana", "Havana"],
-  Istanbul: ["Estambul", "Istanbul"],
-  Jerusalem: ["Jerusalén", "Jerusalem"],
-  Johannesburg: ["Johannesburgo", "Johannesburg"],
-  Lisbon: ["Lisboa", "Lisbon"],
-  London: ["Londres", "London"],
-  Los_Angeles: ["Los Ángeles", "Los Angeles"],
-  Mexico_City: ["Ciudad de México", "Mexico City"],
-  Moscow: ["Moscú", "Moscow"],
-  New_York: ["Nueva York", "New York"],
-  Panama: ["Panamá", "Panama"],
-  Paris: ["París", "Paris"],
-  Prague: ["Praga", "Prague"],
-  Rio_Gallegos: "Río Gallegos",
-  Rome: ["Roma", "Rome"],
-  Sao_Paulo: "São Paulo",
-  Stockholm: ["Estocolmo", "Stockholm"],
-  Sydney: ["Sídney", "Sydney"],
-  Tokyo: ["Tokio", "Tokyo"],
-  Tucuman: "Tucumán",
-  Vienna: ["Viena", "Vienna"],
-  Warsaw: ["Varsovia", "Warsaw"],
-  Zurich: ["Zúrich", "Zurich"],
-};
-
-const countryOf = new Map(
-  Object.entries(COUNTRY_ZONES).flatMap(([country, zones]) =>
-    zones.split(" ").map((zone) => [zone, country] as const),
-  ),
-);
-
-function cityName(id: string, lang: Lang): string {
-  const last = id.slice(id.lastIndexOf("/") + 1);
-  const name = CITY[last] ?? last.replaceAll("_", " ");
-  return typeof name === "string" ? name : name[lang === "es" ? 0 : 1];
+/**
+ * Minutes east of UTC at `now`. Only day, hour and minute are asked for: a
+ * formatter with fewer fields is several times cheaper to build than the full
+ * one of `studio-time`, and the Workers Free CPU limit is 10 ms.
+ */
+function offsetMinutes(id: string, now: Date): number {
+  const p: Record<string, number> = {};
+  for (const x of new Intl.DateTimeFormat("en-US", {
+    timeZone: id,
+    hourCycle: "h23",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  }).formatToParts(now))
+    p[x.type] = +x.value;
+  let days = p.day - now.getUTCDate();
+  if (Math.abs(days) > 1) days = -Math.sign(days); // across a month boundary
+  return (
+    days * 1440 +
+    (p.hour - now.getUTCHours()) * 60 +
+    (p.minute - now.getUTCMinutes())
+  );
 }
 
-/** Minutes east of UTC at `now`. */
-function offsetMinutes(id: string, now: Date): number {
-  const name = new Intl.DateTimeFormat("en-US", {
-    timeZone: id,
-    timeZoneName: "longOffset",
-  })
-    .formatToParts(now)
-    .find((p) => p.type === "timeZoneName")?.value;
-  const m = /([+-])(\d\d):(\d\d)/.exec(name ?? "");
-  return m ? (m[1] === "-" ? -1 : 1) * (+m[2] * 60 + +m[3]) : 0;
+let cache: { hour: number; offsets: Map<string, number> } | undefined;
+/** The offsets of the listed zones, kept for the hour. */
+function listedOffsets(now: Date): Map<string, number> {
+  const hour = Math.floor(now.getTime() / 3_600_000);
+  if (cache?.hour !== hour)
+    cache = {
+      hour,
+      offsets: new Map(
+        [...HOME, ...AMERICAS, ...EUROPE, ...OTHER].map(([id]) => [
+          id,
+          offsetMinutes(id, now),
+        ]),
+      ),
+    };
+  return cache.offsets;
 }
 
 function utcOffset(minutes: number): string {
@@ -84,91 +67,50 @@ function utcOffset(minutes: number): string {
   return `UTC${minutes < 0 ? "−" : "+"}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
 }
 
-interface Zone {
-  id: string;
-  offset: number;
-}
+const named = (name: Name, lang: Lang) =>
+  typeof name === "string" ? name : name[lang === "es" ? 0 : 1];
 
-let cache: { hour: number; zones: Zone[] } | undefined;
-/** Every offered zone with its offset; kept for the hour (some 400 formatters). */
-function listedZones(now: Date): Zone[] {
-  const hour = Math.floor(now.getTime() / 3_600_000);
-  if (cache?.hour !== hour) {
-    const ids = new Set(
-      [...Intl.supportedValuesOf("timeZone"), "UTC"].map(
-        (z) => MODERN_ID[z] ?? z,
-      ),
-    );
-    const zones = [...ids].map((id) => ({
-      id,
-      offset: offsetMinutes(id, now),
-    }));
-    cache = { hour, zones };
-  }
-  return cache.zones;
+function place([id, country, city]: ZoneEntry, lang: Lang): string {
+  const name = city
+    ? named(city, lang)
+    : id.slice(id.lastIndexOf("/") + 1).replaceAll("_", " ");
+  return country ? `${name} — ${named(COUNTRIES[country], lang)}` : name;
 }
-
-function groupOf(id: string): ZoneGroupKey {
-  if (id.startsWith("Europe/")) return "europe";
-  if (!id.startsWith("America/")) return "other";
-  return HOME_COUNTRIES.includes(countryOf.get(id) ?? "") ? "home" : "americas";
-}
-
-/** Buenos Aires first, then by country as listed above. */
-const homeRank = (id: string) =>
-  id === HOME_FIRST ? -1 : HOME_COUNTRIES.indexOf(countryOf.get(id) as string);
 
 /**
  * The options in groups, labels like "(UTC−03:00) Buenos Aires — Argentina".
- * `current` (the stored zone) is always one of the values, spelled as stored:
- * a legacy spelling takes the place of its current one; any other zone outside
- * the list gets a group of its own, first.
+ * `current` (the stored zone) is always one of the values: outside the list
+ * (aliases included) it gets a group of its own, first, spelled as stored.
  */
 export function timezoneGroups(
   current: string,
   lang: Lang,
   now: Date = new Date(),
 ): ZoneGroup[] {
-  const zones = listedZones(now);
-  const countries = new Intl.DisplayNames([lang], { type: "region" });
-  const currentId = MODERN_ID[current] ?? current;
-  const isListed = zones.some((z) => z.id === currentId);
-
-  const label = ({ id, offset }: Zone) => {
-    const country = countryOf.get(id);
-    const place = id === "UTC" ? id : cityName(id, lang);
-    return `(${utcOffset(offset)}) ${place}${country ? ` — ${countries.of(country)}` : ""}`;
-  };
-  const option = (z: Zone): [string, string] => [
-    z.id === currentId ? current : z.id,
-    label(z),
-  ];
-  const group = (
-    key: ZoneGroupKey,
-    order: (a: Zone, b: Zone) => number,
-  ): ZoneGroup => ({
+  const offsets = listedOffsets(now);
+  const option = (id: string, name: string, minutes: number) =>
+    [id, `(${utcOffset(minutes)}) ${name}`] as [string, string];
+  const group = (key: ZoneGroupKey, entries: ZoneEntry[]): ZoneGroup => ({
     key,
-    zones: zones
-      .filter((z) => groupOf(z.id) === key)
-      .sort(order)
-      .map(option),
+    zones: entries.map((e) => option(e[0], place(e, lang), offsets.get(e[0])!)),
   });
-  const byCity = (a: Zone, b: Zone) =>
-    cityName(a.id, lang).localeCompare(cityName(b.id, lang), lang);
-  const byOffset = (a: Zone, b: Zone) => a.offset - b.offset || byCity(a, b);
+  const byOffset = (entries: ZoneEntry[]) =>
+    [...entries].sort(
+      (a, b) =>
+        offsets.get(a[0])! - offsets.get(b[0])! ||
+        place(a, lang).localeCompare(place(b, lang), lang),
+    );
 
   const groups = [
-    group("home", (a, b) => homeRank(a.id) - homeRank(b.id) || byCity(a, b)),
-    group("americas", byOffset),
-    group("europe", byOffset),
-    group("other", byOffset),
+    group("home", HOME),
+    group("americas", byOffset(AMERICAS)),
+    group("europe", byOffset(EUROPE)),
+    group("other", byOffset(OTHER)),
   ];
-  if (!isListed)
+  if (!offsets.has(current))
     groups.unshift({
       key: "current",
-      zones: [
-        [current, `(${utcOffset(offsetMinutes(current, now))}) ${current}`],
-      ],
+      zones: [option(current, current, offsetMinutes(current, now))],
     });
   return groups;
 }
