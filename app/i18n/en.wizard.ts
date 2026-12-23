@@ -119,7 +119,7 @@ export const enWizard = {
   "admin.wizard.share.pin":
     "This gallery has a PIN: send it separately, not together with the link.",
   "admin.wizard.share.clientPin":
-    "Its client also has a PIN: send it separately.",
+    "Its client's PIN opens this gallery and all the client's other ones: send it separately, only to the client.",
   "admin.wizard.share.linkLabel": "Gallery link",
   "admin.wizard.share.clientLinkLabel": "Client page link",
 } as const satisfies Record<keyof typeof esWizard, string>;

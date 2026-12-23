@@ -90,11 +90,11 @@ describe("T6.52 client PIN admin form", () => {
     expect(container.innerHTML).not.toMatch(/pbkdf2/);
   });
 
-  it("explains the scope: opens every album of the client, albums with their own PIN still ask for it", async () => {
+  it("explains the scope: opens every album of the client, own-PIN albums included", async () => {
     view();
     const sec = await pinSection(/PIN del cliente/);
     expect(sec.textContent).toMatch(/todos los álbumes/);
-    expect(sec.textContent).toMatch(/propio PIN/);
+    expect(sec.textContent).toMatch(/también los que tienen PIN propio/);
   });
 
   it("shows the field error from the server on the PIN field and the saved message", async () => {

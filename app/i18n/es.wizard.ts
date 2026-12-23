@@ -121,7 +121,7 @@ export const esWizard = {
   "admin.wizard.share.pin":
     "Esta galería tiene PIN: mandáselo aparte, no junto al enlace.",
   "admin.wizard.share.clientPin":
-    "Su cliente también tiene PIN: mandáselo aparte.",
+    "El PIN de su cliente abre esta galería y todas las demás del cliente: mandalo aparte y solo al cliente.",
   "admin.wizard.share.linkLabel": "Enlace de la galería",
   "admin.wizard.share.clientLinkLabel": "Enlace de la página del cliente",
 } as const;

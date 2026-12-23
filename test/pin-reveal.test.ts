@@ -352,12 +352,12 @@ describe("the PIN stays in the two admin pages", () => {
     clean("locked gallery", locked, banned);
     clean("home", await loadHome(e, T1), banned);
     clean("client page", await loadClientPage(e, T1, "acme"), banned);
-    // Both PINs typed, one after the other: the open album's payload.
-    const unlock = async (pin: string, cookie: string) => {
+    // Either PIN typed: the open album's payload.
+    const unlock = async (pin: string) => {
       const r = await unlockGallery(
         new Request(`${ORIGIN}/acme/boda`, {
           method: "POST",
-          headers: { Cookie: cookie, "Sec-Fetch-Site": "same-origin" },
+          headers: { "Sec-Fetch-Site": "same-origin" },
           body: new URLSearchParams({ pin }),
         }),
         "boda",
@@ -368,8 +368,8 @@ describe("the PIN stays in the two admin pages", () => {
       expect(r.status).toBe(303);
       return r.status === 303 ? r.setCookie!.split(";")[0]! : "";
     };
-    const first = await unlock(CLIENT_PIN, "");
-    const second = await unlock(GALLERY_PIN, first);
+    const first = await unlock(CLIENT_PIN);
+    const second = await unlock(GALLERY_PIN);
     const open = await loadGallery(
       new Request(`${ORIGIN}/acme/boda`, {
         headers: { Cookie: `${first}; ${second}` },

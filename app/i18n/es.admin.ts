@@ -115,14 +115,14 @@ export const esAdmin = {
   "admin.edit.pin.active": "PIN activo",
   "admin.edit.pin.none": "Sin PIN",
   "admin.edit.pin.note":
-    "Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.",
+    "Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.",
   "admin.edit.pin.new": "Nuevo PIN",
   "admin.edit.pin.hint": "De 6 a 32 caracteres.",
   "admin.edit.pin.change": "Cambiar PIN",
   "admin.edit.pin.save": "Guardar PIN",
   "admin.edit.pin.remove": "Quitar PIN",
   "admin.edit.pin.fromClient":
-    "Este álbum también está protegido por el PIN de su cliente: se lo piden a los visitantes aunque el álbum no tenga PIN propio.",
+    "El PIN de su cliente también abre este álbum. Un PIN propio abre solo este álbum.",
   "admin.edit.pin.fromClientLink": "Administrar el PIN del cliente",
   "admin.edit.home.label": "Mostrar en la portada",
   "admin.edit.home.hintPin": "No disponible: la galería tiene PIN.",
@@ -434,13 +434,13 @@ export const esAdmin = {
   "admin.msg.pinRemoved":
     "PIN eliminado. Los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.msg.pinRemovedClient":
-    "PIN del álbum eliminado, pero el PIN de su cliente sigue vigente: se les sigue pidiendo a los visitantes. Quitalo desde la página del cliente. Los enlaces de descarga enviados antes dejan de funcionar.",
+    "PIN del álbum eliminado, pero el PIN de su cliente sigue vigente: se les sigue pidiendo a los visitantes. Quitalo desde la página del cliente. Los enlaces de descarga obtenidos con el PIN del álbum dejan de funcionar.",
   "admin.msg.pinRemovedOpen":
     "PIN eliminado. La galería queda abierta para quien tenga el enlace y los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.msg.pinCheck": "Revisá el PIN.",
   "admin.msg.pinLength": "El PIN debe tener entre {min} y {max} caracteres.",
   "admin.msg.pinSaved":
-    "PIN guardado. Quien ya había ingresado deberá volver a ingresar el nuevo PIN y los enlaces de descarga enviados antes dejan de funcionar.",
+    "PIN guardado. Quien había entrado con el anterior, o sin PIN, deberá volver a ingresar el nuevo PIN. Para esas personas, los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.msg.coverAuto": "Portada automática (primera foto).",
   "admin.msg.coverNoPreview":
     "Esa foto es solo TIFF y no tiene vista previa: no puede ser la portada",
@@ -726,7 +726,7 @@ export const esAdmin = {
   "admin.clients.pin.active": "PIN activo",
   "admin.clients.pin.none": "Sin PIN",
   "admin.clients.pin.note":
-    "Con un PIN, quien lo ingresa una vez abre todos los álbumes de este cliente. Los álbumes con su propio PIN lo piden igual, después del PIN del cliente. La página del cliente sigue mostrando sus álbumes, sin portada. Cambiar o quitar el PIN cierra las sesiones y anula los enlaces de descarga ya emitidos.",
+    "Este PIN abre todos los álbumes de este cliente, también los que tienen PIN propio (ese abre solo su álbum). La página del cliente sigue mostrando sus álbumes, sin portada. Cambiar o quitar el PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.",
   "admin.clients.pin.new": "Nuevo PIN",
   "admin.clients.pin.hint": "De 6 a 32 caracteres.",
   "admin.clients.pin.save": "Guardar PIN",
@@ -758,9 +758,9 @@ export const esAdmin = {
   "admin.clients.msg.logoRemoved":
     "Logo del cliente quitado. Se usa el logo del estudio.",
   "admin.clients.msg.pinSaved":
-    "PIN del cliente guardado. Quien ya había ingresado deberá volver a ingresar el nuevo PIN y los enlaces de descarga enviados antes dejan de funcionar.",
+    "PIN del cliente guardado. Quien había entrado con el anterior, o sin PIN, deberá volver a ingresar el nuevo PIN. Para esas personas, los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.clients.msg.pinRemoved":
-    "PIN del cliente eliminado. Los álbumes del cliente sin PIN propio quedan abiertos para quien tenga el enlace y los enlaces de descarga enviados antes dejan de funcionar.",
+    "PIN del cliente eliminado. Los álbumes del cliente sin PIN propio quedan abiertos para quien tenga el enlace. Para quienes entraron sin PIN propio del álbum, los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.clients.msg.deleted":
     "Cliente eliminado. Sus álbumes siguen existiendo sin cliente.",
   "admin.clients.msg.slugTaken":

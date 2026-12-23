@@ -33,41 +33,18 @@ function gate(
 afterEach(cleanup);
 
 describe("T6.54 PIN gate labels", () => {
-  it("client step: visible label 'PIN del cliente' (ES) / 'Client PIN' (EN)", async () => {
-    gate({ step: "client" });
-    const input = await screen.findByLabelText("PIN del cliente");
-    expect((input as HTMLInputElement).type).toBe("password");
-    cleanup();
-    gate({ step: "client" }, "en");
-    expect(await screen.findByLabelText("Client PIN")).toBeTruthy();
-  });
-  it("album step: 'PIN de la galería' / 'Gallery PIN'", async () => {
-    gate({ step: "album" });
-    expect(await screen.findByLabelText("PIN de la galería")).toBeTruthy();
-    cleanup();
-    gate({ step: "album" }, "en");
-    expect(await screen.findByLabelText("Gallery PIN")).toBeTruthy();
-  });
-  it("after the client step: says it was accepted (status) and asks for the album PIN", async () => {
-    gate({ step: "album", clientAccepted: true });
-    const st = await screen.findByRole("status");
-    expect(st.textContent).toBe(
-      "PIN del cliente aceptado. Ahora ingresá el PIN de la galería.",
-    );
-    expect(screen.getByLabelText("PIN de la galería")).toBeTruthy();
-    // and focuses the new field so it can be typed right away
-    expect(document.activeElement).toBe(
-      screen.getByLabelText("PIN de la galería"),
-    );
-  });
-  it("no accepted note on a plain gate", async () => {
-    gate({ step: "album" });
-    await screen.findByLabelText("PIN de la galería");
-    expect(screen.queryByRole("status")).toBeNull();
+  it("one label, whichever PIN the album has: 'PIN' (ES and EN), no status note", async () => {
+    for (const lang of ["es", "en"] as const) {
+      gate({}, lang);
+      const input = await screen.findByLabelText("PIN");
+      expect((input as HTMLInputElement).type).toBe("password");
+      expect(screen.queryByRole("status")).toBeNull();
+      cleanup();
+    }
   });
   it("one field only (plus the hidden attempt counter)", async () => {
-    gate({ step: "client" });
-    await screen.findByLabelText("PIN del cliente");
+    gate({});
+    await screen.findByLabelText("PIN");
     const inputs = [...document.querySelectorAll("input")].filter(
       (i) => i.type !== "hidden",
     );
@@ -77,14 +54,14 @@ describe("T6.54 PIN gate labels", () => {
 
 describe("T6.54 wrong PIN feedback", () => {
   const wrong = (attempt: number) => ({
-    error: `PIN del cliente incorrecto (intento ${attempt})`,
+    error: `PIN incorrecto (intento ${attempt})`,
     attempt,
   });
   it("announces the error (alert), marks the field invalid, shakes it, refocuses and carries the attempt", async () => {
-    gate({ step: "client", error: wrong(1).error, attempt: 1 });
+    gate({ error: wrong(1).error, attempt: 1 });
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("PIN del cliente incorrecto (intento 1)");
-    const input = screen.getByLabelText("PIN del cliente") as HTMLInputElement;
+    expect(alert.textContent).toBe("PIN incorrecto (intento 1)");
+    const input = screen.getByLabelText("PIN") as HTMLInputElement;
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.getAttribute("aria-describedby")).toBe(alert.id);
     expect(input.value).toBe("");
@@ -95,8 +72,8 @@ describe("T6.54 wrong PIN feedback", () => {
     ).toBe("1");
   });
   it("no shake and no alert before any attempt; the counter starts at 0", async () => {
-    gate({ step: "client" });
-    await screen.findByLabelText("PIN del cliente");
+    gate({});
+    await screen.findByLabelText("PIN");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.querySelector("[data-pin-shake]")).toBeNull();
     expect(
@@ -117,7 +94,6 @@ describe("T6.54 wrong PIN feedback", () => {
         }) => (
           <PinScreen
             title="Boda"
-            step="client"
             error={actionData?.error ?? wrong(1).error}
             attempt={actionData?.attempt ?? 1}
           />
@@ -126,25 +102,21 @@ describe("T6.54 wrong PIN feedback", () => {
     ] as never);
     render(<Stub initialEntries={["/"]} />);
     const alert1 = await screen.findByRole("alert");
-    const input1 = screen.getByLabelText("PIN del cliente") as HTMLInputElement;
+    const input1 = screen.getByLabelText("PIN") as HTMLInputElement;
     fireEvent.change(input1, { target: { value: "000000" } });
     await act(async () => {
       fireEvent.submit(input1.form!);
     });
-    const alert2 = await screen.findByText(
-      "PIN del cliente incorrecto (intento 2)",
-    );
+    const alert2 = await screen.findByText("PIN incorrecto (intento 2)");
     expect(alert2).not.toBe(alert1);
-    const input2 = screen.getByLabelText("PIN del cliente") as HTMLInputElement;
+    const input2 = screen.getByLabelText("PIN") as HTMLInputElement;
     expect(input2).not.toBe(input1);
     expect(input2.value).toBe("");
     expect(document.activeElement).toBe(input2);
   });
   it("while the answer is pending the button is disabled, busy and says it is checking", async () => {
-    gate({ step: "album" }, "es", () => new Promise(() => {}));
-    const input = (await screen.findByLabelText(
-      "PIN de la galería",
-    )) as HTMLInputElement;
+    gate({}, "es", () => new Promise(() => {}));
+    const input = (await screen.findByLabelText("PIN")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "123456" } });
     const btn = screen.getByRole("button", {
       name: "Entrar",

@@ -515,8 +515,8 @@ describe("T6.40f client folders end to end", () => {
       );
     expect((await withCookie("acme", "boda")).data!.state).toBe("open");
     expect((await withCookie("acme", "fiesta")).data!.state).toBe("open");
-    // its own PIN still applies
-    expect((await withCookie("acme", "vip")).data!.state).toBe("locked");
+    // the client PIN opens the album with its own PIN too
+    expect((await withCookie("acme", "vip")).data!.state).toBe("open");
 
     // D1 stays within the loader budget while locked and while open
     const count = async (headers: Record<string, string>) => {

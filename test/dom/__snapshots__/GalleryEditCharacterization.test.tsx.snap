@@ -100,7 +100,7 @@ exports[`gallery editor characterization: snapshots per state > pending state (s
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -780,7 +780,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos ar
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -1130,7 +1130,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -1481,7 +1481,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos de
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -1832,7 +1832,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos dr
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -2182,7 +2182,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos en
 </a>
 </div>
 <p class="text-body">No PIN</p>
-<p class="text-small text-grey-600">Changing or removing the PIN signs clients out and voids download links that were already issued.</p>
+<p class="text-small text-grey-600">Changing or removing this PIN signs out and voids the download links of those who used it.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -2536,7 +2536,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos fi
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -2886,7 +2886,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos no
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -3236,7 +3236,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos ok
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -3586,7 +3586,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pi
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -3938,7 +3938,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -4297,7 +4297,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -4656,7 +4656,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -5014,7 +5014,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pr
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -5372,7 +5372,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -5722,7 +5722,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -6073,7 +6073,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </div>
 <p class="text-body">PIN activo</p>
 <p class="text-small text-grey-600">No se puede mostrar: volvé a definirlo. Si sigue igual, el problema está en la configuración del servidor. El PIN sigue funcionando.</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">
@@ -8586,7 +8586,7 @@ exports[`gallery editor characterization: snapshots per state > renders unknown 
 </a>
 </div>
 <p class="text-body">Sin PIN</p>
-<p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
+<p class="text-small text-grey-600">Cambiar o quitar este PIN cierra las sesiones y anula los enlaces de descarga obtenidos con él.</p>
 <form method="post" action="/admin/galleries/boda-ana?tab=nope" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="g1" name="rowId">
 <input type="hidden" value="pin" name="intent">

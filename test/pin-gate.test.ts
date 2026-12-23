@@ -80,89 +80,38 @@ const pair = (setCookie: string | undefined) => setCookie!.split(";")[0];
 const gate = async (cookie = "") =>
   (await loadGallery(get(cookie), "boda", e, TENANT_1_ID)).data;
 
-describe("T6.54 (4) which PIN the gate asks for", () => {
-  it("client PIN + album PIN: first the client's, then (once accepted) the album's, and the page says so", async () => {
+describe("T6.54 (4) one gate, whichever PIN opens the album", () => {
+  it("the gate and a refusal never say which PIN there is", async () => {
     await seed({ clientPin: true, ownPin: true });
-    expect(await gate()).toMatchObject({ state: "locked", step: "client" });
-    expect(await gate()).not.toHaveProperty("clientAccepted");
-
-    const r = await unlockGallery(
-      post(CLIENT_PIN),
-      "boda",
-      e,
-      TENANT_1_ID,
-      "acme",
-    );
-    expect(r.status).toBe(303);
-    // The client PIN alone does not open an album with its own PIN: the
-    // visitor sees the gate again, and now it says the first step was accepted.
+    const locked = await gate();
+    expect(Object.keys(locked).sort()).toEqual([
+      "palette",
+      "slug",
+      "state",
+      "title",
+    ]);
     expect(
-      await gate(pair((r as { setCookie: string }).setCookie)),
-    ).toMatchObject({
-      state: "locked",
-      step: "album",
-      clientAccepted: true,
-    });
+      await unlockGallery(post("nope"), "boda", e, TENANT_1_ID, "acme"),
+    ).toEqual({ status: 400, attempt: 0 });
   });
 
-  it("the album PIN entered at the client step is refused (no oracle on the album PIN without the client PIN)", async () => {
+  it.each([
+    ["client", CLIENT_PIN],
+    ["album", OWN_PIN],
+  ])("one entry of the %s PIN opens the album", async (_which, pin) => {
     await seed({ clientPin: true, ownPin: true });
-    const r = await unlockGallery(
-      post(OWN_PIN),
-      "boda",
-      e,
-      TENANT_1_ID,
-      "acme",
-    );
-    expect(r).toEqual({ status: 400, step: "client", attempt: 0 });
-    expect(r).not.toHaveProperty("setCookie");
-    expect(await gate()).toMatchObject({ step: "client" });
+    const r = await unlockGallery(post(pin), "boda", e, TENANT_1_ID, "acme");
+    expect(r.status).toBe(303);
+    const c = pair((r as { setCookie: string }).setCookie);
+    expect((await gate(c)).state).toBe("open");
   });
 
-  it("after the client step the album PIN opens the album; the client PIN no longer does", async () => {
-    await seed({ clientPin: true, ownPin: true });
-    const c = pair(
-      (
-        (await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID)) as {
-          setCookie: string;
-        }
-      ).setCookie,
-    );
-    const wrong = await unlockGallery(
-      post(CLIENT_PIN, c),
-      "boda",
-      e,
-      TENANT_1_ID,
-    );
-    expect(wrong).toEqual({ status: 400, step: "album", attempt: 0 });
-    const ok = await unlockGallery(post(OWN_PIN, c), "boda", e, TENANT_1_ID);
-    expect(ok.status).toBe(303);
-    const both = `${c}; ${pair((ok as { setCookie: string }).setCookie)}`;
-    expect((await gate(both)).state).toBe("open");
-  });
-
-  it("only an album PIN: the gate is the album's, no first step", async () => {
-    await seed({ ownPin: true });
-    expect(await gate()).toMatchObject({ state: "locked", step: "album" });
-    expect(await gate()).not.toHaveProperty("clientAccepted");
-  });
-
-  it("only a client PIN: the gate is the client's", async () => {
-    await seed({ clientPin: true });
-    expect(await gate()).toMatchObject({ state: "locked", step: "client" });
-  });
-
-  it("wrong PIN says which PIN it was; rate limits still count per client at the client step", async () => {
+  it("wrong PINs are still throttled, even before the right one", async () => {
     await seed({ clientPin: true, ownPin: true });
     for (let i = 0; i < 5; i++)
       expect(
         await unlockGallery(post("nope-" + i), "boda", e, TENANT_1_ID),
-      ).toEqual({
-        status: 400,
-        step: "client",
-        attempt: 0,
-      });
-    // 6th wrong: throttled, even with the right PIN
+      ).toEqual({ status: 400, attempt: 0 });
     expect(
       (await unlockGallery(post(CLIENT_PIN), "boda", e, TENANT_1_ID)).status,
     ).toBe(429);
@@ -188,25 +137,25 @@ describe("T6.54 (6) the gate's answer to a wrong PIN", () => {
       { album: "boda", client: "acme" },
       e,
     )) as {
-      data: { error: string; attempt: number; step?: string };
+      data: { error: string; attempt: number };
       init: { status: number };
     };
     return res;
   };
 
-  it("first wrong PIN: attempt 1, names the PIN (ES)", async () => {
+  it("first wrong PIN: attempt 1 (ES)", async () => {
     await seed({ clientPin: true, ownPin: true });
     const r = await act("nope");
     expect(r.init.status).toBe(400);
     expect(r.data.attempt).toBe(1);
-    expect(r.data.error).toBe("PIN del cliente incorrecto (intento 1)");
+    expect(r.data.error).toBe("PIN incorrecto (intento 1)");
   });
 
-  it("the posted attempt counter continues: 3 -> 4, in EN, for the album PIN", async () => {
+  it("the posted attempt counter continues: 3 -> 4, in EN", async () => {
     await seed({ ownPin: true });
     const r = await act("nope", { attempt: "3" }, "en");
     expect(r.data.attempt).toBe(4);
-    expect(r.data.error).toBe("Wrong gallery PIN (attempt 4)");
+    expect(r.data.error).toBe("Wrong PIN (attempt 4)");
   });
 
   it("a forged counter is ignored (negative, over 4 digits, garbage) and a real one is never clamped", async () => {

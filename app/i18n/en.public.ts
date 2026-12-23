@@ -19,11 +19,8 @@ export const enPublic = {
   "gallery.linkCopied": "Link copied",
 
   "pin.submit": "Enter",
-  "pin.label.client": "Client PIN",
-  "pin.label.album": "Gallery PIN",
-  "pin.accepted": "Client PIN accepted. Now enter the gallery PIN.",
-  "pin.wrong.client": "Wrong client PIN (attempt {n})",
-  "pin.wrong.album": "Wrong gallery PIN (attempt {n})",
+  "pin.label": "PIN",
+  "pin.wrong": "Wrong PIN (attempt {n})",
   "pin.checking": "Checking…",
   "pin.tooManyAttempts":
     "Too many attempts. Please try again in a few minutes.",

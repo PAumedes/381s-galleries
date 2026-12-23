@@ -21,7 +21,7 @@ import { migrateDb, resetTables } from "./support/d1";
 import { countingEnv } from "./support/warm";
 
 // T6.52 client PIN: one optional PIN per client opens every album of that
-// client for the visitor; an album's own PIN still asks for itself afterwards.
+// client for the visitor; an album's own PIN opens that album only.
 const e = { ...env, DRIVE_MODE: "mock", ALLOW_DEV_ADMIN: "1" } as Env;
 const db = getDb(env);
 const ORIGIN = "https://gallery.381studios.ar";
@@ -121,7 +121,6 @@ describe("T6.52 client PIN gate", () => {
       slug: "boda",
       title: "Title boda",
       palette: expect.anything(),
-      step: "client",
     });
     const text = JSON.stringify(r);
     for (const secret of ["SECRET", "pbkdf2", "Name acme", "IMG_boda"])
@@ -210,36 +209,25 @@ describe("T6.52 client PIN gate", () => {
   });
 });
 
-describe("T6.52 own PIN precedence", () => {
-  it("client PIN first; the album's own PIN is still asked afterwards", async () => {
+describe("T6.52 own PIN under a client PIN", () => {
+  it("the client PIN opens an own-PIN album too", async () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("vip", CA, { pinHash: ownHash });
     await addAlbum("plain", CA);
-    // The own PIN is not accepted while the client PIN is pending.
-    expect(
-      (await unlockGallery(post(OWN_PIN), "vip", e, TENANT_1_ID)).status,
-    ).toBe(400);
     const clientCookie = await unlock("vip", CLIENT_PIN);
     expect(clientCookie).toMatch(/^c_/);
-    // The client PIN opens the plain album but NOT the one with its own PIN.
     expect(await state("plain", clientCookie)).toBe("open");
-    expect(await state("vip", clientCookie)).toBe("locked");
-    // Then the own PIN (the gallery session cookie) opens it.
-    const own = await unlock("vip", OWN_PIN, undefined, clientCookie);
-    expect(own).toMatch(/^g_/);
-    expect(await state("vip", `${clientCookie}; ${own}`)).toBe("open");
-    // The own-PIN cookie alone is not enough while the client PIN is pending.
-    expect(await state("vip", own)).toBe("locked");
+    expect(await state("vip", clientCookie)).toBe("open");
   });
 
-  it("the client PIN does not open an own-PIN album by itself, and the own PIN does not open the others", async () => {
+  it("the own PIN opens its album and no other", async () => {
     await addClient(CA, "acme", clientHash);
     await addAlbum("vip", CA, { pinHash: ownHash });
     await addAlbum("plain", CA);
-    const clientCookie = await unlock("plain", CLIENT_PIN);
-    const own = await unlock("vip", OWN_PIN, undefined, clientCookie);
+    const own = await unlock("vip", OWN_PIN);
+    expect(own).toMatch(/^g_/);
+    expect(await state("vip", own)).toBe("open");
     expect(await state("plain", own)).toBe("locked");
-    expect(await state("vip", clientCookie)).toBe("locked");
   });
 
   it("an own-PIN album of a client WITHOUT a PIN behaves as before", async () => {
