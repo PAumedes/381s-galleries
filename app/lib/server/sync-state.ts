@@ -185,3 +185,69 @@ export async function flushBatches(
     await db.batch(part as [BatchItem, ...BatchItem[]]);
   }
 }
+
+/**
+ * "Read everything again at the next sync": forgets the changes token AND marks
+ * the reset, so a sync running right now cannot put a token back. Call it AFTER
+ * writing the change it is for. One batch, 2 queries.
+ */
+export async function resetChangesToken(
+  env: Pick<Env, "DB">,
+  tenantId: string,
+): Promise<void> {
+  const tdb = forTenant(env, tenantId);
+  await tdb.batch([
+    tdb
+      .prepare("DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2")
+      .bind(tenantId, TOKEN_KEY),
+    tdb
+      .prepare(
+        "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value",
+      )
+      .bind(tenantId, SETTINGS_KEYS.syncReset, crypto.randomUUID()),
+  ]);
+}
+
+/**
+ * What a run needs before it reads anything the owner can change (root,
+ * galleries, tombstones): the pending R2 deletes and the reset mark, in ONE
+ * counted query.
+ */
+export async function getPendingAndResetMark(
+  env: SyncEnv,
+  tenantId: string,
+  op: Op,
+): Promise<{ pending: string | undefined; resetMark: string | undefined }> {
+  op();
+  const rows = await settings.getTenantSettings(env, tenantId, [
+    PENDING_DELETES_KEY,
+    SETTINGS_KEYS.syncReset,
+  ]);
+  return {
+    pending: rows.get(PENDING_DELETES_KEY),
+    resetMark: rows.get(SETTINGS_KEYS.syncReset),
+  };
+}
+
+/** Stores the run's changes token unless a reset happened since `resetMark` was read (one statement, so nothing can slip between). */
+export async function storeTokenUnlessReset(
+  env: SyncEnv,
+  tenantId: string,
+  token: string,
+  resetMark: string | undefined,
+  op: Op,
+): Promise<void> {
+  op();
+  await forTenant(env, tenantId)
+    .prepare(
+      'INSERT INTO "settings" (tenant_id, key, value) SELECT ?1, ?2, ?3 WHERE (SELECT value FROM settings WHERE tenant_id = ?1 AND key = ?4) IS ?5 ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value',
+    )
+    .bind(
+      tenantId,
+      TOKEN_KEY,
+      token,
+      SETTINGS_KEYS.syncReset,
+      resetMark ?? null,
+    )
+    .run();
+}

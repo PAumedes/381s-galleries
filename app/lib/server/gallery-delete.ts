@@ -35,6 +35,7 @@ import { cacheEntry } from "./image-source";
 import { entriesPerDeleteCall, entryKeys } from "./r2-keys";
 import { shortMac } from "./crypto";
 import { forTenant } from "./tenant-db";
+import { resetChangesToken } from "./sync-state";
 import {
   deleteTenantSetting,
   getTenantSetting,
@@ -431,7 +432,7 @@ export async function reincludeFolder(
     .bind(tenantId, driveFolderId)
     .run();
   if (res.meta.changes === 0) return false;
-  await deleteTenantSetting(env, tenantId, SETTINGS_KEYS.driveChangesToken);
+  await resetChangesToken(env, tenantId);
   return true;
 }
 

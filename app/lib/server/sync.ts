@@ -25,14 +25,13 @@ import {
   acquireLock,
   dropSetting,
   flushR2,
-  getSetting,
+  getPendingAndResetMark,
   getTokenAndConflicts,
   LAST_ERROR_KEY,
   newLockValue,
-  PENDING_DELETES_KEY,
   putSetting,
   releaseLock,
-  TOKEN_KEY,
+  storeTokenUnlessReset,
 } from "./sync-state";
 import { archiveAbsent, loadPhotoRows } from "./sync-archive";
 import { syncAlbum } from "./sync-album";
@@ -355,9 +354,9 @@ export async function runSync(
 
   try {
     // 1b. Retry R2 cleanups that failed on a previous run, first thing.
-    let pending = parsePending(
-      await getSetting(env, tenantId, PENDING_DELETES_KEY, op),
-    );
+    // The reset mark is read with it, before the root and anything else.
+    const before = await getPendingAndResetMark(env, tenantId, op);
+    let pending = parsePending(before.pending);
     if (pending.length) pending = await flushR2(env, tenantId, op, pending);
 
     const rootId = await getRootFolderId(env, tenantId);
@@ -388,7 +387,7 @@ export async function runSync(
       detected.conflictsPending,
     );
     await recordCapped(run, result.capped ?? 0, detected.cappedPending);
-    await putSetting(env, tenantId, TOKEN_KEY, nextToken, op);
+    await storeTokenUnlessReset(env, tenantId, nextToken, before.resetMark, op);
 
     await flushR2(env, tenantId, op, pendingIds);
     result.subrequests = drive.subrequests() - startSubs;
