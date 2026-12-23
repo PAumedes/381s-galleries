@@ -84,11 +84,15 @@ export const LIST_FIELD_CLS =
 /**
  * An uncontrolled input that takes `value` whenever it changes (a new
  * `defaultValue` is ignored once mounted), keeping the element and so the
- * focus. Typing is left alone while `value` stays the same.
+ * focus. Typing is left alone while `value` stays the same, including what was
+ * typed into the server page before hydration (nothing is written on mount).
  */
 function useSyncedValue(value: string) {
   const ref = useRef<HTMLInputElement>(null);
+  const synced = useRef(value);
   useEffect(() => {
+    if (synced.current === value) return;
+    synced.current = value;
     if (ref.current) ref.current.value = value;
   }, [value]);
   return ref;
