@@ -137,6 +137,44 @@ async function returnGuess(
   }
 }
 
+/** An unknown (or unavailable) album: throttled and timed like a real one, then 404. */
+async function refuseUnknown(
+  env: GalleryEnv,
+  tenantId: string,
+  ipHash: string | null,
+  pin: string,
+  attempt: number,
+): Promise<UnlockResult> {
+  if (
+    !ipHash ||
+    !(await hit(env, tenantId, PIN_RATE, `${ipHash}:${UNKNOWN_GALLERY}`))
+  )
+    return { status: 429, attempt };
+  await matchPins(pin, null, null);
+  return { status: 404, attempt };
+}
+
+/**
+ * The cookie of the PIN that matched: the client's (which wins when both do,
+ * being the wider one) or this album's unlocked session.
+ */
+function sessionFor(
+  request: Request,
+  env: GalleryEnv,
+  tenantId: string,
+  g: AccessRow,
+  byClient: boolean,
+): Promise<string> {
+  return byClient
+    ? clientUnlockCookie(
+        { id: g.clientId!, pinHash: g.clientPinHash! },
+        env,
+        tenantId,
+        { secure: isSecure(request) },
+      )
+    : updateSession(request, g, { unlocked: true }, env, tenantId);
+}
+
 export async function unlockGallery(
   request: Request,
   slug: string,
@@ -157,15 +195,8 @@ export async function unlockGallery(
   if (
     !isAvailable(g) ||
     !(client === undefined || sameClient(client, found!.clientSlug))
-  ) {
-    if (
-      !ipHash ||
-      !(await hit(env, tenantId, PIN_RATE, `${ipHash}:${UNKNOWN_GALLERY}`))
-    )
-      return { status: 429, attempt };
-    await matchPins(pin, null, null);
-    return { status: 404, attempt };
-  }
+  )
+    return refuseUnknown(env, tenantId, ipHash, pin, attempt);
   const lang = asLang(new URL(request.url).searchParams.get("lang"));
   const location =
     galleryPath(g.slug, found!.clientSlug) + (lang ? `?lang=${lang}` : "");
@@ -188,14 +219,6 @@ export async function unlockGallery(
     budgets,
     !match.client && g.clientPinHash !== null,
   );
-  // The client PIN wins when both match: it is the wider of the two.
-  const setCookie = match.client
-    ? await clientUnlockCookie(
-        { id: g.clientId!, pinHash: g.clientPinHash! },
-        env,
-        tenantId,
-        { secure: isSecure(request) },
-      )
-    : await updateSession(request, g, { unlocked: true }, env, tenantId);
+  const setCookie = await sessionFor(request, env, tenantId, g, match.client);
   return { status: 303, location, setCookie };
 }
