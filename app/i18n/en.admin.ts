@@ -112,7 +112,8 @@ export const enAdmin = {
   "admin.pin.copy": "Copy",
   "admin.pin.copied": "PIN copied",
   "admin.pin.copyFailed": "Could not copy: press Show and copy it by hand.",
-  "admin.pin.unavailable": "Set before this change: set it again to see it.",
+  "admin.pin.unavailable":
+    "It cannot be shown: set it again. If this stays, the server configuration is at fault. The PIN still works.",
   "admin.edit.pin.active": "PIN active",
   "admin.edit.pin.none": "No PIN",
   "admin.edit.pin.note":

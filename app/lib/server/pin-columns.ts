@@ -3,6 +3,9 @@ import { openPinCopy, sealPinCopy, type PinCopyRef } from "./token-crypto";
 
 type PinRow = Omit<PinCopyRef, "pinHash">;
 
+const SEAL_FAILED =
+  "pin copy: encryption failed, PIN saved without a readable copy";
+
 /** Both PIN columns of a removed PIN. */
 export const NO_PIN = { pinHash: null, pinEnc: null };
 
@@ -16,7 +19,11 @@ export async function pinColumns(env: Env, row: PinRow, pin: string) {
   const pinEnc = await sealPinCopy(pin, env.TOKEN_KEY, {
     ...row,
     pinHash,
-  }).catch(() => null);
+  }).catch(() => {
+    // Fixed text on purpose: nothing of the PIN or the row goes to the log.
+    console.error(SEAL_FAILED);
+    return null;
+  });
   return { pinHash, pinEnc };
 }
 

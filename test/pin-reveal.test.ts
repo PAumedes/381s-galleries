@@ -31,6 +31,8 @@ const OTHER_KEY = "mQ3Zr1c0m7m2m2s9m0qfQm1m8m3Zk6h1m5r8m4n2b7c=";
 const GALLERY_PIN = "zebra-91827364";
 const CLIENT_PIN = "okapi-55443322";
 const ORIGIN = "https://gallery.381studios.ar";
+const SEAL_FAILED =
+  "pin copy: encryption failed, PIN saved without a readable copy";
 
 const run = (sql: string, ...b: unknown[]) =>
   env.DB.prepare(sql)
@@ -289,18 +291,29 @@ describe("what the admin cannot read", () => {
     expect(await verifyPin(GALLERY_PIN, r.pin_hash!)).toBe(true);
   });
 
-  it("an unusable TOKEN_KEY never blocks setting a PIN, clears the old copy and logs no PIN", async () => {
+  it("an unusable TOKEN_KEY never blocks setting a PIN, clears the old copy and logs a generic error", async () => {
     const logs = ["log", "warn", "error", "info", "debug"].map((m) =>
-      vi.spyOn(console, m as "log"),
+      vi.spyOn(console, m as "log").mockImplementation(() => {}),
     );
+    const broken = { ...e, TOKEN_KEY: "bad" } as Env;
     await setGalleryPin("first-pin-1");
-    await setGalleryPin(GALLERY_PIN, { ...e, TOKEN_KEY: "bad" } as Env);
+    await setClientPin("first-pin-2");
+    const sealed = [
+      (await row("galleries", "g1"))!.pin_enc!,
+      (await row("clients", "c1"))!.pin_enc!,
+    ];
+    const error = logs[2]!;
+    expect(error).not.toHaveBeenCalled();
+    await setGalleryPin(GALLERY_PIN, broken);
+    await setClientPin(CLIENT_PIN, broken);
     const r = (await row("galleries", "g1"))!;
     expect(await verifyPin(GALLERY_PIN, r.pin_hash!)).toBe(true);
     expect(r.pin_enc).toBeNull();
-    expect(JSON.stringify(logs.map((s) => s.mock.calls))).not.toContain(
-      GALLERY_PIN,
-    );
+    expect((await row("clients", "c1"))!.pin_enc).toBeNull();
+    expect(error.mock.calls).toEqual([[SEAL_FAILED], [SEAL_FAILED]]);
+    const logged = JSON.stringify(logs.map((s) => s.mock.calls));
+    for (const s of [GALLERY_PIN, CLIENT_PIN, r.pin_hash!, ...sealed])
+      expect(logged).not.toContain(s);
     logs.forEach((s) => s.mockRestore());
   });
 });

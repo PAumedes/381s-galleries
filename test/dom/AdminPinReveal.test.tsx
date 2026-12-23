@@ -81,21 +81,30 @@ describe.each([
   });
 
   it.each([
-    ["es", "Definido antes de este cambio: volvé a definirlo para verlo."],
-    ["en", "Set before this change: set it again to see it."],
-  ] as const)("legacy PIN (%s): explains, no buttons", async (lang, text) => {
-    const { container } = show(section(true, null), lang);
-    expect(await screen.findByText(text)).toBeTruthy();
-    const sec = container.querySelector("section")!;
-    expect(
-      within(sec).queryByRole("button", { name: /^(Ver|Show|Copiar|Copy)$/ }),
-    ).toBeNull();
-  });
+    [
+      "es",
+      "No se puede mostrar: volvé a definirlo. Si sigue igual, el problema está en la configuración del servidor. El PIN sigue funcionando.",
+    ],
+    [
+      "en",
+      "It cannot be shown: set it again. If this stays, the server configuration is at fault. The PIN still works.",
+    ],
+  ] as const)(
+    "PIN with no readable copy (%s): explains, no buttons",
+    async (lang, text) => {
+      const { container } = show(section(true, null), lang);
+      expect(await screen.findByText(text)).toBeTruthy();
+      const sec = container.querySelector("section")!;
+      expect(
+        within(sec).queryByRole("button", { name: /^(Ver|Show|Copiar|Copy)$/ }),
+      ).toBeNull();
+    },
+  );
 
   it("without a PIN shows neither", async () => {
     show(section(false, null));
     expect(await screen.findByText("Sin PIN")).toBeTruthy();
-    expect(screen.queryByText(/antes de este cambio/)).toBeNull();
+    expect(screen.queryByText(/No se puede mostrar/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Ver" })).toBeNull();
   });
 });

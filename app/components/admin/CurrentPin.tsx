@@ -15,7 +15,7 @@ function Reveal({ pin }: { pin: string }) {
     <div className="flex flex-col gap-1">
       <span className="text-small">{t("admin.pin.current")}</span>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-24 font-mono text-body break-all">
+        <span className="min-w-24 font-mono text-body break-all whitespace-pre-wrap">
           {shown ? pin : MASK}
         </span>
         <button
