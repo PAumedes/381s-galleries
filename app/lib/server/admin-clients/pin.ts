@@ -4,6 +4,7 @@ import type { TFunction } from "../../../i18n/t";
 import { PIN_MAX, PIN_MIN, isValidPin } from "../admin-galleries/actions/pin";
 import { done, fail, str } from "../admin-galleries/actions/shared";
 import { clientOf, inTenant } from "../admin-galleries/scope";
+import { withSharedPinWarning } from "../pin-clash";
 import { NO_PIN, pinColumns, readablePin } from "../pin-columns";
 import { forTenant } from "../tenant-db";
 import type { ClientActionResult } from "./errors";
@@ -92,7 +93,11 @@ export async function setPinIntent(
         eq(schema.galleries.clientId, id),
       ),
     );
-  return done("pinSet", t("admin.clients.msg.pinSaved"));
+  const saved = t("admin.clients.msg.pinSaved");
+  return done(
+    "pinSet",
+    await withSharedPinWarning(env, tenantId, pin, id, t, saved),
+  );
 }
 
 export async function removePinIntent(

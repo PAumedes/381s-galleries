@@ -441,6 +441,8 @@ export const enAdmin = {
     "That is the client's PIN. Use another one for this album.",
   "admin.msg.clientSamePin":
     "This album has the same PIN as that client. Change or remove the album PIN first.",
+  "admin.msg.pinAlsoClient":
+    "Note: the client {client} uses the same PIN. It was saved anyway.",
   "admin.msg.pinCheck": "Check the PIN.",
   "admin.msg.pinLength": "The PIN must be {min} to {max} characters.",
   "admin.msg.pinSaved":

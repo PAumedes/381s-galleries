@@ -3,6 +3,7 @@ import { isExpired } from "../../time";
 import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { PIN_MAX, PIN_MIN } from "../../../pin-rules";
+import { withSharedPinWarning } from "../../pin-clash";
 import { isStoredPin, NO_PIN, pinColumns } from "../../pin-columns";
 import { forTenant } from "../../tenant-db";
 import { galleryOf, inTenant } from "../scope";
@@ -111,5 +112,9 @@ export async function savePin(
     .update(schema.galleries)
     .set({ ...columns, showOnHome: false })
     .where(galleryOf(tenantId, g.id));
-  return done(intent, t("admin.msg.pinSaved"));
+  const saved = t("admin.msg.pinSaved");
+  return done(
+    intent,
+    await withSharedPinWarning(env, tenantId, pin, g.clientId, t, saved),
+  );
 }

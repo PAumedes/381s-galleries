@@ -7,6 +7,7 @@ import { clientAction } from "../app/lib/server/admin-clients";
 import { galleryAction } from "../app/lib/server/admin-galleries";
 import { pinColumns } from "../app/lib/server/pin-columns";
 import { migrateDb, resetTables } from "./support/d1";
+import { addTenant, TB } from "./support/tenant-seed";
 
 // Either PIN unlocks, so an album PIN equal to its client's PIN would be the
 // client's master key: the admin refuses to create that pair.
@@ -223,5 +224,110 @@ describe("moving an album to a client with the same PIN", () => {
     const { result, n } = await derivations(() => move("old", CA));
     expect(result.ok).toBe(true);
     expect(n).toBe(0);
+  });
+});
+
+// Owner: a PIN another client already uses is the admin's choice: saved, with a
+// warning that names that client.
+describe("a PIN another client uses", () => {
+  /** A client with PIN `pin` and a chosen name, in this tenant or another. */
+  async function other(
+    name: string,
+    pin: string,
+    { copy = true, tenantId = TENANT_1_ID, id = CB } = {},
+  ) {
+    const made = await pinColumns(
+      e,
+      { tenantId, table: "clients", rowId: id },
+      pin,
+    );
+    await db.insert(schema.clients).values({
+      tenantId,
+      id,
+      slug: `other-${id.slice(-2)}`,
+      name,
+      ...(copy ? made : { ...made, pinEnc: null }),
+    });
+  }
+  const galleryHash = async (slug: string) => (await albumRow(slug)).pinHash;
+  const saves = [
+    ["client PIN", (lang: string) => clientPin(SHARED, lang), clientHash],
+    [
+      "album PIN",
+      (lang: string) => albumPin("vip", SHARED, lang),
+      () => galleryHash("vip"),
+    ],
+  ] as const;
+
+  describe.each(saves)("saving a %s", (_which, save, stored) => {
+    beforeEach(async () => {
+      await addClient(CA, null);
+      await addAlbum("vip", CA, null);
+    });
+
+    it.each([
+      ["es", /Aviso: el cliente Boda Ruiz usa el mismo PIN/],
+      ["en", /Note: the client Boda Ruiz uses the same PIN/],
+    ])("saves and warns, naming the client (%s)", async (lang, text) => {
+      await other("Boda Ruiz", SHARED);
+      const { result, n } = await derivations(() => save(lang));
+      expect(result.ok).toBe(true);
+      expect(result.message).toMatch(text);
+      expect(result.message).not.toContain(SHARED);
+      expect(await stored()).toMatch(/^pbkdf2\$/);
+      expect(n).toBe(1); // hashing the new PIN only, none per client
+    });
+
+    it("says nothing for a different PIN", async () => {
+      await other("Boda Ruiz", "another-pin");
+      const result = await save("es");
+      expect(result.ok).toBe(true);
+      expect(result.message).not.toContain("Boda Ruiz");
+    });
+
+    it("skips a client whose PIN has no readable copy", async () => {
+      await other("Boda Ruiz", SHARED, { copy: false });
+      const { result, n } = await derivations(() => save("es"));
+      expect(result.ok).toBe(true);
+      expect(result.message).not.toContain("Boda Ruiz");
+      expect(n).toBe(1);
+    });
+
+    it("never looks at, or names, a client of another tenant", async () => {
+      await addTenant(TB, "otro");
+      await other("Ajeno", SHARED, { tenantId: TB });
+      const result = await save("es");
+      expect(result.ok).toBe(true);
+      expect(result.message).not.toContain("Ajeno");
+    });
+  });
+
+  it("the client's own earlier PIN is not another client's", async () => {
+    await addClient(CA, SHARED);
+    const result = await clientPin(SHARED);
+    expect(result.ok).toBe(true);
+    expect(result.message).not.toContain(CA);
+  });
+
+  it.each([
+    ["client", () => clientPin(SHARED)],
+    ["album", () => albumPin("vip", SHARED)],
+  ])("costs one D1 query however many clients (%s)", async (_w, save) => {
+    await addClient(CA, null);
+    await addAlbum("vip", CA, null);
+    const count = async () => {
+      const spy = vi.spyOn(env.DB, "prepare");
+      await save();
+      const n = spy.mock.calls.length;
+      spy.mockRestore();
+      return n;
+    };
+    await other("Uno", "pin-uno-1", { id: CB });
+    const one = await count();
+    for (const i of [3, 4, 5])
+      await other(`N${i}`, `pin-nn-${i}`, {
+        id: `cccccccc-0000-0000-0000-0000000000d${i}`,
+      });
+    expect(await count()).toBe(one);
   });
 });
