@@ -42,7 +42,7 @@ function show(
         />
       ),
     },
-    { path: "/admin/g/:id", Component: () => <p>edit page</p> },
+    { path: "/admin/galleries/:slug", Component: () => <p>edit page</p> },
   ]);
   return render(<Stub initialEntries={["/admin"]} />);
 }

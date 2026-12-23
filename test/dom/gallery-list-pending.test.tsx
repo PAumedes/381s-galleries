@@ -126,7 +126,7 @@ async function show(path = "/admin", lang: Lang = "es") {
           },
         },
         {
-          path: "admin/g/:id",
+          path: "admin/galleries/:slug",
           loader: async () => {
             await editor.wait();
             return null;
