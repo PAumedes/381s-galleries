@@ -62,7 +62,7 @@ function TimezoneSelect({
       className={input}
       aria-describedby="brand-timezone-hint"
     >
-      {groups?.map((group) => (
+      {groups.map((group) => (
         <optgroup
           key={group.key}
           label={t(`admin.setup.brand.zones.${group.key}`)}

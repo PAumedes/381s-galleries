@@ -24,6 +24,7 @@ import { getAdminLang } from "../../app/i18n/lang";
 const status = {
   mock: false,
   connected: true,
+  timezoneGroups: [],
   lastSyncAt: "2026-11-16T13:05:09Z",
   lastError: null,
 };
@@ -291,6 +292,7 @@ describe("admin screens in English", () => {
           mock: false,
           rootName: "Mi Carpeta",
           studioName: "Estudio",
+          timezoneGroups: [],
           lastSyncAt: "2026-11-16T13:05:09Z",
           cacheWarm: { warmed: 1500, total: 2000 },
           lastError: null,

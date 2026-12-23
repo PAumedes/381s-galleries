@@ -13,7 +13,28 @@ import {
  * be split into section components with byte-identical markup.
  */
 
+// The stored zone is deliberately not the first option: the snapshots pin the selection.
+const zones: Pick<SetupViewData, "timezone" | "timezoneGroups"> = {
+  timezone: "America/Argentina/Buenos_Aires",
+  timezoneGroups: [
+    {
+      key: "home",
+      zones: [
+        ["America/Montevideo", "(UTC−03:00) Montevideo — Uruguay"],
+        [
+          "America/Argentina/Buenos_Aires",
+          "(UTC−03:00) Buenos Aires — Argentina",
+        ],
+      ],
+    },
+    {
+      key: "europe",
+      zones: [["Europe/Madrid", "(UTC+01:00) Madrid — España"]],
+    },
+  ],
+};
 const full: SetupViewData = {
+  ...zones,
   connected: true,
   mock: false,
   rootName: "Mi Carpeta",
@@ -28,6 +49,7 @@ const full: SetupViewData = {
   ],
 };
 const empty: SetupViewData = {
+  ...zones,
   connected: false,
   mock: true,
   rootName: null,
@@ -45,6 +67,13 @@ const synced: SetupActionData = {
   },
 };
 
+/** innerHTML, plus a mark on the selected options (a property, not markup). */
+function serialize(container: HTMLElement): string {
+  for (const o of container.querySelectorAll("option"))
+    o.toggleAttribute("data-selected", o.selected);
+  return container.innerHTML.replace(/blob:[^"]+/g, "blob:X");
+}
+
 async function html(data: SetupViewData, actionData?: SetupActionData) {
   const Stub = createRoutesStub([
     {
@@ -54,7 +83,7 @@ async function html(data: SetupViewData, actionData?: SetupActionData) {
   ]);
   const { container } = render(<Stub initialEntries={["/admin/setup"]} />);
   await screen.findByRole("heading", { level: 1 });
-  return container.innerHTML.replace(/blob:[^"]+/g, "blob:X");
+  return serialize(container);
 }
 
 describe("SetupView characterization (T6.47)", () => {
@@ -138,7 +167,7 @@ describe("SetupView pending logo previews (T6.47)", () => {
         target: { files: [png()] },
       });
     void label;
-    return container.innerHTML.replace(/blob:[^"]+/g, "blob:X");
+    return serialize(container);
   }
 
   it("light pick without an uploaded dark logo: dark swatch shows it inverted", async () => {
@@ -192,7 +221,7 @@ describe("SetupView busy state and confirms (T6.47)", () => {
       .setup()
       .click(form.querySelector("button[type=submit]") as HTMLElement);
     await waitFor(() => expect(form.textContent).toBe("Sincronizando…"));
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(serialize(container)).toMatchSnapshot();
   });
 
   function confirms(answer: boolean) {

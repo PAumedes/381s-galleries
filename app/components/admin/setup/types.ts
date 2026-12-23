@@ -10,7 +10,7 @@ export interface SetupViewData {
   /** IANA zone the tenant's dates use (setup form). */
   timezone: string;
   /** Options of the zone <select>, labelled by the server. */
-  timezoneGroups?: ZoneGroup[];
+  timezoneGroups: ZoneGroup[];
   lastSyncAt: string | null;
   /** Tenant #1 only: the copy / delete-legacy steps of the R2 key move (T7.3) apply. */
   legacyKeys?: boolean;
