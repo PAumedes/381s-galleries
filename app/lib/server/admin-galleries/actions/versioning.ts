@@ -1,6 +1,6 @@
 import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
-import { deleteTenantSetting, SETTINGS_KEYS } from "../../settings";
+import { resetChangesToken } from "../../sync-state";
 import { forTenant } from "../../tenant-db";
 import { galleryOf } from "../scope";
 import { done, fail } from "./shared";
@@ -39,7 +39,7 @@ export async function saveVersioning(
   // Drive may report no change after the switch: forget the changes token so
   // the next sync rescans and reads (or drops) the versions.
   // The token of THIS tenant's Drive only (settings are per tenant).
-  await deleteTenantSetting(env, tenantId, SETTINGS_KEYS.driveChangesToken);
+  await resetChangesToken(env, tenantId);
   return done(
     intent,
     on ? t("admin.msg.versionsOn") : t("admin.msg.versionsOff"),

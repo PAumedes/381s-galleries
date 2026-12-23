@@ -39,12 +39,12 @@ import {
 import { isGoogleConnectedFor } from "../lib/server/google-auth";
 import { disconnectGoogleFor } from "../lib/server/google-token";
 import {
-  deleteTenantSetting,
   getTenantCount,
   getTenantSetting,
   putTenantSetting,
   SETTINGS_KEYS,
 } from "../lib/server/settings";
+import { resetChangesToken } from "../lib/server/sync-state";
 import { sweepIntent } from "../lib/server/orphan-sweep-action";
 import { hasLegacyKeys } from "../lib/server/r2-keys";
 import { legacyIntent } from "../lib/server/r2-legacy-action";
@@ -160,8 +160,7 @@ async function saveRoot(
   if (current && current !== id && !confirmed)
     return fail("root", t("admin.msg.rootChangeConfirm"));
   await putTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootId, id);
-  if (current !== id)
-    await deleteTenantSetting(e, tenantId, SETTINGS_KEYS.driveChangesToken);
+  if (current !== id) await resetChangesToken(e, tenantId);
   await putTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootName, meta.name);
   return { intent: "root", ok: true, message: t("admin.msg.rootSaved") };
 }

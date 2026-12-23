@@ -337,10 +337,18 @@
       ]
     },
     {
-      "sql": "delete from \"settings\" where (\"settings\".\"tenant_id\" = ? and \"settings\".\"key\" = ?)",
+      "sql": "DELETE FROM settings WHERE tenant_id = ?1 AND key = ?2",
       "binds": [
         "<tenant1>",
         "drive_changes_token"
+      ]
+    },
+    {
+      "sql": "INSERT INTO settings (tenant_id, key, value) VALUES (?1, ?2, ?3) ON CONFLICT(tenant_id, key) DO UPDATE SET value = excluded.value",
+      "binds": [
+        "<tenant1>",
+        "sync_reset",
+        "<uuid>"
       ]
     },
     {

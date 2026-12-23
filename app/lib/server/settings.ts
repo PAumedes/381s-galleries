@@ -10,6 +10,8 @@ export const SETTINGS_KEYS = {
   /** Prefix: one row per consumed OAuth state nonce. */
   oauthStateUsedPrefix: "oauth_state_used:",
   driveChangesToken: "drive_changes_token",
+  /** Random value written whenever the changes token is forgotten on purpose: a sync that was already running then does not store its token (sync-state.ts). */
+  syncReset: "sync_reset",
   syncLock: "sync_lock",
   r2PendingDeletes: "r2_pending_deletes",
   syncLastError: "sync_last_error",
