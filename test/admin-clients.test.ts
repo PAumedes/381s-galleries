@@ -145,7 +145,8 @@ describe("T6.40b admin clients: loaders", () => {
       pageEnabled: true,
       defaultMode: "proofing",
       defaultShowOnHome: false,
-      hasPin: false, // T6.52: a boolean only, never the hash
+      hasPin: false,
+      pin: null, // T6.52: a boolean only, never the hash
       logoV: null, // T6.61: the version token only, never the R2 key
     });
     expect(d.albums.map((g) => g.id)).toEqual(["g1"]);

@@ -16,6 +16,7 @@ import { readLogoForm } from "./logo-form";
 import { getClient, listClients } from "./clients";
 import { allTiffNoPreviewSql, homeCoverIdSql } from "./cover";
 import { listClientAlbums } from "./home";
+import { readablePin } from "./pin-columns";
 import { forTenant } from "./tenant-db";
 
 export type { ClientActionResult } from "./admin-clients/errors";
@@ -104,6 +105,12 @@ export async function clientEditData(
       defaultShowOnHome: c.defaultShowOnHome,
       /** Whether a PIN is set; the hash never leaves the server. */
       hasPin: clientPinned,
+      /** Readable PIN for this admin page only; null = none, or not recoverable. */
+      pin: await readablePin(
+        env,
+        { tenantId, table: "clients", rowId: c.id },
+        c,
+      ),
       /** Version token of the client's logo (null = none); never the R2 key. */
       logoV: c.logoV,
     },

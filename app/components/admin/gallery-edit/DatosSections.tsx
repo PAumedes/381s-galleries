@@ -48,6 +48,7 @@ export function DatosSections(p: DatosSectionsProps) {
       />
       <PinSection
         hasPin={g.hasPin}
+        pin={g.pin}
         clientPin={
           g.clientPinned && g.reachable && g.clientId
             ? { clientId: g.clientId }

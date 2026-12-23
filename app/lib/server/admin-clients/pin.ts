@@ -3,25 +3,25 @@ import { schema } from "../../../db";
 import type { TFunction } from "../../../i18n/t";
 import { PIN_MAX, PIN_MIN, isValidPin } from "../admin-galleries/actions/pin";
 import { done, fail, str } from "../admin-galleries/actions/shared";
-import { hashPin } from "../crypto";
 import { clientOf, inTenant } from "../admin-galleries/scope";
+import { NO_PIN, pinColumns } from "../pin-columns";
 import { forTenant } from "../tenant-db";
 import type { ClientActionResult } from "./errors";
 
 /**
- * Writes the hash (or null) of one client; unknown client = 404. The
+ * Writes both PIN columns of one client; unknown client = 404. The
  * `clients_pin_epoch` trigger (0021) bumps `pin_epoch` when the hash changes
  * (download links carry it). Never logs the PIN.
  */
-async function writePinHash(
+async function writePin(
   env: Env,
   tenantId: string,
   id: string,
-  pinHash: string | null,
+  columns: { pinHash: string | null; pinEnc: string | null },
 ) {
   const rows = await forTenant(env, tenantId)
     .db.update(schema.clients)
-    .set({ pinHash })
+    .set(columns)
     .where(clientOf(tenantId, id))
     .returning({ id: schema.clients.id });
   if (!rows.length) throw new Response("Not found", { status: 404 });
@@ -44,7 +44,8 @@ export async function setPinIntent(
     return fail("pinSet", t("admin.msg.pinCheck"), {
       pin: t("admin.msg.pinLength", { min: PIN_MIN, max: PIN_MAX }),
     });
-  await writePinHash(env, tenantId, id, await hashPin(pin));
+  const row = { tenantId, table: "clients" as const, rowId: id };
+  await writePin(env, tenantId, id, await pinColumns(env, row, pin));
   // Keeps the stored home flag honest: a client-PIN album is never on the home,
   // and must not reappear there if the PIN is removed later (the owner turns it on).
   await forTenant(env, tenantId)
@@ -65,6 +66,6 @@ export async function removePinIntent(
   id: string,
   t: TFunction,
 ): Promise<ClientActionResult> {
-  await writePinHash(env, tenantId, id, null);
+  await writePin(env, tenantId, id, NO_PIN);
   return done("pinRemove", t("admin.clients.msg.pinRemoved"));
 }

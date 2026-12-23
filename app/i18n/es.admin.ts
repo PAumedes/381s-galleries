@@ -104,6 +104,14 @@ export const esAdmin = {
   "admin.edit.action.archive": "Archivar",
   "admin.edit.action.draft": "Pasar a borrador",
   "admin.edit.action.restore": "Restaurar",
+  "admin.pin.current": "PIN actual",
+  "admin.pin.show": "Ver",
+  "admin.pin.hide": "Ocultar",
+  "admin.pin.copy": "Copiar",
+  "admin.pin.copied": "PIN copiado",
+  "admin.pin.copyFailed": "No se pudo copiar: tocá Ver y copialo a mano.",
+  "admin.pin.unavailable":
+    "No se puede mostrar: volvé a definirlo. Si sigue igual, el problema está en la configuración del servidor. El PIN sigue funcionando.",
   "admin.edit.pin.active": "PIN activo",
   "admin.edit.pin.none": "Sin PIN",
   "admin.edit.pin.note":

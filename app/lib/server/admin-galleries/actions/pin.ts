@@ -3,7 +3,7 @@ import { isExpired } from "../../time";
 import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { PIN_MAX, PIN_MIN } from "../../../pin-rules";
-import { hashPin } from "../../crypto";
+import { NO_PIN, pinColumns } from "../../pin-columns";
 import { forTenant } from "../../tenant-db";
 import { galleryOf, inTenant } from "../scope";
 import { CONTROL_RE, done, fail, str } from "./shared";
@@ -68,7 +68,7 @@ export async function savePin(
   if (mode === "remove") {
     await db
       .update(schema.galleries)
-      .set({ pinHash: null })
+      .set(NO_PIN)
       .where(galleryOf(tenantId, g.id));
     const gate = await gateAfterRemoval(env, tenantId, g.id);
     return done(intent, t(REMOVED_MESSAGE[gate]));
@@ -79,11 +79,15 @@ export async function savePin(
     return fail(intent, t("admin.msg.pinCheck"), {
       pin: t("admin.msg.pinLength", { min: PIN_MIN, max: PIN_MAX }),
     });
-  const pinHash = await hashPin(pin);
+  const columns = await pinColumns(
+    env,
+    { tenantId, table: "galleries", rowId: g.id },
+    pin,
+  );
   // Sessions and download tokens carry pinFingerprint(pin_hash): they die with the old hash.
   await db
     .update(schema.galleries)
-    .set({ pinHash, showOnHome: false })
+    .set({ ...columns, showOnHome: false })
     .where(galleryOf(tenantId, g.id));
   return done(intent, t("admin.msg.pinSaved"));
 }

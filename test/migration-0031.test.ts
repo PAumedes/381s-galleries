@@ -122,7 +122,8 @@ beforeAll(async () => {
   triggersBefore = await sqlOf("trigger");
   indexesBefore = await sqlOf("index");
   tablesBefore = await sqlOf("table");
-  await applyD1Migrations(env.DB, all);
+  // Only up to 0031: later migrations are not this file's subject.
+  await applyD1Migrations(env.DB, idx < 0 ? all : all.slice(0, idx + 1));
   await run(
     "INSERT INTO tenants (id, subdomain, name, timezone, locale) VALUES (?1, 'dos', 'Dos', 'UTC', 'es')",
     T2,

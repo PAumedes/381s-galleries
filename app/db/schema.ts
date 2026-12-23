@@ -143,6 +143,8 @@ export const clients = sqliteTable(
       .default(true),
     /** Optional client PIN (T6.52), same PBKDF2 format as `galleries.pin_hash`. */
     pinHash: text("pin_hash"),
+    /** Encrypted copy of the PIN for the admin page only (0032, `pin-columns.ts`). */
+    pinEnc: text("pin_enc"),
     /** Bumped on every PIN set/change/remove; part of the download-token fingerprint. */
     pinEpoch: integer("pin_epoch").notNull().default(0),
     /** The client's one logo (T6.61): validated content type + random version token; both NULL = none. */
@@ -186,6 +188,7 @@ export const galleries = sqliteTable(
     clientName: text("client_name"),
     eventDate: text("event_date"),
     pinHash: text("pin_hash"),
+    pinEnc: text("pin_enc"),
     expiresAt: text("expires_at"),
     status: text("status", { enum: GALLERY_STATUSES })
       .notNull()

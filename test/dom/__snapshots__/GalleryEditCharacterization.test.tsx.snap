@@ -5894,6 +5894,7 @@ exports[`gallery editor characterization: snapshots per state > renders datos pu
 </a>
 </div>
 <p class="text-body">PIN activo</p>
+<p class="text-small text-grey-600">No se puede mostrar: volvé a definirlo. Si sigue igual, el problema está en la configuración del servidor. El PIN sigue funcionando.</p>
 <p class="text-small text-grey-600">Cambiar o quitar el PIN cierra las sesiones de los clientes y anula los enlaces de descarga ya emitidos.</p>
 <form method="post" action="/admin/g/g1" id="album-pin-set" class="flex flex-col gap-3" data-discover="true">
 <input type="hidden" value="pin" name="intent">

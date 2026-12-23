@@ -523,6 +523,7 @@ describe("T6.61 table-coverage guard (clients columns)", () => {
         "default_show_on_home",
         "page_enabled",
         "pin_hash",
+        "pin_enc", // 0032: ciphertext in the row, nothing outside it to purge
         "pin_epoch",
         "logo_type",
         "logo_v",

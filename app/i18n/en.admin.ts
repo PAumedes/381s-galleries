@@ -106,6 +106,14 @@ export const enAdmin = {
   "admin.edit.action.archive": "Archive",
   "admin.edit.action.draft": "Move to drafts",
   "admin.edit.action.restore": "Restore",
+  "admin.pin.current": "Current PIN",
+  "admin.pin.show": "Show",
+  "admin.pin.hide": "Hide",
+  "admin.pin.copy": "Copy",
+  "admin.pin.copied": "PIN copied",
+  "admin.pin.copyFailed": "Could not copy: press Show and copy it by hand.",
+  "admin.pin.unavailable":
+    "It cannot be shown: set it again. If this stays, the server configuration is at fault. The PIN still works.",
   "admin.edit.pin.active": "PIN active",
   "admin.edit.pin.none": "No PIN",
   "admin.edit.pin.note":

@@ -24,14 +24,19 @@ const VERSION = "v2";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
+/** HKDF labels: one derived key per use and tenant. */
+const TOKEN_LABEL = "381s-galleries/token-key/v2";
+const PIN_COPY_LABEL = "381s-galleries/pin-copy/v1";
+
 async function tenantKey(
   tokenKey: string,
   tenantId: string,
   usage: KeyUsage,
+  label = TOKEN_LABEL,
 ): Promise<CryptoKey> {
   const bytes = await hkdfBytes(
     tokenKeyBytes(tokenKey),
-    `381s-galleries/token-key/v2/tenant/${tenantId}`,
+    `${label}/tenant/${tenantId}`,
   );
   return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, [usage]);
 }
@@ -113,4 +118,68 @@ export async function sealTenantSecret(
   return writesV2(env, tenantId)
     ? encryptTenantSecret(plain, env.TOKEN_KEY, tenantId, purpose)
     : encryptSecret(plain, env.TOKEN_KEY);
+}
+
+/**
+ * The admin-only readable copy of a PIN (`pin_enc`): `v1.<iv>.<ciphertext>`,
+ * AES-256-GCM under its own per-tenant key derived from TOKEN_KEY. The AAD
+ * binds it to tenant, table, row AND the PIN hash stored next to it, so a copy
+ * moved elsewhere, or left behind by a writer that only changed the hash, does
+ * not open. Never used for verification.
+ */
+export interface PinCopyRef {
+  tenantId: string;
+  table: "galleries" | "clients";
+  rowId: string;
+  pinHash: string;
+}
+
+const PIN_COPY_VERSION = "v1";
+
+const pinAad = (r: PinCopyRef) =>
+  aad(r.tenantId, `${r.table}\n${r.rowId}\n${r.pinHash}`);
+
+export async function sealPinCopy(
+  pin: string,
+  tokenKey: string,
+  ref: PinCopyRef,
+): Promise<string> {
+  assertTenantId(ref.tenantId);
+  const key = await tenantKey(
+    tokenKey,
+    ref.tenantId,
+    "encrypt",
+    PIN_COPY_LABEL,
+  );
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: pinAad(ref) },
+    key,
+    enc.encode(pin),
+  );
+  return `${PIN_COPY_VERSION}.${b64urlEncode(iv)}.${b64urlEncode(new Uint8Array(ct))}`;
+}
+
+/** Throws unless `value` was sealed for exactly `ref` with this TOKEN_KEY. */
+export async function openPinCopy(
+  value: string,
+  tokenKey: string,
+  ref: PinCopyRef,
+): Promise<string> {
+  assertTenantId(ref.tenantId);
+  const [version, ivB64, ctB64, ...rest] = value.split(".");
+  if (version !== PIN_COPY_VERSION || !ivB64 || !ctB64 || rest.length)
+    throw new Error("invalid ciphertext");
+  const key = await tenantKey(
+    tokenKey,
+    ref.tenantId,
+    "decrypt",
+    PIN_COPY_LABEL,
+  );
+  const pt = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64urlDecode(ivB64), additionalData: pinAad(ref) },
+    key,
+    b64urlDecode(ctB64),
+  );
+  return dec.decode(pt);
 }
