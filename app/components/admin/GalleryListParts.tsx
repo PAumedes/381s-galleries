@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Form } from "react-router";
 
 import { useT } from "../../i18n/use-t";
@@ -80,6 +81,19 @@ export function GalleryListHead() {
 export const LIST_FIELD_CLS =
   "border-grey-300 bg-white h-tap w-full min-w-0 border px-3 py-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:h-10";
 
+/**
+ * An uncontrolled input that takes `value` whenever it changes (a new
+ * `defaultValue` is ignored once mounted), keeping the element and so the
+ * focus. Typing is left alone while `value` stays the same.
+ */
+function useSyncedValue(value: string) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.value = value;
+  }, [value]);
+  return ref;
+}
+
 /** Server-side `?q=` search box (keeps the status filter). */
 export function SearchForm({
   filter,
@@ -91,6 +105,7 @@ export function SearchForm({
   clientFilter?: string;
 }) {
   const t = useT();
+  const box = useSyncedValue(q);
   return (
     <Form
       method="get"
@@ -105,6 +120,7 @@ export function SearchForm({
         <input type="hidden" name="cliente" value={clientFilter} />
       )}
       <input
+        ref={box}
         type="search"
         name="q"
         defaultValue={q}

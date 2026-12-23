@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { GalleryList } from "../components/admin/GalleryList";
 import { GalleryCapNotice } from "../components/admin/GalleryCapNotice";
 import { WizardBanner } from "../components/admin/wizard/WizardBanner";
-import { parseClientFilter, parseFilter } from "../lib/admin-gallery";
+import { parseListQuery } from "../lib/admin-gallery";
 import { requestT } from "../i18n/dictionaries";
 import { useT } from "../i18n/use-t";
 import type { MessageKey } from "../i18n/t";
@@ -58,23 +58,30 @@ export async function adminIndexData(
                 : "admin.google.error",
             )
           : null;
-  const filter = parseFilter(q.get("estado"));
-  const search = (q.get("q") ?? "").trim().slice(0, 100);
-  const clientFilter = parseClientFilter(q.get("cliente"));
-  const connected = await isGoogleConnectedFor(env, tenantId);
-  const totals = await countGalleryTotals(env, tenantId);
-  const notes = await getTenantSettings(env, tenantId, [
-    SETTINGS_KEYS.driveRootName,
-    SETTINGS_KEYS.syncCapped,
-  ]);
+  const { filter, q: search, clientFilter } = parseListQuery(q);
+  // Independent reads, sent together: the page waits for the slowest one, not
+  // for each round trip to D1 in turn.
+  const [connected, totals, notes, clients, galleries, cap] = await Promise.all(
+    [
+      isGoogleConnectedFor(env, tenantId),
+      countGalleryTotals(env, tenantId),
+      getTenantSettings(env, tenantId, [
+        SETTINGS_KEYS.driveRootName,
+        SETTINGS_KEYS.syncCapped,
+      ]),
+      listClientChoices(env, tenantId, clientFilter || null),
+      listGalleries(env, tenantId, filter, search, clientFilter),
+      galleryCap(env, tenantId),
+    ],
+  );
   return {
     connected,
     message,
     filter,
     q: search,
     clientFilter,
-    clients: await listClientChoices(env, tenantId, clientFilter || null),
-    galleries: await listGalleries(env, tenantId, filter, search, clientFilter),
+    clients,
+    galleries,
     total: totals.all,
     // The wizard counts galleries that are not archived, like its step 4.
     wizard: await wizardBannerVisible(env, tenantId, {
@@ -82,7 +89,7 @@ export async function adminIndexData(
       galleries: totals.active,
     }),
     rootName: notes.get(SETTINGS_KEYS.driveRootName) ?? null,
-    galleryUsage: { count: totals.all, max: await galleryCap(env, tenantId) },
+    galleryUsage: { count: totals.all, max: cap },
     capped: parseCount(notes.get(SETTINGS_KEYS.syncCapped)),
   };
 }

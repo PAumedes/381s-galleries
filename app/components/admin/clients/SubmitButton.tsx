@@ -1,5 +1,6 @@
 import { useNavigation } from "react-router";
 
+import { Spinner } from "../Spinner";
 import { CLIENT_BTN, CLIENT_BTN_PRIMARY } from "./ui";
 
 /**
@@ -39,13 +40,7 @@ export function SubmitButton({
       aria-busy={mine || undefined}
       className={`${primary ? CLIENT_BTN_PRIMARY : CLIENT_BTN} inline-flex items-center justify-center gap-2 ${className}`}
     >
-      {mine && (
-        <span
-          data-spinner
-          aria-hidden="true"
-          className="size-4 shrink-0 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
-        />
-      )}
+      {mine && <Spinner />}
       <span className="min-w-0">{mine ? pendingLabel : label}</span>
     </button>
   );

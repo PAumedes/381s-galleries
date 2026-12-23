@@ -766,6 +766,7 @@ export const enAdmin = {
     "Heads up: {count} photo has no preview-wm. In Proofing it shows as unavailable until that recipe is exported.",
   "admin.msg.clientNoWm.other":
     "Heads up: {count} photos have no preview-wm. In Proofing they show as unavailable until that recipe is exported.",
+  "admin.list.loading": "Loading…",
   "admin.list.clientFilter.label": "Client",
   "admin.list.clientFilter.all": "All clients",
   "admin.list.clientFilter.none": "No client",
