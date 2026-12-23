@@ -44,13 +44,16 @@ function offsetMinutes(id: string, now: Date): number {
   );
 }
 
-let cache: { hour: number; offsets: Map<string, number> } | undefined;
-/** The offsets of the listed zones, kept for the hour. */
+/** DST changes fall on the hour or at :30 / :45 UTC (St. John's, Adelaide). */
+const CACHE_MS = 15 * 60 * 1000;
+
+let cache: { slot: number; offsets: Map<string, number> } | undefined;
+/** The offsets of the listed zones, kept for the quarter hour. */
 function listedOffsets(now: Date): Map<string, number> {
-  const hour = Math.floor(now.getTime() / 3_600_000);
-  if (cache?.hour !== hour)
+  const slot = Math.floor(now.getTime() / CACHE_MS);
+  if (cache?.slot !== slot)
     cache = {
-      hour,
+      slot,
       offsets: new Map(
         [...HOME, ...AMERICAS, ...EUROPE, ...OTHER].map(([id]) => [
           id,
