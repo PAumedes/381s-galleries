@@ -486,3 +486,47 @@ describe("admin slug URLs: what a route returns to clear the flash", () => {
     expect(withInit({ n: 1 })).toEqual({ n: 1 });
   });
 });
+
+describe("admin slug URLs: PIN forms", () => {
+  it.each([
+    [
+      "gallery",
+      async () => {
+        const id = await gallery(T1, "boda");
+        return {
+          set: () =>
+            gPost("boda", {
+              intent: "pin",
+              mode: "set",
+              rowId: id,
+              pin: "4821 77",
+            }),
+          remove: () =>
+            gPost("boda", { intent: "pin", mode: "remove", rowId: id }),
+          shown: async () =>
+            (await editData(get("/x"), e, { slug: "boda" }, T1)).gallery.pin,
+        };
+      },
+    ],
+    [
+      "client",
+      async () => {
+        const id = await client(T1, "acme");
+        return {
+          set: () =>
+            cPost("acme", { intent: "pinSet", rowId: id, pin: "4821 77" }),
+          remove: () => cPost("acme", { intent: "pinRemove", rowId: id }),
+          shown: async () =>
+            (await clientEditData(get("/x"), e, T1, { slug: "acme" })).client
+              .pin,
+        };
+      },
+    ],
+  ])("%s: set, shown again, removed", async (_n, setup) => {
+    const page = await setup();
+    expect(await page.set()).toMatchObject({ ok: true });
+    expect(await page.shown()).toBe("4821 77");
+    expect(await page.remove()).toMatchObject({ ok: true });
+    expect(await page.shown()).toBeNull();
+  });
+});
