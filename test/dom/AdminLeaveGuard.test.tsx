@@ -43,17 +43,20 @@ const data: GalleryEditData = {
 function show() {
   const Stub = createRoutesStub([
     {
-      path: "/admin/g/g1",
+      path: "/admin/galleries/boda",
       Component: () => (
         <>
-          <Link to="/admin/g/g1/activity">go-activity</Link>
+          <Link to="/admin/galleries/boda/activity">go-activity</Link>
           <GalleryEditView data={data} actionData={undefined} />
         </>
       ),
     },
-    { path: "/admin/g/g1/activity", Component: () => <p>ACTIVITY PAGE</p> },
+    {
+      path: "/admin/galleries/boda/activity",
+      Component: () => <p>ACTIVITY PAGE</p>,
+    },
   ]);
-  return render(<Stub initialEntries={["/admin/g/g1?tab=diseno"]} />);
+  return render(<Stub initialEntries={["/admin/galleries/boda?tab=diseno"]} />);
 }
 // jsdom has no window.confirm: install a stub we can spy on.
 beforeEach(() => {

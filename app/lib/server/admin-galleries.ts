@@ -22,6 +22,7 @@ import { fail, str } from "./admin-galleries/actions/shared";
 import type {
   GalleryActionDeps,
   GalleryActionResult,
+  GalleryRow,
 } from "./admin-galleries/actions/shared";
 
 // Public facade: the intents live one per file in admin-galleries/.
@@ -32,6 +33,7 @@ export type { EditPhoto } from "./admin-galleries/edit";
 export type {
   GalleryActionDeps,
   GalleryActionResult,
+  GalleryRow,
 } from "./admin-galleries/actions/shared";
 export {
   isConstraintError,
@@ -41,28 +43,46 @@ export {
 export { PIN_MAX, PIN_MIN } from "./admin-galleries/actions/pin";
 export { REORDER_CHUNK } from "./admin-galleries/actions/reorder";
 
+/**
+ * `id` null = the row the form names in `rowId`. `deps.onRow` learns which row
+ * it was and its slug once the action is done.
+ */
 export async function galleryAction(
   request: Request,
   env: Env,
   tenant: TenantRef,
-  id: string,
+  id: string | null,
   deps?: GalleryActionDeps,
 ): Promise<GalleryActionResult> {
   const tenantId = tenantIdOf(tenant);
   await adminAction(request, env, tenantId);
   const t = requestT(request);
+  const form = await request.formData().catch(() => null);
+  const rowId = id ?? (form ? str(form, "rowId") : "");
   // An id of another tenant is a missing id: the same 404.
   const [g] = await forTenant(env, tenantId)
     .db.select()
     .from(schema.galleries)
-    .where(galleryOf(tenantId, id));
+    .where(galleryOf(tenantId, rowId));
   if (!g) throw new Response("Not found", { status: 404 });
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return fail("", t("admin.msg.invalidRequest"));
-  }
+  if (!form) return fail("", t("admin.msg.invalidRequest"));
+  const result = await runIntent(request, env, tenant, g, form, deps);
+  const renamed = result.intent === "details" && result.ok;
+  const slug = renamed ? str(form, "slug").trim().toLowerCase() : g.slug;
+  deps?.onRow?.({ rowId, rowSlug: slug });
+  return result;
+}
+
+async function runIntent(
+  request: Request,
+  env: Env,
+  tenant: TenantRef,
+  g: GalleryRow,
+  form: FormData,
+  deps?: GalleryActionDeps,
+): Promise<GalleryActionResult> {
+  const tenantId = tenantIdOf(tenant);
+  const t = requestT(request);
   const intent = str(form, "intent");
   if (intent === "delete") return deleteIntent(env, tenantId, g, form, t);
   // A gallery being deleted accepts nothing else.

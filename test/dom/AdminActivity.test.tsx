@@ -97,11 +97,13 @@ const data: ActivityViewData = {
 function show(d: ActivityViewData = data) {
   const Stub = createRoutesStub([
     {
-      path: "/admin/g/g1/activity",
+      path: "/admin/galleries/boda-ana/activity",
       Component: () => <ActivityView data={d} />,
     },
   ]);
-  return render(<Stub initialEntries={["/admin/g/g1/activity"]} />);
+  return render(
+    <Stub initialEntries={["/admin/galleries/boda-ana/activity"]} />,
+  );
 }
 
 describe("ActivityView", () => {
@@ -173,15 +175,19 @@ describe("ActivityView", () => {
       name: /Más antiguas/,
     })) as HTMLAnchorElement;
     const u = new URL(more.href, "http://x");
-    expect(u.pathname).toBe("/admin/g/g1/activity");
+    expect(u.pathname).toBe("/admin/galleries/boda-ana/activity");
     expect(u.searchParams.get("cursor")).toBe("2026-01-01T00:00:00Z|d0");
     expect(u.searchParams.get("size")).toBe("web");
     const csv = screen.getByRole("link", {
       name: /Exportar CSV/,
     }) as HTMLAnchorElement;
-    expect(csv.getAttribute("href")).toBe("/admin/g/g1/activity.csv");
+    expect(csv.getAttribute("href")).toBe(
+      "/admin/galleries/boda-ana/activity.csv",
+    );
     const fav = screen.getByRole("link", { name: "Favoritos" });
-    expect(fav.getAttribute("href")).toBe("/admin/g/g1/favorites");
+    expect(fav.getAttribute("href")).toBe(
+      "/admin/galleries/boda-ana/favorites",
+    );
     expect(
       screen
         .getByRole("link", { name: "Actividad" })

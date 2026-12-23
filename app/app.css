@@ -324,7 +324,7 @@ html:has([data-page][data-theme="gris"]) {
   }
 }
 
-/* Printable A6 gallery card (/admin/g/:id/card). */
+/* Printable A6 gallery card (/admin/galleries/:slug/card). */
 @page {
   size: A6;
   margin: 0;

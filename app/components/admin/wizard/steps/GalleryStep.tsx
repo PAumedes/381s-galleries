@@ -7,6 +7,7 @@ import { StatusNote } from "../StatusNote";
 import { StepFrame } from "../StepFrame";
 import { WIZ_BTN_PRIMARY, WIZ_LINK, WIZ_WRAP } from "../ui";
 import { WizardSubmit } from "../WizardSubmit";
+import { adminGalleryPath } from "../../../../lib/admin-paths";
 
 /** 4: the Drive folder becomes a gallery; the real sync button and the galleries found so far. */
 export function GalleryStep({
@@ -41,7 +42,7 @@ export function GalleryStep({
               {recent.map((g) => (
                 <li key={g.id}>
                   <a
-                    href={`/admin/g/${g.id}`}
+                    href={adminGalleryPath(g.slug)}
                     className={`${WIZ_LINK} ${WIZ_WRAP}`}
                   >
                     {g.title}

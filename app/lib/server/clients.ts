@@ -1,7 +1,8 @@
-import { asc, getTableColumns, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, or, sql } from "drizzle-orm";
 import { schema } from "../../db";
 import type { GalleryMode } from "../constants";
 import { clientOf, inTenant } from "./admin-galleries/scope";
+import { slugIs, type RowRef } from "./tenant-scope";
 import { CONTROL_RE } from "./admin-galleries/actions/shared";
 import { clientLogoKey, purgeClientLogoObject } from "./client-logo";
 import { isAllowedSlug, uniqueSlug } from "./slug";
@@ -99,15 +100,28 @@ function rethrow(err: unknown): never {
   throw err;
 }
 
+/**
+ * One client by id, or by the segment of its admin address: the slug, else the
+ * id (old addresses). A slug wins over another client's id.
+ */
 export async function getClient(
   env: Env,
   tenantId: string,
-  id: string,
+  ref: RowRef,
 ): Promise<ClientRow | null> {
-  const rows = await forTenant(env, tenantId)
-    .db.select()
-    .from(schema.clients)
-    .where(clientOf(tenantId, id));
+  const query = forTenant(env, tenantId).db.select().from(schema.clients);
+  if (typeof ref === "string")
+    return (await query.where(clientOf(tenantId, ref)))[0] ?? null;
+  const bySlug = slugIs(schema.clients.slug, ref.slug);
+  const rows = await query
+    .where(
+      and(
+        inTenant(schema.clients, tenantId),
+        or(bySlug, eq(schema.clients.id, ref.slug)),
+      ),
+    )
+    .orderBy(desc(bySlug))
+    .limit(1);
   return rows[0] ?? null;
 }
 

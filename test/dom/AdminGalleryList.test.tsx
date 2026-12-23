@@ -42,7 +42,7 @@ function show(
         />
       ),
     },
-    { path: "/admin/g/:id", Component: () => <p>edit page</p> },
+    { path: "/admin/galleries/:slug", Component: () => <p>edit page</p> },
   ]);
   return render(<Stub initialEntries={["/admin"]} />);
 }
@@ -51,7 +51,7 @@ describe("GalleryList", () => {
   it("renders a row with title link, thumb via the admin image route, counts, status", async () => {
     show([item()]);
     const link = await screen.findByRole("link", { name: "Boda Ana" });
-    expect(link.getAttribute("href")).toBe("/admin/g/g1");
+    expect(link.getAttribute("href")).toBe("/admin/galleries/boda-ana");
     const img = document.querySelector("img")!;
     expect(img.getAttribute("src")).toBe("/admin/img/p1/thumb");
     expect(img.getAttribute("alt")).toBe("");

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /**
@@ -8,3 +8,12 @@ import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
  */
 export const inTenant = (table: { tenantId: SQLiteColumn }, tenantId: string) =>
   eq(table.tenantId, tenantId);
+
+/**
+ * How a page names one row: its id, or the slug in its admin address (matched
+ * case-insensitively, inside the tenant).
+ */
+export type RowRef = string | { slug: string };
+
+export const slugIs = (column: SQLiteColumn, slug: string) =>
+  sql`${column} = ${slug} COLLATE NOCASE`;

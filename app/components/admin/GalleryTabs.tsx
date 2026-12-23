@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 
 import { useT } from "../../i18n/use-t";
+import { adminGalleryPath } from "../../lib/admin-paths";
 
-/** Editor panels: one page (`/admin/g/:id`), picked with `?tab=`. */
+/** Editor panels: one page (`/admin/galleries/:slug`), picked with `?tab=`. */
 export const EDITOR_TABS = [
   "datos",
   "fotos",
@@ -34,11 +35,11 @@ export type GalleryTab = (typeof TABS)[number]["key"];
  * scrolls sideways on phones instead of wrapping.
  */
 export function GalleryTabs({
-  id,
+  slug,
   current,
   unsaved = [],
 }: {
-  id: string;
+  slug: string;
   current: GalleryTab;
   /** Panels with unsaved changes (a dot after the label). */
   unsaved?: readonly GalleryTab[];
@@ -63,7 +64,7 @@ export function GalleryTabs({
         {TABS.map((tab) => (
           <Link
             key={tab.key}
-            to={`/admin/g/${id}${tab.path}`}
+            to={`${adminGalleryPath(slug)}${tab.path}`}
             aria-current={tab.key === current ? "page" : undefined}
             className={`text-micro -mb-px flex min-h-tap items-center gap-1.5 border-b-2 px-2 uppercase md:px-0 md:py-3 ${
               tab.key === current

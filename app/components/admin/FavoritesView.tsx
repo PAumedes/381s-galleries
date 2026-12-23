@@ -6,6 +6,7 @@ import { captureOneResult } from "../../lib/admin-activity";
 import type { loadFavoritesAdmin } from "../../lib/server/admin-activity";
 import { GalleryPageHeader } from "./GalleryPageHeader";
 import { GalleryTabs } from "./GalleryTabs";
+import { adminGalleryPath } from "../../lib/admin-paths";
 
 export type FavoritesViewData = NonNullable<
   Awaited<ReturnType<typeof loadFavoritesAdmin>>
@@ -197,13 +198,13 @@ function AllPicks({
 }
 
 export function FavoritesView({ data }: { data: FavoritesViewData }) {
-  const base = `/admin/g/${data.gallery.id}`;
+  const base = adminGalleryPath(data.gallery.slug);
   const [comma, setComma] = useState(false);
   const t = useT();
   return (
     <div className="flex flex-col gap-8">
       <GalleryPageHeader title={data.gallery.title} />
-      <GalleryTabs id={data.gallery.id} current="favoritos" />
+      <GalleryTabs slug={data.gallery.slug} current="favoritos" />
 
       {data.visitors.length === 0 ? (
         <p className="text-small text-grey-700">{t("admin.favorites.none")}</p>

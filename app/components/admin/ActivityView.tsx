@@ -9,6 +9,7 @@ import type { ActivityViewData } from "./activity/types";
 import { VisitsTable } from "./activity/VisitsTable";
 import { GalleryPageHeader } from "./GalleryPageHeader";
 import { GalleryTabs } from "./GalleryTabs";
+import { adminGalleryPath } from "../../lib/admin-paths";
 
 export type { ActivityViewData } from "./activity/types";
 
@@ -49,7 +50,7 @@ function LatestVisits({ views }: { views: ActivityViewData["views"] }) {
 
 export function ActivityView({ data }: { data: ActivityViewData }) {
   const t = useT();
-  const base = `/admin/g/${data.gallery.id}`;
+  const base = adminGalleryPath(data.gallery.slug);
   const f = data.filters;
   const moreQs = new URLSearchParams();
   if (f.visitor) moreQs.set("visitor", f.visitor);
@@ -58,7 +59,7 @@ export function ActivityView({ data }: { data: ActivityViewData }) {
   return (
     <div className="flex flex-col gap-8">
       <GalleryPageHeader title={data.gallery.title} />
-      <GalleryTabs id={data.gallery.id} current="actividad" />
+      <GalleryTabs slug={data.gallery.slug} current="actividad" />
 
       <SummaryCards summary={data.summary} />
 

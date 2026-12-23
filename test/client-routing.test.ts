@@ -447,8 +447,8 @@ describe("T6.40d router ranking", () => {
 
   it.each([
     ["/admin/setup", "routes/admin.setup.tsx"],
-    ["/admin/g/abc", "routes/admin.g.$id.tsx"],
-    ["/admin/g/abc/preview", "routes/admin.g.$id.preview.tsx"],
+    ["/admin/galleries/abc", "routes/admin.g.$id.tsx"],
+    ["/admin/galleries/abc/preview", "routes/admin.g.$id.preview.tsx"],
     ["/admin/google/connect", "routes/admin.google.connect.tsx"],
     ["/dl/xyz", "routes/dl.$token.tsx"],
     ["/api/admin/sync", "routes/api.admin.sync.tsx"],

@@ -24,7 +24,7 @@ describe.skipIf(!HAS_CHROME)(
         expr: M,
         search: "?device=phone&tab=fotos",
       });
-      expect(m.href).toMatch(/\/admin\/g\/g1/);
+      expect(m.href).toMatch(/\/admin\/galleries\/boda-ana/);
     }, 60000);
 
     it("RTL: the preview text is start-aligned from sm up (not hard-coded left)", async () => {

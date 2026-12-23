@@ -11,12 +11,20 @@ export default [
     "routes/admin.img.$photoId.$variant.tsx",
   ),
   // Outside the admin layout: the print card must not carry the shell.
-  route("admin/g/:id/card", "routes/admin.g.$id.card.tsx"),
+  route("admin/galleries/:slug/card", "routes/admin.g.$id.card.tsx"),
   // The admin-only preview of the client gallery: no shell either.
-  route("admin/g/:id/preview", "routes/admin.g.$id.preview.tsx"),
+  route("admin/galleries/:slug/preview", "routes/admin.g.$id.preview.tsx"),
   // Resource routes (downloads): outside the layout too.
-  route("admin/g/:id/activity.csv", "routes/admin.g.$id.activity-csv.tsx"),
-  route("admin/g/:id/favorites.txt", "routes/admin.g.$id.favorites-txt.tsx"),
+  route(
+    "admin/galleries/:slug/activity.csv",
+    "routes/admin.g.$id.activity-csv.tsx",
+  ),
+  route(
+    "admin/galleries/:slug/favorites.txt",
+    "routes/admin.g.$id.favorites-txt.tsx",
+  ),
+  // Old id addresses of the gallery pages redirect to the slug ones.
+  route("admin/g/:id/*", "routes/admin.g.$id.legacy.tsx"),
   route("admin", "routes/admin.tsx", [
     index("routes/admin._index.tsx"),
     route("setup", "routes/admin.setup.tsx"),
@@ -24,12 +32,12 @@ export default [
     route("ayuda", "routes/admin.ayuda.tsx"),
     // T6.58 first-steps wizard
     route("empezar", "routes/admin.empezar.tsx"),
-    route("g/:id", "routes/admin.g.$id.tsx"),
-    route("g/:id/activity", "routes/admin.g.$id.activity.tsx"),
-    route("g/:id/favorites", "routes/admin.g.$id.favorites.tsx"),
+    route("galleries/:slug", "routes/admin.g.$id.tsx"),
+    route("galleries/:slug/activity", "routes/admin.g.$id.activity.tsx"),
+    route("galleries/:slug/favorites", "routes/admin.g.$id.favorites.tsx"),
     // T6.40b clients admin
     route("clients", "routes/admin.clients.tsx"),
-    route("clients/:id", "routes/admin.clients.$id.tsx"),
+    route("clients/:slug", "routes/admin.clients.$id.tsx"),
     // T7.8 tenant manager (platform owner only)
     route("tenants", "routes/admin.tenants.tsx"),
   ]),

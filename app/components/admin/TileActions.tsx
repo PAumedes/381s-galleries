@@ -2,6 +2,7 @@ import { Form } from "react-router";
 
 import { useT } from "../../i18n/use-t";
 import { Expand, Monitor, Phone } from "../icons";
+import { RowIdField } from "./RowId";
 
 /** Narrow tiles (under ~3 x 44px + gaps, 140px; 10.5rem leaves margin) stack the buttons as full-width rows. */
 const BAR = "grid grid-cols-3 gap-1 @max-[10.5rem]:grid-cols-1";
@@ -81,6 +82,7 @@ function CoverAction({
     );
   return (
     <Form method="post" className="contents">
+      <RowIdField />
       <input type="hidden" name="intent" value="cover" />
       {device && <input type="hidden" name="device" value={device} />}
       <input type="hidden" name="photoId" value={id} />

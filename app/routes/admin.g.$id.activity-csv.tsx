@@ -6,13 +6,14 @@ import { requireAdmin } from "../lib/server/auth";
 import { tenantIdOf, type TenantRef } from "../lib/server/tenant";
 import { getTenantBrand } from "../lib/server/tenant-brand";
 import { tenantContext } from "../lib/server/context";
+import type { RowRef } from "../lib/server/tenant-scope";
 import type { Route } from "./+types/admin.g.$id.activity-csv";
 
-/** `/admin/g/:id/activity.csv` resource route (no component). */
+/** `/admin/galleries/:slug/activity.csv` resource route (no component). */
 export async function csvResponse(
   request: Request,
   e: Env,
-  id: string,
+  ref: RowRef,
   tenant: TenantRef,
 ) {
   const tenantId = tenantIdOf(tenant);
@@ -21,7 +22,7 @@ export async function csvResponse(
   const res = await activityCsv(
     e,
     tenantId,
-    id,
+    ref,
     getAdminLang(request),
     timezone,
   );
@@ -30,5 +31,10 @@ export async function csvResponse(
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  return csvResponse(request, env, params.id, context.get(tenantContext));
+  return csvResponse(
+    request,
+    env,
+    { slug: params.slug },
+    context.get(tenantContext),
+  );
 }

@@ -43,7 +43,7 @@ export function EditorHeader({
           className={`${HEADER_ACTION_CLS} md:inline-block md:min-h-0 md:px-2 md:py-0.5`}
         />
         <a
-          href={previewHref(g.id, device, tab)}
+          href={previewHref(g.slug, device, tab)}
           target="_blank"
           rel="noopener noreferrer"
           title={t("admin.edit.previewHint")}

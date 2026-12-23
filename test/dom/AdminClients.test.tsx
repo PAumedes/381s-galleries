@@ -58,7 +58,7 @@ describe("T6.40b ClientList", () => {
       <ClientList clients={clients} message={null} actionData={undefined} />,
     );
     const link = await screen.findByRole("link", { name: /Acme/ });
-    expect(link.getAttribute("href")).toBe("/admin/clients/c1");
+    expect(link.getAttribute("href")).toBe("/admin/clients/acme");
     expect(within(link).getByText("1 álbum")).toBeTruthy();
     const beta = screen.getByRole("link", { name: /Beta/ });
     expect(within(beta).getByText("3 álbumes")).toBeTruthy();
@@ -165,7 +165,7 @@ describe("T6.40b ClientEditView", () => {
   it("lists the client's albums with links, or an empty note", async () => {
     view();
     const link = await screen.findByRole("link", { name: /Boda/ });
-    expect(link.getAttribute("href")).toBe("/admin/g/g1");
+    expect(link.getAttribute("href")).toBe("/admin/galleries/boda");
     expect(
       screen.queryByText("Este cliente todavía no tiene álbumes."),
     ).toBeNull();

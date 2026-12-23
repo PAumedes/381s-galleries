@@ -4,7 +4,7 @@ import { AdminGalleryPreview } from "../components/admin/AdminGalleryPreview";
 import { schema } from "../db";
 import { tenantContext } from "../lib/server/context";
 import { forTenant } from "../lib/server/tenant-db";
-import { galleryOf } from "../lib/server/admin-galleries/scope";
+import { galleryOf, type RowRef } from "../lib/server/admin-galleries/scope";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
 import { requireAdmin } from "../lib/server/auth";
@@ -19,7 +19,7 @@ import { isExpired } from "../lib/server/time";
 import type { Route } from "./+types/admin.g.$id.preview";
 
 /**
- * GET /admin/g/:id/preview: the real client gallery, for the owner only, in
+ * GET /admin/galleries/:slug/preview: the real client gallery, for the owner only, in
  * any state (draft, PIN, archived, expired). Outside the admin layout (no
  * shell) and read-only: it never logs a view, never creates a visitor or a
  * session cookie, and the page talks to no public API (favourites stay in
@@ -39,7 +39,7 @@ export const meta = (args?: { matches?: MetaMatches["matches"] }) => [
 export async function previewData(
   request: Request,
   e: Env,
-  id: string,
+  ref: RowRef,
   tenantId: string,
 ) {
   await requireAdmin(request, e, tenantId);
@@ -47,7 +47,7 @@ export async function previewData(
     .db.select(accessSelect)
     .from(schema.galleries)
     .leftJoin(schema.clients, clientOfGallery(tenantId))
-    .where(galleryOf(tenantId, id));
+    .where(galleryOf(tenantId, ref));
   if (!row) throw new Response("Not found", { status: 404 });
   const g = withClientPin(row);
   const { gallery, photos } = await buildOpenData(e, tenantId, g);
@@ -62,7 +62,12 @@ export async function previewData(
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  return previewData(request, env, params.id, context.get(tenantContext).id);
+  return previewData(
+    request,
+    env,
+    { slug: params.slug },
+    context.get(tenantContext).id,
+  );
 }
 
 export default function AdminPreviewPage({ loaderData }: Route.ComponentProps) {

@@ -1,3 +1,5 @@
+import { adminGalleryPath } from "./admin-paths";
+
 /**
  * The device (desktop / mobile) an admin looks at while editing a cover, and
  * the links that carry it between the editor and the "Vista previa" page
@@ -59,19 +61,23 @@ function href(path: string, query: [string, string | undefined][]) {
 const withoutDatos = (tab?: string) =>
   tab && tab !== "datos" ? tab : undefined;
 
-export const previewHref = (id: string, device: PreviewDevice, tab?: string) =>
-  href(`/admin/g/${encodeURIComponent(id)}/preview`, [
+export const previewHref = (
+  slug: string,
+  device: PreviewDevice,
+  tab?: string,
+) =>
+  href(adminGalleryPath(slug, "preview"), [
     [DEVICE_PARAM, device],
     ["tab", withoutDatos(tab)],
   ]);
 
 /** Back to the editor. `device` undefined = not known yet (omitted). */
 export const editorHref = (
-  id: string,
+  slug: string,
   device: PreviewDevice | undefined,
   tab?: string,
 ) =>
-  href(`/admin/g/${encodeURIComponent(id)}`, [
+  href(adminGalleryPath(slug), [
     ["tab", withoutDatos(tab)],
     [DEVICE_PARAM, device],
   ]);

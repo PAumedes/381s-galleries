@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { useT } from "../../../i18n/use-t";
 import type { GalleryMode } from "../../../lib/constants";
 import type { ClientActionResult } from "../../../lib/server/admin-clients";
+import { adminGalleryPath } from "../../../lib/admin-paths";
 import { galleryPath } from "../../../lib/gallery-path";
+import { RowIdProvider } from "../RowId";
 import { StatusPill } from "../GalleryListParts";
 import { Section } from "../gallery-edit/ui";
 import { ApplyDefaultsForm, DeleteClientForm } from "./ClientActions";
@@ -54,7 +56,7 @@ function Albums({
       {albums.map((a) => (
         <li key={a.id}>
           <Link
-            to={`/admin/g/${a.id}`}
+            to={adminGalleryPath(a.slug)}
             className="border-grey-200 hover:bg-grey-50 flex min-h-12 flex-wrap items-center justify-between gap-2 border px-3 py-2"
           >
             <span className={`${WRAP} flex flex-col`}>
@@ -121,42 +123,50 @@ export function ClientEditView({
 }) {
   const t = useT();
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        to="/admin/clients"
-        className="text-small flex min-h-12 items-center underline md:min-h-0"
-      >
-        {t("admin.clients.back")}
-      </Link>
-      <h1 className={`${WRAP} text-title text-ink`}>{client.name}</h1>
-      <PublicPageStatus slug={client.slug} status={publicPage} />
-      <Section title={t("admin.clients.section.details")} help="clients-page">
-        <ClientDetailsForm client={client} data={actionData} />
-      </Section>
-      <ClientLogoSection
-        slug={client.slug}
-        logoV={client.logoV ?? null}
-        hasPin={client.hasPin}
-        data={actionData}
-      />
-      <ClientPinSection
-        hasPin={client.hasPin}
-        pin={client.pin}
-        data={actionData}
-      />
-      <Section title={t("admin.clients.section.apply")} help="clients-defaults">
-        <ApplyDefaultsForm data={actionData} />
-      </Section>
-      <Section title={t("admin.clients.section.albums")}>
-        <Albums albums={albums} clientSlug={client.slug} />
-      </Section>
-      <Section title={t("admin.clients.section.danger")} help="clients-delete">
-        <DeleteClientForm
+    <RowIdProvider value={client.id}>
+      <div className="flex max-w-3xl flex-col gap-6">
+        <Link
+          to="/admin/clients"
+          className="text-small flex min-h-12 items-center underline md:min-h-0"
+        >
+          {t("admin.clients.back")}
+        </Link>
+        <h1 className={`${WRAP} text-title text-ink`}>{client.name}</h1>
+        <PublicPageStatus slug={client.slug} status={publicPage} />
+        <Section title={t("admin.clients.section.details")} help="clients-page">
+          <ClientDetailsForm client={client} data={actionData} />
+        </Section>
+        <ClientLogoSection
           slug={client.slug}
+          logoV={client.logoV ?? null}
           hasPin={client.hasPin}
           data={actionData}
         />
-      </Section>
-    </div>
+        <ClientPinSection
+          hasPin={client.hasPin}
+          pin={client.pin}
+          data={actionData}
+        />
+        <Section
+          title={t("admin.clients.section.apply")}
+          help="clients-defaults"
+        >
+          <ApplyDefaultsForm data={actionData} />
+        </Section>
+        <Section title={t("admin.clients.section.albums")}>
+          <Albums albums={albums} clientSlug={client.slug} />
+        </Section>
+        <Section
+          title={t("admin.clients.section.danger")}
+          help="clients-delete"
+        >
+          <DeleteClientForm
+            slug={client.slug}
+            hasPin={client.hasPin}
+            data={actionData}
+          />
+        </Section>
+      </div>
+    </RowIdProvider>
   );
 }

@@ -1,5 +1,6 @@
 import { redirect } from "react-router";
 import type { TFunction } from "../../../i18n/t";
+import { adminClientPath } from "../../admin-paths";
 import { str } from "../admin-galleries/actions/shared";
 import { createClient } from "../clients";
 import { clientFail } from "./errors";
@@ -14,19 +15,19 @@ export async function createIntent(
   tenantId: string,
   f: FormData,
   t: TFunction,
-  after: (id: string) => string = (id) => `/admin/clients/${id}`,
+  after: (slug: string) => string = adminClientPath,
 ): Promise<ClientActionResult> {
   const slug = str(f, "slug").trim();
-  let id: string;
+  let created: string;
   try {
-    id = (
+    created = (
       await createClient(env, tenantId, {
         name: str(f, "name"),
         ...(slug ? { slug } : {}),
       })
-    ).id;
+    ).slug;
   } catch (err) {
     return clientFail("create", err, t);
   }
-  throw redirect(after(id), 303);
+  throw redirect(after(created), 303);
 }

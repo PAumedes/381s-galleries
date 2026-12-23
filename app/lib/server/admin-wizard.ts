@@ -39,6 +39,8 @@ export const WIZARD_BANNER_D1_QUERIES = 1;
 
 export interface WizardTarget {
   id: string;
+  /** For the link to its admin page. */
+  slug: string;
   title: string;
   status: "draft" | "published" | "archived";
   mode: "delivery" | "proofing";
@@ -70,6 +72,7 @@ export interface WizardData {
     published: number;
     recent: {
       id: string;
+      slug: string;
       title: string;
       status: "draft" | "published" | "archived";
     }[];
@@ -175,11 +178,17 @@ export async function loadWizard(
     galleries: {
       count: n.galleries,
       published: n.published,
-      recent: rows.map(({ id, title, status }) => ({ id, title, status })),
+      recent: rows.map(({ id, slug, title, status }) => ({
+        id,
+        slug,
+        title,
+        status,
+      })),
     },
     target: first
       ? {
           id: first.id,
+          slug: first.slug,
           title: first.title,
           status: first.status,
           mode: first.mode,

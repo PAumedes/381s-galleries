@@ -15,6 +15,7 @@ import {
   clientsListData,
   createClientAction,
 } from "../app/lib/server/admin-clients";
+import { legacyGalleryRedirect } from "../app/lib/server/admin-legacy";
 import { galleryAction } from "../app/lib/server/admin-galleries";
 import { helpData } from "../app/lib/server/admin-help";
 import {
@@ -194,6 +195,12 @@ const CALLS: {
     path: `/admin/g/${GID}/preview`,
     readOnly: true,
     run: (r, t) => previewData(r, multi, GID, t),
+  },
+  {
+    name: "old gallery address",
+    path: `/admin/g/${GID}`,
+    readOnly: true,
+    run: (r, t) => legacyGalleryRedirect(r, multi, t, GID, ""),
   },
   {
     name: "admin image",

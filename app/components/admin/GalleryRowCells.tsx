@@ -5,6 +5,7 @@ import { useT } from "../../i18n/use-t";
 import { galleryPath } from "../../lib/gallery-path";
 import type { GalleryListRow } from "../../lib/server/admin-galleries";
 import { StatusPill } from "./GalleryListParts";
+import { adminGalleryPath } from "../../lib/admin-paths";
 
 /** Thumbnail of the cover (or an empty box). */
 export function CoverCell({ coverPhotoId }: { coverPhotoId: string | null }) {
@@ -35,7 +36,7 @@ export function TitleCell({ g }: { g: GalleryListRow }) {
       className="min-w-0 max-xl:col-span-2 max-xl:col-start-2 max-xl:row-start-1 xl:table-cell xl:py-2 xl:pr-3"
     >
       <Link
-        to={`/admin/g/${g.id}`}
+        to={adminGalleryPath(g.slug)}
         className="text-body text-ink block font-medium underline-offset-4 hover:underline max-xl:line-clamp-2 max-xl:text-base max-xl:font-bold max-xl:after:absolute max-xl:after:inset-0 xl:inline"
       >
         {g.title}
@@ -76,7 +77,7 @@ export function StatusCell({ g }: { g: GalleryListRow }) {
       />
       {g.deleting && (
         <Link
-          to={`/admin/g/${g.id}`}
+          to={adminGalleryPath(g.slug)}
           className="text-micro relative z-10 mt-1 block underline"
         >
           {t("admin.list.deleting")}

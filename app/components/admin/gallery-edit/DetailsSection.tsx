@@ -8,6 +8,7 @@ import type { GalleryActionResult } from "../../../lib/server/admin-galleries";
 import type { EditGallery, FieldErrors, GalleryEditData } from "./types";
 import { ClientFolderField } from "./ClientFolderField";
 import { btnPrimary, Feedback, Field, inputCls, Section } from "./ui";
+import { RowIdField } from "../RowId";
 
 /** Asks before saving a changed slug: the public link changes with it. */
 const confirmSlugChange =
@@ -155,6 +156,7 @@ export function DetailsSection({
         className="flex flex-col gap-4"
         onSubmit={confirmSlugChange(g.slug, t)}
       >
+        <RowIdField />
         <input type="hidden" name="intent" value="details" />
         <TitleAndSlug g={g} errors={de} title={title} onTitle={onTitle} />
         {(clients.length > 0 || g.clientId) && (

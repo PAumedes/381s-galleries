@@ -10,7 +10,7 @@ import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders, getStudioName } from "../lib/server/admin";
 import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
-import { galleryOf } from "../lib/server/admin-galleries/scope";
+import { galleryOf, type RowRef } from "../lib/server/admin-galleries/scope";
 import { inTenant } from "../lib/server/tenant-scope";
 import { tenantIdOf, type TenantRef } from "../lib/server/tenant";
 import { forTenant } from "../lib/server/tenant-db";
@@ -33,7 +33,7 @@ export const meta = ({ matches }: MetaMatches) => [
 export async function cardData(
   request: Request,
   e: Env,
-  id: string,
+  ref: RowRef,
   tenant: TenantRef,
 ) {
   const tenantId = tenantIdOf(tenant);
@@ -56,7 +56,7 @@ export async function cardData(
         inTenant(schema.clients, tenantId),
       ),
     )
-    .where(galleryOf(tenantId, id));
+    .where(galleryOf(tenantId, ref));
   if (!g) throw new Response("Not found", { status: 404 });
   // An explicit ?lang= (es|en) wins; otherwise the admin language.
   const lang: CardLang =
@@ -72,7 +72,12 @@ export async function cardData(
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  return cardData(request, env, params.id, context.get(tenantContext));
+  return cardData(
+    request,
+    env,
+    { slug: params.slug },
+    context.get(tenantContext),
+  );
 }
 
 export default function AdminGalleryCard() {

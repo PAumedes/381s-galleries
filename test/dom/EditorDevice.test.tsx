@@ -54,7 +54,7 @@ let revalidations = 0;
 function editor(url: string) {
   const Stub = createRoutesStub([
     {
-      path: "/admin/g/g1",
+      path: "/admin/galleries/boda-ana",
       loader: () => ++revalidations,
       action: () => ({ ok: true, intent: "focus", message: "ok" }),
       Component: () => <GalleryEditView data={data} actionData={undefined} />,
@@ -78,46 +78,46 @@ afterEach(() => {
 describe("T6.35 editor device (desktop / mobile) sticks", () => {
   it("defaults to mobile on a phone-sized viewport", async () => {
     phone(true);
-    editor("/admin/g/g1?tab=portada");
+    editor("/admin/galleries/boda-ana?tab=portada");
     expect(await pressed("Portada móvil")).toBe("true");
     expect(await pressed("Portada de escritorio")).toBe("false");
   });
 
   it("defaults to desktop on a wide viewport", async () => {
-    editor("/admin/g/g1?tab=portada");
+    editor("/admin/galleries/boda-ana?tab=portada");
     expect(await pressed("Portada de escritorio")).toBe("true");
   });
 
   it("?device= wins over the viewport default", async () => {
-    editor("/admin/g/g1?tab=portada&device=mobile");
+    editor("/admin/galleries/boda-ana?tab=portada&device=mobile");
     expect(await pressed("Portada móvil")).toBe("true");
     cleanup();
     phone(true);
-    editor("/admin/g/g1?tab=portada&device=desktop");
+    editor("/admin/galleries/boda-ana?tab=portada&device=desktop");
     expect(await pressed("Portada de escritorio")).toBe("true");
   });
 
   it("an explicit choice survives a reload (sessionStorage)", async () => {
-    editor("/admin/g/g1?tab=portada");
+    editor("/admin/galleries/boda-ana?tab=portada");
     fireEvent.click(await mobileBtn());
     cleanup();
-    editor("/admin/g/g1?tab=portada");
+    editor("/admin/galleries/boda-ana?tab=portada");
     expect(await pressed("Portada móvil")).toBe("true");
   });
 
   it("an explicit desktop choice on a phone survives a reload", async () => {
     phone(true);
-    editor("/admin/g/g1?tab=portada");
+    editor("/admin/galleries/boda-ana?tab=portada");
     fireEvent.click(
       await screen.findByRole("button", { name: "Portada de escritorio" }),
     );
     cleanup();
-    editor("/admin/g/g1?tab=portada");
+    editor("/admin/galleries/boda-ana?tab=portada");
     expect(await pressed("Portada de escritorio")).toBe("true");
   });
 
   it("survives a save and the revalidation that follows", async () => {
-    editor("/admin/g/g1?tab=portada");
+    editor("/admin/galleries/boda-ana?tab=portada");
     fireEvent.click(await mobileBtn());
     const before = revalidations;
     fireEvent.click(
@@ -128,30 +128,30 @@ describe("T6.35 editor device (desktop / mobile) sticks", () => {
   });
 
   it("a garbage ?device= is ignored", async () => {
-    editor("/admin/g/g1?tab=portada&device=tablet");
+    editor("/admin/galleries/boda-ana?tab=portada&device=tablet");
     expect(await pressed("Portada de escritorio")).toBe("true");
   });
 
   it("'Vista previa' links carry the device and the tab", async () => {
-    editor("/admin/g/g1?tab=portada&device=mobile");
+    editor("/admin/galleries/boda-ana?tab=portada&device=mobile");
     const a = await screen.findByRole("link", { name: /Vista previa/ });
     expect(a.getAttribute("href")).toBe(
-      "/admin/g/g1/preview?device=mobile&tab=portada",
+      "/admin/galleries/boda-ana/preview?device=mobile&tab=portada",
     );
   });
 
   it("link helpers", () => {
     expect(previewHref("a b", "mobile")).toBe(
-      "/admin/g/a%20b/preview?device=mobile",
+      "/admin/galleries/a%20b/preview?device=mobile",
     );
-    expect(previewHref("g1", "desktop", "fotos")).toBe(
-      "/admin/g/g1/preview?device=desktop&tab=fotos",
+    expect(previewHref("boda-ana", "desktop", "fotos")).toBe(
+      "/admin/galleries/boda-ana/preview?device=desktop&tab=fotos",
     );
-    expect(editorHref("g1", "mobile", "portada")).toBe(
-      "/admin/g/g1?tab=portada&device=mobile",
+    expect(editorHref("boda-ana", "mobile", "portada")).toBe(
+      "/admin/galleries/boda-ana?tab=portada&device=mobile",
     );
-    expect(editorHref("g1", "desktop", "datos")).toBe(
-      "/admin/g/g1?device=desktop",
+    expect(editorHref("boda-ana", "desktop", "datos")).toBe(
+      "/admin/galleries/boda-ana?device=desktop",
     );
   });
 });
@@ -194,7 +194,7 @@ const previewData = {
 function previewPage(url: string) {
   const Stub = createRoutesStub([
     {
-      path: "/admin/g/g1/preview",
+      path: "/admin/galleries/boda-ana/preview",
       Component: () => <AdminGalleryPreview data={previewData} />,
     },
   ]);
@@ -204,39 +204,39 @@ const back = () => screen.findByRole("link", { name: "Volver al editor" });
 
 describe("T6.35 preview bar: 'volver al editor' keeps device and tab", () => {
   it("returns to the device and tab it came from", async () => {
-    previewPage("/admin/g/g1/preview?device=mobile&tab=portada");
+    previewPage("/admin/galleries/boda-ana/preview?device=mobile&tab=portada");
     expect((await back()).getAttribute("href")).toBe(
-      "/admin/g/g1?tab=portada&device=mobile",
+      "/admin/galleries/boda-ana?tab=portada&device=mobile",
     );
   });
 
   it("without params: the remembered device, else the viewport default", async () => {
     phone(true);
-    previewPage("/admin/g/g1/preview");
+    previewPage("/admin/galleries/boda-ana/preview");
     await vi.waitFor(async () =>
       expect((await back()).getAttribute("href")).toBe(
-        "/admin/g/g1?device=mobile",
+        "/admin/galleries/boda-ana?device=mobile",
       ),
     );
     cleanup();
     sessionStorage.setItem("381s.previewDevice", "desktop");
-    previewPage("/admin/g/g1/preview");
+    previewPage("/admin/galleries/boda-ana/preview");
     await vi.waitFor(async () =>
       expect((await back()).getAttribute("href")).toBe(
-        "/admin/g/g1?device=desktop",
+        "/admin/galleries/boda-ana?device=desktop",
       ),
     );
   });
 
   it("ignores an unknown tab", async () => {
-    previewPage("/admin/g/g1/preview?device=mobile&tab=hax");
+    previewPage("/admin/galleries/boda-ana/preview?device=mobile&tab=hax");
     expect((await back()).getAttribute("href")).toBe(
-      "/admin/g/g1?device=mobile",
+      "/admin/galleries/boda-ana?device=mobile",
     );
   });
 
   it("bar text is 16px+ and the link is a 48px touch target", async () => {
-    previewPage("/admin/g/g1/preview?device=mobile");
+    previewPage("/admin/galleries/boda-ana/preview?device=mobile");
     const link = await back();
     const bar = link.closest("[data-admin-preview-bar]")!;
     expect(bar.className).toMatch(/\btext-base\b/);

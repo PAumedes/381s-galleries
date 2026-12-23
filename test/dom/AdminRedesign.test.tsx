@@ -80,13 +80,13 @@ const base: GalleryEditData = {
 };
 
 function show(
-  url = "/admin/g/g1",
+  url = "/admin/galleries/boda-ana",
   gallery: Partial<GalleryEditData["gallery"]> = {},
   extra: Partial<GalleryEditData> = {},
 ) {
   const Stub = createRoutesStub([
     {
-      path: "/admin/g/g1",
+      path: "/admin/galleries/boda-ana",
       Component: () => (
         <GalleryEditView
           data={{ ...base, ...extra, gallery: { ...base.gallery, ...gallery } }}
@@ -273,11 +273,13 @@ describe("editor sections and layout", () => {
       "Favoritos",
     ]);
     expect(links[0]!.getAttribute("aria-current")).toBe("page");
-    expect(links[1]!.getAttribute("href")).toBe("/admin/g/g1?tab=fotos");
+    expect(links[1]!.getAttribute("href")).toBe(
+      "/admin/galleries/boda-ana?tab=fotos",
+    );
   });
 
   it("?tab=fotos shows the photo grid full width (no preview column)", () => {
-    show("/admin/g/g1?tab=fotos");
+    show("/admin/galleries/boda-ana?tab=fotos");
     expect(document.querySelector("ul[data-set]")).toBeTruthy();
     expect(screen.queryByTestId("live-preview")).toBeNull();
     expect(screen.queryByLabelText("Título")).toBeNull();
@@ -296,7 +298,9 @@ describe("editor sections and layout", () => {
   it("'Vista previa' opens the admin preview of the real gallery in a new tab", () => {
     show();
     const a = screen.getByRole("link", { name: /Vista previa/ });
-    expect(a.getAttribute("href")).toBe("/admin/g/g1/preview?device=desktop");
+    expect(a.getAttribute("href")).toBe(
+      "/admin/galleries/boda-ana/preview?device=desktop",
+    );
     expect(a.getAttribute("target")).toBe("_blank");
     expect(a.getAttribute("rel")).toMatch(/noopener/);
   });
@@ -304,7 +308,7 @@ describe("editor sections and layout", () => {
 
 describe("Portada: two clearly different cards", () => {
   it("'1. Elegí el punto focal' (whole photo + crosshair) and '2. Así se ve' (real cover + device switch)", () => {
-    show("/admin/g/g1?tab=portada");
+    show("/admin/galleries/boda-ana?tab=portada");
     const pick = screen.getByRole("region", {
       name: "1. Elegí el punto focal",
     });
@@ -322,7 +326,7 @@ describe("Portada: two clearly different cards", () => {
   });
 
   it("per-device controls: switching to Móvil without a mobile cover explains the fallback and offers to choose one", async () => {
-    show("/admin/g/g1?tab=portada");
+    show("/admin/galleries/boda-ana?tab=portada");
     const pick = screen.getByRole("region", {
       name: "1. Elegí el punto focal",
     });
@@ -352,7 +356,7 @@ describe("Portada: two clearly different cards", () => {
   });
 
   it("with a mobile cover: the picker edits the mobile focus and the mobile preview shows that photo", async () => {
-    show("/admin/g/g1?tab=portada", {
+    show("/admin/galleries/boda-ana?tab=portada", {
       coverPhotoIdMobile: "p3",
       coverFocusMobile: { x: 10, y: 20 },
     });
@@ -415,7 +419,7 @@ describe("Portada: two clearly different cards", () => {
   });
 
   it("Prueba previews use the watermarked admin variant for both devices", async () => {
-    show("/admin/g/g1?tab=portada", {
+    show("/admin/galleries/boda-ana?tab=portada", {
       mode: "proofing",
       coverPhotoIdMobile: "p3",
     });
@@ -435,7 +439,7 @@ describe("Diseño: live preview of the whole gallery before saving", () => {
   const page = () => live().querySelector("[data-preview-page]") as HTMLElement;
 
   it("renders the real cover and a real grid of the gallery photos (admin thumbs)", () => {
-    show("/admin/g/g1?tab=diseno");
+    show("/admin/galleries/boda-ana?tab=diseno");
     expect(page().querySelector("[data-cover-layout]")).toBeTruthy();
     const thumbs = page().querySelectorAll(
       'img:not([data-placeholder])[src^="/admin/img/"][src$="/thumb"]',
@@ -444,7 +448,7 @@ describe("Diseño: live preview of the whole gallery before saving", () => {
   });
 
   it("reacts instantly to palette, cover layout, grid style and spacing", async () => {
-    show("/admin/g/g1?tab=diseno");
+    show("/admin/galleries/boda-ana?tab=diseno");
     expect(page().getAttribute("data-theme")).toBe("claro");
     await userEvent.click(screen.getByLabelText("Oscuro"));
     expect(page().getAttribute("data-theme")).toBe("oscuro");
@@ -457,7 +461,7 @@ describe("Diseño: live preview of the whole gallery before saving", () => {
   });
 
   it("shows 'sin guardar' with Guardar / Descartar, and Descartar restores the saved design", async () => {
-    show("/admin/g/g1?tab=diseno");
+    show("/admin/galleries/boda-ana?tab=diseno");
     expect(screen.queryByText(/sin guardar/i)).toBeNull();
     await userEvent.click(screen.getByLabelText("Arena"));
     expect(screen.getByText("Cambios sin guardar")).toBeTruthy();
@@ -477,7 +481,7 @@ describe("Diseño: live preview of the whole gallery before saving", () => {
   });
 
   it("the Diseño tab label marks unsaved changes", async () => {
-    show("/admin/g/g1?tab=diseno");
+    show("/admin/galleries/boda-ana?tab=diseno");
     await userEvent.click(screen.getByLabelText("Gris"));
     const nav = screen.getByRole("navigation", {
       name: "Secciones de la galería",
@@ -490,7 +494,7 @@ describe("Diseño: live preview of the whole gallery before saving", () => {
   });
 
   it("Escritorio/Móvil renders the preview at a phone or desktop width inside a frame", async () => {
-    show("/admin/g/g1?tab=diseno");
+    show("/admin/galleries/boda-ana?tab=diseno");
     const frame = () => live().querySelector("[data-frame]") as HTMLElement;
     const viewport = () =>
       live().querySelector("[data-viewport]") as HTMLElement;
@@ -504,7 +508,7 @@ describe("Diseño: live preview of the whole gallery before saving", () => {
   });
 
   it("the preview is inert (no tab stops or clicks inside the fake page)", () => {
-    show("/admin/g/g1?tab=diseno");
+    show("/admin/galleries/boda-ana?tab=diseno");
     expect(page().closest("[inert]")).toBeTruthy();
   });
 });
@@ -589,7 +593,7 @@ describe("admin preview page", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const Stub = createRoutesStub([
       {
-        path: "/admin/g/g1/preview",
+        path: "/admin/galleries/boda-ana/preview",
         Component: () => (
           <AdminGalleryPreview
             data={{
@@ -639,14 +643,14 @@ describe("admin preview page", () => {
         ),
       },
     ]);
-    render(<Stub initialEntries={["/admin/g/g1/preview"]} />);
+    render(<Stub initialEntries={["/admin/galleries/boda-ana/preview"]} />);
     await act(async () => {});
     expect(screen.getByText(/Vista previa/)).toBeTruthy();
     expect(
       screen
         .getByRole("link", { name: "Volver al editor" })
         .getAttribute("href"),
-    ).toBe("/admin/g/g1?device=desktop");
+    ).toBe("/admin/galleries/boda-ana?device=desktop");
     const srcs = [...document.querySelectorAll("img")].map((i) =>
       i.getAttribute("src"),
     );

@@ -29,18 +29,18 @@ function leaf(pathname: string): string | null {
 describe("admin preview route matching", () => {
   it("every case variant (and .data) reaches the admin-guarded preview loader", () => {
     for (const p of [
-      "/admin/g/abc/preview",
-      "/ADMIN/G/abc/PREVIEW",
-      "/Admin/g/abc/Preview",
-      "/admin/g/abc/preview/",
-      "/admin/g/abc/preview.data",
-      "/ADMIN/g/abc/PREVIEW.data",
+      "/admin/galleries/abc/preview",
+      "/ADMIN/GALLERIES/abc/PREVIEW",
+      "/Admin/Galleries/abc/Preview",
+      "/admin/galleries/abc/preview/",
+      "/admin/galleries/abc/preview.data",
+      "/ADMIN/galleries/abc/PREVIEW.data",
     ])
       expect(leaf(p), p).toBe(PREVIEW);
   });
 
   it("is outside the admin layout (no shell) but still under /admin", () => {
-    const m = matchRoutes(tree, "/admin/g/abc/preview")!;
+    const m = matchRoutes(tree, "/admin/galleries/abc/preview")!;
     expect(m.map((x) => x.route.id)).toEqual([
       "routes/admin.g.$id.preview.tsx",
     ]);
@@ -48,9 +48,9 @@ describe("admin preview route matching", () => {
 
   it("never falls through to a public route", () => {
     for (const p of [
-      "/admin/g/abc/PREVIEW.DATA",
-      "/admin/g/abc/preview.json",
-      "/admin/g/abc/preview/x",
+      "/admin/galleries/abc/PREVIEW.DATA",
+      "/admin/galleries/abc/preview.json",
+      "/admin/galleries/abc/preview/x",
     ]) {
       const id = leaf(p);
       expect(id, p).not.toBe("routes/$slug.tsx");

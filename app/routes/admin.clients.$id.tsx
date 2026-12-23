@@ -4,7 +4,9 @@ import { ClientEditView } from "../components/admin/clients/ClientEditView";
 import { metaT, type MetaMatches } from "../i18n/meta";
 import { adminHeaders } from "../lib/server/admin";
 import { tenantContext } from "../lib/server/context";
-import { clientAction, clientEditData } from "../lib/server/admin-clients";
+import { clientEditData } from "../lib/server/admin-clients";
+import { withInit } from "../lib/server/admin-flash";
+import { clientPost } from "../lib/server/admin-post";
 import type { Route } from "./+types/admin.clients.$id";
 
 export const headers = () => adminHeaders();
@@ -14,11 +16,14 @@ export const meta = ({ matches }: MetaMatches) => [
 ];
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  return clientEditData(request, env, context.get(tenantContext).id, params.id);
+  const tenantId = context.get(tenantContext).id;
+  const ref = { slug: params.slug };
+  return withInit(await clientEditData(request, env, tenantId, ref));
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
-  return clientAction(request, env, context.get(tenantContext).id, params.id);
+  const tenantId = context.get(tenantContext).id;
+  return clientPost(request, env, tenantId, params.slug);
 }
 
 export default function AdminClientEdit({
@@ -30,7 +35,7 @@ export default function AdminClientEdit({
       client={loaderData.client}
       albums={loaderData.albums}
       publicPage={loaderData.publicPage}
-      actionData={actionData}
+      actionData={actionData ?? loaderData.flash}
     />
   );
 }

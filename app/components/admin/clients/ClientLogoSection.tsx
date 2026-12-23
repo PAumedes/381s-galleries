@@ -6,6 +6,7 @@ import type { ClientActionResult } from "../../../lib/server/admin-clients";
 import { Feedback, Field, Section } from "../gallery-edit/ui";
 import { SubmitButton } from "./SubmitButton";
 import { CLIENT_INPUT, WRAP } from "./ui";
+import { RowIdField } from "../RowId";
 
 const LOGO_ACCEPT = "image/png,image/jpeg,image/webp,image/svg+xml";
 const BTN = "w-full sm:w-auto";
@@ -56,6 +57,7 @@ export function ClientLogoSection({
         encType="multipart/form-data"
         className="flex flex-col gap-3"
       >
+        <RowIdField />
         <input type="hidden" name="intent" value="logoSet" />
         <Field label={t("admin.clients.logo.file")}>
           {(p) => (
@@ -91,6 +93,7 @@ export function ClientLogoSection({
               ev.preventDefault();
           }}
         >
+          <RowIdField />
           <input type="hidden" name="intent" value="logoRemove" />
           <SubmitButton
             intent="logoRemove"

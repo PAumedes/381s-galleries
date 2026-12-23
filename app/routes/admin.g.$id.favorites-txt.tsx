@@ -4,13 +4,14 @@ import { getAdminLang } from "../i18n/lang";
 import { favoritesTxt } from "../lib/server/admin-activity";
 import { requireAdmin } from "../lib/server/auth";
 import { tenantContext } from "../lib/server/context";
+import type { RowRef } from "../lib/server/tenant-scope";
 import type { Route } from "./+types/admin.g.$id.favorites-txt";
 
-/** `/admin/g/:id/favorites.txt[?visitor=<id>]` resource route (no component). */
+/** `/admin/galleries/:slug/favorites.txt[?visitor=<id>]` resource route (no component). */
 export async function txtResponse(
   request: Request,
   e: Env,
-  id: string,
+  ref: RowRef,
   tenantId: string,
 ) {
   await requireAdmin(request, e, tenantId);
@@ -18,7 +19,7 @@ export async function txtResponse(
   const res = await favoritesTxt(
     e,
     tenantId,
-    id,
+    ref,
     visitor || null,
     getAdminLang(request),
   );
@@ -27,5 +28,10 @@ export async function txtResponse(
 }
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
-  return txtResponse(request, env, params.id, context.get(tenantContext).id);
+  return txtResponse(
+    request,
+    env,
+    { slug: params.slug },
+    context.get(tenantContext).id,
+  );
 }
