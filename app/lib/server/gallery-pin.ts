@@ -73,26 +73,30 @@ async function readGateForm(
   return { pin, attempt };
 }
 
-/** Which PINs `pin` matches. Always two PBKDF2 runs: the time tells nothing. */
+/**
+ * Which PINs `pin` matches. One PBKDF2 per PIN that exists, and one against a
+ * dummy when none does (unknown album): Workers Free has 10 ms of CPU, so a
+ * missing PIN is never paid for (PLAN §6).
+ */
 async function matchPins(
   pin: string,
   clientHash: string | null,
   ownHash: string | null,
 ): Promise<{ client: boolean; own: boolean }> {
-  const [client, own] = await Promise.all([
-    verifyPin(pin, clientHash ?? DUMMY_HASH),
-    verifyPin(pin, ownHash ?? DUMMY_HASH),
-  ]);
-  return {
-    client: !!pin && clientHash !== null && client,
-    own: !!pin && ownHash !== null && own,
-  };
+  const check = async (hash: string | null) =>
+    hash !== null && (await verifyPin(pin, hash)) && !!pin;
+  if (clientHash === null && ownHash === null) {
+    await verifyPin(pin, DUMMY_HASH);
+    return { client: false, own: false };
+  }
+  const [client, own] = await Promise.all([check(clientHash), check(ownHash)]);
+  return { client, own };
 }
 
 /**
  * The two budgets every entry on a protected album counts against: the
  * album's and the client's (so rotating albums never adds client PIN guesses).
- * Without a client PIN the second is a stand-in, to cost the same.
+ * Without a client PIN the second is a stand-in, the same D1 work.
  */
 const budgetsOf = (g: AccessRow) => ({
   album: g.id,

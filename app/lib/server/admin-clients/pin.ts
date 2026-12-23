@@ -1,10 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { schema } from "../../../db";
 import type { TFunction } from "../../../i18n/t";
 import { PIN_MAX, PIN_MIN, isValidPin } from "../admin-galleries/actions/pin";
 import { done, fail, str } from "../admin-galleries/actions/shared";
 import { clientOf, inTenant } from "../admin-galleries/scope";
-import { NO_PIN, pinColumns } from "../pin-columns";
+import { NO_PIN, pinColumns, readablePin } from "../pin-columns";
 import { forTenant } from "../tenant-db";
 import type { ClientActionResult } from "./errors";
 
@@ -28,6 +28,36 @@ async function writePin(
 }
 
 /**
+ * Title of an album of this client whose own PIN is `pin`, else null. Readable
+ * copies only: a PIN saved before them cannot be checked without a PBKDF2 per
+ * album, which is not worth it.
+ */
+async function albumUsing(
+  env: Env,
+  tenantId: string,
+  clientId: string,
+  pin: string,
+): Promise<string | null> {
+  const g = schema.galleries;
+  const albums = await forTenant(env, tenantId)
+    .db.select({
+      id: g.id,
+      title: g.title,
+      pinHash: g.pinHash,
+      pinEnc: g.pinEnc,
+    })
+    .from(g)
+    .where(
+      and(inTenant(g, tenantId), eq(g.clientId, clientId), isNotNull(g.pinEnc)),
+    );
+  for (const album of albums) {
+    const row = { tenantId, table: "galleries" as const, rowId: album.id };
+    if ((await readablePin(env, row, album)) === pin) return album.title;
+  }
+  return null;
+}
+
+/**
  * Sets or changes the client PIN (same hashing and rules as an album PIN).
  * Unlock cookies and download links carry a fingerprint of the hash: they die
  * with the old one. Every album of the client gets show_on_home = 0.
@@ -43,6 +73,11 @@ export async function setPinIntent(
   if (!isValidPin(pin))
     return fail("pinSet", t("admin.msg.pinCheck"), {
       pin: t("admin.msg.pinLength", { min: PIN_MIN, max: PIN_MAX }),
+    });
+  const clash = await albumUsing(env, tenantId, id, pin);
+  if (clash !== null)
+    return fail("pinSet", t("admin.msg.pinCheck"), {
+      pin: t("admin.clients.msg.pinSameAsAlbum", { title: clash }),
     });
   const row = { tenantId, table: "clients" as const, rowId: id };
   await writePin(env, tenantId, id, await pinColumns(env, row, pin));

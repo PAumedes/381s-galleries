@@ -437,6 +437,10 @@ export const esAdmin = {
     "PIN del álbum eliminado, pero el PIN de su cliente sigue vigente: se les sigue pidiendo a los visitantes. Quitalo desde la página del cliente. Los enlaces de descarga obtenidos con el PIN del álbum dejan de funcionar.",
   "admin.msg.pinRemovedOpen":
     "PIN eliminado. La galería queda abierta para quien tenga el enlace y los enlaces de descarga enviados antes dejan de funcionar.",
+  "admin.msg.pinSameAsClient":
+    "Ese es el PIN del cliente. Usá otro para este álbum.",
+  "admin.msg.clientSamePin":
+    "Este álbum tiene el mismo PIN que ese cliente. Cambiá o quitá primero el PIN del álbum.",
   "admin.msg.pinCheck": "Revisá el PIN.",
   "admin.msg.pinLength": "El PIN debe tener entre {min} y {max} caracteres.",
   "admin.msg.pinSaved":
@@ -757,6 +761,8 @@ export const esAdmin = {
     "Otra subida cambió el logo al mismo tiempo. Probá de nuevo.",
   "admin.clients.msg.logoRemoved":
     "Logo del cliente quitado. Se usa el logo del estudio.",
+  "admin.clients.msg.pinSameAsAlbum":
+    "El álbum {title} ya usa ese PIN. Usá otro.",
   "admin.clients.msg.pinSaved":
     "PIN del cliente guardado. Quien había entrado con el anterior, o sin PIN, deberá volver a ingresar el nuevo PIN. Para esas personas, los enlaces de descarga enviados antes dejan de funcionar.",
   "admin.clients.msg.pinRemoved":

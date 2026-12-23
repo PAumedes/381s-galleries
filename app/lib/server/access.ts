@@ -261,7 +261,8 @@ export async function openGallery(
   // An "unlocked" session of an album without own PIN proves nothing.
   const byAlbum = gallery.pinHash !== null && !!session?.unlocked;
   if (isPinned(gallery) && !byClient && !byAlbum) return null;
-  if (!byClient) return { g: gallery, session, used: "album" };
+  // With both PINs held, links stay bound to the album's own.
+  if (byAlbum || !byClient) return { g: gallery, session, used: "album" };
   return {
     g: gallery,
     session:

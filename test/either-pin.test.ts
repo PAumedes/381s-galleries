@@ -436,25 +436,56 @@ describe("guess budgets and cost", () => {
     expect((await tryPin("duo", DUO_PIN, "198.51.100.2")).status).toBe(429);
   });
 
+  // Workers Free has 10 ms of CPU: one PBKDF2 per PIN that EXISTS, no more.
   it.each([
-    ["both PINs", hashes, "client", "own"],
-    ["client PIN only", hashes, "client", null],
-    ["album PIN only, client without PIN", hashes, null, "own"],
-    ["album PIN only, no client", hashes, undefined, "own"],
+    ["both PINs", true, true, 2],
+    ["client PIN only", true, false, 1],
+    ["album PIN only, client without PIN", false, true, 1],
+    ["album PIN only, no client", undefined, true, 1],
   ] as const)(
-    "a refused entry costs the same whatever exists: %s",
-    async (_name, _h, clientPin, ownPin) => {
+    "a refused entry derives only what exists: %s",
+    async (_name, clientPin, ownPin, derivations) => {
       const clientId = clientPin === undefined ? null : CA;
       if (clientId)
         await addClient(CA, "acme", clientPin ? hashes.client : null);
       await addAlbum("vip", clientId, ownPin ? hashes.vip : null);
       const derive = vi.spyOn(crypto.subtle, "deriveBits");
       expect((await tryPin("vip", "wrong-pin")).status).toBe(400);
-      expect(derive).toHaveBeenCalledTimes(2);
+      expect(derive).toHaveBeenCalledTimes(derivations);
       derive.mockRestore();
       expect((await counts()).length).toBe(4);
     },
   );
+
+  it("an unknown album still pays for exactly one (dummy) derivation", async () => {
+    const derive = vi.spyOn(crypto.subtle, "deriveBits");
+    expect((await tryPin("nothing", "wrong-pin")).status).toBe(404);
+    expect(derive).toHaveBeenCalledTimes(1);
+    derive.mockRestore();
+  });
+
+  it("an album-PIN visitor who also holds the client PIN keeps album-bound links", async () => {
+    await seed();
+    const own = await unlock("vip", VIP_PIN);
+    const client = await unlock("plain", CLIENT_PIN);
+    const res = await handleDownloadTokens(
+      json(
+        "/api",
+        { photoIds: ["p-vip"], variant: "highres" },
+        `${own}; ${client}`,
+      ),
+      "vip",
+      e,
+      TENANT_1_ID,
+    );
+    const { url } = ((await res.json()) as { tokens: { url: string }[] })
+      .tokens[0]!;
+    await setClientPin(await hashPin("changed-client"));
+    const dl = await serveDownload(get("", url), url.replace("/dl/", ""), e, {
+      tenantId: TENANT_1_ID,
+    } as never);
+    expect(dl.status).toBe(302);
+  });
 });
 
 describe("admin texts no longer say two PINs are asked", () => {

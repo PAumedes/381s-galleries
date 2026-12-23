@@ -437,6 +437,10 @@ export const enAdmin = {
     "Album PIN removed, but its client's PIN still applies: visitors are still asked for it. Remove it on the client page. Download links obtained with the album PIN stop working.",
   "admin.msg.pinRemovedOpen":
     "PIN removed. The gallery is open to anyone with the link and download links sent earlier stop working.",
+  "admin.msg.pinSameAsClient":
+    "That is the client's PIN. Use another one for this album.",
+  "admin.msg.clientSamePin":
+    "This album has the same PIN as that client. Change or remove the album PIN first.",
   "admin.msg.pinCheck": "Check the PIN.",
   "admin.msg.pinLength": "The PIN must be {min} to {max} characters.",
   "admin.msg.pinSaved":
@@ -747,6 +751,8 @@ export const enAdmin = {
     "Another upload changed the logo at the same time. Try again.",
   "admin.clients.msg.logoRemoved":
     "Client logo removed. The studio logo is used.",
+  "admin.clients.msg.pinSameAsAlbum":
+    "The album {title} already uses that PIN. Use another one.",
   "admin.clients.msg.pinSaved":
     "Client PIN saved. People who had got in with the old one, or with none, must enter the new PIN again. For them, download links sent earlier stop working.",
   "admin.clients.msg.pinRemoved":
