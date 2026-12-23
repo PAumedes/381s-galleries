@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, asc, isNotNull, ne } from "drizzle-orm";
 import { schema } from "../../db";
 import type { TFunction } from "../../i18n/t";
 import { firstWithPin } from "./pin-columns";
