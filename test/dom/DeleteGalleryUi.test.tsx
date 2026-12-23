@@ -96,6 +96,7 @@ const setup: SetupViewData = {
   mock: false,
   rootName: "Raíz",
   studioName: "381",
+  timezoneGroups: [],
   lastSyncAt: null,
   lastError: null,
 };

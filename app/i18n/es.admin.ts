@@ -381,7 +381,12 @@ export const esAdmin = {
   "admin.setup.brand.name": "Nombre del estudio",
   "admin.setup.brand.timezone": "Zona horaria",
   "admin.setup.brand.timezoneHint":
-    "Define la hora de las fechas, los vencimientos y la planilla de actividad. Ejemplo: America/Argentina/Buenos_Aires.",
+    "Define la hora de las fechas, los vencimientos y la planilla de actividad. Elegí la ciudad más cercana con tu misma hora.",
+  "admin.setup.brand.zones.current": "Zona actual",
+  "admin.setup.brand.zones.home": "Argentina y países vecinos",
+  "admin.setup.brand.zones.americas": "Resto de América",
+  "admin.setup.brand.zones.europe": "Europa",
+  "admin.setup.brand.zones.other": "Otras",
   "admin.setup.brand.save": "Guardar",
   "admin.msg.invalidRequest": "Solicitud inválida.",
   "admin.msg.unknownAction": "Acción desconocida.",
@@ -529,7 +534,7 @@ export const esAdmin = {
   "admin.msg.driveDisconnected": "Google Drive desconectado.",
   "admin.msg.nameSaved": "Nombre guardado.",
   "admin.msg.timezoneInvalid":
-    "La zona horaria no es válida. Usá un nombre como America/Argentina/Buenos_Aires.",
+    "La zona horaria no es válida. Elegí una de la lista.",
   "admin.msg.nameLength": "El nombre debe tener entre 1 y 60 caracteres.",
   "admin.google.connected": "Google Drive conectado correctamente.",
   "admin.google.denied": "Se canceló la autorización de Google.",

@@ -1,4 +1,5 @@
 import type { SweepState } from "../../../lib/server/orphan-sweep-action";
+import type { ZoneGroup } from "../../../lib/server/timezone-options";
 import type { LegacyState } from "../../../lib/server/r2-legacy-action";
 
 export interface SetupViewData {
@@ -8,6 +9,8 @@ export interface SetupViewData {
   studioName: string;
   /** IANA zone the tenant's dates use (setup form). */
   timezone: string;
+  /** Options of the zone <select>, labelled by the server. */
+  timezoneGroups: ZoneGroup[];
   lastSyncAt: string | null;
   /** Tenant #1 only: the copy / delete-legacy steps of the R2 key move (T7.3) apply. */
   legacyKeys?: boolean;

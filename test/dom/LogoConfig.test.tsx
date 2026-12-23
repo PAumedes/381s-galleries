@@ -99,6 +99,7 @@ const base: SetupViewData = {
   mock: false,
   rootName: null,
   studioName: "Estudio",
+  timezoneGroups: [],
   lastSyncAt: null,
   lastError: null,
 };

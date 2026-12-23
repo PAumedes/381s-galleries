@@ -12,6 +12,7 @@ const base: SetupViewData = {
   mock: false,
   rootName: null,
   studioName: "381 Studios",
+  timezoneGroups: [],
   lastSyncAt: null,
   lastError: null,
 };
