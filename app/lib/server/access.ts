@@ -2,14 +2,12 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema } from "../../db";
 import { TENANT_1_ID } from "../constants";
 import {
-  getCookies,
   hasSessionCookie,
   isSecure,
   pinFingerprint,
   readGallerySession,
   readVisitorIdentity,
   safeEqual,
-  sessionCookieName,
   type GallerySession,
 } from "./auth";
 import { clientUnlocked, type PinClient } from "./client-unlock";
@@ -236,6 +234,12 @@ async function enteredClientPin(
   );
 }
 
+/** An "unlocked" session of an album without own PIN proves nothing. */
+const enteredOwnPin = (
+  gallery: AccessRow,
+  session: GallerySession | null,
+): boolean => gallery.pinHash !== null && !!session?.unlocked;
+
 /**
  * The gate every client route shares: the gallery is available and, when any
  * PIN protects it, this request entered the client PIN (opens every album of
@@ -261,8 +265,7 @@ export async function openGallery(
     env,
     tenantId,
   );
-  // An "unlocked" session of an album without own PIN proves nothing.
-  const byAlbum = gallery.pinHash !== null && !!session?.unlocked;
+  const byAlbum = enteredOwnPin(gallery, session);
   if (isPinned(gallery) && !byClient && !byAlbum) return null;
   // With both PINs held, links stay bound to the album's own.
   if (byAlbum || !byClient) return { g: gallery, session, used: "album" };
@@ -299,10 +302,14 @@ export async function unlockedForClient(
         isNotNull(schema.galleries.pinHash),
       ),
     );
+  // Not `openGallery`: it would verify the client cookies again for each album,
+  // so forged ones would multiply the signature checks.
   for (const row of rows) {
-    if (!getCookies(request, sessionCookieName(row.gallery.id)).length)
-      continue;
-    if (await openGallery(request, withClientPin(row), env, tenantId))
+    const g = withClientPin(row);
+    if (
+      isAvailable(g) &&
+      enteredOwnPin(g, await readGallerySession(request, g, env, tenantId))
+    )
       return true;
   }
   return false;
