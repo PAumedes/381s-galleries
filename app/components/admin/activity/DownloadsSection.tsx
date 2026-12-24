@@ -26,8 +26,8 @@ function OlderLink({
       to={to}
       aria-disabled={pending || undefined}
       onClick={(e) => {
-        // Modified clicks open a new tab and leave this page alone.
-        if (pending && !(e.ctrlKey || e.metaKey || e.shiftKey))
+        // Modified clicks (new tab, download) leave this page alone.
+        if (pending && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey))
           e.preventDefault();
       }}
       className="text-micro text-ink inline-flex items-center gap-2 self-start underline uppercase aria-disabled:opacity-50"

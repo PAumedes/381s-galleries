@@ -14,6 +14,12 @@ function readQuery(search: string) {
   };
 }
 
+/** The route also matches with a trailing slash, which its links drop. */
+function samePage(a: string, b: string): boolean {
+  const bare = (path: string) => path.replace(/\/+$/, "");
+  return bare(a) === bare(b);
+}
+
 /**
  * The activity page while a navigation loads it with another query: `shown` is
  * what the filter controls must say, `loadingOlder` that the older-downloads
@@ -23,7 +29,7 @@ function readQuery(search: string) {
 export function usePendingActivity(current: Filters, next: string | null) {
   const here = useLocation();
   const to = useNavigation().location;
-  if (to?.pathname === here.pathname) {
+  if (to && samePage(to.pathname, here.pathname)) {
     const from = readQuery(here.search);
     const { visitor, size, cursor } = readQuery(to.search);
     const sameFilters = visitor === from.visitor && size === from.size;
