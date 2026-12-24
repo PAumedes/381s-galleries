@@ -1,7 +1,8 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema } from "../../db";
 import { TENANT_1_ID } from "../constants";
 import {
+  hasSessionCookie,
   isSecure,
   pinFingerprint,
   readGallerySession,
@@ -9,7 +10,7 @@ import {
   safeEqual,
   type GallerySession,
 } from "./auth";
-import { clientUnlocked } from "./client-unlock";
+import { clientUnlocked, type PinClient } from "./client-unlock";
 import { hashIp } from "./crypto";
 import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
@@ -233,6 +234,12 @@ async function enteredClientPin(
   );
 }
 
+/** An "unlocked" session of an album without own PIN proves nothing. */
+const enteredOwnPin = (
+  gallery: AccessRow,
+  session: GallerySession | null,
+): boolean => gallery.pinHash !== null && !!session?.unlocked;
+
 /**
  * The gate every client route shares: the gallery is available and, when any
  * PIN protects it, this request entered the client PIN (opens every album of
@@ -258,8 +265,7 @@ export async function openGallery(
     env,
     tenantId,
   );
-  // An "unlocked" session of an album without own PIN proves nothing.
-  const byAlbum = gallery.pinHash !== null && !!session?.unlocked;
+  const byAlbum = enteredOwnPin(gallery, session);
   if (isPinned(gallery) && !byClient && !byAlbum) return null;
   // With both PINs held, links stay bound to the album's own.
   if (byAlbum || !byClient) return { g: gallery, session, used: "album" };
@@ -270,6 +276,43 @@ export async function openGallery(
       (await readVisitorIdentity(request, gallery.id, env, tenantId)),
     used: "client",
   };
+}
+
+/**
+ * For what belongs to a PIN client rather than to one album (its logo): true
+ * when this request entered the client PIN, or can open one of the client's
+ * albums by that album's own PIN.
+ */
+export async function unlockedForClient(
+  request: Request,
+  client: PinClient,
+  env: AccessEnv,
+  tenantId: string,
+): Promise<boolean> {
+  if (await clientUnlocked(request, client, env, tenantId)) return true;
+  if (!hasSessionCookie(request)) return false;
+  const rows = await forTenant(env, tenantId)
+    .db.select(accessSelect)
+    .from(schema.galleries)
+    .leftJoin(schema.clients, clientOfGallery(tenantId))
+    .where(
+      and(
+        inTenant(schema.galleries, tenantId),
+        eq(schema.galleries.clientId, client.id),
+        isNotNull(schema.galleries.pinHash),
+      ),
+    );
+  // Not `openGallery`: it would verify the client cookies again for each album,
+  // so forged ones would multiply the signature checks.
+  for (const row of rows) {
+    const g = withClientPin(row);
+    if (
+      isAvailable(g) &&
+      enteredOwnPin(g, await readGallerySession(request, g, env, tenantId))
+    )
+      return true;
+  }
+  return false;
 }
 
 /**
