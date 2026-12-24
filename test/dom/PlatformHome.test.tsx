@@ -69,6 +69,9 @@ describe("T7.12 PrivacyPage on the apex", () => {
     expect(text).toContain("En la página de inicio");
     expect(text).toContain("fotógrafo");
     expect(text).not.toContain("Esta aplicación la gestiona");
+    // The host logs requests: say so, and never claim a visit goes unrecorded.
+    expect(text).toContain("(Cloudflare) guarda registros técnicos");
+    expect(text).not.toMatch(/no registra/);
     // Still discloses what galleries record.
     expect(text).toContain("Nunca guardamos tu dirección IP");
   });

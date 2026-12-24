@@ -165,7 +165,7 @@ export const esPublic = {
     "{domain} es una plataforma que fotógrafos usan para entregar fotos a sus clientes. Cada estudio gestiona sus galerías y los datos de quienes las visitan.",
   "privacy.platform.home.title": "En la página de inicio",
   "privacy.platform.home.body":
-    "La página de inicio de {domain} muestra solo a los estudios que eligieron aparecer: su nombre, su logo y el enlace a su página. La aplicación no registra tu visita a esa página; si cambiás el idioma, guarda una cookie para recordarlo.",
+    "La página de inicio de {domain} muestra solo a los estudios que eligieron aparecer: su nombre, su logo y el enlace a su página. El proveedor de alojamiento (Cloudflare) guarda registros técnicos de los pedidos que recibe la página. Si cambiás el idioma, se guarda una cookie para recordarlo.",
   "privacy.platform.contact":
     "Para consultas sobre tus fotos o tus datos, contactá al fotógrafo que te envió la galería.",
   "footer.privacy": "Privacidad",

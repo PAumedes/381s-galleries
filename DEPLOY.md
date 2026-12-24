@@ -425,9 +425,9 @@ Seguí **"Cómo se hace un cambio de configuración"**, pidiendo el **PR "multi-
 
 **Efecto inmediato:** tu sitio viejo **sigue andando igual**: `gallery.381studios.ar` sigue siendo tu estudio (el sistema lo reconoce por su dominio propio, que ya está guardado en tu estudio). Lo único que cambia: Conectar Google ahora vuelve por `app.shots.ar`, y las páginas del sitio viejo y de tu dirección nueva funcionan las dos (hasta el paso 3b, tu estudio todavía tiene el subdominio provisorio `studio`: `studio.shots.ar`). Aparece el menú **Estudios** en tu panel. Cualquier otro nombre de `shots.ar` (por ejemplo `nadie.shots.ar`) contesta "Not found" (404), igual que `app.shots.ar` salvo la vuelta de Google.
 
-**Comprobá:** (1) **Actions → Deploy** con tilde verde; (2) abrí `https://gallery.381studios.ar/` en el navegador: sale tu portada de siempre; (3) abrí `https://studio.shots.ar/` (el nombre provisorio): sale **la misma** portada. **Deshacer:** pedile a Claude el PR que **revierte** el del paso 3 (saca esas dos rutas y esas dos variables) y hacé Merge: todo vuelve a ser un solo estudio.
+**Comprobá:** (1) **Actions → Deploy** con tilde verde; (2) abrí `https://gallery.381studios.ar/` en el navegador: sale tu portada de siempre; (3) abrí `https://studio.shots.ar/` (el nombre provisorio): sale **la misma** portada. **Deshacer:** si ya hiciste el **Paso 11** (la página de inicio de `shots.ar`), deshacelo **primero**. Después pedile a Claude el PR que **revierte** el del paso 3 (saca esas dos rutas y esas dos variables, y la ruta `shots.ar/*`) y hacé Merge: todo vuelve a ser un solo estudio.
 
-> **Después de revertir, borrá también las dos rutas a mano:** en Cloudflare → **Workers & Pages** → tu Worker → **Settings** → **Domains & Routes**, borrá `*.shots.ar/*` y `app.shots.ar/*` (ícono de tacho). **No se comprobó si wrangler las borra solo al desplegar el revert**, y si quedan, el Worker (ya en modo de un solo estudio) respondería con tu estudio en **cualquier** nombre de `shots.ar`.
+> **Después de revertir, borrá también las rutas a mano:** en Cloudflare → **Workers & Pages** → tu Worker → **Settings** → **Domains & Routes**, borrá `*.shots.ar/*`, `app.shots.ar/*` y `shots.ar/*` (ícono de tacho). **No se comprobó si wrangler las borra solo al desplegar el revert**, y si quedan, el Worker (ya en modo de un solo estudio) respondería con tu estudio en **cualquier** nombre de `shots.ar`.
 
 > **Opcional, más adelante (no hace falta):** como `*.shots.ar` recibe pedidos de cualquier nombre, podés agregar una regla de límite de pedidos (Cloudflare → `shots.ar` → **Security** → **WAF** → **Rate limiting rules**) para esa zona. Es una decisión tuya; la app no la necesita para funcionar.
 
@@ -578,6 +578,7 @@ El plan Workers Free da **10 ms de CPU por ejecución**. El cron de cada minuto 
 
 1. En el mismo dominio `shots.ar`, menú izquierdo: **Rules** → **Overview** (o **Redirect Rules**).
 2. Por cada regla de redirección cuya condición alcance a **`shots.ar`** sin subdominio (por ejemplo `Hostname equals shots.ar`, o "All incoming requests"): apagá su interruptor (**Enabled** → apagado). **Apagala, no la borres.** Son las dos reglas viejas.
+   - **Excepción: una regla que alcance a `shots.ar` y también a `www.shots.ar`** (por ejemplo, con las dos condiciones unidas por **Or**, o "All incoming requests"): **no la apagues**, achicala para que quede solo `www`. **Edit** → condición `Hostname equals www.shots.ar` → destino `https://shots.ar` → **Save**, y dejala prendida. Anotá antes cómo estaba (una captura), por si hay que volver atrás.
 3. Mirá también **Rules** → **Page Rules**: apagá las que empiecen con `shots.ar/`.
 4. Las reglas del **otro** dominio, `shoots.ar` (que manda a `shots.ar`), **quedan como están**.
 
@@ -586,13 +587,13 @@ El plan Workers Free da **10 ms de CPU por ejecución**. El cron de cada minuto 
 1. **Zero Trust** → **Access controls** → **Applications**.
 2. Abrí cada aplicación y mirá sus direcciones (**Public hostnames**). Ninguna tiene que ser **`shots.ar`** con el **Subdomain vacío** (las de `*.shots.ar` con path `admin`, `api/admin` y `admin.data` están bien y no se tocan). Si hay una para `shots.ar` pelado, pará y contale a Claude.
 
-**Comprobá** (en una ventana privada): (1) `https://shots.ar` muestra la página **sin** pedir email; (2) `https://shots.ar/privacy` muestra el texto de la plataforma; (3) `https://shots.ar/admin` dice "Not found" o te muestra el login de Access, **nunca** un panel; (4) `https://pato.shots.ar` sigue igual.
+**Comprobá** (en una ventana privada): (1) `https://shots.ar` muestra la página **sin** pedir email; (2) `https://shots.ar/privacy` muestra el texto de la plataforma; (3) `https://shots.ar/admin` dice "Not found" o te muestra el login de Access, **nunca** un panel; (4) `https://pato.shots.ar` sigue igual; (5) si tenías una redirección para `www`, `https://www.shots.ar` termina en `https://shots.ar`.
 
 **Aparecer en la página:** cada estudio lo decide en su panel: **Ajustes** (`https://pato.shots.ar/admin/setup`) → **Página de inicio** → **Mostrar mi estudio en shots.ar** → **Guardar**. Viene **apagado**. El logo que se ve es el de fondo claro; sin logo, solo el nombre.
 
 **Buscadores:** la página de inicio **no** se indexa (igual que el resto del sitio, por `robots.txt`). Si querés que aparezca en Google, pedíselo a Claude.
 
-**Deshacer:** prendé de nuevo las reglas de 11b y pedile a Claude el PR que quita la ruta `shots.ar/*`; después borrala a mano en **Workers & Pages** → tu Worker → **Settings** → **Domains & Routes** (no está comprobado que wrangler la saque solo).
+**Deshacer:** prendé de nuevo las reglas de 11b (y devolvé a como estaba la que hayas achicado a `www`) y pedile a Claude el PR que quita la ruta `shots.ar/*`; después borrala a mano en **Workers & Pages** → tu Worker → **Settings** → **Domains & Routes** (no está comprobado que wrangler la saque solo).
 
 ### Volver la base atrás (Restore database)
 
@@ -615,7 +616,7 @@ Solo si algo salió mal con los **datos** (por ejemplo una migración rota). **A
 | Si fallás en… | Volvé así (todo con clics) |
 | --- | --- |
 | Paso 2 (Cloudflare/Google) | Cada alta se borra donde la creaste (registro DNS, hostnames de Access, fila del token, URI de Google). Tu sitio actual no cambió. |
-| Paso 3 | Pedí a Claude el PR que revierte el paso 3 y hacé Merge; esperá **Actions → Deploy** en verde. Después borrá a mano las rutas `*.shots.ar/*` y `app.shots.ar/*` (Workers & Pages → tu Worker → Settings → Domains & Routes): no está comprobado que wrangler las saque. Vuelve el modo de un solo estudio. |
+| Paso 3 | Si hiciste el paso 11, deshacelo primero. Pedí a Claude el PR que revierte el paso 3 y hacé Merge; esperá **Actions → Deploy** en verde. Después borrá a mano las rutas `*.shots.ar/*`, `app.shots.ar/*` y `shots.ar/*` (Workers & Pages → tu Worker → Settings → Domains & Routes): no está comprobado que wrangler las saque. Vuelve el modo de un solo estudio. |
 | Paso 3b | En **Estudios**, el mismo campo **Subdominio** con el valor anterior (`studio`) y **Guardar** (entrás por `gallery.381studios.ar/admin/tenants`). |
 | Paso 5 | **Estudios** → **Quitar** junto a tu email (seguís entrando por `ADMIN_EMAIL`). |
 | Paso 6 | Copiar es seguro de repetir. Borrar lo viejo no se deshace; las imágenes se regeneran desde Drive. |

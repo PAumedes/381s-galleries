@@ -167,7 +167,7 @@ export const enPublic = {
     "{domain} is a platform photographers use to deliver photos to their clients. Each studio runs its own galleries and the data of the people who visit them.",
   "privacy.platform.home.title": "On the homepage",
   "privacy.platform.home.body":
-    "The {domain} homepage shows only the studios that chose to appear: their name, their logo and the link to their page. The app does not record your visit to that page; if you change the language, it keeps a cookie to remember it.",
+    "The {domain} homepage shows only the studios that chose to appear: their name, their logo and the link to their page. The hosting provider (Cloudflare) keeps technical logs of the requests the page receives. If you change the language, a cookie is kept to remember it.",
   "privacy.platform.contact":
     "For questions about your photos or your data, contact the photographer who sent you the gallery.",
   "footer.privacy": "Privacy",

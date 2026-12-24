@@ -28,11 +28,13 @@ export const studioOfLogoPath = (pathname: string): string | null => {
 };
 
 /**
- * THE rule of who is listed, shared by the page and the logos: the ids of the
- * studios that opted in (`?1` = the setting's key).
+ * THE rule of who is listed, shared by the page and the logos (`?1` = the
+ * setting's key). CROSS JOIN fixes the order: tenants first, then each one's
+ * row by primary key. Filtering `settings` by key alone would read every row of
+ * every studio on an anonymous, uncached page.
  */
-const LISTED_IDS =
-  "SELECT tenant_id FROM settings WHERE key = ?1 AND value = '1'";
+const LISTED_STUDIOS = `tenants t CROSS JOIN settings h
+  ON h.tenant_id = t.id AND h.key = ?1 AND h.value = '1'`;
 
 const platformSettings = (env: Env) =>
   forPlatform(env, { crossTenantRead: ["settings"] });
@@ -41,21 +43,22 @@ interface Row {
   id: string;
   subdomain: string;
   name: string;
-  key: string;
-  value: string;
+  studio_name: string | null;
+  logo: string | null;
 }
 
-/** ONE query: every listed studio with the settings its card needs. */
+/** ONE query, one row per listed studio with what its card needs. */
 export async function listedStudios(
   env: Env,
   base: string,
 ): Promise<ListedStudio[]> {
   const { results } = await platformSettings(env)
     .prepare(
-      `SELECT t.id, t.subdomain, t.name, s.key, s.value
-         FROM tenants t JOIN settings s ON s.tenant_id = t.id
-        WHERE s.key IN (?1, ?2, ?3) AND t.id IN
-          (${LISTED_IDS} LIMIT ?4)`,
+      `SELECT t.id, t.subdomain, t.name, n.value AS studio_name, l.value AS logo
+         FROM ${LISTED_STUDIOS}
+         LEFT JOIN settings n ON n.tenant_id = t.id AND n.key = ?2
+         LEFT JOIN settings l ON l.tenant_id = t.id AND l.key = ?3
+        LIMIT ?4`,
     )
     .bind(
       SETTINGS_KEYS.homeListed,
@@ -64,18 +67,12 @@ export async function listedStudios(
       HOME_STUDIOS_MAX,
     )
     .all<Row>();
-  const studios = new Map<string, { row: Row; set: Map<string, string> }>();
-  for (const row of results) {
-    const s = studios.get(row.id) ?? { row, set: new Map<string, string>() };
-    s.set.set(row.key, row.value);
-    studios.set(row.id, s);
-  }
   const collator = new Intl.Collator("es", { sensitivity: "base" });
-  return [...studios.values()]
-    .map(({ row, set }) => {
-      const v = storedLogoVersion(set.get(SETTINGS_KEYS.logoOnLight));
+  return results
+    .map((row) => {
+      const v = storedLogoVersion(row.logo ?? undefined);
       return {
-        name: studioNameFrom(env, row, set.get(SETTINGS_KEYS.studioName)),
+        name: studioNameFrom(env, row, row.studio_name ?? undefined),
         url: `https://${row.subdomain}.${base}`,
         logo: v && `${LOGO_PATH}${row.subdomain}?v=${v}`,
       };
@@ -96,9 +93,7 @@ export async function serveStudioLogo(
   // Only the exact stored form reaches the database.
   if (!label.ok || label.value !== subdomain) return genericNotFound();
   const studio = await platformSettings(env)
-    .prepare(
-      `SELECT id FROM tenants WHERE subdomain = ?2 AND id IN (${LISTED_IDS})`,
-    )
+    .prepare(`SELECT t.id FROM ${LISTED_STUDIOS} WHERE t.subdomain = ?2`)
     .bind(SETTINGS_KEYS.homeListed, subdomain)
     .first<{ id: string }>();
   if (!studio) return genericNotFound();
