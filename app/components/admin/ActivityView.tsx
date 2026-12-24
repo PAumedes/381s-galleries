@@ -6,9 +6,12 @@ import { Card } from "./activity/Card";
 import { DownloadsTable } from "./activity/DownloadsTable";
 import { FilterForm } from "./activity/FilterForm";
 import type { ActivityViewData } from "./activity/types";
+import { usePendingActivity } from "./activity/use-pending-activity";
 import { VisitsTable } from "./activity/VisitsTable";
 import { GalleryPageHeader } from "./GalleryPageHeader";
 import { GalleryTabs } from "./GalleryTabs";
+import { PendingList } from "./PendingList";
+import { Spinner } from "./Spinner";
 import { adminGalleryPath } from "../../lib/admin-paths";
 
 export type { ActivityViewData } from "./activity/types";
@@ -56,6 +59,7 @@ export function ActivityView({ data }: { data: ActivityViewData }) {
   if (f.visitor) moreQs.set("visitor", f.visitor);
   if (f.size) moreQs.set("size", f.size);
   if (data.next) moreQs.set("cursor", data.next);
+  const { shown, pending, loadingOlder } = usePendingActivity(f, data.next);
   return (
     <div className="flex flex-col gap-8">
       <GalleryPageHeader title={data.gallery.title} />
@@ -67,7 +71,7 @@ export function ActivityView({ data }: { data: ActivityViewData }) {
 
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <FilterForm data={data} />
+          <FilterForm data={data} shown={shown} />
           <a
             href={`${base}/activity.csv`}
             data-tap
@@ -77,18 +81,27 @@ export function ActivityView({ data }: { data: ActivityViewData }) {
           </a>
         </div>
 
-        {data.rows.length === 0 ? (
-          <p className="text-small text-grey-700">
-            {t("admin.activity.noDownloads")}
-          </p>
-        ) : (
-          <DownloadsTable rows={data.rows} />
-        )}
+        <PendingList pending={pending}>
+          {data.rows.length === 0 ? (
+            <p className="text-small text-grey-700">
+              {t("admin.activity.noDownloads")}
+            </p>
+          ) : (
+            <DownloadsTable rows={data.rows} />
+          )}
+        </PendingList>
         {data.next ? (
           <Link
             to={`${base}/activity?${moreQs.toString()}`}
-            className="text-micro text-ink self-start underline uppercase"
+            aria-disabled={pending || undefined}
+            onClick={(e) => {
+              // Modified clicks open a new tab and leave this page alone.
+              if (pending && !(e.ctrlKey || e.metaKey || e.shiftKey))
+                e.preventDefault();
+            }}
+            className="text-micro text-ink inline-flex items-center gap-2 self-start underline uppercase aria-disabled:opacity-50"
           >
+            {loadingOlder && <Spinner />}
             {t("admin.activity.older")}
           </Link>
         ) : null}
