@@ -117,3 +117,17 @@ export function homeMeta(
   });
   return tags;
 }
+
+/** The two indexable pages of the platform apex: title, description, canonical. */
+export function platformMeta(o: {
+  base: string;
+  path: "/" | "/privacy";
+  title: string;
+  description: string;
+}): MetaTag[] {
+  return [
+    { title: o.title },
+    { name: "description", content: o.description },
+    { tagName: "link", rel: "canonical", href: `https://${o.base}${o.path}` },
+  ];
+}

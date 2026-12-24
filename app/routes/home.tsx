@@ -7,12 +7,18 @@ import { apexContext, tenantContext } from "../lib/server/context";
 import { loadHome } from "../lib/server/home";
 import { listedStudios } from "../lib/server/platform-home";
 import { publicOrigin } from "../lib/server/public-url";
-import { homeMeta } from "../lib/og";
+import { makeT } from "../i18n/t";
+import { homeMeta, platformMeta } from "../lib/og";
 import type { Route } from "./+types/home";
 import { PRIVATE_NO_STORE } from "../lib/server/http";
 
-export function meta({ loaderData }: Route.MetaArgs) {
-  if (loaderData.platform) return [{ title: loaderData.platform.base }];
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  if (loaderData.platform) {
+    const { base } = loaderData.platform;
+    const { lang, messages } = matches[0].loaderData!;
+    const description = makeT(lang, messages)("platform.tagline");
+    return platformMeta({ base, path: "/", title: base, description });
+  }
   return homeMeta(
     loaderData.items[0] ? { coverId: loaderData.items[0].cover.id } : null,
     { studio: loaderData.studioName, origin: loaderData.origin },

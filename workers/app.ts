@@ -10,6 +10,10 @@ import { isOAuthCallbackRequest } from "../app/lib/server/google-oauth-callback"
 import { oldHostRedirect } from "../app/lib/server/old-host-redirect";
 import { apexResponse } from "../app/lib/server/apex";
 import { rootIconResponse } from "../app/lib/server/platform-icons";
+import {
+  isIndexableApexReply,
+  robotsTxt,
+} from "../app/lib/server/apex-indexing";
 import { gateTenant } from "../app/lib/server/tenant-gate";
 import { assertDistinctSecrets } from "../app/lib/server/crypto";
 import {
@@ -27,6 +31,10 @@ const requestHandler = createRequestHandler(
 
 export default {
   async fetch(request, env, ctx) {
+    // Before any redirect or host check: every host answers it, unknown ones
+    // too (a 404 here would tell a crawler that everything is allowed).
+    const robots = robotsTxt(request, env);
+    if (robots) return robots;
     // /favicon.ico and friends: before any redirect or tenant lookup.
     const icon = rootIconResponse(request, env);
     if (icon) return icon;
@@ -73,8 +81,9 @@ export default {
       nonce,
       mock: env.DRIVE_MODE === "mock",
     });
-    // Like the rest of the site (robots.txt), the apex is not indexed.
-    if ("apex" in gate) secured.headers.set("X-Robots-Tag", "noindex");
+    // Of the apex, only its bare homepage and privacy page are indexable.
+    if ("apex" in gate && !isIndexableApexReply(request, res.status))
+      secured.headers.set("X-Robots-Tag", "noindex");
     return secured;
   },
   async scheduled(controller, env, ctx) {

@@ -128,7 +128,7 @@ describe("T7.12 Worker on the apex", () => {
       200,
     );
   });
-  it("carries the site security headers and is deliberately not indexed", async () => {
+  it("carries the site security headers; only the plain URL is indexable", async () => {
     const r = await call("https://shots.ar/");
     expect(r.headers.get("Content-Security-Policy")).toContain(
       "default-src 'self'",
@@ -136,7 +136,7 @@ describe("T7.12 Worker on the apex", () => {
     expect(r.headers.get("X-Frame-Options")).toBe("DENY");
     expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(r.headers.get("Referrer-Policy")).toBeTruthy();
-    expect(r.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(r.headers.get("X-Robots-Tag")).toBeNull();
   });
   it.each([
     "/admin",

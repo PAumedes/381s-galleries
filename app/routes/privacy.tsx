@@ -4,6 +4,8 @@ import { data } from "react-router";
 import { PrivacyPage } from "../components/PrivacyPage";
 import { getLang, langCookie } from "../i18n/lang";
 import type { Route } from "./+types/privacy";
+import { makeT } from "../i18n/t";
+import { platformMeta } from "../lib/og";
 import { apexContext } from "../lib/server/context";
 import { NOSNIFF, PRIVATE_NO_STORE } from "../lib/server/http";
 
@@ -14,8 +16,20 @@ const SECURITY_HEADERS = {
   ...NOSNIFF,
 };
 
-export function meta() {
-  return [{ title: "Privacidad / Privacy" }];
+const TITLE = "Privacidad / Privacy";
+
+export function meta({ loaderData, matches }: Route.MetaArgs) {
+  const base = loaderData?.platform;
+  if (!base) return [{ title: TITLE }];
+  const { lang, messages } = matches[0].loaderData!;
+  return platformMeta({
+    base,
+    path: "/privacy",
+    title: `${TITLE} · ${base}`,
+    description: makeT(lang, messages)("privacy.platform.who.body", {
+      domain: base,
+    }),
+  });
 }
 
 export function loader({ request, context }: Route.LoaderArgs) {

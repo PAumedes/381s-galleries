@@ -34,6 +34,8 @@ describe("T7.12 PlatformHome", () => {
       "https://ana.shots.ar",
       "https://beto.shots.ar",
     ]);
+    // Studio pages stay out of search engines: do not send crawlers there.
+    for (const a of items) expect(a.getAttribute("rel")).toBe("nofollow");
     expect(items[0]!.textContent).toBe("Ana Fotos");
     expect(items[0]!.querySelector("img")!.getAttribute("src")).toBe(
       "/brand/studio-logo/ana?v=1",
@@ -67,6 +69,7 @@ describe("T7.12 PrivacyPage on the apex", () => {
     const text = container.textContent!;
     expect(text).toContain("shots.ar es una plataforma");
     expect(text).toContain("En la página de inicio");
+    expect(text).toContain("Google");
     expect(text).toContain("fotógrafo");
     expect(text).not.toContain("Esta aplicación la gestiona");
     // The host logs requests: say so, and never claim a visit goes unrecorded.
@@ -99,7 +102,7 @@ describe("T7.12 Ajustes card", () => {
     }) as HTMLInputElement;
     expect(box.checked).toBe(false);
     screen.getByText(
-      "Cualquiera que entre a shots.ar va a ver el nombre de tu estudio, tu logo y el enlace a tu página.",
+      "Cualquiera que entre a shots.ar va a ver el nombre de tu estudio, tu logo y el enlace a tu página. shots.ar aparece en Google y otros buscadores, así que tu nombre y tu logo también pueden aparecer ahí.",
     );
     expect(box.closest("form")!.getAttribute("method")).toBe("post");
   });
