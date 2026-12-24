@@ -27,6 +27,13 @@ export const studioOfLogoPath = (pathname: string): string | null => {
   return rest === "" || rest.includes("/") ? null : rest;
 };
 
+/**
+ * THE rule of who is listed, shared by the page and the logos: the ids of the
+ * studios that opted in (`?1` = the setting's key).
+ */
+const LISTED_IDS =
+  "SELECT tenant_id FROM settings WHERE key = ?1 AND value = '1'";
+
 const platformSettings = (env: Env) =>
   forPlatform(env, { crossTenantRead: ["settings"] });
 
@@ -48,7 +55,7 @@ export async function listedStudios(
       `SELECT t.id, t.subdomain, t.name, s.key, s.value
          FROM tenants t JOIN settings s ON s.tenant_id = t.id
         WHERE s.key IN (?1, ?2, ?3) AND t.id IN
-          (SELECT tenant_id FROM settings WHERE key = ?1 AND value = '1' LIMIT ?4)`,
+          (${LISTED_IDS} LIMIT ?4)`,
     )
     .bind(
       SETTINGS_KEYS.homeListed,
@@ -90,10 +97,9 @@ export async function serveStudioLogo(
   if (!label.ok || label.value !== subdomain) return genericNotFound();
   const studio = await platformSettings(env)
     .prepare(
-      `SELECT t.id FROM tenants t JOIN settings s ON s.tenant_id = t.id
-        WHERE t.subdomain = ?1 AND s.key = ?2 AND s.value = '1'`,
+      `SELECT id FROM tenants WHERE subdomain = ?2 AND id IN (${LISTED_IDS})`,
     )
-    .bind(subdomain, SETTINGS_KEYS.homeListed)
+    .bind(SETTINGS_KEYS.homeListed, subdomain)
     .first<{ id: string }>();
   if (!studio) return genericNotFound();
   const res = await serveLogo(request, "on-light", env, studio.id, {
