@@ -1,15 +1,18 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema } from "../../db";
 import { TENANT_1_ID } from "../constants";
 import {
+  getCookies,
+  hasSessionCookie,
   isSecure,
   pinFingerprint,
   readGallerySession,
   readVisitorIdentity,
   safeEqual,
+  sessionCookieName,
   type GallerySession,
 } from "./auth";
-import { clientUnlocked } from "./client-unlock";
+import { clientUnlocked, type PinClient } from "./client-unlock";
 import { hashIp } from "./crypto";
 import { assertTenantId } from "./tenant";
 import { forTenant } from "./tenant-db";
@@ -270,6 +273,39 @@ export async function openGallery(
       (await readVisitorIdentity(request, gallery.id, env, tenantId)),
     used: "client",
   };
+}
+
+/**
+ * For what belongs to a PIN client rather than to one album (its logo): true
+ * when this request entered the client PIN, or can open one of the client's
+ * albums by that album's own PIN.
+ */
+export async function unlockedForClient(
+  request: Request,
+  client: PinClient,
+  env: AccessEnv,
+  tenantId: string,
+): Promise<boolean> {
+  if (await clientUnlocked(request, client, env, tenantId)) return true;
+  if (!hasSessionCookie(request)) return false;
+  const rows = await forTenant(env, tenantId)
+    .db.select(accessSelect)
+    .from(schema.galleries)
+    .leftJoin(schema.clients, clientOfGallery(tenantId))
+    .where(
+      and(
+        inTenant(schema.galleries, tenantId),
+        eq(schema.galleries.clientId, client.id),
+        isNotNull(schema.galleries.pinHash),
+      ),
+    );
+  for (const row of rows) {
+    if (!getCookies(request, sessionCookieName(row.gallery.id)).length)
+      continue;
+    if (await openGallery(request, withClientPin(row), env, tenantId))
+      return true;
+  }
+  return false;
 }
 
 /**

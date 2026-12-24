@@ -301,6 +301,16 @@ describe("T6.61 admin: client logo section", () => {
     expect(within(sec).getByText(/PIN/)).toBeTruthy();
   });
 
+  it("with a client PIN there is no preview (the public URL would not load for the admin)", async () => {
+    admin({ hasPin: true, logoV: V });
+    const sec = await section();
+    expect(sec.querySelector("img")).toBeNull();
+    expect(within(sec).getByText("Logo en uso")).toBeTruthy();
+    expect(
+      within(sec).getByRole("button", { name: "Quitar logo" }),
+    ).toBeTruthy();
+  });
+
   it("shows the server feedback for the logo intent", async () => {
     admin(
       {},

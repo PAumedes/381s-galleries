@@ -1,4 +1,6 @@
+import { unlockedForClient, type AccessEnv } from "./access";
 import { ClientError } from "./clients";
+import { PRIVATE_NO_STORE } from "./http";
 import { LOGO_TYPES, validateLogo } from "./logo";
 import { logoNotFound, logoResponse } from "./logo-response";
 import type { LogoCheck, LogoType } from "./logo";
@@ -168,17 +170,20 @@ export async function purgeClientLogoObject(
 
 /** Private: a capability URL (needs the token), so no shared cache should keep it. */
 const CLIENT_LOGO_CACHE = "private, max-age=31536000, immutable";
+/** Behind a client PIN: nothing keeps it, so a changed PIN applies at once. */
+const GATED_LOGO_CACHE = PRIVATE_NO_STORE;
 
 /**
  * Public resource: GET /brand/client-logo/:client?v=<token>. The token must
  * equal the stored one: without it, with a stale one, or for any other slug
  * the answer is the same 404 (also for a slug of another tenant), so the route cannot be used to find out which
- * clients have a logo. A client PIN switches the route off for that client
- * (same 404), so a URL learned before the PIN was set stops working.
+ * clients have a logo. With a client PIN the URL also needs an unlocked visitor
+ * (`unlockedForClient`), else the same 404: a URL learned before the PIN was set
+ * stops working for a locked visitor.
  */
 export async function serveClientLogo(
   request: Request,
-  env: LogoEnv,
+  env: LogoEnv & AccessEnv,
   tenantId: string,
   slug: string | undefined,
 ): Promise<Response> {
@@ -194,10 +199,20 @@ export async function serveClientLogo(
   const asked = new URL(request.url).searchParams.getAll("v");
   if (
     !row?.logo_v ||
-    row.pin_hash !== null ||
     asked.length !== 1 ||
     asked[0] !== row.logo_v ||
     !(LOGO_TYPES as readonly string[]).includes(row.logo_type ?? "")
+  )
+    return logoNotFound();
+  const gated = row.pin_hash !== null;
+  if (
+    gated &&
+    !(await unlockedForClient(
+      request,
+      { id: row.id, pinHash: row.pin_hash! },
+      env,
+      tenantId,
+    ))
   )
     return logoNotFound();
   const logoV = row.logo_v;
@@ -207,5 +222,9 @@ export async function serveClientLogo(
     (o) => o.customMetadata?.v === logoV,
   );
   if (!obj) return logoNotFound();
-  return logoResponse(obj, row.logo_type as LogoType, CLIENT_LOGO_CACHE);
+  return logoResponse(
+    obj,
+    row.logo_type as LogoType,
+    gated ? GATED_LOGO_CACHE : CLIENT_LOGO_CACHE,
+  );
 }

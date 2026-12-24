@@ -64,10 +64,18 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+const SESSION_COOKIE_PREFIX = "g_";
+
 /** One cookie per gallery so unlocking one gallery never unlocks another. */
 export function sessionCookieName(galleryId: string): string {
-  return `g_${galleryId.replace(/[^A-Za-z0-9]/g, "")}`;
+  return `${SESSION_COOKIE_PREFIX}${galleryId.replace(/[^A-Za-z0-9]/g, "")}`;
 }
+
+/** True when the request carries any gallery session cookie (saves a lookup otherwise). */
+export const hasSessionCookie = (request: Request): boolean =>
+  (request.headers.get("Cookie") ?? "")
+    .split(";")
+    .some((part) => part.trim().startsWith(SESSION_COOKIE_PREFIX));
 
 /** All values for cookies with this name (a stale duplicate must not shadow a valid one). */
 export function getCookies(request: Request, name: string): string[] {

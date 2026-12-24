@@ -13,7 +13,8 @@ const BTN = "w-full sm:w-auto";
 
 /**
  * The client's one logo (T6.61): upload, replace, remove. The preview is the
- * public URL (white backing: the logo is meant for light backgrounds). The
+ * public URL (white backing: the logo is meant for light backgrounds), so there
+ * is none with a client PIN: that URL only answers unlocked visitors. The
  * file's type is decided by the server from its bytes, never by this form.
  */
 export function ClientLogoSection({
@@ -36,7 +37,7 @@ export function ClientLogoSection({
       <p className={`${WRAP} text-body`}>
         {logoV ? t("admin.clients.logo.active") : t("admin.clients.logo.none")}
       </p>
-      {logoV && (
+      {logoV && !hasPin && (
         <div className="border-grey-300 flex h-28 items-center justify-center border bg-white p-3">
           <img
             src={clientLogoPath(slug, logoV)}
