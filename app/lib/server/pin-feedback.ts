@@ -28,9 +28,6 @@ export function pinFeedback(
     case 404:
       return { error: t("unavailable.message"), attempt };
     case 400:
-      return {
-        error: t(`pin.wrong.${result.step}`, { n: attempt }),
-        attempt,
-      };
+      return { error: t("pin.wrong", { n: attempt }), attempt };
   }
 }

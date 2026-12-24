@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { hasWmSql } from "../../cover";
+import { isStoredPin, readablePin } from "../../pin-columns";
 import { forTenant } from "../../tenant-db";
 import { isExpired } from "../../time";
 import { galleryOf, inTenant } from "../scope";
@@ -55,6 +56,8 @@ export async function planClientChange(
     .where(and(inTenant(schema.clients, tenantId), eq(schema.clients.id, id)));
   if (!client)
     return { set: {}, note: "", error: t("admin.msg.clientUnknown") };
+  if (await samePin(env, tenantId, g, client))
+    return { set: {}, note: "", error: t("admin.msg.clientSamePin") };
   // Every client-derived column is guarded by the client still existing, so a
   // client deleted since the select above changes nothing (not even the copies).
   const exists = sql`EXISTS (SELECT 1 FROM clients WHERE id = ${id} AND tenant_id = ${tenantId})`;
@@ -97,6 +100,26 @@ export async function planClientChange(
   if (client.defaultMode === "proofing" && set.mode)
     note += await noWmWarning(env, tenantId, g.id, t);
   return { set, note, assignId: id };
+}
+
+/**
+ * True when the album's own PIN is also that client's (the album PIN would open
+ * all the client's albums). Compares a readable copy against the other row;
+ * false when neither PIN has one.
+ */
+async function samePin(
+  env: Env,
+  tenantId: string,
+  g: GalleryRow,
+  client: typeof schema.clients.$inferSelect,
+): Promise<boolean> {
+  if (!g.pinHash || !client.pinHash) return false;
+  const album = { tenantId, table: "galleries" as const, rowId: g.id };
+  const theirs = { tenantId, table: "clients" as const, rowId: client.id };
+  const own = await readablePin(env, album, g);
+  if (own !== null) return isStoredPin(env, own, theirs, client);
+  const other = await readablePin(env, theirs, client);
+  return other !== null && isStoredPin(env, other, album, g);
 }
 
 /** True when the album ended up in client `id` (false: the client vanished). */

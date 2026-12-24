@@ -9,6 +9,7 @@ import {
   requireVisitor,
   type AccessRow,
   type GalleryRow,
+  type PinUsed,
   type VisitorRow,
 } from "./access";
 import { newId, signToken } from "./crypto";
@@ -54,6 +55,8 @@ async function readJson(
 
 interface Gate {
   g: AccessRow;
+  /** Which PIN let the visitor in: download links are bound to it. */
+  used: PinUsed;
   visitor: VisitorRow;
   cookie?: string;
   variant: DlVariant;
@@ -83,7 +86,7 @@ async function gate(
     tenantId,
   );
   if (!open) return notFound();
-  const { g, session } = open;
+  const { g, session, used } = open;
   if (g.mode === "proofing") return reply({ error: "proofing" }, 403);
   const body = await readJson(request);
   if (!body || !isVariant(body.variant)) return bad();
@@ -97,14 +100,22 @@ async function gate(
   if (opts.bulk(body) && !g.allowBulk)
     return reply({ error: "bulk_disabled" }, 403);
   if (!opts.valid(body)) return bad();
-  return finishGate(request, env, tenantId, g, vg.visitor, variant, body);
+  return finishGate(
+    request,
+    env,
+    tenantId,
+    { g, used },
+    vg.visitor,
+    variant,
+    body,
+  );
 }
 
 async function finishGate(
   request: Request,
   env: DlEnv,
   tenantId: string,
-  g: AccessRow,
+  { g, used }: Pick<Gate, "g" | "used">,
   visitor: VisitorRow | null,
   variant: DlVariant,
   body: Record<string, unknown>,
@@ -128,7 +139,7 @@ async function finishGate(
     visitor = anon.visitor;
     cookie = anon.cookie;
   }
-  return { g, visitor, cookie, variant, body };
+  return { g, used, visitor, cookie, variant, body };
 }
 
 function parseIds(ids: unknown): string[] | null {
@@ -245,7 +256,7 @@ export async function handleDownloadTokens(
     valid: (b) => parseIds(b.photoIds) !== null,
   });
   if (r instanceof Response) return r;
-  const { g, visitor, cookie, variant, body } = r;
+  const { g, used, visitor, cookie, variant, body } = r;
 
   const photoIds = parseIds(body.photoIds) as string[];
 
@@ -260,7 +271,7 @@ export async function handleDownloadTokens(
     g,
     visitor,
     variant,
-    pf: await accessFingerprint(env, tenantId, g),
+    pf: await accessFingerprint(env, tenantId, g, used),
     bulkTag: bulkId ?? (photoIds.length > 1 ? "multi" : undefined),
   };
   const tokens: Awaited<ReturnType<typeof issueToken>>[] = [];

@@ -1,4 +1,4 @@
-import { hashPin } from "./crypto";
+import { hashPin, verifyPin } from "./crypto";
 import { openPinCopy, sealPinCopy, type PinCopyRef } from "./token-crypto";
 
 type PinRow = Omit<PinCopyRef, "pinHash">;
@@ -42,4 +42,39 @@ export async function readablePin(
   return openPinCopy(pinEnc, env.TOKEN_KEY, { ...row, pinHash }).catch(
     () => null,
   );
+}
+
+/**
+ * Whether `pin` is the PIN stored in this row: by its readable copy (cheap),
+ * else one PBKDF2 verification. False when the row has no PIN.
+ */
+export async function isStoredPin(
+  env: Env,
+  pin: string,
+  row: PinRow,
+  stored: { pinHash: string | null; pinEnc: string | null },
+): Promise<boolean> {
+  if (!stored.pinHash) return false;
+  const copy = await readablePin(env, row, stored);
+  return copy === null ? verifyPin(pin, stored.pinHash) : copy === pin;
+}
+
+/**
+ * The first of `rows` whose readable copy is `pin`, else undefined. Copies
+ * only, never a PBKDF2: a row without one does not match.
+ */
+export async function firstWithPin<
+  R extends { id: string; pinHash: string | null; pinEnc: string | null },
+>(
+  env: Env,
+  tenantId: string,
+  table: PinRow["table"],
+  rows: R[],
+  pin: string,
+): Promise<R | undefined> {
+  for (const stored of rows) {
+    const row = { tenantId, table, rowId: stored.id };
+    if ((await readablePin(env, row, stored)) === pin) return stored;
+  }
+  return undefined;
 }

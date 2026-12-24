@@ -41,7 +41,6 @@ const router = createMemoryRouter([
       return (
         <PinScreen
           title="Boda"
-          step="client"
           error={actionData?.error}
           attempt={actionData?.attempt}
         />

@@ -117,14 +117,14 @@ export const enAdmin = {
   "admin.edit.pin.active": "PIN active",
   "admin.edit.pin.none": "No PIN",
   "admin.edit.pin.note":
-    "Changing or removing the PIN signs clients out and voids download links that were already issued.",
+    "Changing or removing this PIN signs out and voids the download links of those who used it.",
   "admin.edit.pin.new": "New PIN",
   "admin.edit.pin.hint": "6 to 32 characters.",
   "admin.edit.pin.change": "Change PIN",
   "admin.edit.pin.save": "Save PIN",
   "admin.edit.pin.remove": "Remove PIN",
   "admin.edit.pin.fromClient":
-    "This album is also protected by its client's PIN: visitors are asked for it even without an album PIN.",
+    "Its client's PIN also opens this album. An album PIN opens only this album.",
   "admin.edit.pin.fromClientLink": "Manage the client PIN",
   "admin.edit.home.label": "Show on the home page",
   "admin.edit.home.hintPin": "Not available: the gallery has a PIN.",
@@ -434,13 +434,19 @@ export const enAdmin = {
   "admin.msg.pinRemoved":
     "PIN removed. Download links sent earlier stop working.",
   "admin.msg.pinRemovedClient":
-    "Album PIN removed, but its client's PIN still applies: visitors are still asked for it. Remove it on the client page. Download links sent earlier stop working.",
+    "Album PIN removed, but its client's PIN still applies: visitors are still asked for it. Remove it on the client page. Download links obtained with the album PIN stop working.",
   "admin.msg.pinRemovedOpen":
     "PIN removed. The gallery is open to anyone with the link and download links sent earlier stop working.",
+  "admin.msg.pinSameAsClient":
+    "That is the client's PIN. Use another one for this album.",
+  "admin.msg.clientSamePin":
+    "This album has the same PIN as that client. Change or remove the album PIN first.",
+  "admin.msg.pinAlsoClient":
+    "Note: the client {client} uses the same PIN. It was saved anyway.",
   "admin.msg.pinCheck": "Check the PIN.",
   "admin.msg.pinLength": "The PIN must be {min} to {max} characters.",
   "admin.msg.pinSaved":
-    "PIN saved. People who had already unlocked must enter the new PIN again and download links sent earlier stop working.",
+    "PIN saved. People who had got in with the old one, or with none, must enter the new PIN again. For them, download links sent earlier stop working.",
   "admin.msg.coverAuto": "Automatic cover (first photo).",
   "admin.msg.coverNoPreview":
     "That photo is TIFF only and has no preview: it cannot be the cover",
@@ -716,7 +722,7 @@ export const enAdmin = {
   "admin.clients.pin.active": "PIN active",
   "admin.clients.pin.none": "No PIN",
   "admin.clients.pin.note":
-    "With a PIN, whoever enters it once opens every album of this client. Albums with their own PIN still ask for it, after the client PIN. The client page keeps listing its albums, without covers. Changing or removing the PIN signs visitors out and voids download links that were already issued.",
+    "This PIN opens every album of this client, including those with their own PIN (that one opens only its album). The client page keeps listing its albums, without covers. Changing or removing the PIN signs out and voids the download links of those who used it.",
   "admin.clients.pin.new": "New PIN",
   "admin.clients.pin.hint": "6 to 32 characters.",
   "admin.clients.pin.save": "Save PIN",
@@ -747,10 +753,12 @@ export const enAdmin = {
     "Another upload changed the logo at the same time. Try again.",
   "admin.clients.msg.logoRemoved":
     "Client logo removed. The studio logo is used.",
+  "admin.clients.msg.pinSameAsAlbum":
+    "The album {title} already uses that PIN. Use another one.",
   "admin.clients.msg.pinSaved":
-    "Client PIN saved. People who had already unlocked must enter the new PIN again and download links sent earlier stop working.",
+    "Client PIN saved. People who had got in with the old one, or with none, must enter the new PIN again. For them, download links sent earlier stop working.",
   "admin.clients.msg.pinRemoved":
-    "Client PIN removed. The client's albums without their own PIN are open to anyone with the link and download links sent earlier stop working.",
+    "Client PIN removed. The client's albums without their own PIN are open to anyone with the link. For those who got in without an album PIN, download links sent earlier stop working.",
   "admin.clients.msg.deleted":
     "Client deleted. Its albums still exist, without a client.",
   "admin.clients.msg.slugTaken":

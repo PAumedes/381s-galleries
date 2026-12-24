@@ -82,27 +82,23 @@ export function getCookies(request: Request, name: string): string[] {
   return out;
 }
 
-/**
- * `gallery` is the current DB row (id + pin_hash): a stale PIN fingerprint is
- * rejected, and so is a cookie minted for another tenant (`tenantId` is the
- * request's).
- */
-export async function readGallerySession(
+/** The claims of this gallery's cookie that pass `accept`, for the request's tenant. */
+async function findSession(
   request: Request,
-  gallery: { id: string; pinHash: string | null },
+  galleryId: string,
   env: SessionEnv,
   tenantId: string,
+  accept: (pf: string) => boolean,
 ): Promise<GallerySession | null> {
-  const pf = await pinFingerprint(gallery.pinHash, env);
-  for (const raw of getCookies(request, sessionCookieName(gallery.id))) {
+  for (const raw of getCookies(request, sessionCookieName(galleryId))) {
     const s = await verifyToken<GallerySession>(raw, env.SESSION_SECRET);
     if (
       !s ||
-      s.galleryId !== gallery.id ||
+      s.galleryId !== galleryId ||
       !boundToTenant(s.t, tenantId) ||
       typeof s.unlocked !== "boolean" ||
       typeof s.pf !== "string" ||
-      !safeEqual(s.pf, pf)
+      !accept(s.pf)
     ) {
       continue;
     }
@@ -115,6 +111,38 @@ export async function readGallerySession(
     };
   }
   return null;
+}
+
+/**
+ * `gallery` is the current DB row (id + pin_hash): a stale PIN fingerprint is
+ * rejected, and so is a cookie minted for another tenant (`tenantId` is the
+ * request's).
+ */
+export async function readGallerySession(
+  request: Request,
+  gallery: { id: string; pinHash: string | null },
+  env: SessionEnv,
+  tenantId: string,
+): Promise<GallerySession | null> {
+  const pf = await pinFingerprint(gallery.pinHash, env);
+  return findSession(request, gallery.id, env, tenantId, (got) =>
+    safeEqual(got, pf),
+  );
+}
+
+/**
+ * Who this visitor is (id, view logged) from a cookie whatever album PIN it
+ * was made under, never `unlocked`. Only for a request that already has access
+ * by the client PIN, so a change of the album PIN does not lose its favorites.
+ */
+export async function readVisitorIdentity(
+  request: Request,
+  galleryId: string,
+  env: SessionEnv,
+  tenantId: string,
+): Promise<GallerySession | null> {
+  const s = await findSession(request, galleryId, env, tenantId, () => true);
+  return s && { ...s, unlocked: false };
 }
 
 /** Returns a Set-Cookie header value. Pass `secure: false` only in local dev. */

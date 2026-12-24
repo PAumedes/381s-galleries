@@ -101,7 +101,13 @@ export async function recordView(
         });
       }
     }
-    return await updateSession(request, g, { viewed: true }, env, tenantId);
+    return await updateSession(
+      request,
+      g,
+      { viewed: true, visitorId: session?.visitorId },
+      env,
+      tenantId,
+    );
   } catch (err) {
     console.error("gallery view logging failed", err);
     return undefined;

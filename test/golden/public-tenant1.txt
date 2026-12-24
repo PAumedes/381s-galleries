@@ -99,7 +99,6 @@
       "slug": "privada",
       "title": "Privada A",
       "palette": "claro",
-      "step": "album",
       "origin": "https://gallery.381studios.ar"
     }
   },
@@ -118,7 +117,6 @@
       "slug": "boveda",
       "title": "Boveda A",
       "palette": "claro",
-      "step": "client",
       "origin": "https://gallery.381studios.ar",
       "clientSlug": "vault"
     }
@@ -520,7 +518,7 @@
     },
     "cookies": [],
     "body": {
-      "error": "PIN de la galería incorrecto (intento 1)",
+      "error": "PIN incorrecto (intento 1)",
       "attempt": 1
     }
   },

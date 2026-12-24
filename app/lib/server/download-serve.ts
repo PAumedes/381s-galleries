@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { photoVisible, schema } from "../../db";
 import {
-  accessFingerprint,
   accessSelect,
   clientIpHash,
   clientOfGallery,
+  fingerprintCurrent,
   isAvailable,
   withClientPin,
 } from "./access";
@@ -166,7 +166,7 @@ async function loadDownloadTarget(
   const { photo } = row;
   const gallery = withClientPin(row);
   if (!isAvailable(gallery)) return null;
-  if (claims.pf !== (await accessFingerprint(env, tenantId, gallery)))
+  if (!(await fingerprintCurrent(env, tenantId, gallery, claims.pf)))
     return null;
   if (!variantAllowed(gallery, claims.v)) return null;
   if (claims.b && !gallery.allowBulk) return null;

@@ -322,7 +322,7 @@ describe("T6.54 (5) PIN albums: the unlock without JS (POST + 303 + GET) keeps t
 
   it("client PIN: the gate of a PIN client reached from its page carries the link and the cookie", async () => {
     const gate = await load("pc", "pcalb", { referer: `${ORIGIN}/pc` });
-    expect(gate.data).toMatchObject({ state: "locked", step: "client" });
+    expect(gate.data).toMatchObject({ state: "locked" });
     expect(link(gate.data)?.name).toBe("PIN Client");
     expect(backCookies(gate.cookies)).toHaveLength(1);
   });

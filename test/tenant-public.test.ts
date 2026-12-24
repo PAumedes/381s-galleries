@@ -19,10 +19,8 @@ import {
 import { boundToTenant } from "../app/lib/server/tenant";
 import { hashPin, signToken, verifyToken } from "../app/lib/server/crypto";
 import {
-  clientGateClosed,
   findGallery,
   openGallery,
-  pinStep,
   requireVisitor,
 } from "../app/lib/server/access";
 import { approvalsField } from "../app/lib/server/approvals-list";
@@ -554,7 +552,7 @@ describe("T7.2e PIN gates, cookies and tokens", () => {
     expect(await clientUnlocked(req, client, e, T2)).toBe(false);
   });
 
-  it("the client PIN gate is closed on B with A's unlock, and the step is the client's", async () => {
+  it("A's client unlock opens nothing on B", async () => {
     const gA = (await findGallery(e, T1, "boveda"))!;
     const gB = (await findGallery(e, T2, "boveda"))!;
     const set = await clientUnlockCookie(
@@ -564,10 +562,9 @@ describe("T7.2e PIN gates, cookies and tokens", () => {
       { secure: true },
     );
     const req = browser("/", { headers: { Cookie: cookieHeader([set]) } });
-    expect(await clientGateClosed(req, gA, e, T1)).toBe(false);
-    expect(await clientGateClosed(req, gA, e, T2)).toBe(true);
-    expect((await pinStep(req, gA, e, T2)).step).toBe("client");
-    expect(await clientGateClosed(req, gB, e, T2)).toBe(true);
+    expect(await openGallery(req, gA, e, T1)).not.toBeNull();
+    expect(await openGallery(req, gA, e, T2)).toBeNull();
+    expect(await openGallery(req, gB, e, T2)).toBeNull();
   });
 
   it("B's client PIN unlocks B only: POST on both hosts", async () => {
@@ -609,7 +606,6 @@ describe("T7.2e PIN gates, cookies and tokens", () => {
       e,
     );
     expect((onA as unknown as Loaded).data.state).toBe("locked");
-    expect((onA as unknown as Loaded).data.step).toBe("client");
   });
 
   it("the back-to-client cookie is bound to the tenant", async () => {
@@ -1184,10 +1180,9 @@ describe("T7.2e every cookie B's host mints names tenant B and works on B", () =
     expect(payload).toMatchObject({ t: T2, galleryId: B.privada });
   });
 
-  it("client unlock then album PIN on B: the page asks for the album's PIN, and it unlocks", async () => {
-    const albumPin = await hashPin("3333");
+  it("an own-PIN album on B opens with B's client PIN or with its own", async () => {
     await env.DB.prepare("UPDATE galleries SET pin_hash = ?1 WHERE id = ?2")
-      .bind(albumPin, B.boveda)
+      .bind(await hashPin("3333"), B.boveda)
       .run();
     const client = (await env.DB.prepare(
       "SELECT pin_hash FROM clients WHERE id = ?1",
@@ -1200,26 +1195,23 @@ describe("T7.2e every cookie B's host mints names tenant B and works on B", () =
       T2,
       { secure: true },
     );
-    const cookie = cookieHeader([unlock]);
     const page = await galleryLoader(
       {
-        request: browser("/vault/boveda", { headers: { Cookie: cookie } }),
+        request: browser("/vault/boveda", {
+          headers: { Cookie: cookieHeader([unlock]) },
+        }),
         context: ctxOf(T2),
       } as never,
       { client: "vault", album: "boveda" },
       e,
     );
-    expect((page as unknown as Loaded).data).toMatchObject({
-      state: "locked",
-      step: "album",
-      clientAccepted: true,
-    });
+    expect((page as unknown as Loaded).data.state).toBe("open");
     const post = (pin: string) =>
       galleryAction(
         {
           request: new Request("https://gallery.381studios.ar/vault/boveda", {
             method: "POST",
-            headers: { "CF-Connecting-IP": "203.0.113.81", Cookie: cookie },
+            headers: { "CF-Connecting-IP": "203.0.113.81" },
             body: new URLSearchParams({ pin }),
           }),
           context: ctxOf(T2),

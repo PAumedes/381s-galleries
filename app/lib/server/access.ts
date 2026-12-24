@@ -5,6 +5,8 @@ import {
   isSecure,
   pinFingerprint,
   readGallerySession,
+  readVisitorIdentity,
+  safeEqual,
   type GallerySession,
 } from "./auth";
 import { clientUnlocked } from "./client-unlock";
@@ -81,29 +83,48 @@ export async function findGallery(
   return row && withClientPin(row);
 }
 
+/** Which PIN let a visitor in (an open album counts as "album"). */
+export type PinUsed = "client" | "album";
+
 /**
- * Fingerprint of everything that gates this album, for download tokens: the
- * album's PIN hash, plus the client's when it has one, so changing either one
- * voids tokens already issued. The client's PIN epoch (bumped on every set /
- * change / remove) keeps links issued before a PIN dead after the PIN is
- * removed. The tenant is part of it (T7.2f) for every tenant but #1, whose
- * value stays the one minted before tenants existed, so those links keep working.
+ * Fingerprint for download tokens, of the PIN that let the visitor in, so a
+ * link dies when THAT PIN changes or goes and ignores the other one.
+ * "client": the client's hash and PIN epoch. "album": the album's own hash, or,
+ * without one, whatever the client has (so a client PIN set later voids open
+ * links, and removing it does not revive them: the epoch only goes up). The
+ * tenant is part of it (T7.2f) for every tenant but #1, whose value stays the
+ * one minted before tenants existed.
  */
 export function accessFingerprint(
   env: AccessEnv,
   tenantId: string,
   g: AccessRow,
+  used: PinUsed = "album",
 ): Promise<string> {
   assertTenantId(tenantId);
   const epoch = g.clientPinEpoch ?? 0;
-  const base =
+  const own = used === "album" ? g.pinHash : null;
+  const clientPart =
     (g.clientPinHash ?? null) === null && epoch === 0
-      ? g.pinHash
-      : `${g.pinHash ?? ""}|client|${g.clientPinHash ?? ""}|${epoch}`;
+      ? null
+      : `|client|${g.clientPinHash ?? ""}|${epoch}`;
+  const base = own ?? clientPart;
   return pinFingerprint(
     tenantId === TENANT_1_ID ? base : `tenant:${tenantId}|${base ?? "-"}`,
     env,
   );
+}
+
+/** True when `pf` is the current fingerprint of either way into this album. */
+export async function fingerprintCurrent(
+  env: AccessEnv,
+  tenantId: string,
+  g: AccessRow,
+  pf: string,
+): Promise<boolean> {
+  if (safeEqual(pf, await accessFingerprint(env, tenantId, g))) return true;
+  if (!g.clientPinHash) return false;
+  return safeEqual(pf, await accessFingerprint(env, tenantId, g, "client"));
 }
 
 /** True when the album asks for any PIN: its own or its client's. */
@@ -196,68 +217,59 @@ export async function clientIpHash(
   );
 }
 
-/**
- * True when the album's client has a PIN that this request has not entered.
- * Checked first: the client PIN comes before the album's own PIN (T6.52).
- */
-export async function clientGateClosed(
+/** True when the album's client has a PIN and this request has entered it. */
+async function enteredClientPin(
   request: Request,
   gallery: AccessRow,
   env: AccessEnv,
   tenantId: string,
 ): Promise<boolean> {
   if (!gallery.clientId || !gallery.clientPinHash) return false;
-  return !(await clientUnlocked(
+  return clientUnlocked(
     request,
     { id: gallery.clientId, pinHash: gallery.clientPinHash },
     env,
     tenantId,
-  ));
-}
-
-/** Which PIN the gate asks for now: the client's first, then the album's own. */
-export type PinStep = "client" | "album";
-
-/**
- * The step of a gate that is closed (T6.54): "client" until the client PIN was
- * entered; then "album", flagged `clientAccepted` when a client PIN was part
- * of the way here, so the page can say the first step went through.
- */
-export async function pinStep(
-  request: Request,
-  gallery: AccessRow,
-  env: AccessEnv,
-  tenantId: string,
-): Promise<{ step: PinStep; clientAccepted?: true }> {
-  if (await clientGateClosed(request, gallery, env, tenantId))
-    return { step: "client" };
-  return gallery.clientPinHash
-    ? { step: "album", clientAccepted: true }
-    : { step: "album" };
+  );
 }
 
 /**
- * The gate every client route shares: the gallery is available, the client PIN
- * (when its client has one) was entered, and, when the album has its own PIN,
- * this request holds a matching unlocked session. Otherwise null. A row of
- * another tenant than the request's is never open, whatever the cookies say.
+ * The gate every client route shares: the gallery is available and, when any
+ * PIN protects it, this request entered the client PIN (opens every album of
+ * the client) or this album's own PIN (opens only this album). Otherwise null.
+ * A row of another tenant than the request's is never open, whatever the
+ * cookies say.
  */
 export async function openGallery(
   request: Request,
   gallery: AccessRow | undefined,
   env: AccessEnv,
   tenantId: string,
-): Promise<{ g: AccessRow; session: GallerySession | null } | null> {
+): Promise<{
+  g: AccessRow;
+  session: GallerySession | null;
+  used: PinUsed;
+} | null> {
   if (!isAvailable(gallery) || gallery.tenantId !== tenantId) return null;
-  if (await clientGateClosed(request, gallery, env, tenantId)) return null;
+  const byClient = await enteredClientPin(request, gallery, env, tenantId);
   const session = await readGallerySession(
     request,
     { id: gallery.id, pinHash: gallery.pinHash },
     env,
     tenantId,
   );
-  if (gallery.pinHash && !session?.unlocked) return null;
-  return { g: gallery, session };
+  // An "unlocked" session of an album without own PIN proves nothing.
+  const byAlbum = gallery.pinHash !== null && !!session?.unlocked;
+  if (isPinned(gallery) && !byClient && !byAlbum) return null;
+  // With both PINs held, links stay bound to the album's own.
+  if (byAlbum || !byClient) return { g: gallery, session, used: "album" };
+  return {
+    g: gallery,
+    session:
+      session ??
+      (await readVisitorIdentity(request, gallery.id, env, tenantId)),
+    used: "client",
+  };
 }
 
 /**

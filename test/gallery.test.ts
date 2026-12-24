@@ -132,7 +132,6 @@ describe("loadGallery: states", () => {
       slug: "boda-ana",
       title: "Boda Ana",
       palette: "claro",
-      step: "album",
     });
     expect(r.setCookie).toBeUndefined();
     expect(await db.select().from(schema.galleryViews)).toHaveLength(0);
@@ -431,9 +430,12 @@ describe("unlockGallery", () => {
     await unlockGallery(post("bad"), "boda-ana", env, TENANT_1_ID);
     await unlockGallery(post("1234"), "boda-ana", env, TENANT_1_ID);
     const rows = await db.select().from(schema.rateLimits);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.key.startsWith("pinG:")).toBe(true);
-    expect(rows[0]?.count).toBe(1);
+    // The album's budget and the client stand-in, same cost whatever exists.
+    expect(rows).toHaveLength(2);
+    for (const r of rows) {
+      expect(r.key.startsWith("pinG:")).toBe(true);
+      expect(r.count).toBe(1);
+    }
   });
 
   it("rejects cross-site requests with 403 and does not count them", async () => {

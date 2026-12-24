@@ -1081,7 +1081,7 @@ describe("PIN section under a client PIN", () => {
   it("points to the client PIN, with a link to the client page", async () => {
     show({ gallery: pinned });
     await ready();
-    const note = screen.getByText(/protegido por el PIN de su cliente/);
+    const note = screen.getByText(/PIN de su cliente también abre/);
     const link = within(note.closest("p")!).getByRole("link");
     expect(link.getAttribute("href")).toBe("/admin/clients/acme");
   });
@@ -1089,7 +1089,7 @@ describe("PIN section under a client PIN", () => {
   it("says it in English too", async () => {
     show({ gallery: pinned, lang: "en" });
     await ready();
-    expect(screen.getByText(/protected by its client's PIN/)).toBeTruthy();
+    expect(screen.getByText(/client's PIN also opens/)).toBeTruthy();
   });
 
   it("shows no note without a client PIN, nor for an album nobody can reach", async () => {

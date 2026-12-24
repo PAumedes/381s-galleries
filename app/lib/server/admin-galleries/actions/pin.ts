@@ -3,7 +3,8 @@ import { isExpired } from "../../time";
 import { schema } from "../../../../db";
 import type { TFunction } from "../../../../i18n/t";
 import { PIN_MAX, PIN_MIN } from "../../../pin-rules";
-import { NO_PIN, pinColumns } from "../../pin-columns";
+import { withSharedPinWarning } from "../../pin-clash";
+import { isStoredPin, NO_PIN, pinColumns } from "../../pin-columns";
 import { forTenant } from "../../tenant-db";
 import { galleryOf, inTenant } from "../scope";
 import { CONTROL_RE, done, fail, str } from "./shared";
@@ -55,6 +56,23 @@ const REMOVED_MESSAGE = {
   closed: "admin.msg.pinRemoved",
 } as const;
 
+/** True when `pin` is the PIN of the album's client. */
+async function isClientPin(
+  env: Env,
+  tenantId: string,
+  clientId: string | null,
+  pin: string,
+): Promise<boolean> {
+  if (!clientId) return false;
+  const c = schema.clients;
+  const [client] = await forTenant(env, tenantId)
+    .db.select({ pinHash: c.pinHash, pinEnc: c.pinEnc })
+    .from(c)
+    .where(and(inTenant(c, tenantId), eq(c.id, clientId)));
+  const row = { tenantId, table: "clients" as const, rowId: clientId };
+  return !!client && isStoredPin(env, pin, row, client);
+}
+
 export async function savePin(
   env: Env,
   tenantId: string,
@@ -79,6 +97,11 @@ export async function savePin(
     return fail(intent, t("admin.msg.pinCheck"), {
       pin: t("admin.msg.pinLength", { min: PIN_MIN, max: PIN_MAX }),
     });
+  // Either PIN unlocks: the client's PIN here would open all its albums.
+  if (await isClientPin(env, tenantId, g.clientId, pin))
+    return fail(intent, t("admin.msg.pinCheck"), {
+      pin: t("admin.msg.pinSameAsClient"),
+    });
   const columns = await pinColumns(
     env,
     { tenantId, table: "galleries", rowId: g.id },
@@ -89,5 +112,9 @@ export async function savePin(
     .update(schema.galleries)
     .set({ ...columns, showOnHome: false })
     .where(galleryOf(tenantId, g.id));
-  return done(intent, t("admin.msg.pinSaved"));
+  const saved = t("admin.msg.pinSaved");
+  return done(
+    intent,
+    await withSharedPinWarning(env, tenantId, pin, g.clientId, t, saved),
+  );
 }

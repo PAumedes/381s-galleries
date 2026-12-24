@@ -306,12 +306,12 @@ export const enHelp = {
   "admin.help.access-pin-change.q": "What happens if I change or remove a PIN?",
   "admin.help.access-pin-change.k": "change remove pin password session",
   "admin.help.access-pin-change.a":
-    "People who were already in must type the new PIN. Download links you already sent stop working. With {pinRemove}, the gallery is open to anyone with the link.",
+    "People who got in with that PIN must type the new one, and their download links stop working. With {pinRemove}, the gallery is open to anyone with the link, unless its client has a PIN.",
   "admin.help.access-pin-client.q":
     "How do I put a PIN on all of a client's galleries?",
   "admin.help.access-pin-client.k": "client pin password all galleries",
   "admin.help.access-pin-client.a":
-    "Whoever types that PIN once opens all the client's galleries. If one has its own PIN, it still asks for it, after. Also, those galleries stop showing on the home page.",
+    "That PIN opens all the client's galleries, including those with their own PIN. An own PIN opens only its gallery. Also, the client's galleries stop showing on the home page.",
   "admin.help.access-pin-client.s1": "Go to {clients} and open the client.",
   "admin.help.access-pin-client.s2": "In {clientPin}, type the PIN.",
   "admin.help.access-pin-client.s3": "Tap {pinSave}.",
@@ -485,7 +485,7 @@ export const enHelp = {
   "admin.help.trouble-pin.q": "The client says the PIN does not work",
   "admin.help.trouble-pin.k": "pin password not working code error",
   "admin.help.trouble-pin.a":
-    "Ask them to type it exactly as you saved it. If both the client and the gallery have a PIN, they must type both, one after the other. After {pinMaxAttempts} wrong tries they must wait a few minutes. If you changed it recently, they must use the new one.",
+    "Ask them to type it exactly as you saved it. Either one works: the gallery PIN or its client's. After {pinMaxAttempts} wrong tries they must wait a few minutes. If you changed it recently, they must use the new one.",
   "admin.help.trouble-download.q": "The client cannot download",
   "admin.help.trouble-download.k": "download cannot download blocked error",
   "admin.help.trouble-download.s1":

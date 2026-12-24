@@ -291,7 +291,10 @@ describe("T7.2f the access fingerprint takes the tenant into account", () => {
       await pinFingerprint("h", env),
     );
     expect(await accessFingerprint(env, T1, rowC())).toBe(
-      await pinFingerprint("h|client|c|2", env),
+      await pinFingerprint("h", env),
+    );
+    expect(await accessFingerprint(env, T1, rowC(), "client")).toBe(
+      await pinFingerprint("|client|c|2", env),
     );
   });
 

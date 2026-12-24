@@ -322,12 +322,12 @@ export const esHelp = {
   "admin.help.access-pin-change.q": "¿Qué pasa si cambio o quito un PIN?",
   "admin.help.access-pin-change.k": "cambiar quitar pin contraseña sesión",
   "admin.help.access-pin-change.a":
-    "Quien ya había entrado tiene que escribir el PIN nuevo. Los enlaces de descarga que ya enviaste dejan de funcionar. Con {pinRemove}, la galería queda abierta para cualquiera que tenga el enlace.",
+    "Quien había entrado con ese PIN tiene que escribir el nuevo, y sus enlaces de descarga dejan de funcionar. Con {pinRemove}, la galería queda abierta para quien tenga el enlace, salvo que su cliente tenga PIN.",
   "admin.help.access-pin-client.q":
     "¿Cómo pongo un PIN a todas las galerías de un cliente?",
   "admin.help.access-pin-client.k": "pin cliente contraseña todas las galerías",
   "admin.help.access-pin-client.a":
-    "Quien escribe ese PIN una vez abre todas las galerías del cliente. Si una tiene su propio PIN, lo pide igual, después. Además, esas galerías dejan de salir en la página de inicio.",
+    "Ese PIN abre todas las galerías del cliente, también las que tienen PIN propio. El PIN propio abre solo su galería. Además, las galerías del cliente dejan de salir en la página de inicio.",
   "admin.help.access-pin-client.s1": "Entrá en {clients} y abrí el cliente.",
   "admin.help.access-pin-client.s2": "En {clientPin}, escribí el PIN.",
   "admin.help.access-pin-client.s3": "Tocá {pinSave}.",
@@ -509,7 +509,7 @@ export const esHelp = {
   "admin.help.trouble-pin.q": "El cliente dice que el PIN no funciona",
   "admin.help.trouble-pin.k": "pin contraseña no funciona clave error",
   "admin.help.trouble-pin.a":
-    "Pedile que lo escriba tal cual lo guardaste. Si el cliente y la galería tienen PIN, hay que escribir los dos, uno después del otro. Después de {pinMaxAttempts} intentos fallidos tiene que esperar unos minutos. Si lo cambiaste hace poco, tiene que usar el nuevo.",
+    "Pedile que lo escriba tal cual lo guardaste. Sirve cualquiera de los dos: el PIN de la galería o el de su cliente. Después de {pinMaxAttempts} intentos fallidos tiene que esperar unos minutos. Si lo cambiaste hace poco, tiene que usar el nuevo.",
   "admin.help.trouble-download.q": "El cliente no puede descargar",
   "admin.help.trouble-download.k":
     "descargar no puede descargas bloqueado error",

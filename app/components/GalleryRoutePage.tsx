@@ -71,8 +71,6 @@ export function GalleryRoutePage({
         <PinScreen
           title={loaderData.title}
           palette={loaderData.palette}
-          step={loaderData.step}
-          clientAccepted={loaderData.clientAccepted}
           error={actionData?.error}
           attempt={actionData?.attempt}
         />
