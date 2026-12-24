@@ -174,6 +174,34 @@ const CLIENT_LOGO_CACHE = "private, max-age=31536000, immutable";
 const GATED_LOGO_CACHE = PRIVATE_NO_STORE;
 
 /**
+ * The client whose logo this URL names (right slug, exact current version, a
+ * known type), or null. The slug is looked up in the tenant of the Host only: a
+ * slug of another tenant is a missing slug.
+ */
+async function findServableRow(
+  request: Request,
+  env: Pick<Env, "DB">,
+  tenantId: string,
+  slug: string,
+) {
+  const row = await forTenant(env, tenantId)
+    .prepare(
+      "SELECT id, logo_type, logo_v, pin_hash FROM clients WHERE tenant_id = ?2 AND slug = ?1 COLLATE NOCASE",
+    )
+    .bind(slug, tenantId)
+    .first<{ id: string; pin_hash: string | null } & Pointer>();
+  const asked = new URL(request.url).searchParams.getAll("v");
+  if (
+    !row?.logo_v ||
+    asked.length !== 1 ||
+    asked[0] !== row.logo_v ||
+    !(LOGO_TYPES as readonly string[]).includes(row.logo_type ?? "")
+  )
+    return null;
+  return { ...row, logo_v: row.logo_v, logo_type: row.logo_type as LogoType };
+}
+
+/**
  * Public resource: GET /brand/client-logo/:client?v=<token>. The token must
  * equal the stored one: without it, with a stale one, or for any other slug
  * the answer is the same 404 (also for a slug of another tenant), so the route cannot be used to find out which
@@ -188,22 +216,8 @@ export async function serveClientLogo(
   slug: string | undefined,
 ): Promise<Response> {
   if (!slug || !isAllowedSlug(slug.toLowerCase())) return logoNotFound();
-  // The slug is looked up in the tenant of the Host only: a slug of another
-  // tenant is a missing slug (the same 404).
-  const row = await forTenant(env, tenantId)
-    .prepare(
-      "SELECT id, logo_type, logo_v, pin_hash FROM clients WHERE tenant_id = ?2 AND slug = ?1 COLLATE NOCASE",
-    )
-    .bind(slug, tenantId)
-    .first<{ id: string; pin_hash: string | null } & Pointer>();
-  const asked = new URL(request.url).searchParams.getAll("v");
-  if (
-    !row?.logo_v ||
-    asked.length !== 1 ||
-    asked[0] !== row.logo_v ||
-    !(LOGO_TYPES as readonly string[]).includes(row.logo_type ?? "")
-  )
-    return logoNotFound();
+  const row = await findServableRow(request, env, tenantId, slug);
+  if (!row) return logoNotFound();
   const gated = row.pin_hash !== null;
   if (
     gated &&
@@ -224,7 +238,7 @@ export async function serveClientLogo(
   if (!obj) return logoNotFound();
   return logoResponse(
     obj,
-    row.logo_type as LogoType,
+    row.logo_type,
     gated ? GATED_LOGO_CACHE : CLIENT_LOGO_CACHE,
   );
 }
