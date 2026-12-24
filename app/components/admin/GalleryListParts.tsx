@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
 import { Form } from "react-router";
 
 import { useT } from "../../i18n/use-t";
 import type { MessageKey } from "../../i18n/t";
 import type { Filter } from "../../lib/admin-gallery";
+import { useSyncedValue } from "./use-synced-value";
 
 const STATUS_KEY = {
   published: "admin.state.published",
@@ -80,23 +80,6 @@ export function GalleryListHead() {
 /** One look for every control of the list's filter row (search box, client filter). */
 export const LIST_FIELD_CLS =
   "border-grey-300 bg-white h-tap w-full min-w-0 border px-3 py-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink md:h-10";
-
-/**
- * An uncontrolled input that takes `value` whenever it changes (a new
- * `defaultValue` is ignored once mounted), keeping the element and so the
- * focus. Typing is left alone while `value` stays the same, including what was
- * typed into the server page before hydration (nothing is written on mount).
- */
-function useSyncedValue(value: string) {
-  const ref = useRef<HTMLInputElement>(null);
-  const synced = useRef(value);
-  useEffect(() => {
-    if (synced.current === value) return;
-    synced.current = value;
-    if (ref.current) ref.current.value = value;
-  }, [value]);
-  return ref;
-}
 
 /** Server-side `?q=` search box (keeps the status filter). */
 export function SearchForm({
