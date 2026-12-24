@@ -1,15 +1,11 @@
-import { Link } from "react-router";
-
 import { useT } from "../../i18n/use-t";
 import { Breakdown } from "./activity/Breakdown";
 import { Card } from "./activity/Card";
-import { DownloadsTable } from "./activity/DownloadsTable";
-import { FilterForm } from "./activity/FilterForm";
+import { DownloadsSection } from "./activity/DownloadsSection";
 import type { ActivityViewData } from "./activity/types";
 import { VisitsTable } from "./activity/VisitsTable";
 import { GalleryPageHeader } from "./GalleryPageHeader";
 import { GalleryTabs } from "./GalleryTabs";
-import { adminGalleryPath } from "../../lib/admin-paths";
 
 export type { ActivityViewData } from "./activity/types";
 
@@ -49,13 +45,6 @@ function LatestVisits({ views }: { views: ActivityViewData["views"] }) {
 }
 
 export function ActivityView({ data }: { data: ActivityViewData }) {
-  const t = useT();
-  const base = adminGalleryPath(data.gallery.slug);
-  const f = data.filters;
-  const moreQs = new URLSearchParams();
-  if (f.visitor) moreQs.set("visitor", f.visitor);
-  if (f.size) moreQs.set("size", f.size);
-  if (data.next) moreQs.set("cursor", data.next);
   return (
     <div className="flex flex-col gap-8">
       <GalleryPageHeader title={data.gallery.title} />
@@ -65,34 +54,7 @@ export function ActivityView({ data }: { data: ActivityViewData }) {
 
       <Breakdown data={data.breakdown} />
 
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <FilterForm data={data} />
-          <a
-            href={`${base}/activity.csv`}
-            data-tap
-            className="text-micro border-ink border px-4 py-2 uppercase"
-          >
-            {t("admin.activity.exportCsv")}
-          </a>
-        </div>
-
-        {data.rows.length === 0 ? (
-          <p className="text-small text-grey-700">
-            {t("admin.activity.noDownloads")}
-          </p>
-        ) : (
-          <DownloadsTable rows={data.rows} />
-        )}
-        {data.next ? (
-          <Link
-            to={`${base}/activity?${moreQs.toString()}`}
-            className="text-micro text-ink self-start underline uppercase"
-          >
-            {t("admin.activity.older")}
-          </Link>
-        ) : null}
-      </section>
+      <DownloadsSection data={data} />
 
       <LatestVisits views={data.views} />
     </div>
