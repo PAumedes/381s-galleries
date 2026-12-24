@@ -558,6 +558,42 @@ Con tu estudio ya estable en `pato.shots.ar`, entrá a **Estudios** (`https://pa
 
 El plan Workers Free da **10 ms de CPU por ejecución**. El cron de cada minuto mira hasta 10 cuentas por minuto, y no se midió en la plataforma real. **Una vez con las cinco cuentas conectadas:** Cloudflare → **Workers & Pages** → tu Worker → **Metrics** → mirá **CPU time**; y en **Observability → Logs** buscá errores de la ejecución programada ("Exceeded CPU Limit"). Si los ves de forma repetida: (1) probá con menos cuentas conectadas a la vez, o (2) pasá a **Workers Paid** (USD 5/mes) y pedile a Claude el PR que agrega la variable `D1_QUERIES_PER_INVOCATION` (ver "El cron de un minuto"). **Deshacer:** nada; es solo una revisión.
 
+### Paso 11. La página de inicio en `shots.ar` (T7.12)
+
+**Qué es:** `https://shots.ar` (sin nada adelante) muestra una página mínima: qué es, los estudios que **eligieron** aparecer (nombre, logo y enlace a `su-nombre.shots.ar`), una línea para clientes y el enlace a privacidad (`https://shots.ar/privacy`, con el texto de la plataforma). Todo lo demás en `shots.ar` responde "Not found" (no hay panel, ni fotos, ni descargas ahí). La ruta `shots.ar/*` ya viene en `wrangler.jsonc` y se crea sola con el Deploy; lo de abajo es lo que **solo se puede hacer a mano** en Cloudflare. Sin terminal.
+
+**Orden:** primero mergeá el PR y esperá **Actions → Deploy** en verde; después 11a, 11b y 11c.
+
+**11a. Registro DNS del dominio pelado.**
+
+1. Entrá a <https://dash.cloudflare.com> → **Websites** (o **Domains**) → **`shots.ar`**.
+2. Menú izquierdo: **DNS** → **Records**.
+3. Buscá una fila de tipo **A**, **AAAA** o **CNAME** cuyo **Name** sea **`shots.ar`** (o **`@`**). La fila `*` es el comodín: no cuenta.
+   - **Si existe con nube naranja (Proxied):** no toques nada.
+   - **Si existe con nube gris (DNS only):** **Edit** → **Proxy status** a **Proxied** → **Save**. (Si esa fila apunta a otro sitio que todavía usás, pará y contale a Claude.)
+   - **Si no existe:** **Add record** → **Type** `AAAA` · **Name** `@` · **IPv6 address** `100::` · **Proxy status** **Proxied** → **Save**. Es una dirección de relleno: contesta el Worker.
+4. **No toques** las filas `MX` ni `TXT` (correo y verificaciones).
+
+**11b. Apagar las reglas de redirección del dominio pelado.** Si quedan prendidas, `shots.ar` sigue redirigiendo y nunca llega a la app.
+
+1. En el mismo dominio `shots.ar`, menú izquierdo: **Rules** → **Overview** (o **Redirect Rules**).
+2. Por cada regla de redirección cuya condición alcance a **`shots.ar`** sin subdominio (por ejemplo `Hostname equals shots.ar`, o "All incoming requests"): apagá su interruptor (**Enabled** → apagado). **Apagala, no la borres.** Son las dos reglas viejas.
+3. Mirá también **Rules** → **Page Rules**: apagá las que empiecen con `shots.ar/`.
+4. Las reglas del **otro** dominio, `shoots.ar` (que manda a `shots.ar`), **quedan como están**.
+
+**11c. Cloudflare Access no tiene que pedir login en la página de inicio.**
+
+1. **Zero Trust** → **Access controls** → **Applications**.
+2. Abrí cada aplicación y mirá sus direcciones (**Public hostnames**). Ninguna tiene que ser **`shots.ar`** con el **Subdomain vacío** (las de `*.shots.ar` con path `admin`, `api/admin` y `admin.data` están bien y no se tocan). Si hay una para `shots.ar` pelado, pará y contale a Claude.
+
+**Comprobá** (en una ventana privada): (1) `https://shots.ar` muestra la página **sin** pedir email; (2) `https://shots.ar/privacy` muestra el texto de la plataforma; (3) `https://shots.ar/admin` dice "Not found" o te muestra el login de Access, **nunca** un panel; (4) `https://pato.shots.ar` sigue igual.
+
+**Aparecer en la página:** cada estudio lo decide en su panel: **Ajustes** (`https://pato.shots.ar/admin/setup`) → **Página de inicio** → **Mostrar mi estudio en shots.ar** → **Guardar**. Viene **apagado**. El logo que se ve es el de fondo claro; sin logo, solo el nombre.
+
+**Buscadores:** la página de inicio **no** se indexa (igual que el resto del sitio, por `robots.txt`). Si querés que aparezca en Google, pedíselo a Claude.
+
+**Deshacer:** prendé de nuevo las reglas de 11b y pedile a Claude el PR que quita la ruta `shots.ar/*`; después borrala a mano en **Workers & Pages** → tu Worker → **Settings** → **Domains & Routes** (no está comprobado que wrangler la saque solo).
+
 ### Volver la base atrás (Restore database)
 
 Solo si algo salió mal con los **datos** (por ejemplo una migración rota). **Advertencia: la base vuelve exactamente a como estaba en el bookmark y se pierde TODO lo guardado después** (galerías nuevas, clientes, visitas, ajustes). Los archivos de Drive no se tocan.

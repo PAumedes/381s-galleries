@@ -4,6 +4,7 @@ import { useT } from "../../i18n/use-t";
 import { BuildInfo } from "./BuildInfo";
 import { BrandSection } from "./setup/BrandSection";
 import { DriveSection } from "./setup/DriveSection";
+import { HomeSection } from "./setup/HomeSection";
 import { IgnoredSection } from "./setup/IgnoredSection";
 import { LegacySection } from "./setup/LegacySection";
 import { LogoCard } from "./setup/LogoCard";
@@ -37,6 +38,13 @@ export function SetupView({
         <RootSection {...props} />
         <SyncSection {...props} />
         <BrandSection {...props} />
+        {data.homeListing && (
+          <HomeSection
+            listing={data.homeListing}
+            actionData={actionData}
+            busy={busy}
+          />
+        )}
       </div>
 
       <LogoCard

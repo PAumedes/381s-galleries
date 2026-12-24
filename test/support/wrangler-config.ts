@@ -104,7 +104,10 @@ function zoneRouteProblems(
   const out: string[] = [];
   for (const r of zoneRoutes) {
     const host = normHost(r.pattern.replace(/\/\*$/, ""));
-    const base = bases.find((b) => host === `*.${b}` || host.endsWith(`.${b}`));
+    // `b` itself is the platform apex (T7.12).
+    const base = bases.find(
+      (b) => host === b || host === `*.${b}` || host.endsWith(`.${b}`),
+    );
     if (base === undefined)
       out.push(`zone route ${r.pattern} is not under TENANT_BASE_DOMAIN`);
     else if (r.zone_name !== base)

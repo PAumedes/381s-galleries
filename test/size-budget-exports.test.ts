@@ -75,6 +75,8 @@ describe("T6.38 logo.ts public runtime exports", () => {
         "resetLogos",
         "saveLogo",
         "serveLogo",
+        // T7.12: the homepage reads an uploaded logo's version from its row.
+        "storedLogoVersion",
         "validateLogo",
       ].sort(),
     );

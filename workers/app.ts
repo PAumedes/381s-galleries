@@ -1,5 +1,6 @@
 import { RouterContextProvider, createRequestHandler } from "react-router";
 import {
+  apexContext,
   executionContext,
   nonceContext,
   tenantContext,
@@ -7,6 +8,7 @@ import {
 import { serveOAuthCallback } from "../app/lib/server/google-auth";
 import { isOAuthCallbackRequest } from "../app/lib/server/google-oauth-callback";
 import { oldHostRedirect } from "../app/lib/server/old-host-redirect";
+import { apexResponse } from "../app/lib/server/apex";
 import { gateTenant } from "../app/lib/server/tenant-gate";
 import { assertDistinctSecrets } from "../app/lib/server/crypto";
 import {
@@ -41,25 +43,35 @@ export default {
     const oldHost = await oldHostRedirect(request, env);
     if (oldHost) return oldHost;
     // Host -> tenant (T7.1). TENANT_BASE_DOMAIN unset = legacy single-tenant
-    // mode: tenant #1, no query. Unknown/apex/reserved hosts get a generic 404.
+    // mode: tenant #1, no query. Unknown/reserved hosts get a generic 404.
     const gate = await gateTenant(request, env);
     if ("response" in gate) return gate.response;
-    // Admin-only JS: Static Assets runs the Worker first for /admin-assets/*
-    // (wrangler.jsonc); only a verified admin gets the file.
-    const adminAsset = await adminAssetResponse(request, env, gate.tenant.id);
-    if (adminAsset) return adminAsset;
+    const context = new RouterContextProvider();
+    if ("apex" in gate) {
+      // The platform apex (T7.12) has no tenant: only its allow-listed paths.
+      const answered = await apexResponse(request, env);
+      if (answered) return answered;
+      context.set(apexContext, gate.apex);
+    } else {
+      // Admin-only JS: Static Assets runs the Worker first for /admin-assets/*
+      // (wrangler.jsonc); only a verified admin gets the file.
+      const adminAsset = await adminAssetResponse(request, env, gate.tenant.id);
+      if (adminAsset) return adminAsset;
+      context.set(tenantContext, gate.tenant);
+    }
     // Config error (reused secret): fail loudly rather than run with it.
     assertDistinctSecrets(env);
     const nonce = makeNonce();
-    const context = new RouterContextProvider();
     context.set(executionContext, ctx);
     context.set(nonceContext, nonce);
-    context.set(tenantContext, gate.tenant);
     const res = await requestHandler(request, context);
-    return applySecurityHeaders(res, {
+    const secured = applySecurityHeaders(res, {
       nonce,
       mock: env.DRIVE_MODE === "mock",
     });
+    // Like the rest of the site (robots.txt), the apex is not indexed.
+    if ("apex" in gate) secured.headers.set("X-Robots-Tag", "noindex");
+    return secured;
   },
   async scheduled(controller, env, ctx) {
     assertDistinctSecrets(env);

@@ -22,6 +22,8 @@ export const SETTINGS_KEYS = {
   /** Studio name override (admin setup); env STUDIO_NAME is the fallback. */
   studioName: "studio_name",
   studioTimezone: "studio_timezone",
+  /** "1" = the studio appears on the platform apex homepage (T7.12); absent = it does not. */
+  homeListed: "home_listed",
   /** Uploaded logo metadata `{t: type, v: version}` per variant (file in R2 under brand/). */
   logoOnLight: "logo_on_light",
   logoOnDark: "logo_on_dark",

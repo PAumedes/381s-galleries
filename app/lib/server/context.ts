@@ -9,3 +9,6 @@ export const nonceContext = createContext<string>();
 
 /** Tenant of the request Host (T7.1), set in workers/app.ts before anything reads D1. */
 export const tenantContext = createContext<Tenant>();
+
+/** Set (to the base domain) instead of `tenantContext` for the platform apex host. */
+export const apexContext = createContext<string | null>(null);

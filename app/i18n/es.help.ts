@@ -67,6 +67,14 @@ export const esHelp = {
     "En {onLight}, tocá {upload} y elegí el archivo. Si querés, hacé lo mismo en {onDark}.",
   "admin.help.start-brand.s4":
     "Para volver al logo predeterminado, tocá {logoReset}.",
+  "admin.help.start-home.q":
+    "¿Cómo aparece mi estudio en la página de inicio de la plataforma?",
+  "admin.help.start-home.k":
+    "inicio plataforma listado directorio aparecer mostrar dominio público",
+  "admin.help.start-home.a":
+    "Solo si tu estudio está en una plataforma con varios estudios. Está apagado hasta que lo prendas, y lo podés apagar cuando quieras. Se ven tu nombre, tu logo y el enlace a tu página.",
+  "admin.help.start-home.s1": "Entrá en {settings} y buscá {section}.",
+  "admin.help.start-home.s2": "Marcá la casilla y tocá {save}.",
   "admin.help.start-logout.q": "¿Cómo cierro la sesión del panel?",
   "admin.help.start-logout.k": "salir cerrar sesión logout desconectar usuario",
   "admin.help.start-logout.a":

@@ -8,6 +8,10 @@ import {
   parseDriveFolderId,
 } from "../lib/server/admin";
 import { galleryUsage } from "../lib/server/gallery-cap";
+import {
+  homeListing,
+  saveHomeListing,
+} from "../lib/server/admin-setup/home-listing";
 import { saveBrand } from "../lib/server/admin-setup/brand";
 import { tenantIdOf, type TenantRef } from "../lib/server/tenant";
 import { getTenantBrand } from "../lib/server/tenant-brand";
@@ -86,6 +90,7 @@ export async function setupData(request: Request, e: Env, tenant: TenantRef) {
       (await getTenantSetting(e, tenantId, SETTINGS_KEYS.driveRootName)) ??
       null,
     studioName: brand.name,
+    homeListing: await homeListing(e, tenantId),
     timezone: brand.timezone,
     timezoneGroups: timezoneGroups(brand.timezone, getRequestLang(request)),
     lastSyncAt:
@@ -259,6 +264,8 @@ export async function setupAction(
       return syncNow(e, tenantId, drive ?? getTenantDrive(e, tenantId), t);
     case "studio":
       return saveBrand(e, tenantId, form, t);
+    case "homeListed":
+      return saveHomeListing(e, tenantId, form, t);
     case "reinclude":
       return reinclude(e, tenantId, form, t);
     case "sweepScan":
