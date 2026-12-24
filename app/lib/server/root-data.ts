@@ -78,5 +78,7 @@ export function platformRootData(
     timezone: DEFAULT_TIMEZONE,
     logo: noLogo,
     nonce,
+    // The head links the platform's icons, not a studio's.
+    platformIcons: true,
   });
 }

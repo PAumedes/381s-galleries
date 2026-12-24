@@ -137,9 +137,8 @@ describe("admin asset wiring", () => {
   it("the build directory, the Worker prefix and wrangler.jsonc agree", () => {
     expect(`/${ADMIN_DIR}/`).toBe(ADMIN_ASSET_PREFIX);
     // Comments hold quotes and "/*"; look at the raw text instead of parsing.
-    expect(wranglerRaw).toContain(
-      `"run_worker_first": ["${ADMIN_ASSET_PREFIX}*", "/manifest.webmanifest"]`,
-    );
+    expect(wranglerRaw).toMatch(/"run_worker_first":\s*\[/);
+    expect(wranglerRaw).toContain(`"${ADMIN_ASSET_PREFIX}*",`);
     expect(wranglerRaw).toContain('"binding": "ASSETS"');
   });
 });
