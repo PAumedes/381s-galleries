@@ -2,10 +2,12 @@ import process from "node:process";
 import { spawn } from "node:child_process";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -22,7 +24,7 @@ afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
 function start(args, env = {}) {
   const child = spawn(process.execPath, args, {
-    env: { ...process.env, ...env, TMPDIR: tmp },
+    env: { ...process.env, TMPDIR: tmp, ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let out = "";
@@ -77,6 +79,37 @@ describe.skipIf(!existsSync("/proc"))("temp directories are removed", () => {
       expect(r.signal).toBe(signal);
       expectClean();
     },
+  );
+
+  it("plain node, a TMPDIR too long for Chrome's socket", async () => {
+    const long = path.join(tmp, "x".repeat(120));
+    mkdirSync(long);
+    const r = await start([RUN, "killed"], { TMPDIR: long }).done;
+    expect(r.code, r.out()).toBe(0);
+    expect(readdirSync(long)).toEqual([]);
+    expect(browsers()).toEqual([]);
+  }, 60_000);
+
+  it.each([
+    ["exits during startup", "#!/bin/sh\nexit 3\n", /exited .*\(3\)/],
+    ["cannot be started", null, /ENOENT/],
+  ])(
+    "fails fast and cleans up when Chrome %s",
+    async (_, script, message) => {
+      const bin = path.join(tmp, "bin");
+      const scratch = path.join(tmp, "t");
+      mkdirSync(bin);
+      mkdirSync(scratch);
+      if (script) {
+        writeFileSync(path.join(bin, "google-chrome"), script, { mode: 0o755 });
+      }
+      // Only the fake (or nothing) is on PATH.
+      const r = await start([RUN, "killed"], { PATH: bin, TMPDIR: scratch })
+        .done;
+      expect(r.out()).toMatch(message);
+      expect(readdirSync(scratch)).toEqual([]);
+    },
+    10_000,
   );
 
   const vitest = (fixture) =>

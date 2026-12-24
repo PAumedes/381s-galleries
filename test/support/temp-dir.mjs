@@ -1,6 +1,6 @@
 // The only place tests and scripts create temporary directories. Each one is
 // removed by removeTempDir, after each test file (temp-dir-setup.mjs), when the
-// process exits, on SIGINT/SIGTERM/SIGHUP, or when its IPC parent goes away.
+// process exits, or on SIGINT/SIGTERM/SIGHUP.
 import process from "node:process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,11 +12,11 @@ const KEY = Symbol.for("381s.temp-dirs");
 const dirs = (globalThis[KEY] ??= install(new Map()));
 
 /**
- * Creates `<tmpdir>/<prefix>XXXXXX`. `stop` runs before the removal, to end
+ * Creates `<base>/<prefix>XXXXXX`. `stop` runs before the removal, to end
  * whatever still writes there; it must be synchronous (exit handlers).
  */
-export function makeTempDir(prefix, { stop } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), prefix));
+export function makeTempDir(prefix, { stop, base = tmpdir() } = {}) {
+  const dir = mkdtempSync(join(base, prefix));
   dirs.set(dir, stop);
   return dir;
 }
@@ -42,9 +42,6 @@ function removeAll(registry) {
 
 function install(registry) {
   process.on("exit", () => removeAll(registry));
-  // A forked vitest worker whose parent was interrupted gets no signal, only
-  // the closed IPC channel.
-  if (process.send) process.on("disconnect", () => removeAll(registry));
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.once(signal, () => {
       removeAll(registry);

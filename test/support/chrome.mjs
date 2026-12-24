@@ -8,20 +8,33 @@
 import { spawn } from "node:child_process";
 import process from "node:process";
 import { existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers";
-import { killGroup } from "./process-group.mjs";
+import { killUsersOf } from "./kill-users.mjs";
 import { makeTempDir, removeTempDir } from "./temp-dir.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** `ch.kill()` is enough to clean up: the profile goes once Chrome exits. */
+// Chrome puts a unix socket (107 byte limit) 56 bytes below this directory.
+const MAX_SCRATCH_BASE = 50;
+
+/** `ch.kill()` is enough to clean up: the directories go once Chrome exits. */
 export async function launchChrome() {
-  let ch;
-  const dir = makeTempDir("chrome-", {
-    stop: () => ch?.pid && killGroup(ch.pid),
+  let dir;
+  const stop = () => killUsersOf(dir);
+  dir = makeTempDir("chrome-", { stop });
+  // Chrome makes scratch directories in TMPDIR and leaves them there.
+  const scratch = makeTempDir("cr-", {
+    stop,
+    base: tmpdir().length <= MAX_SCRATCH_BASE ? tmpdir() : "/tmp",
   });
-  ch = spawn(
+  const cleanUp = () => {
+    removeTempDir(dir);
+    removeTempDir(scratch);
+  };
+  // Not `detached`: killing the runner's process group must end Chrome too.
+  const ch = spawn(
     "google-chrome",
     [
       "--headless=new",
@@ -32,17 +45,16 @@ export async function launchChrome() {
       "--no-first-run",
       "about:blank",
     ],
-    {
-      stdio: "ignore",
-      // Own process group, so its helper processes can be killed with it.
-      detached: true,
-      // Chrome makes scratch directories in TMPDIR and leaves them there.
-      env: { ...process.env, TMPDIR: dir },
-    },
+    { stdio: "ignore", env: { ...process.env, TMPDIR: scratch } },
   );
-  ch.once("exit", () => removeTempDir(dir));
+  let failure;
+  ch.once("error", (e) => (failure = `Chrome did not start: ${e.message}`));
+  ch.once("exit", (code, signal) => {
+    failure = `Chrome exited during startup (${code ?? signal})`;
+    cleanUp();
+  });
   const file = join(dir, "DevToolsActivePort");
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 300 && !failure; i++) {
     if (existsSync(file)) {
       const port = Number(readFileSync(file, "utf8").split("\n")[0]);
       if (port) {
@@ -58,8 +70,8 @@ export async function launchChrome() {
     }
     await sleep(100);
   }
-  removeTempDir(dir);
-  throw new Error("Chrome did not open its debugging port in 30 s");
+  cleanUp();
+  throw new Error(failure ?? "Chrome did not open its debugging port in 30 s");
 }
 
 /** Polls `fn` until it returns a truthy value (no fixed sleeps). */
