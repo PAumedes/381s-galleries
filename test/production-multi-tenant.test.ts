@@ -49,10 +49,11 @@ describe("T7.9 PR multi-cuenta: wrangler.jsonc declares", () => {
       { pattern: "session.381studios.ar", custom_domain: true },
     ]);
   });
-  it("adds exactly the two shots.ar zone routes", () => {
+  it("adds exactly the three shots.ar zone routes", () => {
     expect(raw.routes.slice(2)).toEqual([
       { pattern: "*.shots.ar/*", zone_name: "shots.ar" },
       { pattern: "app.shots.ar/*", zone_name: "shots.ar" },
+      { pattern: "shots.ar/*", zone_name: "shots.ar" },
     ]);
   });
   it("sets TENANT_BASE_DOMAIN and OAUTH_CALLBACK_ORIGIN", () => {
@@ -106,7 +107,7 @@ describe("T7.9 production behaviour with the real vars", () => {
   it.each([
     "https://app.shots.ar/anything",
     "https://app.shots.ar/admin",
-    "https://shots.ar/",
+    "https://shots.ar/admin",
     "https://unknown.shots.ar/",
     "https://a.b.shots.ar/",
   ])("%s is the generic 404, never the app", async (url) => {

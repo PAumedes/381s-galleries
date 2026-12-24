@@ -11,8 +11,8 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
-import { nonceContext, tenantContext } from "./lib/server/context";
-import { rootData } from "./lib/server/root-data";
+import { apexContext, nonceContext, tenantContext } from "./lib/server/context";
+import { platformRootData, rootData } from "./lib/server/root-data";
 import { fallbackMessages } from "./i18n/fallback";
 import { pwaMeta } from "./lib/pwa";
 import { DEFAULT_STUDIO_NAME } from "./lib/default-studio-name";
@@ -20,6 +20,8 @@ import { makeT } from "./i18n/t";
 import { PRIVATE_NO_STORE } from "./lib/server/http";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
+  const apex = context.get(apexContext);
+  if (apex) return platformRootData(request, apex, context.get(nonceContext));
   return rootData(
     request,
     env,

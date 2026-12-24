@@ -538,6 +538,12 @@ export const enAdmin = {
   "admin.msg.syncedRecently": "It was synced moments ago",
   "admin.msg.syncFailed": "Couldn't sync. Check the connection and try again.",
   "admin.msg.driveDisconnected": "Google Drive disconnected.",
+  "admin.setup.section.home": "Homepage",
+  "admin.setup.home.label": "Show my studio on {domain}",
+  "admin.setup.home.what":
+    "Anyone who visits {domain} will see your studio name, your logo and the link to your page.",
+  "admin.setup.home.save": "Save",
+  "admin.msg.homeSaved": "Saved.",
   "admin.msg.nameSaved": "Name saved.",
   "admin.msg.timezoneInvalid":
     "That time zone is not valid. Pick one from the list.",

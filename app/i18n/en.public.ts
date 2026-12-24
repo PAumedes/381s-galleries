@@ -159,6 +159,17 @@ export const enPublic = {
   "client.prev": "Previous",
   "client.next": "Next",
   "client.pageOf": "Page {page} of {count}",
+  "platform.tagline": "Photo galleries delivered by photographers.",
+  "platform.studios": "Studios",
+  "platform.clients":
+    "Looking for your photos? Use the link your photographer sent you.",
+  "privacy.platform.who.body":
+    "{domain} is a platform photographers use to deliver photos to their clients. Each studio runs its own galleries and the data of the people who visit them.",
+  "privacy.platform.home.title": "On the homepage",
+  "privacy.platform.home.body":
+    "The {domain} homepage shows only the studios that chose to appear: their name, their logo and the link to their page. The hosting provider (Cloudflare) keeps technical logs of the requests the page receives. If you change the language, a cookie is kept to remember it.",
+  "privacy.platform.contact":
+    "For questions about your photos or your data, contact the photographer who sent you the gallery.",
   "footer.privacy": "Privacy",
   "privacy.title": "Privacy",
   "privacy.back": "Back to home",

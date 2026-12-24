@@ -65,6 +65,14 @@ export const enHelp = {
     "In {onLight}, tap {upload} and choose the file. If you want, do the same in {onDark}.",
   "admin.help.start-brand.s4":
     "To go back to the default logo, tap {logoReset}.",
+  "admin.help.start-home.q":
+    "How does my studio appear on the platform homepage?",
+  "admin.help.start-home.k":
+    "homepage platform list directory appear show domain public",
+  "admin.help.start-home.a":
+    "Only when your studio is on a platform with several studios. It is off until you turn it on, and you can turn it off at any time. Your name, your logo and the link to your page are shown.",
+  "admin.help.start-home.s1": "Open {settings} and find {section}.",
+  "admin.help.start-home.s2": "Tick the box and press {save}.",
   "admin.help.start-logout.q": "How do I sign out of the panel?",
   "admin.help.start-logout.k": "sign out log out logout exit session",
   "admin.help.start-logout.a":

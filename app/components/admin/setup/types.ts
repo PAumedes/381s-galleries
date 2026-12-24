@@ -1,3 +1,4 @@
+import type { HomeListing } from "../../../lib/server/admin-setup/home-listing";
 import type { SweepState } from "../../../lib/server/orphan-sweep-action";
 import type { ZoneGroup } from "../../../lib/server/timezone-options";
 import type { LegacyState } from "../../../lib/server/r2-legacy-action";
@@ -7,6 +8,8 @@ export interface SetupViewData {
   mock: boolean;
   rootName: string | null;
   studioName: string;
+  /** Platform homepage opt-in; absent in single-tenant mode. */
+  homeListing?: HomeListing;
   /** IANA zone the tenant's dates use (setup form). */
   timezone: string;
   /** Options of the zone <select>, labelled by the server. */

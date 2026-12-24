@@ -96,6 +96,15 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
         },
         { steps: 4, lead: true, values: { logoKb: LOGO_KB } },
       ),
+      item(
+        "start-home",
+        {
+          settings: SETTINGS,
+          section: "admin.setup.section.home",
+          save: "admin.setup.home.save",
+        },
+        { steps: 2, lead: true },
+      ),
       item("start-logout"),
     ],
   },

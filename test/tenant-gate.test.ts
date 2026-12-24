@@ -89,7 +89,6 @@ describe("T7.1 gateTenant: multi-tenant mode", () => {
     "https://other.example.net/admin",
     "https://www.shots.ar/",
     "https://admin.shots.ar/admin",
-    "https://shots.ar/",
     "https://xn--lice-9qa.shots.ar/",
     "https://nobody.shots.ar./",
   ])("%s is a generic 404, no-store, no leak", async (url) => {
@@ -111,7 +110,6 @@ describe("T7.1 gateTenant: multi-tenant mode", () => {
     for (const h of [
       "nobody.shots.ar",
       "www.shots.ar",
-      "shots.ar",
       "x.y.shots.ar",
       "evil.example",
     ]) {

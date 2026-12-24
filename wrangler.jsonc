@@ -20,6 +20,10 @@
     // host (also covered by the wildcard; listed so it stays routed on its own).
     { "pattern": "*.shots.ar/*", "zone_name": "shots.ar" },
     { "pattern": "app.shots.ar/*", "zone_name": "shots.ar" },
+    // The bare domain (T7.12): the platform homepage and privacy page. A zone
+    // route, not a custom domain (an existing DNS record would fail the deploy);
+    // its proxied DNS record is a dashboard step (DEPLOY.md).
+    { "pattern": "shots.ar/*", "zone_name": "shots.ar" },
   ],
   // Admin-only JS (build/client/admin-assets) is never served publicly: Workers
   // Static Assets runs the Worker first for that path, and the Worker only

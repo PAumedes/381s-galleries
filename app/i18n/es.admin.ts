@@ -542,6 +542,12 @@ export const esAdmin = {
   "admin.msg.syncFailed":
     "No se pudo sincronizar. Revisá la conexión e intentá de nuevo.",
   "admin.msg.driveDisconnected": "Google Drive desconectado.",
+  "admin.setup.section.home": "Página de inicio",
+  "admin.setup.home.label": "Mostrar mi estudio en {domain}",
+  "admin.setup.home.what":
+    "Cualquiera que entre a {domain} va a ver el nombre de tu estudio, tu logo y el enlace a tu página.",
+  "admin.setup.home.save": "Guardar",
+  "admin.msg.homeSaved": "Guardado.",
   "admin.msg.nameSaved": "Nombre guardado.",
   "admin.msg.timezoneInvalid":
     "La zona horaria no es válida. Elegí una de la lista.",

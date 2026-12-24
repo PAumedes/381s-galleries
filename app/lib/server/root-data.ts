@@ -1,7 +1,8 @@
 import { data } from "react-router";
 
 import { messagesForRequest } from "../../i18n/dictionaries";
-import { isAdminPath, langCookie } from "../../i18n/lang";
+import { isAdminPath, langCookie, type Lang } from "../../i18n/lang";
+import { DEFAULT_TIMEZONE } from "../studio-time";
 import { isAdmin } from "./auth";
 import { getLogoVersions } from "./logo";
 import { canonicalOrigin } from "./public-url";
@@ -43,9 +44,39 @@ export async function rootData(
     // after parsing, and only the server render needs it).
     nonce,
   };
+  return withLangCookie(url, lang, payload);
+}
+
+/** An explicit `?lang=` on a public page is remembered in the cookie. */
+function withLangCookie<T>(url: URL, lang: Lang, payload: T) {
   const explicit = !isAdminPath(url.pathname) && url.searchParams.has("lang");
   return data(
     payload,
     explicit ? { headers: { "Set-Cookie": langCookie(lang) } } : undefined,
   );
+}
+
+/**
+ * The same shape on the platform apex (T7.12): no tenant, so no query, and the
+ * domain is the name. Never admin strings.
+ */
+export function platformRootData(
+  request: Request,
+  base: string,
+  nonce: string,
+) {
+  const { lang, messages } = messagesForRequest(request);
+  const noLogo: { onLight: string | null; onDark: string | null } = {
+    onLight: null,
+    onDark: null,
+  };
+  return withLangCookie(new URL(request.url), lang, {
+    lang,
+    messages,
+    origin: `https://${base}` as string | undefined,
+    studioName: base,
+    timezone: DEFAULT_TIMEZONE,
+    logo: noLogo,
+    nonce,
+  });
 }

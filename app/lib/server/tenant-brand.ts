@@ -50,6 +50,13 @@ function fallbackBrand(env: Partial<BrandEnv>, ref: TenantRef): TenantBrand {
   };
 }
 
+/** The name a studio shows: its own setting (`stored`), else the fallback. */
+export const studioNameFrom = (
+  env: Partial<BrandEnv>,
+  ref: TenantRef,
+  stored: string | undefined,
+): string => validStudioName(stored ?? "") ?? fallbackBrand(env, ref).name;
+
 /** Per request AND tenant: one request never serves another tenant's brand. */
 const brandCache = new WeakMap<Request, Map<string, Promise<TenantBrand>>>();
 
@@ -61,8 +68,7 @@ async function readBrand(env: BrandEnv, ref: TenantRef): Promise<TenantBrand> {
       SETTINGS_KEYS.studioTimezone,
     ]);
     return {
-      name:
-        validStudioName(s.get(SETTINGS_KEYS.studioName) ?? "") ?? fallback.name,
+      name: studioNameFrom(env, ref, s.get(SETTINGS_KEYS.studioName)),
       timezone:
         parseTimezone(s.get(SETTINGS_KEYS.studioTimezone)) ?? fallback.timezone,
     };

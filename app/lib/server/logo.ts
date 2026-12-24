@@ -123,6 +123,10 @@ function parseMeta(raw: string | undefined): LogoMeta | null {
   return null;
 }
 
+/** Version of an uploaded logo from its stored setting, or null (none, corrupt). */
+export const storedLogoVersion = (raw: string | undefined): string | null =>
+  parseMeta(raw)?.v ?? null;
+
 async function readMetas(
   env: Pick<Env, "DB">,
   tenantId: string,
@@ -245,6 +249,11 @@ export async function serveLogo(
   variant: string | undefined,
   env: Pick<Env, "DB" | "CACHE">,
   tenantId: string,
+  /**
+   * A short cache life whatever the version: the apex copy of a listed studio's
+   * logo (T7.12), so an opt-out soon takes effect in browsers too.
+   */
+  { briefly = false } = {},
 ): Promise<Response> {
   assertTenantId(tenantId); // before any read
   if (!isLogoVariant(variant)) return logoNotFound();
@@ -260,8 +269,10 @@ export async function serveLogo(
   return logoResponse(
     obj,
     meta.t,
-    asked === meta.v
-      ? "public, max-age=31536000, immutable"
-      : "public, max-age=0, must-revalidate",
+    briefly
+      ? "public, max-age=300"
+      : asked === meta.v
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=0, must-revalidate",
   );
 }
