@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { describe, expect, it } from "vitest";
@@ -11,6 +10,7 @@ import {
   readDatabaseId,
   readDatabaseIds,
 } from "../../scripts/check-fork-config.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const SCRIPT = path.resolve("scripts/check-fork-config.mjs");
 const ZERO = "00000000-0000-0000-0000-000000000000";
@@ -77,7 +77,7 @@ describe("T6.23 check-fork-config", () => {
 
 describe("fork4 guard: missing wrangler.jsonc and every database_id", () => {
   const run = (repo) => {
-    const d = mkdtempSync(path.join(tmpdir(), "fk4m-"));
+    const d = makeTempDir("fk4m-");
     mkdirSync(path.join(d, "scripts"));
     cpSync(path.resolve("scripts"), path.join(d, "scripts"), {
       recursive: true,

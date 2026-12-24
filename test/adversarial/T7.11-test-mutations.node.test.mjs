@@ -2,20 +2,19 @@ import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 // Mutation check of test/scripts/backup-restore-workflows.test.mjs: a mutated
 // workflow that the owner's test file must reject. `survives` = test file exits 0.
 const root = resolve(".");
 function survives(file, mutate) {
-  const dir = mkdtempSync(join(tmpdir(), "t711mut-"));
+  const dir = makeTempDir("t711mut-");
   mkdirSync(join(dir, ".github/workflows"), { recursive: true });
   mkdirSync(join(dir, "test/scripts"), { recursive: true });
   for (const n of ["backup", "restore"]) {

@@ -1,9 +1,9 @@
 import process from "node:process";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 // Runs the REAL `run:` script of a workflow step against a stubbed `pnpm`,
 // the way GitHub runs it: default shell is `bash -e {0}` (NO pipefail) unless
@@ -29,7 +29,7 @@ function stepScript(yaml, name) {
 }
 
 function runStep(yaml, name, { env, pnpmStub }) {
-  const dir = mkdtempSync(join(tmpdir(), "t711-"));
+  const dir = makeTempDir("t711-");
   const bin = join(dir, "bin");
   execFileSync("mkdir", ["-p", bin]);
   writeFileSync(join(bin, "pnpm"), `#!/bin/bash\n${pnpmStub}\n`);

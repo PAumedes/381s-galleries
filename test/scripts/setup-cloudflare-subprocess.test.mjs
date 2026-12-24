@@ -1,9 +1,9 @@
 import process from "node:process";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const SCRIPT = path.resolve("scripts/setup-cloudflare.mjs");
 const REAL = "11111111-2222-3333-4444-555555555555";
@@ -28,7 +28,7 @@ process.exit(0);
 `;
 
 function run(extraEnv = {}, withCreds = true) {
-  const dir = mkdtempSync(path.join(tmpdir(), "sub-"));
+  const dir = makeTempDir("sub-");
   const bin = path.join(dir, "bin");
   spawnSync("mkdir", [bin]);
   writeFileSync(path.join(bin, "pnpm"), FAKE);

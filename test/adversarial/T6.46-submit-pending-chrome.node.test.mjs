@@ -1,13 +1,13 @@
 /* global WebSocket */
 import process from "node:process";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 import { launchChrome, until } from "../support/chrome.mjs";
 import { classesOf, css, sourcesOf } from "../support/tailwind-css.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const HAS_CHROME =
   spawnSync("google-chrome", ["--version"], { stdio: "ignore" }).status === 0;
@@ -105,7 +105,7 @@ describe.skipIf(!HAS_CHROME)("T6.46 pending submit button in Chrome", () => {
       for (const dir of ["ltr", "rtl"]) cases.push({ lang, width, dir });
   for (const c of cases) {
     it(`${c.lang} ${c.width}px ${c.dir}: no overflow, 48px, label not clipped`, async () => {
-      file ??= await buildPage(mkdtempSync(join(tmpdir(), "pending-")));
+      file ??= await buildPage(makeTempDir("pending-"));
       const m = await measure(file, c);
       expect(m.busy).toBe("true");
       expect(m.text).toMatch(/…$/);

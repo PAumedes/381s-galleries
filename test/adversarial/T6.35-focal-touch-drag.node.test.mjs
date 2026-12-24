@@ -2,13 +2,13 @@
 import process from "node:process";
 import { setTimeout } from "node:timers";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 import { launchChrome } from "../support/chrome.mjs";
 import { classesOf, css, sourcesOf } from "../support/tailwind-css.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const HAS_CHROME =
   spawnSync("google-chrome", ["--version"], { stdio: "ignore" }).status === 0;
@@ -24,7 +24,7 @@ async function until(fn, what, tries = 400) {
 }
 
 async function buildPage() {
-  const dir = mkdtempSync(join(tmpdir(), "focal-"));
+  const dir = makeTempDir("focal-");
   // Vite is a real dependency (esbuild is not, and may be missing on CI).
   const built = await build({
     configFile: false,
