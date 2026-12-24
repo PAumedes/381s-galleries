@@ -1,12 +1,10 @@
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -14,9 +12,10 @@ import {
   adminDictionaryKeys,
   checkBundles,
 } from "../../scripts/check-bundles.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 function build(files) {
-  const dir = mkdtempSync(path.join(tmpdir(), "adv-bundles-"));
+  const dir = makeTempDir("adv-bundles-");
   for (const [rel, text] of Object.entries(files)) {
     const f = path.join(dir, rel);
     mkdirSync(path.dirname(f), { recursive: true });
@@ -74,7 +73,7 @@ describe("check-bundles marker rot", () => {
   });
 
   it("refuses to pass silently when the dictionary format drifts (0 keys parsed)", () => {
-    const dir = mkdtempSync(path.join(tmpdir(), "adv-i18n-"));
+    const dir = makeTempDir("adv-i18n-");
     const body = `export const esAdmin = {\n  'admin.nav.label': 'Administración de galerías',\n};\n`;
     writeFileSync(path.join(dir, "es.admin.ts"), body);
     writeFileSync(

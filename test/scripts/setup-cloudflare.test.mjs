@@ -1,6 +1,5 @@
 import { Buffer } from "node:buffer";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -9,6 +8,7 @@ import {
   main,
   parseBucketNames,
 } from "../../scripts/setup-cloudflare.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const ZERO = "00000000-0000-0000-0000-000000000000";
 const REAL = "11111111-2222-3333-4444-555555555555";
@@ -83,7 +83,7 @@ let cfg;
 let logs;
 const log = (m) => logs.push(m);
 beforeEach(() => {
-  cfg = path.join(mkdtempSync(path.join(tmpdir(), "setup-")), "wrangler.jsonc");
+  cfg = path.join(makeTempDir("setup-"), "wrangler.jsonc");
   writeFileSync(cfg, CONFIG);
   logs = [];
 });

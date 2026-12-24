@@ -61,6 +61,7 @@ export default defineConfig(async () => {
             // runner that can pass the 10 s default hook timeout.
             testTimeout: 30_000,
             hookTimeout: 60_000,
+            setupFiles: ["test/support/temp-dir-setup.mjs"],
             include: [
               "test/scripts/**/*.test.mjs",
               "test/adversarial/**/*.node.test.mjs",
@@ -79,7 +80,10 @@ export default defineConfig(async () => {
               "test/dom/**/*.test.tsx",
               "test/adversarial/**/*.test.tsx",
             ],
-            setupFiles: ["test/dom/setup.ts"],
+            setupFiles: [
+              "test/dom/setup.ts",
+              "test/support/temp-dir-setup.mjs",
+            ],
           },
         },
       ],

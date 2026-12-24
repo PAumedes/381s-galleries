@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { main } from "../../../scripts/setup-cloudflare.mjs";
+import { makeTempDir } from "../../support/temp-dir.mjs";
 
 const REAL = "11111111-2222-3333-4444-555555555555";
 const CONFIG = `{ "d1_databases": [ { "database_id": "00000000-0000-0000-0000-000000000000" } ] }`;
@@ -10,7 +10,7 @@ const ok = (stdout = "") => ({ code: 0, stdout, stderr: "" });
 
 describe("T6 wrangler stdout with a bracketed prefix", () => {
   it("parses JSON even when a [WARNING]/[wrangler:info] line precedes it", async () => {
-    const cfg = path.join(mkdtempSync(path.join(tmpdir(), "t6-")), "w.jsonc");
+    const cfg = path.join(makeTempDir("t6-"), "w.jsonc");
     writeFileSync(cfg, CONFIG);
     const logs = [];
     const run = async (c, a) => {

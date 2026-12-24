@@ -1,13 +1,13 @@
 /* global process */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoverHero } from "../../app/components/CoverHero";
 import type { CoverLayout } from "../../app/lib/design";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 vi.mock("../../app/components/Logo", () => ({ Logo: () => null }));
 
@@ -35,7 +35,7 @@ function markup(layout: CoverLayout, placeholder: string | null) {
 
 /** currentSrc of every cover image a real Chrome picks at `width` CSS px. */
 function currentSrcs(html: string, width: number): string[] {
-  const dir = mkdtempSync(join(tmpdir(), "cover-"));
+  const dir = makeTempDir("cover-");
   const file = join(dir, "page.html");
   writeFileSync(
     file,

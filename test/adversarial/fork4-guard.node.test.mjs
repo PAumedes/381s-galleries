@@ -1,22 +1,16 @@
 import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { describe, expect, it } from "vitest";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const REPO = path.resolve(".");
 const OWNER = "5aa33a23-9b94-45dd-a3b8-11305cd8affb";
 const FORK = "11111111-2222-3333-4444-555555555555";
 
 function sandbox(wrangler) {
-  const d = mkdtempSync(path.join(tmpdir(), "fk4-"));
+  const d = makeTempDir("fk4-");
   mkdirSync(path.join(d, "scripts"));
   cpSync(path.join(REPO, "scripts"), path.join(d, "scripts"), {
     recursive: true,

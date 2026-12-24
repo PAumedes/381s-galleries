@@ -1,5 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { URL, fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -9,6 +8,7 @@ import {
   countUsages,
   scanDirectDb,
 } from "../support/direct-db-scan.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const allowlist = JSON.parse(
@@ -19,7 +19,7 @@ const allowlist = JSON.parse(
 );
 
 function fakeRoot(files) {
-  const root = mkdtempSync(join(tmpdir(), "ddb-"));
+  const root = makeTempDir("ddb-");
   for (const [p, src] of Object.entries(files)) {
     mkdirSync(dirname(join(root, p)), { recursive: true });
     writeFileSync(join(root, p), src);

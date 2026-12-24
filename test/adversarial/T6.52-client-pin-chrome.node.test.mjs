@@ -1,13 +1,13 @@
 /* global WebSocket */
 import process from "node:process";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 import { launchChrome, until } from "../support/chrome.mjs";
 import { classesOf, css, sourcesOf } from "../support/tailwind-css.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const HAS_CHROME =
   spawnSync("google-chrome", ["--version"], { stdio: "ignore" }).status === 0;
@@ -121,7 +121,7 @@ describe.skipIf(!HAS_CHROME)("T6.52 client PIN field in Chrome", () => {
   for (const c of cases)
     for (const pending of [false, true]) {
       it(`${c.lang} ${c.width}px ${c.dir} ${pending ? "pending" : "idle"}: no overflow, controls >= 48px, inputs >= 16px`, async () => {
-        file ??= await buildPage(mkdtempSync(join(tmpdir(), "client-pin-")));
+        file ??= await buildPage(makeTempDir("client-pin-"));
         const m = await measure(file, c, pending);
         expect(m.controls.length).toBeGreaterThanOrEqual(3); // input, change, remove
         expect(m.docOverflow).toBe(false);

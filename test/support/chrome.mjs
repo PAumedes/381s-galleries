@@ -6,16 +6,22 @@
 // several of them start many Chromes: random fixed ports collided, so one
 // test could talk to another test's browser or never find its own.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import process from "node:process";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers";
+import { killGroup } from "./process-group.mjs";
+import { makeTempDir, removeTempDir } from "./temp-dir.mjs";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** `ch.kill()` is enough to clean up: the profile goes once Chrome exits. */
 export async function launchChrome() {
-  const dir = mkdtempSync(join(tmpdir(), "chrome-"));
-  const ch = spawn(
+  let ch;
+  const dir = makeTempDir("chrome-", {
+    stop: () => ch?.pid && killGroup(ch.pid),
+  });
+  ch = spawn(
     "google-chrome",
     [
       "--headless=new",
@@ -26,8 +32,15 @@ export async function launchChrome() {
       "--no-first-run",
       "about:blank",
     ],
-    { stdio: "ignore" },
+    {
+      stdio: "ignore",
+      // Own process group, so its helper processes can be killed with it.
+      detached: true,
+      // Chrome makes scratch directories in TMPDIR and leaves them there.
+      env: { ...process.env, TMPDIR: dir },
+    },
   );
+  ch.once("exit", () => removeTempDir(dir));
   const file = join(dir, "DevToolsActivePort");
   for (let i = 0; i < 300; i++) {
     if (existsSync(file)) {
@@ -45,7 +58,7 @@ export async function launchChrome() {
     }
     await sleep(100);
   }
-  ch.kill();
+  removeTempDir(dir);
   throw new Error("Chrome did not open its debugging port in 30 s");
 }
 

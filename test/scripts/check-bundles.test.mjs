@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -11,6 +10,7 @@ import {
   calibrate,
   checkBundles,
 } from "../../scripts/check-bundles.mjs";
+import { makeTempDir } from "../support/temp-dir.mjs";
 
 const SCRIPT = path.resolve("scripts/check-bundles.mjs");
 
@@ -29,7 +29,7 @@ function clean() {
 }
 
 beforeEach(() => {
-  dir = mkdtempSync(path.join(tmpdir(), "bundles-"));
+  dir = makeTempDir("bundles-");
   clean();
 });
 
@@ -97,7 +97,7 @@ describe("checkBundles", () => {
   });
 
   it("fails when the admin directory is missing", () => {
-    const d = mkdtempSync(path.join(tmpdir(), "bundles-"));
+    const d = makeTempDir("bundles-");
     mkdirSync(path.join(d, "assets"));
     writeFileSync(path.join(d, "assets/a.js"), "1");
     const r = checkBundles(d);
@@ -106,7 +106,7 @@ describe("checkBundles", () => {
   });
 
   it("fails when the admin directory has no .js file", () => {
-    const d = mkdtempSync(path.join(tmpdir(), "bundles-"));
+    const d = makeTempDir("bundles-");
     mkdirSync(path.join(d, ADMIN_DIR));
     writeFileSync(path.join(d, ADMIN_DIR, "readme.txt"), "x");
     expect(checkBundles(d).ok).toBe(false);

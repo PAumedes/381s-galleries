@@ -2,22 +2,21 @@ import { spawnSync } from "node:child_process";
 import {
   cpSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { describe, expect, it } from "vitest";
+import { makeTempDir } from "../../support/temp-dir.mjs";
 
 const repo = process.cwd();
 const read = (p) => readFileSync(path.join(repo, p), "utf8");
 
 /** Run the guard tests against a mutated copy of the workflow files. */
 function guardsPass(mutate) {
-  const dir = mkdtempSync(path.join(tmpdir(), "ci2-mut-"));
+  const dir = makeTempDir("ci2-mut-");
   mkdirSync(path.join(dir, ".github/workflows"), { recursive: true });
   mkdirSync(path.join(dir, ".github/actions/setup"), { recursive: true });
   mkdirSync(path.join(dir, "t"), { recursive: true });

@@ -1,11 +1,11 @@
 // Bundles a test entry (a .tsx that renders into #root) with vite's build() API
 // and writes a self-contained HTML file styled with the real Tailwind theme.
 import process from "node:process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 import { classesOf, css, sourcesOf } from "./tailwind-css.mjs";
+import { makeTempDir } from "./temp-dir.mjs";
 
 /** `bodyAttrs`: extra attributes for <body> (e.g. `data-admin`). */
 export async function bundlePage(
@@ -33,7 +33,7 @@ export async function bundlePage(
     : built.output;
   const bundled = chunks.find((c) => c.type === "chunk").code;
   const style = await css(classesOf(sourcesOf("app/components")));
-  const file = join(mkdtempSync(join(tmpdir(), "bundle-")), "page.html");
+  const file = join(makeTempDir("bundle-"), "page.html");
   writeFileSync(
     file,
     `<!doctype html><html id=html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>${style}${extraCss}</style><body ${bodyAttrs} style="margin:0;padding:16px"><div id=root></div><script>${bundled.replace(/<\/script/g, "<\\/script")}</script>`,
