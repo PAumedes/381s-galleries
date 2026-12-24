@@ -15,6 +15,7 @@ import { apexContext, nonceContext, tenantContext } from "./lib/server/context";
 import { platformRootData, rootData } from "./lib/server/root-data";
 import { fallbackMessages } from "./i18n/fallback";
 import { pwaMeta } from "./lib/pwa";
+import { PLATFORM_ICONS, STUDIO_ICONS } from "./lib/icons";
 import { DEFAULT_STUDIO_NAME } from "./lib/default-studio-name";
 import { makeT } from "./i18n/t";
 import { PRIVATE_NO_STORE } from "./lib/server/http";
@@ -53,14 +54,16 @@ export function headers(_: Route.HeadersArgs) {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const loaderData = useRouteLoaderData<typeof loader>("root");
+  const icons =
+    loaderData && "platformIcons" in loaderData ? PLATFORM_ICONS : STUDIO_ICONS;
   return (
     <html lang={loaderData?.lang ?? "es"}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="icon" href="/favicon.ico" sizes="32x32" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="icon" href={icons.svg} type="image/svg+xml" />
+        <link rel="icon" href={icons.ico} sizes="32x32" />
+        <link rel="apple-touch-icon" href={icons.touch} />
         {loaderData?.nonce ? (
           <script
             nonce={loaderData.nonce}

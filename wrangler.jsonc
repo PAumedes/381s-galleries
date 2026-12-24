@@ -31,7 +31,13 @@
   // Vite plugin fills in `directory` from the client build output.
   "assets": {
     "binding": "ASSETS",
-    "run_worker_first": ["/admin-assets/*", "/manifest.webmanifest"],
+    "run_worker_first": [
+      "/admin-assets/*",
+      "/manifest.webmanifest",
+      // The apex answers these root probes with its own icon (platform-icons.ts).
+      "/favicon.ico",
+      "/apple-touch-icon.png",
+    ],
   },
   "vars": {
     "DRIVE_MODE": "google",
