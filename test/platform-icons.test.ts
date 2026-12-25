@@ -39,6 +39,8 @@ beforeEach(() => {
   app.mockClear();
 });
 
+// Existing public/ files outside run_worker_first (/favicon.svg, /icons/*) are
+// served by Static Assets on every host, the apex too: accepted (PLAN.md T7.12).
 describe("apex icon: the Worker on the apex", () => {
   it.each(NEW)("serves %s from the static assets", async (path) => {
     const r = await call(`https://shots.ar${path}`);
@@ -64,8 +66,6 @@ describe("apex icon: the Worker on the apex", () => {
     expect(sent.headers.get("If-None-Match")).toBe('"x"');
   });
   it.each([
-    "/favicon.svg",
-    "/icons/icon-192.png",
     "/shots-icon.png",
     "/shots-icon.svg/",
     "/SHOTS-ICON.SVG",
