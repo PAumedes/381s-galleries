@@ -7,6 +7,7 @@ import {
   findAdminOnlyModules,
   isAdminRouteId,
 } from "../vite/admin-chunks";
+import { stripJsonc } from "./support/wrangler-config";
 
 describe("isAdminRouteId", () => {
   it("matches admin route modules, with or without a query", () => {
@@ -137,8 +138,16 @@ describe("admin asset wiring", () => {
   it("the build directory, the Worker prefix and wrangler.jsonc agree", () => {
     expect(`/${ADMIN_DIR}/`).toBe(ADMIN_ASSET_PREFIX);
     // Comments hold quotes and "/*"; look at the raw text instead of parsing.
-    expect(wranglerRaw).toMatch(/"run_worker_first":\s*\[/);
-    expect(wranglerRaw).toContain(`"${ADMIN_ASSET_PREFIX}*",`);
+    const { assets } = JSON.parse(stripJsonc(wranglerRaw)) as {
+      assets: { run_worker_first: string[] };
+    };
+    // Exact: every entry costs a Worker request on every host.
+    expect(assets.run_worker_first).toEqual([
+      `${ADMIN_ASSET_PREFIX}*`,
+      "/manifest.webmanifest",
+      "/favicon.ico",
+      "/apple-touch-icon.png",
+    ]);
     expect(wranglerRaw).toContain('"binding": "ASSETS"');
   });
 });
