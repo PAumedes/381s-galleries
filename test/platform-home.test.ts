@@ -184,7 +184,10 @@ describe("T7.12 Worker on the apex", () => {
     for (const path of ["/", "/privacy", "/brand/studio-logo/ana"]) {
       const r = await call(`https://ana.shots.ar${path}`);
       expect(await r.json()).toEqual({ apex: null, tenant: id(1) });
-      expect(r.headers.get("X-Robots-Tag")).toBeNull();
+      // Only the studio's "/" is fetchable by search engines, and says no.
+      expect(r.headers.get("X-Robots-Tag")).toBe(
+        path === "/" ? "noindex" : null,
+      );
     }
   });
 });

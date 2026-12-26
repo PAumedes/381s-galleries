@@ -92,10 +92,11 @@ export function clientPageMeta(
 
 export function homeMeta(
   first: { coverId: string } | null,
-  o: { studio: string; origin: string },
+  o: { studio: string; origin: string; noindex?: boolean },
 ): MetaTag[] {
   const tags: MetaTag[] = [
     { title: o.studio },
+    ...(o.noindex ? [{ name: "robots", content: "noindex,nofollow" }] : []),
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: o.studio },
     { property: "og:title", content: o.studio },

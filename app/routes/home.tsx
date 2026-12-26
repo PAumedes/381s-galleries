@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { HomePage } from "../components/HomePage";
 import { PlatformHome } from "../components/PlatformHome";
 import { getStudioName } from "../lib/server/admin";
+import { searchHostKind } from "../lib/server/apex-indexing";
 import { apexContext, tenantContext } from "../lib/server/context";
 import { loadHome } from "../lib/server/home";
 import { listedStudios } from "../lib/server/platform-home";
@@ -21,7 +22,11 @@ export function meta({ loaderData, matches }: Route.MetaArgs) {
   }
   return homeMeta(
     loaderData.items[0] ? { coverId: loaderData.items[0].cover.id } : null,
-    { studio: loaderData.studioName, origin: loaderData.origin },
+    {
+      studio: loaderData.studioName,
+      origin: loaderData.origin,
+      noindex: loaderData.noindex,
+    },
   );
 }
 
@@ -46,6 +51,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     studioName,
     origin: publicOrigin(env, tenant, request),
     items: home.items,
+    // The apex links here: fetchable by search engines, never listed (T7.14).
+    // Absent elsewhere: other hosts answer byte for byte as before.
+    ...(searchHostKind(request, env) === "studio" && { noindex: true }),
   };
 }
 
