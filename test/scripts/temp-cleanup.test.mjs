@@ -76,7 +76,7 @@ describe.skipIf(!existsSync("/proc"))("temp directories are removed", () => {
       p.child.kill(signal);
       const r = await p.done;
       // The signal still ends the process as it would have without cleanup.
-      expect(r.signal).toBe(signal);
+      expect(r.signal, r.out()).toBe(signal);
       expectClean();
     },
   );
