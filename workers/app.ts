@@ -9,6 +9,7 @@ import { serveOAuthCallback } from "../app/lib/server/google-auth";
 import { isOAuthCallbackRequest } from "../app/lib/server/google-oauth-callback";
 import { oldHostRedirect } from "../app/lib/server/old-host-redirect";
 import { apexResponse } from "../app/lib/server/apex";
+import { rootIconResponse } from "../app/lib/server/platform-icons";
 import { gateTenant } from "../app/lib/server/tenant-gate";
 import { assertDistinctSecrets } from "../app/lib/server/crypto";
 import {
@@ -26,6 +27,9 @@ const requestHandler = createRequestHandler(
 
 export default {
   async fetch(request, env, ctx) {
+    // /favicon.ico and friends: before any redirect or tenant lookup.
+    const icon = rootIconResponse(request, env);
+    if (icon) return icon;
     // Old hostnames redirect before anything else (React Router, /img, API).
     const moved = legacyRedirect(request, env);
     if (moved) return moved;
