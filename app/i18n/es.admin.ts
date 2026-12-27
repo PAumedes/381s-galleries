@@ -545,7 +545,7 @@ export const esAdmin = {
   "admin.setup.section.home": "Página de inicio",
   "admin.setup.home.label": "Mostrar mi estudio en {domain}",
   "admin.setup.home.what":
-    "Cualquiera que entre a {domain} va a ver el nombre de tu estudio, tu logo y el enlace a tu página.",
+    "Cualquiera que entre a {domain} va a ver el nombre de tu estudio, tu logo y el enlace a tu página. {domain} aparece en Google y otros buscadores, así que tu nombre y tu logo también pueden aparecer ahí.",
   "admin.setup.home.save": "Guardar",
   "admin.msg.homeSaved": "Guardado.",
   "admin.msg.nameSaved": "Nombre guardado.",

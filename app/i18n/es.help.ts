@@ -72,7 +72,7 @@ export const esHelp = {
   "admin.help.start-home.k":
     "inicio plataforma listado directorio aparecer mostrar dominio público",
   "admin.help.start-home.a":
-    "Solo si tu estudio está en una plataforma con varios estudios. Está apagado hasta que lo prendas, y lo podés apagar cuando quieras. Se ven tu nombre, tu logo y el enlace a tu página.",
+    "Solo en plataformas con varios estudios. Está apagado hasta que lo prendas y se puede volver a apagar. Se ven tu nombre, tu logo y tu enlace, también en Google y otros buscadores.",
   "admin.help.start-home.s1": "Entrá en {settings} y buscá {section}.",
   "admin.help.start-home.s2": "Marcá la casilla y tocá {save}.",
   "admin.help.start-logout.q": "¿Cómo cierro la sesión del panel?",

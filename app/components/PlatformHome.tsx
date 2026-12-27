@@ -27,6 +27,8 @@ export function PlatformHome({
             <li key={s.url}>
               <a
                 href={s.url}
+                // Studio pages are not for search engines.
+                rel="nofollow"
                 className="flex min-h-tap items-center justify-center gap-4 py-4 underline-offset-4 hover:underline"
               >
                 {s.logo && (

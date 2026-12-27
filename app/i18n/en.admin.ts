@@ -541,7 +541,7 @@ export const enAdmin = {
   "admin.setup.section.home": "Homepage",
   "admin.setup.home.label": "Show my studio on {domain}",
   "admin.setup.home.what":
-    "Anyone who visits {domain} will see your studio name, your logo and the link to your page.",
+    "Anyone who visits {domain} will see your studio name, your logo and the link to your page. {domain} shows up in Google and other search engines, so your name and logo can appear there too.",
   "admin.setup.home.save": "Save",
   "admin.msg.homeSaved": "Saved.",
   "admin.msg.nameSaved": "Name saved.",
