@@ -42,10 +42,13 @@ beforeEach(() => {
 // Existing public/ files outside run_worker_first (/favicon.svg, /icons/*) are
 // served by Static Assets on every host, the apex too: accepted (PLAN.md T7.12).
 describe("apex icon: the Worker on the apex", () => {
-  it.each(NEW)("serves %s from the static assets", async (path) => {
-    const r = await call(`https://shots.ar${path}`);
-    expect(await r.text()).toBe(`asset ${path}`);
-  });
+  it.each([...NEW, ...NEW.map((p) => `${p}?v=2`)])(
+    "serves %s from the static assets",
+    async (path) => {
+      const r = await call(`https://shots.ar${path}`);
+      expect(await r.text()).toBe(`asset ${path.split("?")[0]}`);
+    },
+  );
   it.each([
     ["/favicon.ico", "/shots-icon.ico"],
     ["/favicon.ico?v=2", "/shots-icon.ico"],
@@ -145,7 +148,8 @@ describe("apex icon: page head", () => {
       params: {},
       context,
     } as never)) as unknown as { data: unknown };
-    expect(head(r.data)).toBe(NEW.join());
+    // Versioned, so browsers drop the icon they cached before.
+    expect(head(r.data)).toBe(NEW.map((p) => `${p}?v=2`).join());
   });
   it("studio pages keep their icons, also without loader data", () => {
     expect(head({ lang: "es", studioName: "Ana" })).toBe(STUDIO);

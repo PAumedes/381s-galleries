@@ -15,7 +15,7 @@ import { apexContext, nonceContext, tenantContext } from "./lib/server/context";
 import { platformRootData, rootData } from "./lib/server/root-data";
 import { fallbackMessages } from "./i18n/fallback";
 import { pwaMeta } from "./lib/pwa";
-import { PLATFORM_ICONS, STUDIO_ICONS } from "./lib/icons";
+import { PLATFORM_ICON_LINKS, STUDIO_ICONS } from "./lib/icons";
 import { DEFAULT_STUDIO_NAME } from "./lib/default-studio-name";
 import { makeT } from "./i18n/t";
 import { PRIVATE_NO_STORE } from "./lib/server/http";
@@ -55,7 +55,9 @@ export function headers(_: Route.HeadersArgs) {
 export function Layout({ children }: { children: React.ReactNode }) {
   const loaderData = useRouteLoaderData<typeof loader>("root");
   const icons =
-    loaderData && "platformIcons" in loaderData ? PLATFORM_ICONS : STUDIO_ICONS;
+    loaderData && "platformIcons" in loaderData
+      ? PLATFORM_ICON_LINKS
+      : STUDIO_ICONS;
   return (
     <html lang={loaderData?.lang ?? "es"}>
       <head>
