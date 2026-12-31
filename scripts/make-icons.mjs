@@ -8,6 +8,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
+import { ico } from "./ico.mjs";
 
 const root = process.argv[2]
   ? pathToFileURL(path.resolve(process.argv[2]) + path.sep)
@@ -41,20 +42,6 @@ function icon(size, { scale, radius }) {
 const png = (svg) =>
   new Resvg(svg, { fitTo: { mode: "original" } }).render().asPng();
 
-/** ICO container holding one PNG image (Vista+ format). */
-function ico(pngBuf, size) {
-  const head = Buffer.alloc(22);
-  head.writeUInt16LE(1, 2);
-  head.writeUInt16LE(1, 4);
-  head[6] = size;
-  head[7] = size;
-  head.writeUInt16LE(1, 10);
-  head.writeUInt16LE(32, 12);
-  head.writeUInt32LE(pngBuf.length, 14);
-  head.writeUInt32LE(22, 18);
-  return Buffer.concat([head, pngBuf]);
-}
-
 mkdirSync(new URL("icons/", root), { recursive: true });
 const out = (file, data) => {
   writeFileSync(new URL(file, root), data);
@@ -65,5 +52,5 @@ out("icons/icon-512.png", png(icon(512, { scale: 0.7, radius: 0.18 })));
 // Maskable: full-bleed background, glyph inside the 80% safe circle.
 out("icons/maskable-512.png", png(icon(512, { scale: 0.55, radius: 0 })));
 out("apple-touch-icon.png", png(icon(180, { scale: 0.7, radius: 0 })));
-out("favicon.ico", ico(png(icon(32, { scale: 0.8, radius: 0.18 })), 32));
+out("favicon.ico", ico([[32, png(icon(32, { scale: 0.8, radius: 0.18 }))]]));
 out("favicon.svg", Buffer.from(icon(64, { scale: 0.8, radius: 0.18 })));
