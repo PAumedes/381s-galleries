@@ -14,3 +14,14 @@ export const PLATFORM_ICONS: IconSet = {
   ico: "/shots-icon.ico",
   touch: "/shots-icon-180.png",
 };
+
+// Browsers cache favicons for long: raise this when the platform's art changes.
+const PLATFORM_ICON_VERSION = 2;
+const versioned = (file: string) => `${file}?v=${PLATFORM_ICON_VERSION}`;
+
+/** What the apex head links; `PLATFORM_ICONS` are the files themselves. */
+export const PLATFORM_ICON_LINKS: IconSet = {
+  svg: versioned(PLATFORM_ICONS.svg),
+  ico: versioned(PLATFORM_ICONS.ico),
+  touch: versioned(PLATFORM_ICONS.touch),
+};

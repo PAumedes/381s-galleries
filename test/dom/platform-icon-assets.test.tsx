@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+// @ts-expect-error plain build script, no types
+import { shotsIconFiles } from "../../scripts/make-shots-icons.mjs";
 
 const pub = (p: string) => readFileSync(path.join(process.cwd(), "public", p));
 const pngSize = (b: Buffer) => {
@@ -11,8 +13,8 @@ const pngSize = (b: Buffer) => {
 describe("apex icon: static files", () => {
   it("the SVG is self-contained and square", () => {
     const svg = pub("shots-icon.svg").toString();
-    expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 32 32"/);
-    expect(svg).not.toMatch(/<script|<image|<text|href=|381/i);
+    expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 100 100"/);
+    expect(svg).not.toMatch(/<script|<image|<text|href=|381 ?studios/i);
   });
   it("the ICO holds 16, 32 and 48px images", () => {
     const ico = pub("shots-icon.ico");
@@ -25,5 +27,33 @@ describe("apex icon: static files", () => {
   });
   it("the touch icon is a 180px PNG", () => {
     expect(pngSize(pub("shots-icon-180.png"))).toEqual([180, 180]);
+  });
+  it("is the burst artwork: three outlined S's on the dark square", () => {
+    const svg = pub("shots-icon.svg").toString();
+    expect(svg.match(/<path /g)).toHaveLength(3);
+    expect(svg).toContain(
+      '<rect width="100" height="100" rx="22" fill="#121212"/>',
+    );
+  });
+  it("every raster file is the current render of the SVG", () => {
+    const files = shotsIconFiles(pub("shots-icon.svg").toString()) as Record<
+      string,
+      Buffer
+    >;
+    expect(Object.keys(files).sort()).toEqual([
+      "shots-icon-180.png",
+      "shots-icon.ico",
+    ]);
+    for (const [name, bytes] of Object.entries(files))
+      expect(pub(name).equals(bytes), name).toBe(true);
+  });
+  it("the touch icon is rendered with square corners (iOS rounds them)", () => {
+    const svg = pub("shots-icon.svg").toString();
+    const square = svg.replace(' rx="22"', "");
+    expect(
+      (shotsIconFiles(square) as Record<string, Buffer>)[
+        "shots-icon-180.png"
+      ]!.equals(pub("shots-icon-180.png")),
+    ).toBe(true);
   });
 });

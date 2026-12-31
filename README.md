@@ -70,4 +70,4 @@ node scripts/check-cover-latency.mjs [--base http://localhost:5173] [--latency 2
 
 ## License
 
-Proprietary. All rights reserved (see `LICENSE`). Third-party dependencies keep their own licenses.
+Proprietary. All rights reserved (see `LICENSE`). Third-party dependencies keep their own licenses. The "S" in the shots.ar icon (`public/shots-icon.svg`) is outlined from the Jost typeface (SIL Open Font License 1.1).
